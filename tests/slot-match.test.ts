@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickDistinct, slotMatches } from '../lib/slot-match';
-import { MOOD_BOARDS } from '../lib/moodboards';
+import { inCategory, keepFitting, pickDistinct, slotMatches } from '../lib/slot-match';
+import { MOOD_BOARDS, slotRules } from '../lib/moodboards';
 
 const slot = (slug: string, caption: string) => {
   const item = MOOD_BOARDS[slug].items.find((i) => i.caption.en === caption);
@@ -61,6 +61,53 @@ test('every mood board slot has a match rule in lower case', () => {
     for (const item of b.items) {
       assert.ok(item.match.length > 0, `${b.slug}: ${item.caption.en} has no match`);
       for (const n of [...item.match, ...(item.not || [])]) assert.equal(n, n.toLowerCase(), `${b.slug}: ${n}`);
+    }
+  }
+});
+
+const rule = (slug: string, caption: string) => {
+  const r = slotRules(MOOD_BOARDS[slug]).find((i) => i.caption.en === caption);
+  assert.ok(r, `${slug}: no slot ${caption}`);
+  return r!;
+};
+
+test('a slot keeps listings filed in a fitting AliExpress department', () => {
+  // Departments read from live product pages on Nov 28.
+  const bank = rule('digital-nomad', '20000mAh Power Bank');
+  assert.equal(inCategory('Phones & Telecommunications Accessories', bank.cats), true);
+  assert.equal(inCategory('Home Appliances', bank.cats), false); // camping fan with a power bank inside
+
+  const roller = rule('home-gym-pro', 'Foam Roller');
+  assert.equal(inCategory('Sports & Entertainment', roller.cats), true);
+  assert.equal(inCategory('Beauty & Health', roller.cats), false); // foot massager
+
+  const sushi = rule('sushi-night', 'Sushi Maker / Mold');
+  assert.equal(inCategory('Home & Garden', sushi.cats), true);
+  assert.equal(inCategory('Pet Products', sushi.cats), false);
+
+  const hat = rule('jack-sparrow', 'Tricorn Hat');
+  assert.equal(inCategory('Novelty & Special Use', hat.cats), true);
+  assert.equal(inCategory("Women's Clothing", hat.cats), true);
+  assert.equal(inCategory('Home & Garden', hat.cats), false);
+});
+
+test('a listing with no department is let through', () => {
+  assert.equal(inCategory('', ['sports']), true);
+  assert.equal(inCategory(undefined, ['sports']), true);
+  assert.equal(inCategory('Home Appliances', undefined), true);
+});
+
+test('a department list never empties a slot the words already filled', () => {
+  const list = [{ id: '1', category: 'Home Appliances' }, { id: '2', category: 'Consumer Electronics' }];
+  assert.deepEqual(keepFitting(list, ['phones']).map((p) => p.id), ['1', '2']);
+  assert.deepEqual(keepFitting(list, ['consumer']).map((p) => p.id), ['2']);
+});
+
+test('every mood board names its departments in lower case', () => {
+  for (const [slug, board] of Object.entries(MOOD_BOARDS)) {
+    assert.ok(board.cats.length > 0, `${slug} has no departments`);
+    for (const r of slotRules(board)) {
+      for (const c of r.cats || []) assert.equal(c, c.toLowerCase(), `${slug}: ${c}`);
     }
   }
 });

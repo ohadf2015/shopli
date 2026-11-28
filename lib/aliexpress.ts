@@ -3,7 +3,7 @@ import { rankForFeature } from './quality';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
 import { keepLinkable, keepLinkableWithin } from './linkable';
-import { pickDistinct, slotMatches, type SlotRule } from './slot-match';
+import { keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
 
 const REGION_MAP: Record<string, { language: string; currency: string; shipToCountry: string }> = {
   il: { language: 'HE', currency: 'ILS', shipToCountry: 'IL' },
@@ -353,7 +353,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
         seen.add(p.id);
         return true;
       });
-      return rankForFeature(all);
+      return rankForFeature(keepFitting(all, slot.cats));
     })
   );
   const picked = pickDistinct(candidates, limit);
