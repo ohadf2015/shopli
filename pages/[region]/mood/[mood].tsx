@@ -8,7 +8,7 @@ import KitAddBar from '../../../components/KitAddBar';
 import ProductCard from '../../../components/ProductCard';
 import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
-import { getMoodBoard, getMoodBoardsByTag } from '../../../lib/moodboards';
+import { getMoodBoard, getMoodBoardsByTag, slotRules } from '../../../lib/moodboards';
 import { kitFacts, kitSummary, moodTitle, pickReason, reasonLine } from '../../../lib/mood-facts';
 import { relatedForMood } from '../../../lib/related-content';
 import { collectionLinks } from '../../../lib/related-links';
@@ -267,7 +267,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     const itemGroups: ItemGroup[] = [];
 
     // Every slot searches at once; each keeps only listings its rule allows.
-    const results = await searchMoodSlots(region, board.items, 4).catch(() => board.items.map(() => []));
+    const results = await searchMoodSlots(region, slotRules(board), 4).catch(() => board.items.map(() => []));
 
     board.items.forEach((item, i) => {
       const products = results[i] || [];
