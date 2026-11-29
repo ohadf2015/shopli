@@ -181,7 +181,7 @@ export const blogPosts: BlogPost[] = [
     },
     intro: {
       en: "The best cheap gifts are things people wouldn't buy themselves but end up using every week. That rules out most \"viral gadget\" lists, which are full of things that are fun for a day. We went through what is actually selling on AliExpress this month, kept the items with thousands of orders and 94%+ positive feedback, and dropped anything that needs a leap of faith. Order as early as you can, because delivery time depends on your destination and the shipping speed you pick at AliExpress checkout. The prices in the headings are rough US dollar ranges, and the product cards show today's price in your own currency.",
-      he: 'מתנה טובה וזולה היא משהו שהאדם לא היה קונה לעצמו, אבל משתמש בו כל שבוע. זה פוסל את רוב הרשימות של "גאדג׳טים ויראליים", שמלאות בדברים שכיף איתם יום אחד. עברנו על מה שבאמת נמכר באליאקספרס החודש, השארנו מוצרים עם אלפי הזמנות ו-94% פידבק חיובי ומעלה, וזרקנו כל מה שצריך להמר עליו. חנוכה מתחיל השנה בערב של 4 בדצמבר, אז כדאי להזמין כבר עכשיו: זמן המשלוח תלוי ביעד ובמהירות המשלוח שבוחרים בקופה של אלי אקספרס. כל המתנות כאן הרבה מתחת לרף ה-75$ של המע"מ.',
+      he: 'מתנה טובה וזולה היא משהו שהאדם לא היה קונה לעצמו, אבל משתמש בו כל שבוע. זה פוסל את רוב הרשימות של "גאדג׳טים ויראליים", שמלאות בדברים שכיף איתם יום אחד. עברנו על מה שבאמת נמכר באליאקספרס החודש, השארנו מוצרים עם אלפי הזמנות ו-94% פידבק חיובי ומעלה, וזרקנו כל מה שצריך להמר עליו. חנוכה מתחיל השנה בערב של 4 בדצמבר ונמשך עד 12 בדצמבר. משלוח לישראל לוקח בדרך כלל כשבוע עד שבועיים, אז מה שמוזמן עכשיו יגיע כנראה באמצע החג או אחריו: מתאים לנר האחרון, למסיבת החנוכה בעבודה או לטבילה בסוף החג. את תאריך המסירה המדויק רואים בקופה של אלי אקספרס לפני התשלום. כל המתנות כאן הרבה מתחת לרף ה-75$ של המע"מ.',
     },
     sections: [
       {
@@ -232,7 +232,7 @@ export const blogPosts: BlogPost[] = [
         q: { en: 'Will AliExpress gifts arrive in time for Christmas?', he: 'מתנות מאליאקספרס יגיעו בזמן לחנוכה?' },
         a: {
           en: "It depends on when you order, where you live and the shipping speed you pick at AliExpress checkout, so check the delivery option there before you pay.",
-          he: 'חנוכה מתחיל בערב של 4 בדצמבר 2026. זה תלוי במועד ההזמנה, ביעד ובמהירות המשלוח שבוחרים בקופה של אלי אקספרס, אז כדאי לבדוק את אפשרות המשלוח שם לפני התשלום.',
+          he: 'לרוב לא לנר הראשון. חנוכה מתחיל בערב של 4 בדצמבר 2026 ונגמר ב-12 בדצמבר, ומשלוח לישראל לוקח בדרך כלל כשבוע עד שבועיים. מה שמזמינים בסוף נובמבר יגיע כנראה באמצע החג. תאריך המסירה המדויק מופיע בקופה של אלי אקספרס.',
         },
       },
       {

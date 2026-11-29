@@ -81,6 +81,22 @@ const SEASONAL: SeasonalCategory[] = [
     label: { en: 'Winter', he: 'חורף', fr: 'Hiver', de: 'Winter', es: 'Invierno', it: 'Inverno', ru: 'Зима' },
   },
   {
+    key: 'hanukkah', weight: 39, from: [11, 15], to: [12, 20], regions: ['il'],
+    keywords: ['hanukkah menorah', 'kids gift toy', 'gift set unique'],
+    label: { en: 'Hanukkah', he: 'חנוכה', fr: 'Hanoukka', de: 'Chanukka', es: 'Janucá', it: 'Hanukkah', ru: 'Ханука' },
+  },
+  {
+    key: 'christmas', weight: 39, from: [11, 20], to: [12, 24],
+    regions: ['eu', 'us', 'uk', 'fr', 'de', 'es', 'it'],
+    keywords: ['christmas tree decorations', 'christmas fairy lights', 'stocking stuffer gadgets'],
+    label: { en: 'Christmas', he: 'כריסמס', fr: 'Noël', de: 'Weihnachten', es: 'Navidad', it: 'Natale', ru: 'Рождество' },
+  },
+  {
+    key: 'valentines', weight: 36, from: [1, 5], to: [2, 14],
+    keywords: ['valentines gift for her', 'couple gift', 'led ring box'],
+    label: { en: "Valentine's Day", he: 'ולנטיין', fr: 'Saint-Valentin', de: 'Valentinstag', es: 'San Valentín', it: 'San Valentino', ru: 'День святого Валентина' },
+  },
+  {
     key: 'purim', weight: 35, from: [2, 1], to: [3, 25], regions: ['il'],
     keywords: ['costume accessories', 'cosplay wig', 'party decoration set'],
     label: { en: 'Purim', he: 'פורים', fr: 'Purim', de: 'Purim', es: 'Purim', it: 'Purim', ru: 'Пурим' },

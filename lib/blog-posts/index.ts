@@ -1,4 +1,6 @@
 import type { BlogPost } from '../blog';
+import { post as aliexpressStockingStuffersUnder20 } from './aliexpress-stocking-stuffers-under-20';
+import { post as aliexpressValentinesGifts2027 } from './aliexpress-valentines-gifts-2027';
 import { post as bestUsbPodcastMicrophoneAliexpress } from './best-usb-podcast-microphone-aliexpress';
 import { post as camaraVigilanciaWifiComparativa } from './camara-vigilancia-wifi-comparativa';
 import { post as chauffeMainsRechargeableComparatif } from './chauffe-mains-rechargeable-comparatif';
@@ -11,6 +13,8 @@ import { post as termokruzhkaSravnenie } from './termokruzhka-sravnenie';
 
 /** One file per post, each written for one region in that region's language. */
 export const regionalPosts: BlogPost[] = [
+  aliexpressStockingStuffersUnder20,
+  aliexpressValentinesGifts2027,
   bestUsbPodcastMicrophoneAliexpress,
   camaraVigilanciaWifiComparativa,
   chauffeMainsRechargeableComparatif,

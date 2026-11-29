@@ -17,3 +17,10 @@ test('Halloween is not featured after October', () => {
   }
   assert.ok(getFeaturedCollections('us', 10, new Date('2026-10-15')).some((c) => c.slug === 'halloween'));
 });
+
+test('localCurrency keeps the amount when the local symbol is $', async () => {
+  const { localCurrency } = await import('../lib/regions');
+  assert.equal(localCurrency('about €4-8', 'us'), 'about $4-8');
+  assert.equal(localCurrency('under 30€', 'us'), 'under $30');
+  assert.equal(localCurrency('about €4-8', 'uk'), 'about £4-8');
+});

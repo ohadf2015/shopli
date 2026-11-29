@@ -88,3 +88,14 @@ test('velocity omits unusable readings rather than scoring them zero', () => {
   // A genuine zero IS a reading — the item is tracked and sold nothing.
   assert.equal(v.flat!.perDay, 0);
 });
+
+test('holiday windows: Hanukkah in Israel, Christmas in the west, Valentine everywhere', () => {
+  assert.ok(keys('il', on(12, 1)).includes('hanukkah'));
+  assert.ok(!keys('us', on(12, 1)).includes('hanukkah'));
+  assert.ok(keys('us', on(12, 10)).includes('christmas'));
+  assert.ok(!keys('il', on(12, 10)).includes('christmas'));
+  assert.ok(!keys('ru', on(12, 10)).includes('christmas'));
+  assert.ok(!keys('us', on(12, 26)).includes('christmas'));
+  for (const r of ['il', 'us', 'de']) assert.ok(keys(r, on(2, 1)).includes('valentines'));
+  assert.ok(!keys('us', on(2, 15)).includes('valentines'));
+});

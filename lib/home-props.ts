@@ -1,10 +1,11 @@
 import { getRegion, localCurrency, type RegionCode } from './regions';
 import { getFeaturedCollections } from './collections';
 import { moodBoardLinks } from './moodboards';
+import { getBlogPostsForRegion } from './blog';
 import { getPicks, type Pick } from './picks';
 import { getReviewsBatch } from './review-store';
 import { getProductsByIds } from './aliexpress';
-import type { HomeCard, HomePageProps } from './home-markdown';
+import type { HomeCard, HomePageProps, SeasonalGuide } from './home-markdown';
 
 const PRICE_LOOKUP_MS = 2500;
 
@@ -59,6 +60,20 @@ async function pricedLikeProductPage(region: RegionCode, cards: HomeCard[]): Pro
   };
 }
 
+const GUIDE_MAX_AGE_DAYS = 60;
+
+export function seasonalGuides(region: RegionCode, lang: string, now = new Date()): SeasonalGuide[] {
+  const cutoff = now.getTime() - GUIDE_MAX_AGE_DAYS * 86400000;
+  return getBlogPostsForRegion(region)
+    .filter((p) => p.category === 'seasonal' && Date.parse(p.publishDate) >= cutoff)
+    .slice(0, 3)
+    .map((p) => ({
+      slug: p.slug,
+      title: localCurrency(p.title[lang] || p.title.en, region),
+      image: p.heroImage?.src ?? null,
+    }));
+}
+
 export async function loadHomeProps(region: RegionCode): Promise<HomePageProps> {
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
@@ -84,5 +99,6 @@ export async function loadHomeProps(region: RegionCode): Promise<HomePageProps> 
   }));
   const asOf = [...dropPicks, ...sellerPicks].map((p) => p.asOf).sort().pop() ?? '';
   const moodLinks = moodBoardLinks(lang, 4);
-  return { region, config, rtl, drops, sellers, chips, moodLinks, asOf, pricesChecked: checked };
+  const guides = seasonalGuides(region, lang);
+  return { region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, pricesChecked: checked };
 }
