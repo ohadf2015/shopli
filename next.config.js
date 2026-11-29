@@ -15,6 +15,9 @@ const CSP = [
   "form-action 'self'",
 ].join('; ');
 
+// Markdown listed before any text/html and not q=0: what wantsMarkdown accepts, as one header regex.
+const HOME_MARKDOWN_ACCEPT = '(?!.*text/markdown\\s*;\\s*q=0(?:\\.0*)?\\s*(?:,|$))(?:(?!text/html).)*text/markdown.*';
+
 const { fetchBoiUsdIls } = require('./lib/boi-rate');
 
 /** @type {import('next').NextConfig} */
@@ -57,7 +60,20 @@ const config = {
       { source: '/ingest/:path*', destination: 'https://eu.i.posthog.com/:path*' },
     ];
     // beforeFiles: the product page's dynamic [id] route would otherwise claim "<id>.md".
+    // Markdown and language variants get their own URL so the HTML needs no Vary,
+    // which would split the CDN cache per browser and send most visitors to a cold render.
     const beforeFiles = [
+      {
+        source: '/:region(il|eu|us|uk|fr|de|it|es|ru)',
+        has: [{ type: 'header', key: 'accept', value: HOME_MARKDOWN_ACCEPT }],
+        destination: '/api/home-markdown?region=:region',
+      },
+      {
+        source: '/deals',
+        has: [{ type: 'header', key: 'accept-language', value: '(?:he|he-[^,;]*)(?:[,;].*)?' }],
+        missing: [{ type: 'query', key: 'region' }],
+        destination: '/deals?region=il',
+      },
       { source: '/:region/product/:id(\\d+).md', destination: '/api/products/markdown?region=:region&id=:id' },
       {
         source: '/:region/product/:id(\\d+)',

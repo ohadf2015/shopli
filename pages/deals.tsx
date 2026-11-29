@@ -13,8 +13,6 @@ import {
   DEALS_COLLECTIONS_COUNT,
   DEALS_PRODUCTS_PER_COLLECTION,
   DealsLang,
-  detectDealsLang,
-  dealsLangToRegion,
   getDealsCopy,
 } from '../lib/deals';
 
@@ -176,9 +174,10 @@ export default function DealsPage({ region, config, lang, groups, updatedIso, up
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ req, res, query }) => {
+export const getServerSideProps: GetServerSideProps = async ({ res, query }) => {
   const asked = typeof query.region === 'string' && isValidRegion(query.region) ? query.region : null;
-  const region = asked || dealsLangToRegion(detectDealsLang(req.headers['accept-language']));
+  // Hebrew browsers arrive with ?region=il from a header rewrite in next.config.js.
+  const region = asked || 'eu';
   const config = getRegion(region);
   const lang: DealsLang = config.lang === 'he' ? 'he' : 'en';
   const rtl = config.direction === 'rtl';
@@ -213,17 +212,6 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res, query }
     month: 'long',
     day: 'numeric',
   });
-
-  // Content varies by Accept-Language (he vs en); keep CDN cache correct.
-  const existingVary = res.getHeader('Vary');
-  const varyParts = new Set(
-    (Array.isArray(existingVary) ? existingVary.join(',') : String(existingVary || ''))
-      .split(',')
-      .map((v) => v.trim())
-      .filter(Boolean)
-  );
-  varyParts.add('Accept-Language');
-  res.setHeader('Vary', Array.from(varyParts).join(', '));
 
   // Fresh deals: revalidate hourly at the CDN, serve stale up to a day. Empty renders are
   // never cached long — one rate-limit window would freeze a zero-group page at the CDN.

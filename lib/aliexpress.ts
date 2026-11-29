@@ -418,7 +418,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
 }
 
 export function withProductPageOffers<T extends SearchProduct>(products: T[], region: string, capMs?: number): Promise<T[]> {
-  const lookup = (ids: string[]) => getProductsByIds(ids, region);
+  const lookup = (ids: string[]) => getProductsByIds(ids, region, { offerOnly: true });
   return capMs ? keepLinkableWithin(products, lookup, capMs) : keepLinkable(products, lookup);
 }
 
@@ -486,7 +486,7 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
  * Fetch products by AliExpress product IDs (for comparison pages).
  * Uses affiliate productdetail.get, falls back to product.query with product_ids.
  */
-export async function getProductsByIds(ids: string[], region: string): Promise<SearchProduct[]> {
+export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean } = {}): Promise<SearchProduct[]> {
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
   if (cleanIds.length === 0) return [];
 
@@ -516,6 +516,8 @@ export async function getProductsByIds(ids: string[], region: string): Promise<S
       const ordered = cleanIds
         .map(id => mapped.find((p: SearchProduct) => p.id === id))
         .filter(Boolean) as SearchProduct[];
+      // A price check reads only the offer; links and titles cost an API call and a DB trip.
+      if (opts.offerOnly) return ordered;
       const tracked = await withPromotionLinks(ordered);
       return cfg.language === 'HE' ? applyHebrewOverrides(tracked) : tracked;
     }
@@ -544,6 +546,8 @@ export async function getProductsByIds(ids: string[], region: string): Promise<S
       const ordered = cleanIds
         .map(id => mapped.find((p: SearchProduct) => p.id === id))
         .filter(Boolean) as SearchProduct[];
+      // A price check reads only the offer; links and titles cost an API call and a DB trip.
+      if (opts.offerOnly) return ordered;
       const tracked = await withPromotionLinks(ordered);
       return cfg.language === 'HE' ? applyHebrewOverrides(tracked) : tracked;
     }

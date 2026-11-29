@@ -1,6 +1,7 @@
 {
   "version": 2,
   "framework": "nextjs",
+  "regions": ["fra1"],
   "buildCommand": "node scripts/check-copy.mjs && npx next build",
   "installCommand": "npm install",
   "outputDirectory": ".next",

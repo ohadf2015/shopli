@@ -53,7 +53,7 @@ export async function pricedLikeProductPage(
   region: RegionCode,
   cards: HomeCard[],
   lookup: (id: string, region: RegionCode) => Promise<number | undefined> = (id, r) =>
-    getProductsByIds([id], r).then((res) => res.find((f) => String(f.id) === id)?.price),
+    getProductsByIds([id], r, { offerOnly: true }).then((res) => res.find((f) => String(f.id) === id)?.price),
   deadlineMs = PRICE_LOOKUP_MS
 ): Promise<{ cards: HomeCard[]; verified: boolean[]; checked: boolean }> {
   const prices: (number | undefined)[] = cards.map(() => undefined);
