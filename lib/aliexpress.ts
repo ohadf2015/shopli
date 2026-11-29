@@ -93,7 +93,7 @@ const refreshing = new Set<string>();
 
 async function callApi(params: Record<string, string>, attempts = 2): Promise<any> {
   const key = cacheKey(params);
-  const stored = key ? await readApiCache(key) : null;
+  const stored = key ? await readApiCache(key, params.method) : null;
   const refresh = async () => {
     const data = await callApiLive(params, attempts);
     if (key) await writeApiCache(key, params.method, data);
