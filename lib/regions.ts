@@ -197,5 +197,5 @@ export const ALL_REGIONS = Object.entries(REGIONS).map(([code, config]) => ({
 export function localCurrency(text: string, region: string): string {
   const sym = getRegion(region).currencySymbol;
   if (!text || sym === '€' || sym === '₪') return text;
-  return text.replace(/€\s?(\d)/g, `${sym}$1`).replace(/(\d+(?:[.,]\d+)?)\s?€/g, `${sym}$1`);
+  return text.replace(/€\s?(\d)/g, (_, d) => sym + d).replace(/(\d+(?:[.,]\d+)?)\s?€/g, (_, n) => sym + n);
 }

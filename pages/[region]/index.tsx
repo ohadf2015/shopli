@@ -3,6 +3,7 @@ import Header from '../../components/Header';
 import SeoHead from '../../components/SeoHead';
 import DealAlertsForm from '../../components/DealAlertsForm';
 import MoodBoardsRow from '../../components/MoodBoardsRow';
+import SeasonalGuides from '../../components/SeasonalGuides';
 import VideoHero from '../../components/VideoHero';
 import { isValidRegion, RegionCode } from '../../lib/regions';
 import type { RegionConfig } from '../../lib/regions';
@@ -110,7 +111,7 @@ function Card({ c, region, sym, rtl, lead = false }: { c: HomeCard; region: stri
   );
 }
 
-export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, asOf }: HomePageProps) {
+export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf }: HomePageProps) {
   const t = rtl ? COPY.he : COPY.en;
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
@@ -243,6 +244,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             {t.asOf} {asOf}
           </p>
         )}
+
+        <SeasonalGuides guides={guides} region={region} rtl={rtl} />
 
         {chips.length > 0 && (
           <section aria-labelledby="browse" className="flex flex-col gap-3">

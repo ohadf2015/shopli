@@ -14,6 +14,12 @@ export interface HomeCard {
   stars: number;
 }
 
+export interface SeasonalGuide {
+  slug: string;
+  title: string;
+  image: string | null;
+}
+
 export interface HomePageProps {
   region: RegionCode;
   config: RegionConfig;
@@ -22,6 +28,7 @@ export interface HomePageProps {
   sellers: HomeCard[];
   chips: Array<{ slug: string; name: string }>;
   moodLinks: Array<{ slug: string; title: string }>;
+  guides?: SeasonalGuide[];
   asOf: string;
   pricesChecked: boolean;
 }
