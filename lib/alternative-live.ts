@@ -21,34 +21,31 @@ async function toEnglish(text: string): Promise<string | null> {
   if (known) return known;
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return null;
-  try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'deepseek/deepseek-v4-flash',
-        temperature: 0,
-        max_tokens: 40,
-        messages: [
-          {
-            role: 'user',
-            content: `Translate this Hebrew product description into a short English shopping search (2-7 words). Keep brand names as they are. Reply with the English words only.\n\n${text.slice(0, 200)}`,
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(6000),
-    });
-    const data: any = await res.json().catch(() => null);
-    const out = String(data?.choices?.[0]?.message?.content || '')
-      .replace(/["'`\n]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (!out || HEBREW_RE.test(out) || out.length > 80) return null;
-    translated.set(text, out);
-    return out;
-  } catch {
-    return null;
+  const prompt = `Translate this Hebrew product description into a short English shopping search (2-7 words). Keep brand names as they are. Reply with the English words only.\n\n${text.slice(0, 200)}`;
+  // Paid flash first (fast); the free model the title cron uses when credit runs out.
+  for (const [model, ms] of [['deepseek/deepseek-v4-flash', 4000], ['nvidia/nemotron-3-super-120b-a12b:free', 6000]] as const) {
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, temperature: 0, max_tokens: 40, reasoning: { enabled: false }, messages: [{ role: 'user', content: prompt }] }),
+        signal: AbortSignal.timeout(ms),
+      });
+      const data: any = await res.json().catch(() => null);
+      const out = String(data?.choices?.[0]?.message?.content || '')
+        .replace(/["'`\n]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (out && !HEBREW_RE.test(out) && out.length <= 80) {
+        translated.set(text, out);
+        return out;
+      }
+      console.warn('[alternative] translate failed', model, res.status, String(data?.error?.message || '').slice(0, 120));
+    } catch (e: any) {
+      console.warn('[alternative] translate failed', model, e?.name || 'error');
+    }
   }
+  return null;
 }
 
 /** Card titles, prices and buy links as the region's product page shows them; past the cap, the search's own. */
