@@ -55,14 +55,18 @@ const config = {
       { source: '/ingest/array/:path*', destination: 'https://eu-assets.i.posthog.com/array/:path*' },
       { source: '/ingest/:path*', destination: 'https://eu.i.posthog.com/:path*' },
     ];
+    // beforeFiles: the product page's dynamic [id] route would otherwise claim "<id>.md".
+    const beforeFiles = [
+      { source: '/:region/product/:id(\\d+).md', destination: '/api/products/markdown?region=:region&id=:id' },
+    ];
     // Local-only proxy to the standalone API server. In production every /api
     // route is served by pages/api, and this rule would point unmatched ones at
     // a localhost that does not exist inside the Vercel function.
-    if (process.env.NODE_ENV === 'production') return feedAliases;
-    return [
-      ...feedAliases,
-      { source: '/api/:path*', destination: 'http://localhost:4123/api/v1/:path*' },
-    ];
+    if (process.env.NODE_ENV === 'production') return { beforeFiles, afterFiles: feedAliases };
+    return {
+      beforeFiles,
+      afterFiles: [...feedAliases, { source: '/api/:path*', destination: 'http://localhost:4123/api/v1/:path*' }],
+    };
   },
   async headers() {
     return [

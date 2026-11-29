@@ -205,3 +205,71 @@ export async function getPriceHistory(
     return [];
   }
 }
+
+/** New products a visitor or agent can add to the daily record per day; past it, checks still answer but nothing new is tracked. */
+export const WATCH_NEW_PER_DAY = 300;
+
+let watchEnsured = false;
+async function ensureWatchedTable(sql: any): Promise<boolean> {
+  if (watchEnsured) return true;
+  try {
+    await sql`
+      CREATE TABLE IF NOT EXISTS watched_products (
+        product_id TEXT NOT NULL,
+        region     TEXT NOT NULL,
+        added_on   DATE NOT NULL DEFAULT CURRENT_DATE,
+        checks     INT NOT NULL DEFAULT 1,
+        PRIMARY KEY (product_id, region)
+      )`;
+    watchEnsured = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A product someone price-checked joins the daily sweep, and today's reading is
+ * recorded from the same by-id lookup the product page uses, so it belongs to
+ * the same price series.
+ */
+export async function watchProduct(
+  region: string,
+  product: { id: string; volume?: number; price?: number }
+): Promise<boolean> {
+  const sql = db();
+  if (!sql || !(await ensureWatchedTable(sql))) return false;
+  try {
+    const rows: Array<{ product_id: string }> = await sql`
+      INSERT INTO watched_products (product_id, region)
+      SELECT ${product.id}, ${region}
+      WHERE EXISTS (SELECT 1 FROM watched_products WHERE product_id = ${product.id} AND region = ${region})
+         OR (SELECT count(*) FROM watched_products WHERE added_on = CURRENT_DATE) < ${WATCH_NEW_PER_DAY}
+      ON CONFLICT (product_id, region) DO UPDATE SET checks = watched_products.checks + 1
+      RETURNING product_id`;
+    if (!rows.length) return false;
+    await recordVolumes(region, [product]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Watched products with no reading yet today, oldest-checked first. */
+export async function watchedDueToday(limit: number): Promise<Array<{ id: string; region: string }>> {
+  const sql = db();
+  if (!sql || !(await ensureWatchedTable(sql)) || !(await ensureTable(sql))) return [];
+  try {
+    const rows: Array<{ product_id: string; region: string }> = await sql`
+      SELECT w.product_id, w.region
+      FROM watched_products w
+      WHERE NOT EXISTS (
+        SELECT 1 FROM product_volume_snapshots s
+        WHERE s.product_id = w.product_id AND s.region = w.region AND s.seen_on = CURRENT_DATE AND s.price IS NOT NULL)
+      ORDER BY w.checks DESC, w.added_on ASC
+      LIMIT ${limit}`;
+    return rows.map((r) => ({ id: r.product_id, region: r.region }));
+  } catch {
+    return [];
+  }
+}
