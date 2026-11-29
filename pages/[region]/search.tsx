@@ -1,5 +1,7 @@
 import { GetServerSideProps } from 'next';
 import { aliexpressIdFromInput } from '../../lib/ae-link';
+import { parseProductRef, resolveShortLink } from '../../lib/agent';
+import { watchProduct } from '../../lib/trend-velocity';
 import { useRouter } from 'next/router';
 import { FormEvent, useState } from 'react';
 import Header from '../../components/Header';
@@ -150,7 +152,7 @@ export default function SearchPage({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={rtl ? 'מה אתם מחפשים?' : 'What are you looking for?'}
+            placeholder={rtl ? 'חפשו או הדביקו קישור מאליאקספרס' : 'Search or paste an AliExpress link'}
             className="flex-1 min-w-0 px-4 py-3 text-sm rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
             style={{ color: 'var(--shopli-navy)' }}
             autoFocus
@@ -220,11 +222,28 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   const rtl = config.direction === 'rtl';
   const q = typeof query?.q === 'string' ? query.q.trim() : '';
 
-  // A pasted AliExpress link or product id goes straight to our page for it,
-  // where the verdict answers "is this a good deal?".
-  const pastedId = aliexpressIdFromInput(q);
-  if (pastedId) {
-    return { redirect: { destination: `/${region}/product/${pastedId}`, permanent: false } };
+  // A pasted AliExpress link goes to our page for it, where the verdict answers
+  // "is this a good deal?", and joins the daily price record so that verdict fills in.
+  const pasted = aliexpressIdFromInput(q);
+  const ref = pasted ? { id: pasted } : parseProductRef(q);
+  if (ref) {
+    const pastedId = 'id' in ref ? ref.id : await resolveShortLink(ref.shortUrl);
+    if (pastedId) {
+      await Promise.race([watchProduct(region, { id: pastedId }), new Promise((r) => setTimeout(r, 800))]);
+      return { redirect: { destination: `/${region}/product/${pastedId}`, permanent: false } };
+    }
+    return {
+      props: {
+        region,
+        config,
+        query: q,
+        products: [],
+        rtl,
+        error: rtl
+          ? 'הקישור הזה לא הוביל למוצר באליאקספרס. פתחו אותו והעתיקו את הכתובת של דף המוצר.'
+          : "That link didn't lead to an AliExpress product. Open it, then copy the address of the product page.",
+      },
+    };
   }
 
   let products: SearchProduct[] = [];

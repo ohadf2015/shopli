@@ -1,5 +1,5 @@
 import { GetServerSideProps } from 'next';
-import { SITE_URL, SITE_NAME, SITE_TAGLINE } from '../lib/seo';
+import { SITE_URL, SITE_NAME } from '../lib/seo';
 import { getAllCollections } from '../lib/collections';
 import { blogPosts, type BlogPost } from '../lib/blog';
 import { comparisons } from '../lib/comparisons';
@@ -33,7 +33,7 @@ function buildLlmsTxt(): string {
   const lines: string[] = [
     `# ${SITE_NAME}`,
     '',
-    `> ${SITE_TAGLINE}. ${SITE_NAME} ranks live AliExpress listings by current price, rating, review count and order volume, and groups them into curated collections, side-by-side comparisons and buying guides.`,
+    `> ${SITE_NAME} records the price and order count of thousands of AliExpress products every day, so it can tell whether today's price is actually low for that product or just a seller's "-60%" label. It also groups live listings into collections, comparisons and buying guides.`,
     '',
     '## About',
     '',
@@ -47,9 +47,13 @@ function buildLlmsTxt(): string {
     `- [Full text of every guide, comparison and collection](${SITE_URL}/llms-full.txt): one Markdown file.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): every indexable URL across all regions.`,
     `- [Product feed](${SITE_URL}/products-feed.xml): current products in XML.`,
-    `- [Hot products API](${SITE_URL}/api/products/hot): JSON, trending picks.`,
-    `- [Product search API](${SITE_URL}/api/products/search?q=QUERY): JSON, keyword search.`,
+    `- [MCP server](${SITE_URL}/api/mcp): Streamable HTTP, no key. Tools: check_aliexpress_price, search_aliexpress_products, get_price_drops, israel_import_tax, list_buying_guides. Add it with \`claude mcp add --transport http shopli ${SITE_URL}/api/mcp\` or any MCP client.`,
+    `- [Price check API](${SITE_URL}/api/products/price-check?product=ALIEXPRESS_URL_OR_ID&region=us): JSON. Is this AliExpress price a real deal? Today's price against the prices we recorded on previous days, with a verdict (good, fair, wait, mixed, new).`,
+    `- Any product page as Markdown: add \`.md\`, e.g. \`${SITE_URL}/us/product/PRODUCT_ID.md\`. Price today, verdict, usual price and the daily price record.`,
+    `- [Today's price drops API](${SITE_URL}/api/products/picks?region=us&reason=price_drop): JSON, products at least 10% under their own usual price, with the ranking terms.`,
+    `- [Product search API](${SITE_URL}/api/products/search?q=QUERY&region=us): JSON, keyword search.`,
     `- [Similar products API](${SITE_URL}/api/products/similar?id=PRODUCT_ID): JSON, related items.`,
+    `- [OpenAPI description](${SITE_URL}/openapi.json) of the JSON endpoints above.`,
     '',
     '## Buying guides',
     '',

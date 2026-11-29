@@ -3,6 +3,8 @@ Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /api/products/
+Allow: /api/mcp
+Allow: /openapi.json
 Disallow: /admin/
 Disallow: /api/
 
