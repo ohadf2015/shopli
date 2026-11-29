@@ -1,8 +1,19 @@
 const MAX_STAGGER = 5;
 
-/** Staggered entrance for product cards still below the fold; returns a cleanup. */
+// Back/forward restores scroll after this runs, so the fold measured here would be wrong.
+let historyNav = false;
+if (typeof window !== 'undefined') {
+  const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+  historyNav = nav?.type === 'back_forward';
+  window.addEventListener('popstate', () => {
+    historyNav = true;
+  });
+}
+
 export function revealCards(): () => void {
-  if (typeof IntersectionObserver === 'undefined') return () => {};
+  const skip = historyNav;
+  historyNav = false;
+  if (skip || typeof IntersectionObserver === 'undefined') return () => {};
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
   const fold = window.innerHeight;

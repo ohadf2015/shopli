@@ -57,7 +57,7 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
             type="speculationrules"
             dangerouslySetInnerHTML={{
               __html: JSON.stringify({
-                prefetch: [{ where: { href_matches: '/*/product/*' }, eagerness: 'moderate' }],
+                prefetch: [{ where: { href_matches: '/*/product/*' }, eagerness: 'conservative' }],
               }),
             }}
           />

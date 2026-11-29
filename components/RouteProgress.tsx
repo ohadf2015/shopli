@@ -1,17 +1,11 @@
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
+// Opacity only: a transform on <main> would re-anchor its position:fixed children (the phone buy bar).
 function animateEnter() {
   const main = document.querySelector('main');
   if (!main?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'ease-out';
-  main.animate(
-    [
-      { opacity: 0, transform: 'translateY(10px) scale(0.995)' },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration: 280, easing }
-  );
+  main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
 }
 
 /**
@@ -27,6 +21,7 @@ export default function RouteProgress() {
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
   const showTimer = useRef<ReturnType<typeof setTimeout>>();
   const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const lastPath = useRef(router.asPath.split(/[?#]/)[0]);
 
   useEffect(() => {
     const start = (url: string, { shallow }: { shallow?: boolean } = {}) => {
@@ -42,7 +37,9 @@ export default function RouteProgress() {
     };
     const enter = (url: string, { shallow }: { shallow?: boolean } = {}) => {
       end();
-      if (!shallow) animateEnter();
+      const path = url.split(/[?#]/)[0];
+      if (!shallow && path !== lastPath.current) animateEnter();
+      lastPath.current = path;
     };
     router.events.on('routeChangeStart', start);
     router.events.on('routeChangeComplete', enter);

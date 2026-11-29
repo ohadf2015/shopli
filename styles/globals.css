@@ -265,7 +265,7 @@ html:not([dir="rtl"]) .section-title {
   animation: page-out 0.12s ease-in both;
 }
 ::view-transition-new(root) {
-  animation: page-in 0.28s var(--ease-spring) both;
+  animation: page-in 0.24s ease-out both;
 }
 .site-header {
   view-transition-name: site-header;
@@ -277,11 +277,19 @@ html:not([dir="rtl"]) .section-title {
 ::view-transition-old(site-header) {
   display: none;
 }
+::view-transition-old(site-header):only-child {
+  display: block;
+  animation: page-out 0.12s ease-in both;
+}
+::view-transition-new(site-header):only-child {
+  animation: page-in 0.28s ease-out both;
+}
 @keyframes page-out {
   to { opacity: 0; }
 }
+/* Fade only: .fade-in, .trend-card and .sale-hero already rise inside the new page. */
 @keyframes page-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.995); }
+  from { opacity: 0; }
 }
 
 /* Set after hydration by lib/reveal-cards.ts, so crawlers and no-JS readers see every card. */
