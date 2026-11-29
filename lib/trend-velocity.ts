@@ -103,9 +103,6 @@ export async function recordVolumes(
       FROM UNNEST(${ids}::text[], ${volumes}::bigint[], ${prices}::numeric[]) AS t(id, vol, pr)
       ON CONFLICT (product_id, region, seen_on)
       DO UPDATE SET volume = EXCLUDED.volume, price = COALESCE(EXCLUDED.price, product_volume_snapshots.price)`;
-    const [where] = await sql`select current_database() db, current_setting('neon.timeline_id', true) tl, inet_server_addr()::text addr, now() at_, (select count(*) from product_volume_snapshots where seen_on = current_date and region = ${region}) n`;
-    const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL || '';
-    console.warn('recordVolumes wrote', region, rows.length, new URL(url).hostname, JSON.stringify(where));
     return rows.length;
   } catch (e) {
     console.warn('recordVolumes failed', region, String(e).slice(0, 300));
