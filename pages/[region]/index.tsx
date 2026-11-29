@@ -14,7 +14,6 @@ import { trackRails } from '../../lib/rail-beacon';
 import { breadcrumbJsonLd, listingProductsJsonLd, websiteJsonLd, SITE_URL } from '../../lib/seo';
 import { cacheIfNotEmpty } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
-import { wantsMarkdown, homeMarkdown } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 
@@ -260,23 +259,15 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, req, res }) => {
+export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
   const region = (query?.region as string) || (params?.region as string) || 'eu';
   // Unknown region slugs must 404, not render the EU homepage as a duplicate.
   if (!isValidRegion(region)) return { notFound: true };
 
-  res.setHeader('Vary', 'Accept');
   const props = await loadHomeProps(region);
   const found = props.drops.length + props.sellers.length > 0 && props.pricesChecked;
 
   cacheIfNotEmpty(res, found, 'public, s-maxage=600, stale-while-revalidate=86400');
-
-  if (wantsMarkdown(req.headers.accept)) {
-    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-    res.write(homeMarkdown(props, props.rtl ? COPY.he : COPY.en));
-    res.end();
-    return { props };
-  }
 
   return { props };
 };
