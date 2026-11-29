@@ -1,6 +1,19 @@
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
+function animateEnter() {
+  const main = document.querySelector('main');
+  if (!main?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'ease-out';
+  main.animate(
+    [
+      { opacity: 0, transform: 'translateY(10px) scale(0.995)' },
+      { opacity: 1, transform: 'none' },
+    ],
+    { duration: 280, easing }
+  );
+}
+
 /**
  * Thin bar across the top while a client-side navigation is waiting on the
  * server. Every page here is server-rendered, so a tap on a link fetches that
@@ -27,12 +40,16 @@ export default function RouteProgress() {
       setState((s) => (s === 'loading' ? 'done' : 'idle'));
       hideTimer.current = setTimeout(() => setState('idle'), 300);
     };
+    const enter = (url: string, { shallow }: { shallow?: boolean } = {}) => {
+      end();
+      if (!shallow) animateEnter();
+    };
     router.events.on('routeChangeStart', start);
-    router.events.on('routeChangeComplete', end);
+    router.events.on('routeChangeComplete', enter);
     router.events.on('routeChangeError', end);
     return () => {
       router.events.off('routeChangeStart', start);
-      router.events.off('routeChangeComplete', end);
+      router.events.off('routeChangeComplete', enter);
       router.events.off('routeChangeError', end);
       clearTimeout(showTimer.current);
       clearTimeout(hideTimer.current);

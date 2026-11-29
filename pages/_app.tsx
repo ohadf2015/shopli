@@ -7,6 +7,7 @@ import { Assistant, Space_Grotesk } from 'next/font/google';
 import '../styles/globals.css';
 import { organizationJsonLd } from '../lib/seo';
 import { installClickTracking, landingContext } from '../lib/analytics';
+import { revealCards } from '../lib/reveal-cards';
 import { getRegion } from '../lib/regions';
 import Footer from '../components/Footer';
 import RouteProgress from '../components/RouteProgress';
@@ -70,6 +71,8 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
     document.documentElement.dir = config.direction;
     document.documentElement.lang = config.lang;
   }, [router.asPath, router.query]);
+
+  useEffect(() => revealCards(), [router.asPath]);
 
   const orgLd = organizationJsonLd();
 

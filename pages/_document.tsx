@@ -52,6 +52,16 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
           <link rel="dns-prefetch" href="https://api-sg.aliexpress.com" />
           <link rel="dns-prefetch" href="https://www.aliexpress.com" />
 
+          {/* Prefetch, not prerender: a prerendered page would run analytics for visits that never happen. */}
+          <script
+            type="speculationrules"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                prefetch: [{ where: { href_matches: '/*/product/*' }, eagerness: 'moderate' }],
+              }),
+            }}
+          />
+
           {/* PostHog analytics (EU project 151059, shared across products, split by $host) */}
           <script
             dangerouslySetInnerHTML={{
