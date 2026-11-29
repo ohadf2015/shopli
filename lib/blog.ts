@@ -39,6 +39,8 @@ export interface ReviewDigest {
   /** Lifetime star ratings and average, from the listing's own counter. */
   ratingCount: number;
   avgStars: number;
+  /** Lifetime star counts, 1★ to 5★. The written-review sample skews positive; this does not. */
+  histogram?: [number, number, number, number, number];
   /** Written reviews read, and how many of those gave 4-5 stars. */
   sampled: number;
   positive: number;

@@ -75,6 +75,8 @@ test('cheapestSeller keeps the same model, drops weak sellers, and takes the low
   ];
   assert.equal(cheapestSeller(results, pick)?.id, 'reseller');
   assert.equal(cheapestSeller([], pick), null);
+  assert.equal(cheapestSeller(results, { ...pick, sellerCompare: false }), null);
+  assert.equal(cheapestSeller(results, { name: 'x', keyword: 'x' }), null);
 });
 
 test('titleExcludes drops accessories that name the model', () => {

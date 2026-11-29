@@ -35,6 +35,8 @@ export interface BlogPick {
   titleIncludes?: string[];
   /** Drop results whose title contains any of these, e.g. ['boom arm'] for a mic model. */
   titleExcludes?: string[];
+  /** false when titles can't tell this model from look-alikes, so no "cheaper seller" claim is made. */
+  sellerCompare?: boolean;
 }
 
 /** USD per one unit of each currency. Rough: only used for a price floor. */
@@ -97,6 +99,7 @@ export function cheapestSeller<T extends { price: number; currency?: string; tit
   products: T[],
   pick: BlogPick
 ): T | null {
+  if (pick.sellerCompare === false || !pick.titleIncludes?.length) return null;
   const sellers = pickCandidates(products, pick.minPriceUsd, pick.titleIncludes, pick.titleExcludes).filter(
     // A listing with no sales is often a spare part that names the model.
     (p) => p.price > 0 && (p.volume ?? 0) >= 10 && passesQualityGate(p)

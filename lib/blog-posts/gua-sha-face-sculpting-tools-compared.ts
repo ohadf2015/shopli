@@ -10,28 +10,28 @@ export const post: BlogPost = {
     en: 'Gua Sha vs Lymphatic Face Brush vs Microcurrent: Worth It?',
   },
   metaDesc: {
-    en: 'A £3.25 gua sha stone, the £4.70 lymphatic face brush and an £11.68 microcurrent device compared: what buyers wrote, what depuffing means, what to skip.',
+    en: 'We compared a £3.25 gua sha stone, the viral £4.70 lymphatic face brush and an £11.68 microcurrent device: what buyers say and what depuffing to expect.',
   },
   intro: {
-    en: "Google's Holiday 100 list, published on 9 November, says searches for a lymphatic sculpting face brush rose 400% this year, and the brush, the gua sha stone and the little microcurrent gadgets all sell for a few pounds on AliExpress. They're cheap enough to try, but it helps to know what they can and can't do before you buy. We compared one of each, read every written review on all three listings, and checked prices on 29 November.",
+    en: "Google's Holiday 100 list, published on 9 November, says searches for a lymphatic sculpting face brush rose 400% this year, and the brush, the gua sha stone and the little microcurrent gadgets all sell for a few pounds on AliExpress. They're cheap enough to try, but it helps to know what they can and can't do before you buy. We compared one of each, read the latest written reviews on each listing, and checked prices on 29 November.",
   },
   sections: [
     {
       heading: { en: '1. How to choose: what each tool actually does' },
       body: {
-        en: "All three do roughly the same job, which is a few minutes of massage that pushes fluid away from the face and leaves the skin feeling warm and fresh. Good research on any of them is thin, and nothing here burns fat, tightens skin for good or changes the shape of your jaw. What you can reasonably expect is a less puffy face on a bad morning, and that wears off within hours. So choose by what you'll actually keep doing. A gua sha stone is the classic: a flat piece of stone you glide over oiled skin, slowly and with light pressure. It needs a bit of technique, and it should be real stone, cool to the touch. The lymphatic brush is the trending one, a soft dry brush shaped to the jaw and cheeks. It's the easiest to use, needs no oil and takes about two minutes. A microcurrent (EMS) device sends a small current through the skin through a gel or serum. It costs more, it needs charging and regular use, and it isn't for everyone (see section 4).",
+        en: "All three do roughly the same job, a few minutes of massage that helps shift fluid around and leaves your skin feeling warm and fresh. Good research on any of them is thin, and nothing here burns fat, tightens skin for good or changes the shape of your jaw. What you can reasonably expect is a less puffy face on a bad morning, and that wears off within hours. So choose by what you'll actually keep doing. A gua sha stone is the classic: a flat piece of stone you glide over oiled skin, slowly and with light pressure. It needs a bit of technique, and it should be real stone, cool to the touch. The lymphatic brush is the trending one, a soft dry brush shaped to the jaw and cheeks. It's the easiest to use, needs no oil and takes about two minutes. A microcurrent (EMS) device sends a small current into the skin, with a gel or serum in between. It costs more, it needs charging and regular use, and it isn't for everyone (see section 4).",
       },
     },
     {
       heading: { en: '2. Listings to skip' },
       body: {
-        en: "Search for gua sha and many of the top results aren't face tools at all. There are resin body boards, wide-tooth combs and stainless steel scrapers for sore muscles, so check that the listing says natural stone and shows a face-sized piece. Be relaxed about the word jade: three of the reviewers we read weren't sure their stone was really jade, and one wrote that it isn't jade but is natural stone. That's fine for a massage tool, just don't pay extra for the name. Then there are the £22 to £24 \"Mini HIFU\" handsets, which have well over a thousand sales each. HIFU is a clinic treatment, and a £23 gadget shouldn't be expected to do what a clinic machine does. Device searches also bring up conductive gel listings, which are an add-on, not the device. Finally, the brush and the microcurrent device we compared have more than 3,600 ratings between them and not a single 1- or 2-star one. That tells you less than it seems, so read what people actually wrote.",
+        en: "Search for gua sha and many of the top results aren't face tools at all. There are resin body boards, wide-tooth combs and stainless steel scrapers for sore muscles, so check that the listing says natural stone and shows a face-sized piece. Don't get hung up on the word jade: three of the reviewers we read weren't sure their stone was really jade, and one wrote that it isn't jade but is natural stone. That's fine for a massage tool, just don't pay extra for the name. Then there are the £22 to £24 \"Mini HIFU\" handsets, which have well over a thousand sales each. HIFU is a clinic treatment, and a £23 gadget shouldn't be expected to do what a clinic machine does. Device searches also bring up conductive gel listings, which are an add-on, not the device. Finally, the brush and the microcurrent device we compared have more than 3,600 ratings between them and not a single 1- or 2-star one. That tells you less than it seems, so read what people actually wrote.",
       },
     },
     {
       heading: { en: '3. Who should buy which' },
       body: {
-        en: "Get the lymphatic brush if you want the easy option. It's the easiest to keep up, because it takes two minutes and no oil. In the 60 recent reviews we read, 28 said the bristles were soft and pleasant, two found it smaller than expected, and one wished they were firmer. Get the gua sha stone if you already have a face oil you like and enjoy a slower routine. Of 59 reviewers, 29 confirmed it was real stone rather than plastic, but three said the edges could be better polished, and it's thin enough that you shouldn't drop it on a tiled floor. Get the microcurrent device only if you'll use it most days. Four reviewers said that regular use is the whole point, four hadn't even switched it on yet, and one found the cleansing mode stung unless used gently. You'll also need a gel or serum to use with it.",
+        en: "Go for the lymphatic brush if you want something you'll actually stick with, as it takes two minutes and no oil. In the 60 recent reviews we read, 28 said the bristles were soft and pleasant, two found the brush smaller than expected, and one wished the bristles were firmer. The gua sha stone suits you if you already have a face oil you like and don't mind a slower routine. Of 59 reviewers, 29 said it was real stone rather than plastic, but three said the edges could be better polished, and it's thin enough that you shouldn't drop it on a tiled floor. Only buy the microcurrent device if you'll use it most days. Four reviewers said it's only worth it with regular use, four hadn't even switched it on yet, and one found the cleansing mode stung unless used gently. You'll also need a gel or serum to use with it.",
       },
     },
     {
@@ -50,7 +50,7 @@ export const post: BlogPost = {
   faq: [
     {
       q: { en: 'Does gua sha really reduce puffiness?' },
-      a: { en: "It can make a puffy face look less puffy for a few hours, because massage moves fluid that has built up overnight. The effect is temporary, and there's little good evidence for lasting change." },
+      a: { en: "It can make your face look less puffy for a few hours, probably because massage helps shift fluid that builds up overnight. The effect doesn't last, and there's little good evidence for lasting change." },
     },
     {
       q: { en: 'Is a lymphatic face brush better than gua sha?' },
@@ -82,6 +82,7 @@ export const post: BlogPost = {
       label: { en: 'Lymphatic face brush' },
       keyword: 'lymphatic contour face brush',
       productId: '1005012968026008',
+      sellerCompare: false,
       titleIncludes: ['Lymphatic Contour Face Brush'],
       minPriceUsd: 2,
     },
@@ -123,6 +124,7 @@ export const post: BlogPost = {
           { en: 'A two-minute morning routine' },
         ],
         reviews: {
+          histogram: [0, 0, 102, 312, 2958],
           ratingCount: 3372,
           avgStars: 4.9,
           sampled: 60,
@@ -153,6 +155,7 @@ export const post: BlogPost = {
           { en: 'A slower massage with face oil' },
         ],
         reviews: {
+          histogram: [10, 6, 24, 52, 576],
           ratingCount: 668,
           avgStars: 4.8,
           sampled: 59,
@@ -183,6 +186,7 @@ export const post: BlogPost = {
           { en: 'Daily users who want a gadget' },
         ],
         reviews: {
+          histogram: [0, 0, 4, 14, 231],
           ratingCount: 249,
           avgStars: 4.9,
           sampled: 60,

@@ -77,6 +77,7 @@ test('a region-only post is complete in the language of every region it runs in'
         assert.ok(texts.every((x) => has(x, lang)), `${where}: comparison ${c.productId}`);
         assert.equal(c.specs.length, post.comparison!.specLabels.length, `${where}: spec count ${c.productId}`);
         assert.ok(c.reviews.positive <= c.reviews.sampled, `${where}: positive > sampled`);
+        if (c.reviews.histogram) assert.equal(c.reviews.histogram.reduce((x, y) => x + y, 0), c.reviews.ratingCount, `${where}: histogram sum ${c.productId}`);
         assert.ok(post.relatedProducts.some((p) => p.name === c.pick && p.productId === c.productId), `${where}: ${c.pick} has no bound pick`);
       }
       for (const l of post.comparison?.specLabels || []) assert.ok(has(l, lang), `${where}: spec label`);

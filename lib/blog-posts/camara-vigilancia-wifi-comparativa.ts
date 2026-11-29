@@ -7,31 +7,31 @@ export const post: BlogPost = {
   category: 'comparison',
   publishDate: '2026-11-29',
   title: {
-    es: 'Cámara de vigilancia WiFi: 3 de AliExpress comparadas',
+    es: 'Cámaras de vigilancia WiFi de AliExpress: comparamos tres',
   },
   metaDesc: {
-    es: 'MOES, Xiaomi y ANSVICAM: qué WiFi necesitan, microSD o nube, la trampa de la versión china y lo que se quejan los compradores. Precios del 29 de noviembre.',
+    es: 'MOES, Xiaomi y ANSVICAM: qué WiFi necesitan, microSD o nube, la trampa de la versión china y de qué se quejan los compradores. Precios del 29 de noviembre.',
   },
   intro: {
-    es: 'Por unos 35 € en AliExpress tienes una cámara WiFi que gira, ve de noche y te avisa en el móvil. Las tres que comparamos cuestan casi lo mismo, así que la diferencia está en otra parte: dónde la vas a poner, con qué app la vas a manejar y si te vale con una microSD o vas a acabar pagando una suscripción. Hemos leído todas las reseñas escritas recientes de cada anuncio y contado de qué se quejan los compradores, que es donde de verdad se ve cada cámara.',
+    es: 'Por unos 35 € en AliExpress tienes una cámara WiFi que gira, ve de noche y te avisa en el móvil. Las tres que comparamos cuestan casi lo mismo, así que lo que decide es otra cosa: dónde la vas a poner, con qué app la vas a manejar y si te vale con una microSD o vas a acabar pagando una suscripción. Hemos leído todas las reseñas recientes con texto de cada anuncio y apuntado de qué se quejan los compradores, porque ahí es donde se ve cómo es cada cámara de verdad.',
   },
   sections: [
     {
       heading: { es: '1. Cómo elegir: WiFi, app y dónde se guardan los vídeos' },
       body: {
-        es: 'Lo primero es tu WiFi. La mayoría de cámaras Tuya baratas solo se conectan a 2,4 GHz (un comprador de la MOES lo confirma), y muchos routers de operadora juntan las bandas de 2,4 y 5 GHz bajo el mismo nombre. Si el emparejamiento falla, separa las dos redes un momento desde el router, conecta la cámara a la de 2,4 GHz y vuelve a juntarlas. Lo segundo es la app. MOES y ANSVICAM funcionan con Tuya o Smart Life, que es la misma plataforma de los enchufes y bombillas baratos que quizá ya tienes; Xiaomi va con Mi Home. Elige la que ya usas en casa, porque tener tres apps de cámaras es un engorro. Lo tercero es la grabación. Con una microSD la cámara graba en local y no pagas nada; la nube es una suscripción aparte que la app te ofrecerá en cuanto la abras. Para una casa normal, una tarjeta de 64 GB basta y tus vídeos no salen de casa. Y por privacidad: cambia la contraseña de tu cuenta de la app, activa la verificación en dos pasos si la ofrece, y si la cámara está en el salón, busca un modo privacidad que gire la lente hacia dentro.',
+        es: 'Antes de mirar megapíxeles, mira tu WiFi. Casi todas las cámaras Tuya baratas solo se conectan a 2,4 GHz (un comprador de la MOES lo confirma), y los routers que dan las operadoras suelen juntar las bandas de 2,4 y 5 GHz en una sola red con el mismo nombre. Si la cámara no se empareja, casi siempre es por eso: separa las dos bandas un rato desde el router, conéctala a la de 2,4 y luego vuelve a dejarlo como estaba. La app importa más de lo que parece. MOES y ANSVICAM van con Tuya o Smart Life, la misma app de los enchufes y bombillas baratos que a lo mejor ya tienes en casa, y Xiaomi va con Mi Home. Quédate con la que ya uses, porque tener cada cámara en una app distinta acaba siendo un lío. Con la grabación no te compliques: con una microSD de 64 GB la cámara graba en local, no pagas nada y los vídeos no salen de casa. La app te va a ofrecer la nube en cuanto la abras, pero es una suscripción y no hace falta. Y un par de cosas de privacidad que mucha gente se salta: pon una contraseña propia en la cuenta de la app, activa la verificación en dos pasos si existe y, si la cámara va en el salón, que tenga modo privacidad para esconder la lente cuando estás en casa.',
       },
     },
     {
       heading: { es: '2. Trampas: versión china, revendedores y "8MP" que no lo son' },
       body: {
-        es: 'Casi todas las Xiaomi PTZ que aparecen en AliExpress son la versión china. Algunos anuncios lo ponen en el título ("Versión China") y otros no; en el anuncio que comparamos, que no lo dice, un comprador cuenta que "la cámara habla en chino y no puedo cambiar el idioma". Varios compradores fuera de China la usan sin problema con Mi Home, pero los avisos de voz de la propia cámara pueden salir en chino. Segunda trampa: Stone\'s Store vende la misma Xiaomi a 30,21 € y aparece arriba en casi cualquier búsqueda. Su 98 % de valoraciones positivas es la nota de la tienda, que es igual en cables, tarjetas y cámaras, no la del producto, y entre las 453 valoraciones de esa Xiaomi no hay ni una de 1 o 2 estrellas, algo raro en una cámara. Si compras ahí, compras a un revendedor, no a la marca. Tercera: los megapíxeles de las cámaras de exterior de doble lente. La ANSVICAM se anuncia como 8MP 4K, y tres de 45 compradores dicen que no lo es; uno lo explica: "tiene 2 cámaras, ambas de 4MP". Cuenta con dos imágenes de 4MP, que es lo que realmente ves en la app.',
+        es: 'Casi todas las Xiaomi PTZ que aparecen en AliExpress son la versión china. Algunos anuncios lo ponen en el título ("Versión China") y otros no; en el anuncio que comparamos, que no lo dice, un comprador cuenta que "la cámara habla en chino y no puedo cambiar el idioma". Varios compradores fuera de China la usan sin problema con Mi Home, pero los avisos de voz de la propia cámara pueden salir en chino. Otra cosa que conviene saber: Stone\'s Store vende la misma Xiaomi a 30,21 € y aparece arriba en casi cualquier búsqueda. Su 98 % de valoraciones positivas es la nota de la tienda, que es igual en cables, tarjetas y cámaras, no la del producto, y entre las 453 valoraciones de esa Xiaomi no hay ni una de 1 o 2 estrellas, algo raro en una cámara. Si compras ahí, compras a un revendedor, no a la marca. Y ojo con los megapíxeles de las cámaras de exterior de doble lente. La ANSVICAM se anuncia como 8MP 4K, y tres de 45 compradores dicen que no lo es; uno lo explica: "tiene 2 cámaras, ambas de 4MP". Haz la cuenta con dos imágenes de 4MP, que es lo que vas a ver en la app.',
       },
     },
     {
       heading: { es: '3. Cuál comprar según tu caso' },
       body: {
-        es: 'Si quieres vigilar el piso, a un bebé o al perro, la MOES es la apuesta segura: interior, gira, tiene modo privacidad y funciona con Tuya y Smart Life. No la compres si necesitas que vigile el exterior o si esperas que siga a una persona de forma precisa: cuatro compradores dicen que el seguimiento es irregular. Si ya tienes la casa llena de cosas Xiaomi, la Mi 360 2K cabe en Mi Home junto al resto, pero asume que es la versión china. Si lo que quieres es ver la puerta, el patio o la entrada del garaje, la ANSVICAM es la única de las tres pensada para exterior, con foco y sirena. Es también la que más quejas tiene: cortes de WiFi y un cable de alimentación corto. Mídelo antes de taladrar. Y si la cámara de fuera va a captar la acera o la calle, ten en cuenta que la Agencia Española de Protección de Datos limita lo que una cámara particular puede grabar de la vía pública: encuadra solo tu propiedad.',
+        es: 'Si quieres vigilar el piso, a un bebé o al perro, la MOES es la apuesta segura: interior, gira, tiene modo privacidad y funciona con Tuya y Smart Life. No la compres si necesitas que vigile el exterior o si esperas que siga a una persona de forma precisa: cuatro compradores dicen que el seguimiento es irregular. Si ya tienes la casa llena de cosas Xiaomi, la Mi 360 2K cabe en Mi Home junto al resto, pero da por hecho que te llegará la versión china. Si lo que quieres es ver la puerta, el patio o la entrada del garaje, la ANSVICAM es la única de las tres pensada para exterior, con foco y sirena. También es la que más quejas acumula, sobre todo por cortes de WiFi y un cable de alimentación corto, así que mide la distancia hasta el enchufe antes de taladrar. Y al colocarla, ten en cuenta que, según la Agencia Española de Protección de Datos, una cámara particular no debe grabar la vía pública más allá de lo imprescindible: oriéntala hacia tu propiedad y no hacia la acera.',
       },
     },
     {
@@ -50,7 +50,7 @@ export const post: BlogPost = {
   faq: [
     {
       q: { es: '¿Las cámaras WiFi de AliExpress funcionan con WiFi de 5 GHz?' },
-      a: { es: 'La mayoría de las Tuya baratas solo funcionan a 2,4 GHz, y algunos anuncios más nuevos dicen doble banda. Mira el título del anuncio y, si tu router junta las dos bandas, sepáralas mientras emparejas la cámara.' },
+      a: { es: 'La mayoría de las Tuya baratas solo funcionan a 2,4 GHz, aunque algunos anuncios recientes ya indican doble banda. Mira el título del anuncio y, si tu router junta las dos bandas, sepáralas mientras emparejas la cámara.' },
     },
     {
       q: { es: '¿Hace falta pagar una suscripción en la nube?' },
@@ -62,7 +62,7 @@ export const post: BlogPost = {
     },
     {
       q: { es: '¿Puedo poner una cámara que grabe la calle?' },
-      a: { es: 'Una cámara particular debe enfocar tu casa o tu parcela. Si capta la acera o la calle, la AEPD considera que ya no es un uso doméstico, así que encuádrala solo hacia lo tuyo.' },
+      a: { es: 'Una cámara particular debe enfocar tu casa o tu parcela. La AEPD recuerda que no se puede grabar la vía pública salvo la parte mínima imprescindible, así que encuádrala hacia lo tuyo y deja fuera la acera y la calle.' },
     },
   ],
   keywords: [
@@ -79,25 +79,26 @@ export const post: BlogPost = {
     {
       name: 'MOES Tuya Pan/Tilt 4MP',
       label: { es: 'MOES interior 4MP (Tuya)' },
-      keyword: 'MOES Tuya WiFi Pan/Tilt camara 4MP',
+      keyword: 'moes pan tilt camera',
       productId: '1005006696248897',
-      titleIncludes: ['MOES'],
+      titleIncludes: ['MOESTuya'],
       minPriceUsd: 20,
     },
     {
       name: 'Xiaomi Mi 360 PTZ 2K',
       label: { es: 'Xiaomi Mi 360 2K' },
-      keyword: 'Xiaomi Mi 360 PTZ 2K camara',
+      keyword: 'xiaomi 360 2k',
       productId: '1005009142249390',
-      titleIncludes: ['Xiaomi'],
+      titleIncludes: ['PTZ 2K', '2K PTZ'],
       minPriceUsd: 20,
     },
     {
       name: 'ANSVICAM dual lens outdoor',
       label: { es: 'ANSVICAM exterior doble lente' },
-      keyword: 'ANSVICAM Tuya doble lente PTZ exterior',
+      keyword: 'outdoor ptz camera wifi tuya',
       productId: '1005008564152619',
-      titleIncludes: ['ANSVICAM'],
+      sellerCompare: false,
+      titleIncludes: ['doble lente de 8MP', 'doble lente 4K, 8MP', 'doble lente 4K 8MP', '8MP HD de Doble Lente'],
       minPriceUsd: 20,
     },
   ],
@@ -124,6 +125,7 @@ export const post: BlogPost = {
           { es: 'No trae cargador USB' },
         ],
         reviews: {
+          histogram: [13, 12, 16, 52, 884],
           ratingCount: 977,
           avgStars: 4.8,
           sampled: 60,
@@ -155,6 +157,7 @@ export const post: BlogPost = {
           { es: 'Versión china: voz en chino' },
         ],
         reviews: {
+          histogram: [3, 0, 1, 3, 63],
           ratingCount: 70,
           avgStars: 4.8,
           sampled: 31,
@@ -169,7 +172,7 @@ export const post: BlogPost = {
             { es: 'El seguimiento no funcionó y no hubo soporte (1 de 31)' },
             { es: 'Solo graba clips cortos por evento (1 de 31)' },
           ],
-          quote: { es: 'La cámara funciona muy bien, pero habla en chino y no puedo cambiar el idioma. No es un inconveniente.' },
+          quote: { es: 'La cámara funciona muy bien, pero habla en chino y no puedo cambiar el idioma. Para mí no es un problema.' },
         },
         verdict: { es: 'Tiene sentido si ya tienes cosas Xiaomi en casa. Si empiezas de cero, la MOES te da más por lo mismo.' },
       },
@@ -183,9 +186,10 @@ export const post: BlogPost = {
           { es: '"8MP" (2 × 4MP según compradores)' },
           { es: 'Tuya o Smart Life, ONVIF' },
           { es: 'microSD o nube' },
-          { es: 'Cable corto, WiFi a veces se cae' },
+          { es: 'Cable corto, cortes de WiFi' },
         ],
         reviews: {
+          histogram: [8, 6, 8, 16, 156],
           ratingCount: 194,
           avgStars: 4.6,
           sampled: 45,
@@ -199,7 +203,7 @@ export const post: BlogPost = {
             { es: 'Se desconecta del WiFi (4 de 45)' },
             { es: 'Cable de alimentación demasiado corto (4 de 45)' },
             { es: 'No es la resolución anunciada (3 de 45)' },
-            { es: 'No llegó a conectarse (3 de 45)' },
+            { es: 'No hubo forma de conectarla (3 de 45)' },
           ],
           quote: { es: 'Funciona muy bien, detecta humanos perfectamente y se pueden ajustar muchos parámetros desde la app.' },
         },

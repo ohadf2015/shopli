@@ -15,7 +15,7 @@ export const post: BlogPost = {
     en: 'Rotary, foil or beard trimmer? We compared 3 AliExpress shavers by what buyers wrote, what spare heads cost, and what to check before a Hanukkah gift.',
   },
   intro: {
-    he: 'מי שחיפש פעם מכונת גילוח בעלי אקספרס יודע שאחרי שתי דקות כולן נראות אותה מכונה. מה שבאמת משנה זה איזה ראש מתאים לזקן שלכם, אם אפשר לשטוף אותה מתחת לברז, והאם בעוד שנה עוד תמצאו לה ראש חלופי. לקחנו שלוש מכונות מהחנויות של היצרנים עצמם: אחת עם ראשים עגולים, אחת עם רשת וטרימר אחד לזקן. על כל אחת קראנו 60 ביקורות של קונים. המחירים כאן נכונים ל-29 בנובמבר.',
+    he: 'מי שחיפש פעם מכונת גילוח בעלי אקספרס יודע שאחרי שתי דקות כולן נראות אותה מכונה. מה שבאמת משנה זה איזה ראש מתאים לזקן שלכם, אם אפשר לשטוף אותה מתחת לברז, והאם בעוד שנה עוד תמצאו לה ראש חלופי. לקחנו שלוש מכונות מהחנויות של היצרנים עצמם: אחת עם ראשים עגולים, אחת עם רשת, וטרימר לזקן. על כל אחת קראנו 60 ביקורות של קונים. המחירים כאן נכונים ל-29 בנובמבר.',
     en: 'AliExpress has thousands of electric shavers and most look the same in the photos. What actually separates them is three things: which head type suits your beard, whether you can rinse it or only brush it clean, and whether you will find a replacement head a year from now. We checked three shavers from the makers\' own stores, one of each type, and read 60 written reviews of each. Here is what came out, with prices as of 29 November.',
   },
   sections: [
@@ -25,8 +25,8 @@ export const post: BlogPost = {
         en: '1. How to choose: rotary, foil or trimmer',
       },
       body: {
-        he: 'מכונת רשת, כמו של בראון, חותכת בקו ישר ונותנת את הגילוח הכי צמוד. אם אתם מתגלחים כל בוקר או שהעור שלכם נוטה להאדים, זה בדרך כלל הכיוון. מכונה עם ראשים עגולים, כמו של פיליפס, זורמת יותר עם קו הלסת והצוואר, ומסתדרת טוב יותר כשיש כבר זיפים של כמה ימים או זקן עבה. טרימר לא מגלח חלק. הוא מקצר לאורך קבוע לפי המסרק, ולמי שמחזיק זקן או זיפים זה הכלי העיקרי. מה שנמכר כ"סט גילוח" או כקומבו הוא בדרך כלל גוף אחד עם כמה ראשים מתחלפים. מתגלחים במקלחת? תחפשו מודעה שכתוב בה עמיד במים, עדיף עם IPX7. "ניתן לשטוף" אומר לפעמים רק שהראש יוצא ונשטף, והגוף עצמו לא אוהב מים. ולגבי טעינה, כדאי USB-C. שלוש המכונות פה נטענות ככה, כלומר מהמטען של הטלפון, בלי לחפש מתאם לשקע.',
-        en: 'A foil shaver (like Braun) cuts in a straight line and gives the closest shave, so it is the usual choice for daily shavers and sensitive skin. A rotary shaver (round heads, like Philips) follows the jawline, handles the neck well, and copes better with a few days of stubble or a coarse beard. A beard trimmer is not meant for a smooth shave at all: it cuts to a fixed length with guide combs, for people who keep a beard or stubble. If you shave in the shower, look for a listing that says waterproof outright, ideally with an IPX7 rating. "Washable" sometimes means only the head rinses and the body does not. Last, USB-C charging. All three here charge that way, so your phone charger does the job and you need no adapter for an Israeli socket.',
+        he: 'מכונת רשת, כמו של בראון, חותכת בקו ישר ונותנת את הגילוח הכי צמוד. אם אתם מתגלחים כל בוקר או שהעור שלכם נוטה להאדים, זה בדרך כלל הכיוון. מכונה עם ראשים עגולים, כמו של פיליפס, עוקבת טוב יותר אחרי קו הלסת והצוואר, ומסתדרת טוב יותר כשיש כבר זיפים של כמה ימים או זקן עבה. טרימר לא מגלח חלק. הוא מקצר לאורך קבוע לפי המסרק, ולמי שמחזיק זקן או זיפים זה הכלי העיקרי. מה שנמכר כ"סט גילוח" או כקומבו הוא בדרך כלל גוף אחד עם כמה ראשים מתחלפים. מתגלחים במקלחת? תחפשו מודעה שכתוב בה במפורש "עמיד במים", עדיף עם IPX7. "ניתן לשטוף" אומר לפעמים רק שהראש יוצא ונשטף, והגוף עצמו לא אוהב מים. ולגבי טעינה, כדאי USB-C. שלוש המכונות כאן נטענות ככה, אז המטען של הטלפון מספיק ולא צריך לחפש מתאם לשקע.',
+        en: 'A foil shaver (like Braun) cuts in a straight line and gives the closest shave, so it is the usual choice for daily shavers and sensitive skin. A rotary shaver (round heads, like Philips) follows the jawline, handles the neck well, and copes better with a few days of stubble or a coarse beard. A beard trimmer is not meant for a smooth shave at all: it cuts to a fixed length with guide combs, for people who keep a beard or stubble. If you shave in the shower, look for a listing that says waterproof outright, ideally with an IPX7 rating. "Washable" sometimes means only the head rinses and the body does not. Finally, look for USB-C charging. All three here charge that way, so your phone charger does the job and you need no adapter for an Israeli socket.',
       },
     },
     {
@@ -35,7 +35,7 @@ export const post: BlogPost = {
         en: '2. Listings and stores worth a second look',
       },
       body: {
-        he: 'כשמחפשים מכונת גילוח עם משלוח לישראל, חנות בשם Stone\'s Store קופצת כמעט בכל שורה. היא מוכרת Kemei, VGR, ENCHEN ו-Xiaomi באותו מקום, ולכל מוצר שלה שראינו היה בדיוק אותו דירוג, 98%. כלומר המספר הזה אומר משהו על החנות, לא על המכונה. אנחנו לא אומרים שזו חנות רעה. אבל כשמוכר אחד מחזיק עשרות מותגים, לא ברור מי אחראי אם המכונה מתקלקלת, וקשה לדעת אם קיבלתם מקורי. מצד שני, המחירים שם נמוכים יותר: ENCHEN Mini6 עלתה אצלם 31.49 ש"ח, ובחנות של ENCHEN עצמה 41.41 ש"ח. ב-Xiaomi Mijia המצב דומה, כמעט רק מוכרים כאלה. בחנות הרשמית של XIAOMI ה-S302 עלתה 188.87 ש"ח ולא הופיעו לה מכירות בכלל. ועוד משהו לגבי המחיר המחוק: על Blackstone כתוב 149.69 ש"ח "לפני הנחה", והיא נמכרת ב-44.27. ראינו מחיר מחוק כזה כמעט בכל מודעה, אז אין סיבה להילחץ ממנו. ואם נתקלתם במכונות T9 הקטנות ב-17-19 ש"ח, הן לסימון קווים בזקן ובעורף, לא לגילוח של כל הפנים.',
+        he: 'כשמחפשים מכונת גילוח עם משלוח לישראל, חנות בשם Stone\'s Store קופצת כמעט בכל שורה. היא מוכרת Kemei, VGR, ENCHEN ו-Xiaomi באותו מקום, ולכל מוצר שלה שראינו היה בדיוק אותו דירוג, 98%, אז המספר הזה אומר משהו על החנות, לא על המכונה. אנחנו לא אומרים שזו חנות רעה. אבל כשמוכר אחד מחזיק עשרות מותגים, לא ברור מי אחראי אם המכונה מתקלקלת, וקשה לדעת אם קיבלתם מקורי. מצד שני, המחירים שם נמוכים יותר: ENCHEN Mini6 עלתה אצלם 31.49 ש"ח, ובחנות של ENCHEN עצמה 41.41 ש"ח. ב-Xiaomi Mijia המצב דומה, כמעט רק מוכרים כאלה. בחנות הרשמית של XIAOMI ה-S302 עלתה 188.87 ש"ח ולא הופיעו לה מכירות בכלל. ועוד משהו לגבי המחיר המחוק: על Blackstone כתוב 149.69 ש"ח "לפני הנחה", והיא נמכרת ב-44.27 ש"ח.ראינו מחיר מחוק כזה כמעט בכל מודעה, אז אין סיבה להילחץ ממנו. ואם נתקלתם במכונות T9 הקטנות ב-17-19 ש"ח, הן לסימון קווים בזקן ובעורף, לא לגילוח של כל הפנים.',
         en: 'Search for shavers shipped to Israel and one shop, Stone\'s Store, shows up on almost every row, selling Kemei, VGR, ENCHEN and Xiaomi side by side. Every one of its products we saw carried exactly the same 98% rating, so that number tells you about the store, not the shaver. It is not necessarily a bad shop, but with a reseller of dozens of brands it is unclear who handles the warranty if something breaks, and hard to tell whether you got the original version. The same ENCHEN Mini6 cost ₪31.49 there and ₪41.41 at ENCHEN\'s own store, so price is the reason to buy there; know what you give up. For Xiaomi Mijia we found mostly resellers like this; at the official XIAOMI store the S302 cost ₪188.87 and showed no sales. Also ignore the crossed-out price: the Blackstone shows ₪149.69 "before discount" and sells for ₪44.27. A crossed-out price like that appears on almost every listing we saw, so it is no reason to hurry. And the small T9 machines at ₪17-19 are for edging lines, not for shaving your whole face.',
       },
     },
@@ -45,7 +45,7 @@ export const post: BlogPost = {
         en: '3. Who each one is for',
       },
       body: {
-        he: 'ENCHEN Blackstone היא המכונה למי שמתגלח על יבש ולא רוצה להוציא הרבה. 8 מתוך 60 הקונים שקראנו כבר קנו אותה פעם שנייה או שלישית. במקלחת עדיף לוותר עליה, וגם מי שמגדל זקן ישים לב: קונה אחד כתב שמעל 5 מ"מ כמה שערות נתפסות בראש. KENSEN S26 מתאימה למי שמתגלח כל יום, לעור רגיש ולמי שהרבה בטיסות. 16 מתוך 60 כתבו שלא היה להם גירוי, או כמעט לא, ו-5 כתבו שהיא מתמודדת יפה גם עם זיפים קשים. היא עולה בערך פי שניים מ-Blackstone, ולמרות שהיא קטנה, כמה קונים הופתעו מכמה שהיא שוקלת. ENCHEN Beardo 2 הוא בכלל טרימר, למי שמחזיק זקן קצר או זיפים ורוצה שייראו מסודרים. עם זקן ארוך הוא מתקשה: שלושה קונים כתבו שהוא מושך את השיער.',
+        he: 'ENCHEN Blackstone היא המכונה למי שמתגלח על יבש ולא רוצה להוציא הרבה. מתוך 60 הקונים שקראנו, 8 כבר קנו אותה פעם שנייה או שלישית. במקלחת עדיף לוותר עליה, וגם מי שמגדל זקן ישים לב: קונה אחד כתב שמעל 5 מ"מ כמה שערות נתפסות בראש. KENSEN S26 מתאימה למי שמתגלח כל יום, לעור רגיש ולמי שטס הרבה. 16 מתוך 60 כתבו שלא היה להם גירוי, או כמעט לא, ו-5 כתבו שהיא מתמודדת יפה גם עם זיפים קשים. היא עולה בערך פי שניים מ-Blackstone, ולמרות שהיא קטנה, שלושה קונים כתבו שהיא כבדה ממה שציפו. ENCHEN Beardo 2 הוא בכלל טרימר, למי שמחזיק זקן קצר או זיפים ורוצה שייראו מסודרים. עם זקן ארוך הוא מתקשה: שלושה קונים כתבו שהוא מושך את השיער.',
         en: 'The ENCHEN Blackstone suits someone who dry-shaves, not necessarily daily, and wants a cheap shaver that does the job. 8 of the 60 buyers we read were on their second or third. It is less suited to shaving in the shower, or to a thick beard: one buyer wrote that above 5 mm hairs catch in the mesh. The KENSEN S26 is the pick for daily shavers, sensitive skin and frequent flyers: it is small, 16 of 60 wrote that it caused little or no irritation, and 5 said it copes with tough stubble too. It costs twice the Blackstone, and anyone after a featherweight travel shaver will be a little surprised by the weight. The ENCHEN Beardo 2 is not a shaver at all but a trimmer, for keeping a short beard or neat stubble. Anyone growing a long beard will want something stronger: three buyers wrote that it pulls long hair.',
       },
     },
@@ -55,7 +55,7 @@ export const post: BlogPost = {
         en: '4. Spare heads: worth thinking about before you buy',
       },
       body: {
-        he: 'הראש של מכונת גילוח מתקהה עם הזמן, ואם אין לו תחליף, קניתם מכונה לשנה בערך. פה רואים את היתרון של חנות היצרן. אצל ENCHEN יש ראשים לסדרת Blackstone בסביבות 21 ש"ח, רק שיש כמה קודים (BR-1, BR-2, BR-3) לדגמים שונים בסדרה, אז תבדקו שאתם לוקחים את הנכון. ב-KENSEN להב חלופי ל-S26 עלה 44.51 ש"ח ב-29 בנובמבר. ל-Beardo 2 לא מצאנו להב שנמכר בנפרד. ומה עם הסוללה? קונה מיפן כתב שאחרי שנתיים היא התחילה להחזיק פחות, אז קנה מכונה חדשה. קונה מאוסטרליה כתב שהקודמת שלו החזיקה חמש שנים. בכל מקרה, במחירים האלה גם ראש חדש פעם בשנה לא מרגיש בכיס.',
+        he: 'הראש של מכונת גילוח מתקהה עם הזמן, ואם אין לו תחליף, קניתם מכונה לשנה בערך. פה רואים את היתרון של חנות היצרן. אצל ENCHEN יש ראשים לסדרת Blackstone בסביבות 21 ש"ח, רק שיש כמה קודים (BR-1, BR-2, BR-3) לדגמים שונים בסדרה, אז תבדקו שאתם לוקחים את הנכון. ב-KENSEN להב חלופי ל-S26 עלה 44.51 ש"ח ב-29 בנובמבר. ל-Beardo 2 לא מצאנו להב שנמכר בנפרד. ומה עם הסוללה? קונה מיפן כתב שאחרי שנתיים היא התחילה להחזיק פחות, אז קנה מכונה חדשה. קונה מאוסטרליה כתב שהקודמת שלו החזיקה חמש שנים. בכל מקרה, במחירים האלה גם ראש חדש פעם בשנה לא מורגש בכיס.',
         en: 'A shaver head dulls over time, and a cheap shaver with no spare head is a one-year shaver. This is where a maker\'s own store beats a general one: ENCHEN\'s store sells heads for the Blackstone line for about ₪21, but there are several codes (BR-1, BR-2, BR-3) for different models in the line, so check the code matches yours. KENSEN\'s store sold a replacement blade for the S26 at ₪44.51 on 29 November. For the Beardo 2 we found no separate blade that day. A Japanese Blackstone buyer wrote that the battery started to fade after two years and bought a new one; an Australian buyer wrote that their previous one lasted five years. At this price, a new head once a year is still very cheap.',
       },
     },
@@ -91,6 +91,7 @@ export const post: BlogPost = {
           { he: 'ראשים לסדרה מכ-21 ש"ח, לבדוק קוד', en: 'Heads for the line from about ₪21, check the code' },
         ],
         reviews: {
+          histogram: [12, 11, 21, 74, 586],
           ratingCount: 704,
           avgStars: 4.7,
           sampled: 60,
@@ -129,6 +130,7 @@ export const post: BlogPost = {
           { he: 'להב חלופי 44.51 ש"ח', en: 'Replacement blade ₪44.51' },
         ],
         reviews: {
+          histogram: [4, 6, 12, 36, 488],
           ratingCount: 546,
           avgStars: 4.8,
           sampled: 60,
@@ -150,7 +152,7 @@ export const post: BlogPost = {
           },
         },
         verdict: {
-          he: 'שווה את התוספת אם העור שלכם מגיב לגילוח או שאתם הרבה בדרכים. מי שרוצה מחוון סוללה לא ימצא אותו כאן.',
+          he: 'שווה את ההפרש אם העור שלכם מגיב לגילוח או שאתם הרבה בדרכים. מי שרוצה מחוון סוללה לא ימצא אותו כאן.',
           en: 'Worth the extra if your skin reacts to shaving or you travel a lot. If you want a battery indicator, it is not here.',
         },
       },
@@ -166,6 +168,7 @@ export const post: BlogPost = {
           { he: 'לא מצאנו להב נפרד ב-29.11', en: 'No separate blade found on 29 Nov' },
         ],
         reviews: {
+          histogram: [12, 10, 13, 26, 291],
           ratingCount: 352,
           avgStars: 4.6,
           sampled: 60,
@@ -217,7 +220,7 @@ export const post: BlogPost = {
     {
       q: { he: 'אפשר להשיג ראשים חלופיים למכונות האלה?', en: 'Can you get replacement heads for these shavers?' },
       a: {
-        he: 'ל-Blackstone ול-KENSEN S26 כן, בחנויות של היצרנים: ראשים ל-Blackstone מכ-21 ש"ח (בדקו את קוד הדגם) ולהב ל-S26 ב-44.51 ש"ח. ל-Beardo 2 לא מצאנו להב נפרד ב-29 בנובמבר.',
+        he: 'ל-Blackstone ול-KENSEN S26 כן, בחנויות של היצרנים: ראשים ל-Blackstone מכ-21 ש"ח (תבדקו את קוד הדגם) ולהב ל-S26 ב-44.51 ש"ח. ל-Beardo 2 לא מצאנו להב נפרד ב-29 בנובמבר.',
         en: 'For the Blackstone and the KENSEN S26, yes, at the makers\' stores: Blackstone heads from about ₪21 (check the model code) and an S26 blade at ₪44.51. For the Beardo 2 we found no separate blade on 29 November.',
       },
     },

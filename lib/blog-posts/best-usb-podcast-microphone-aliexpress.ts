@@ -13,7 +13,7 @@ export const post: BlogPost = {
     en: 'Haomuren condenser kit vs FIFINE K688 vs MAONO PD200X: which podcast microphone suits an untreated room, what buyers wrote, and prices on Nov 29.',
   },
   intro: {
-    en: "Google's Holiday 100 list, published on November 9, put searches for \"podcast microphone\" up 115% in the US this year, and AliExpress is where a lot of people look first because the same Chinese brands sell there for less. The catch is that the cheapest mic and the right mic are usually different products. Most people record in a bedroom or a home office with bare walls, a computer fan and a keyboard, and the type of microphone matters more in that room than any spec on the listing. We compared three real listings, read every written review on each, and checked prices on November 29.",
+    en: "Google's Holiday 100 list, published on November 9, put searches for \"podcast microphone\" up 115% in the US this year, and AliExpress is where a lot of people look first because the same Chinese brands sell there for less. The catch is that the cheapest mic and the right mic are usually different products. Most people record in a bedroom or a home office with bare walls, a computer fan and a keyboard, and the type of microphone matters more in that room than any spec on the listing. We compared three real listings, read the most recent written reviews on each, and checked prices on November 29.",
   },
   sections: [
     {
@@ -37,13 +37,13 @@ export const post: BlogPost = {
     {
       heading: { en: '4. Reading the reviews' },
       body: {
-        en: "Nearly every recent review on all three listings was 4 or 5 stars, which says more about which reviews surface first than about the mics. The lifetime ratings show the rest. The K688 has 26 one-star and 12 two-star ratings out of 2,144, the PD200X has 7 one- and two-star ratings out of 168, and the Haomuren kit has 2 one-star ratings out of 268. The one one-star Haomuren review in our sample said it sounded no better than the laptop's built-in mic. That usually means the computer was still using its own mic as the input. Also, 40 of the 57 PD200X reviews were from buyers of the PD200XS version, which the same listing sells. Check which version you add to your cart.",
+        en: "Nearly every recent review on all three listings was 4 or 5 stars, which says more about which reviews surface first than about the mics. The lifetime ratings show the rest. The K688 has 26 one-star and 12 two-star ratings out of 2,144, the PD200X has 7 one- and two-star ratings out of 168, and the Haomuren kit has 2 one-star ratings out of 268. The only one-star review in our Haomuren sample said it sounded no better than a laptop's built-in mic, which is often a sign the computer was still set to record from that built-in mic. One more thing: 40 of the 57 PD200X reviews came from buyers of the PD200XS version, which the same listing sells. Check which version you add to your cart.",
       },
     },
     {
       heading: { en: 'What it costs' },
       body: {
-        en: "On November 29, shipped to the US: the Haomuren USB condenser kit with boom arm was $29.99 from the Haomuren Choice Store, the FIFINE K688 was $51.69 from the FIFINE Choice Store, and the MAONO PD200X was $81.72 from the maono Official Store. A boom arm is extra, and the card for it below shows today's price. Prices on AliExpress change often, and the cards below show today's price.",
+        en: "On November 29, shipped to the US: the Haomuren USB condenser kit with boom arm was $29.99 from the Haomuren Choice Store, the FIFINE K688 was $51.69 from the FIFINE Choice Store, and the MAONO PD200X was $81.72 from the maono Official Store. A boom arm costs extra. Prices on AliExpress change often, so the cards below show today's price for each, boom arm included.",
       },
     },
   ],
@@ -130,6 +130,7 @@ export const post: BlogPost = {
           { en: 'Boom arm' },
         ],
         reviews: {
+          histogram: [2, 0, 5, 26, 235],
           ratingCount: 268,
           avgStars: 4.8,
           sampled: 56,
@@ -160,6 +161,7 @@ export const post: BlogPost = {
           { en: 'Shock mount' },
         ],
         reviews: {
+          histogram: [26, 12, 35, 140, 1931],
           ratingCount: 2144,
           avgStars: 4.8,
           sampled: 32,
@@ -190,12 +192,13 @@ export const post: BlogPost = {
           { en: 'Small stand, no boom arm' },
         ],
         reviews: {
+          histogram: [3, 4, 1, 19, 141],
           ratingCount: 168,
           avgStars: 4.7,
           sampled: 57,
           positive: 57,
           praise: [
-            { en: 'Sound quality (12 of 57)' },
+            { en: 'Sounds great (12 of 57)' },
             { en: 'Software is easy to set up (5 of 57)' },
           ],
           complaints: [
