@@ -4,7 +4,7 @@ import Icon from '../../components/icons';
 import ProductCard from '../../components/ProductCard';
 import SeoHead from '../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../lib/regions';
-import { searchCollection, SearchProduct } from '../../lib/aliexpress';
+import { rankedCollectionCandidates, SearchProduct, withProductPageOffers } from '../../lib/aliexpress';
 import {
   breadcrumbJsonLd,
   itemListJsonLd,
@@ -109,7 +109,7 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
   await Promise.allSettled(
     categories.map(async (cat) => {
       try {
-        const products = await searchCollection(region, cat.keywords.slice(0, 1), perCategory);
+        const products = await rankedCollectionCandidates(region, cat.keywords.slice(0, 1), perCategory);
         for (const p of products) {
           if (!p.id || seen.has(p.id)) continue;
           seen.add(p.id);
@@ -150,7 +150,9 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
   // Score desc, id asc for determinism, then drop near-identical titles
   // (same item relisted under a new supplier ID) keeping the best-scored.
   all.sort((a, b) => b.trendScore - a.trendScore || (a.id < b.id ? -1 : 1));
-  return dedupeByTitle(all, (p) => p.title || '').slice(0, limit);
+  // Price-check only what can be shown (plus spares for ids the by-id lookup drops), not every candidate.
+  const shortlist = dedupeByTitle(all, (p) => p.title || '').slice(0, Math.ceil(limit * 1.2));
+  return (await withProductPageOffers(shortlist, region)).slice(0, limit);
 }
 
 export default function TrendingPage({ region, config, products, rtl, generatedAt }: TrendingPageProps) {

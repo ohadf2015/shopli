@@ -336,6 +336,11 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
 }
 
 export async function searchCollection(region: string, keywords: string[], limit = 4): Promise<SearchProduct[]> {
+  return withProductPageOffers(await rankedCollectionCandidates(region, keywords, limit), region);
+}
+
+/** searchCollection without the per-card price check, for callers that re-rank and check only what they show. */
+export async function rankedCollectionCandidates(region: string, keywords: string[], limit = 4): Promise<SearchProduct[]> {
   const all: SearchProduct[] = [];
   const seen = new Set<string>();
   const batches = await Promise.all(
@@ -370,7 +375,7 @@ export async function searchCollection(region: string, keywords: string[], limit
   //
   // Every card links to /product/<id>, which resolves by id. Search returns
   // some items the by-id lookup never does, and those cards were dead 404 links.
-  return withProductPageOffers(rankForFeature(all).slice(0, limit), region);
+  return rankForFeature(all).slice(0, limit);
 }
 
 // Search quotes a different price than the by-id call each product page makes,
