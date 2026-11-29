@@ -235,6 +235,19 @@ export function trackCompareNextAction(props: {
   capture('compare_next_action', props);
 }
 
+// ------------------------------------------------------------------
+// Wishlist and its basket. Saves and basket steps show whether the saved
+// list leads to an AliExpress visit.
+// ------------------------------------------------------------------
+
+export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit'; region?: string }) {
+  capture('wishlist_add', props);
+}
+
+export function trackBasketStep(props: { region: string; step: number; items_count: number; product_id: string }) {
+  capture('basket_step_open', props);
+}
+
 const AFFILIATE_HOST_RE = /(^|\.)aliexpress\.com$|(^|\.)s\.click\.aliexpress\.com$/;
 
 function isAffiliateUrl(url: URL): boolean {
@@ -271,7 +284,10 @@ export function installClickTracking(): () => void {
     try {
       url = new URL(anchor.href, window.location.origin);
       if (url.origin === window.location.origin && url.pathname === GO_PATH) {
-        url = new URL(url.searchParams.get('u') || '');
+        // ?id= links get their promotion link at redirect time, so the host is known.
+        url = url.searchParams.get('id')
+          ? new URL('https://s.click.aliexpress.com/')
+          : new URL(url.searchParams.get('u') || '');
       }
     } catch {
       return;

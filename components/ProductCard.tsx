@@ -9,6 +9,7 @@ import LandedCostBadge from './LandedCostBadge';
 import CouponChip from './CouponChip';
 import type { PromoCode } from '../lib/aliexpress';
 import { outHref } from '../lib/out-link';
+import { trackWishlistAdd } from '../lib/analytics';
 
 export interface ProductCardProduct {
   id: string;
@@ -133,6 +134,7 @@ export default function ProductCard({
         id: product.id,
         title: product.title,
         price,
+        currency: product.currency || null,
         originalPrice: product.originalPrice,
         imageUrl: product.imageUrl,
         affiliateLink: product.affiliateLink,
@@ -143,6 +145,7 @@ export default function ProductCard({
         freeShipping: product.freeShipping,
         shopName: product.shopName,
       });
+      trackWishlistAdd({ product_id: product.id, source: 'card', region: region || undefined });
       setSaved(true);
     }
   };
