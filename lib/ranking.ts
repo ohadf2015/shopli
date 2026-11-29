@@ -24,6 +24,9 @@
 import { qualityScore } from './quality';
 import { titleTokenOverlap } from './similar';
 
+/** Days of daily readings a pick's usual (median) price is taken over. */
+export const PICK_WINDOW_DAYS = 14;
+
 export const RANKING_ALGO_VERSION = 'picks-v1';
 
 export type PickReason = 'surging' | 'price_drop' | 'bestseller';
