@@ -140,6 +140,12 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       lastmod: today,
       images: [getCollectionOgImage('trending', 'Trending Products 2026', 'en')],
     });
+    urls.push({
+      loc: `${SITE_URL}/${region}/sales`,
+      changefreq: 'daily',
+      priority: 0.8,
+      lastmod: today,
+    });
     // Guess the Price — indexable when it has rounds; the empty state sets
     // noindex on itself, which is the thin-page case rather than a different
     // policy.
