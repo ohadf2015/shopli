@@ -87,6 +87,10 @@ function release(): void {
  * in-flight cap and put seconds of sleep on a page's worst case to chase a
  * failure mode we have never observed.
  */
+// Background refreshes share the in-flight slots, so they are capped below MAX_IN_FLIGHT to leave room for renders.
+const MAX_BACKGROUND_REFRESHES = 3;
+const refreshing = new Set<string>();
+
 async function callApi(params: Record<string, string>, attempts = 2): Promise<any> {
   const key = cacheKey(params);
   const stored = key ? await readApiCache(key) : null;
@@ -97,7 +101,10 @@ async function callApi(params: Record<string, string>, attempts = 2): Promise<an
   };
   if (stored?.fresh) return stored.body;
   if (stored) {
-    waitUntil(refresh().catch(() => undefined));
+    if (key && refreshing.size < MAX_BACKGROUND_REFRESHES && !refreshing.has(key)) {
+      refreshing.add(key);
+      waitUntil(refresh().catch(() => undefined).finally(() => refreshing.delete(key)));
+    }
     return stored.body;
   }
   return refresh();
