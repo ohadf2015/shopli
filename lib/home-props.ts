@@ -45,20 +45,31 @@ function toCard(p: Pick, rtl: boolean, sym: string, reviews: Record<string, any>
 }
 
 // Cards link to /product/<id>, which prices from the by-id call; the snapshot
-// price can differ by cents. A lookup that misses or times out keeps the snapshot.
-async function pricedLikeProductPage(region: RegionCode, cards: HomeCard[]): Promise<{ cards: HomeCard[]; checked: boolean }> {
-  const deadline = new Promise<null>((resolve) => setTimeout(() => resolve(null), PRICE_LOOKUP_MS));
-  const lookups = cards.map((c) =>
-    getProductsByIds([c.productId], region)
-      .then((r) => r.find((f) => String(f.id) === c.productId)?.price)
+// price can differ by cents, so a card whose lookup misses the deadline is dropped
+// rather than shown at a price its product page may contradict.
+const MIN_VERIFIED_CARDS = 4;
+
+export async function pricedLikeProductPage(
+  region: RegionCode,
+  cards: HomeCard[],
+  lookup: (id: string, region: RegionCode) => Promise<number | undefined> = (id, r) =>
+    getProductsByIds([id], r).then((res) => res.find((f) => String(f.id) === id)?.price),
+  deadlineMs = PRICE_LOOKUP_MS
+): Promise<{ cards: HomeCard[]; verified: boolean[]; checked: boolean }> {
+  const prices: (number | undefined)[] = cards.map(() => undefined);
+  const lookups = cards.map((c, i) =>
+    lookup(c.productId, region)
+      .then((price) => { prices[i] = price; })
       .catch(() => undefined)
   );
-  const prices = await Promise.race([Promise.all(lookups), deadline]);
-  if (!prices) return { cards, checked: false };
-  const valid = (n: number | undefined): n is number => typeof n === 'number' && n > 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([Promise.all(lookups), new Promise((resolve) => { timer = setTimeout(resolve, deadlineMs); })]);
+  clearTimeout(timer);
+  const verified = prices.map((n) => typeof n === 'number' && n > 0);
   return {
-    cards: cards.map((c, i) => (valid(prices[i]) ? { ...c, price: prices[i] } : c)),
-    checked: prices.every(valid),
+    cards: cards.map((c, i) => (verified[i] ? { ...c, price: prices[i] as number } : c)),
+    verified,
+    checked: verified.filter(Boolean).length >= MIN_VERIFIED_CARDS,
   };
 }
 
@@ -93,9 +104,12 @@ export async function loadHomeProps(region: RegionCode): Promise<HomePageProps> 
 
   const sym = config.currencySymbol;
   const snapshot = [...dropPicks, ...sellerPicks].map((p) => toCard(p, rtl, sym, reviews));
-  const { cards, checked } = await pricedLikeProductPage(region, snapshot);
-  const drops = cards.slice(0, dropPicks.length);
-  const sellers = cards.slice(dropPicks.length);
+  const priced = await pricedLikeProductPage(region, snapshot);
+  const { checked } = priced;
+  const keep = (from: number, to: number) =>
+    priced.cards.slice(from, to).filter((_, i) => !checked || priced.verified[from + i]);
+  const drops = keep(0, dropPicks.length);
+  const sellers = keep(dropPicks.length, priced.cards.length);
   const chips = getFeaturedCollections(region, 10).map((c) => ({
     slug: c.slug,
     name: localCurrency(c.name?.[lang] || c.name?.en || c.slug, region),
