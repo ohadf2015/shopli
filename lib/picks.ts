@@ -27,7 +27,7 @@ import { boostsFor, type Learned } from './discovery-learn';
  *   bestseller  — simply selling a lot, every day
  *
  * Deterministic: same snapshots in, same ranking out, ties broken by product id.
- * No sampling, no shuffling, no model in the loop.
+ * No sampling, no shuffling, no model in the loop, unless a caller passes learned click boosts (only the homepage does, see lib/discovery-learn.ts).
  *
  * This file is the measurement half — reading snapshots, deciding what counts
  * as a mover. The scoring and ordering half lives in lib/ranking.ts, which is

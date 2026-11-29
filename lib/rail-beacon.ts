@@ -1,5 +1,5 @@
 const ENDPOINT = '/api/discovery/beacon';
-const BATCH = 60;
+const BATCH = 30;
 
 type Ev = { t: 'i' | 'c'; s: string; p: string; c?: string; pr?: number; d?: number };
 

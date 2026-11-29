@@ -34,8 +34,7 @@ test('anything outside the whitelist or bounds drops the whole batch', () => {
     { region: 'eu', events: [ev({ t: 'x' })] },
     { region: 'eu', events: [ev({ p: 'a'.repeat(41) })] },
     { region: 'eu', events: [ev({ p: "1'; drop table" })] },
-    { region: 'eu', events: [ev({ c: 'x'.repeat(81) })] },
-    { region: 'eu', events: [ev({ c: '<script>' })] },
+    { region: 'eu', events: [ev({ c: 42 })] },
     { region: 'eu', events: [ev({ pr: -1 })] },
     { region: 'eu', events: [ev({ d: 500 })] },
     { region: 'eu', events: [null] },
@@ -43,6 +42,20 @@ test('anything outside the whitelist or bounds drops the whole batch', () => {
     null,
   ];
   for (const b of bad) assert.equal(parseBeacon(b, UA, 'DE'), null, JSON.stringify(b)?.slice(0, 80));
+});
+
+test('long product-type paths are kept, cut to the key the learner looks up', () => {
+  const c = 'Home & Garden > Kitchen, Dining & Bar > Kitchen Tools & Gadgets > ' + 'x'.repeat(150);
+  const rows = parseBeacon({ region: 'eu', events: [ev({ c })] }, UA, 'DE')!;
+  assert.equal(rows.find((r) => r.dim === 'category')!.key, c.slice(0, 80));
+});
+
+test('the payload a real browser sent is accepted', () => {
+  const sent =
+    '{"region":"eu","events":[{"t":"i","s":"recent","p":"1005007002","c":"Electronics","pr":18.9,"d":0},{"t":"i","s":"recent","p":"1005007001","c":"Gadgets","pr":9.9,"d":0},{"t":"c","s":"recent","p":"1005007001","c":"Gadgets","pr":9.9,"d":0}]}';
+  const rows = parseBeacon(sent, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', null)!;
+  const gadgets = rows.find((r) => r.dim === 'product' && r.key === '1005007001')!;
+  assert.deepEqual([gadgets.impressions, gadgets.clicks, gadgets.country, gadgets.surface], [1, 1, 'XX', 'recent']);
 });
 
 test('bots and missing user agents are dropped', () => {

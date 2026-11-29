@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
 import { ALL_REGIONS } from '../../../lib/regions';
-import { LEARN_WINDOW_DAYS, learnFromRows, loadStatRows, today, type Posterior } from '../../../lib/discovery-learn';
+import { LEARN_WINDOW_DAYS, categoryKey, learnFromRows, loadStatRows, today, type Posterior } from '../../../lib/discovery-learn';
 
 const TOP = 5;
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
@@ -45,7 +45,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           ? await sql`SELECT product_id, title, product_type FROM feed_products WHERE region = ${code} AND product_id = ANY(${ids}::text[])`
           : [];
         const title = new Map(meta.map((m) => [String(m.product_id), String(m.title)]));
-        const learned = learnFromRows(rows, code, today(), new Map(meta.map((m) => [String(m.product_id), String(m.product_type)])));
+        const learned = learnFromRows(rows, code, today(), new Map(meta.map((m) => [String(m.product_id), categoryKey(String(m.product_type))])));
         return {
           region: code,
           baseline: learned ? { ...learned.baseline, ctr: round(learned.baseline.ctr * 100, 2) } : null,
@@ -57,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
     return res.status(200).json({ windowDays: LEARN_WINDOW_DAYS, regions });
   } catch (e: any) {
-    if (/discovery_stats/.test(String(e?.message))) return res.status(200).json({ windowDays: LEARN_WINDOW_DAYS, regions: [] });
+    if (/discovery_stats" does not exist/.test(String(e?.message))) return res.status(200).json({ windowDays: LEARN_WINDOW_DAYS, regions: [] });
     console.error('[ADMIN-LEARNING]', e?.message || e);
     return res.status(500).json({ error: 'Could not read learning stats.' });
   }

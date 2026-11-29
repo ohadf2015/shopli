@@ -1,9 +1,9 @@
 import { isValidRegion } from './regions';
 import { isBotUserAgent } from './out-link';
+import { categoryKey } from './discovery-learn';
 
 export const BEACON_SURFACES = ['home_drops', 'home_sellers', 'home_finds', 'recent', 'because'] as const;
-export const MAX_BEACON_EVENTS = 60;
-const MAX_KEY = 80;
+export const MAX_BEACON_EVENTS = 30;
 
 export interface StatIncrement {
   region: string;
@@ -33,7 +33,6 @@ function deviceOf(ua: string): string {
   return /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
 }
 
-const text = (v: unknown, re: RegExp) => (typeof v === 'string' && v.length <= MAX_KEY && re.test(v) ? v : null);
 const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
 
 /**
@@ -69,10 +68,10 @@ export function parseBeacon(body: unknown, ua: string | undefined, countryHeader
   for (const e of events) {
     if (!e || typeof e !== 'object' || (e.t !== 'i' && e.t !== 'c')) return null;
     const surface = (BEACON_SURFACES as readonly string[]).includes(e.s) ? (e.s as string) : null;
-    const product = text(e.p, /^[0-9A-Za-z_-]{1,40}$/);
+    const product = typeof e.p === 'string' && /^[0-9A-Za-z_-]{1,40}$/.test(e.p) ? e.p : null;
     if (!surface || !product) return null;
-    const category = e.c === undefined || e.c === '' ? null : text(e.c, /^[^<>\u0000-\u001f]+$/);
-    if (e.c && !category) return null;
+    if (e.c !== undefined && typeof e.c !== 'string') return null;
+    const category = e.c ? categoryKey(e.c) : null;
     const price = num(e.pr, 0, 1e6);
     if (e.pr !== undefined && price === null) return null;
     const drop = num(e.d ?? 0, -100, 100);

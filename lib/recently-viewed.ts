@@ -66,3 +66,32 @@ export function personalOrder<T extends { productId: string; category?: string }
     .sort((a, b) => a.w - b.w || a.n - b.n)
     .map((x) => x.item);
 }
+
+/** The latest viewed product the visitor has not waved away. */
+export function becauseSource(viewed: ViewedItem[], nfm: NotForMe): ViewedItem | null {
+  return viewed.find((v) => !nfm.ids.includes(v.id)) || null;
+}
+
+/**
+ * Similar items to that product, with one pick from outside
+ * that neighbourhood so the rail can surprise instead of narrowing.
+ */
+export function becauseRail<T extends { productId: string; category?: string }>(
+  source: ViewedItem | null,
+  viewed: ViewedItem[],
+  similar: T[],
+  pool: T[],
+  nfm: NotForMe,
+  size: number
+): Array<T & { kind: 'similar' | 'diversity' }> {
+  const seen = new Set(viewed.map((v) => v.id));
+  const close = personalOrder(similar, seen, nfm)
+    .slice(0, size - 1)
+    .map((c) => ({ ...c, kind: 'similar' as const }));
+  if (!source || nfm.ids.includes(source.id) || !close.length) return [];
+  const taken = new Set([...seen, ...close.map((c) => c.productId)]);
+  const cats = new Set(close.map((c) => c.category));
+  const others = personalOrder(pool, taken, nfm);
+  const fresh = others.find((c) => !cats.has(c.category)) || others[0];
+  return fresh ? [...close.slice(0, 3), { ...fresh, kind: 'diversity' as const }, ...close.slice(3)] : close;
+}

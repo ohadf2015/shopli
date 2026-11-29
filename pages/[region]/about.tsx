@@ -25,7 +25,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       },
       {
         title: 'How we make money',
-        text: 'Shopli earns a commission on qualifying purchases made through our affiliate links. This commission comes from AliExpress at no extra cost to you. The commission we earn does not influence which products we show or how we rank them — our rankings are based purely on data quality signals.',
+        text: 'Shopli earns a commission on qualifying purchases made through our affiliate links. This commission comes from AliExpress at no extra cost to you. The commission we earn does not influence which products we show or how we rank them. Rankings come from price, rating and order data, plus which products visitors to Shopli open.',
       },
       {
         title: 'Operator',
@@ -47,7 +47,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       },
       {
         title: 'איך אנחנו מרוויחים כסף',
-        text: 'שופלי מקבלת עמלה מאליאקספרס על קניות שנעשות דרך הקישורים באתר, בלי שום עלות נוספת לכם. העמלה לא משפיעה על המוצרים שאנחנו מציגים ולא על הדירוג שלהם. הדירוג נקבע רק לפי נתוני המחיר, הביקורות וההזמנות.',
+        text: 'שופלי מקבלת עמלה מאליאקספרס על קניות שנעשות דרך הקישורים באתר, בלי שום עלות נוספת לכם. העמלה לא משפיעה על המוצרים שאנחנו מציגים ולא על הדירוג שלהם. הדירוג נקבע לפי נתוני המחיר, הביקורות וההזמנות, ולפי המוצרים שגולשים בשופלי פותחים.',
       },
       {
         title: 'מפעיל',
@@ -69,7 +69,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       },
       {
         title: 'Comment nous gagnons de l\'argent',
-        text: 'Shopli gagne une commission sur les achats qualifiants effectués via nos liens d\'affiliation. Cette commission provient d\'AliExpress à aucun coût supplémentaire pour vous. La commission que nous gagnons n\'influence pas les produits que nous montrons ni comment nous les classons — nos classements sont basés uniquement sur des signaux de qualité des données.',
+        text: 'Shopli gagne une commission sur les achats qualifiants effectués via nos liens d\'affiliation. Cette commission provient d\'AliExpress à aucun coût supplémentaire pour vous. La commission que nous gagnons n\'influence pas les produits que nous montrons ni leur classement. Le classement repose sur les données de prix, de notes et de commandes, et sur les produits que les visiteurs de Shopli ouvrent.',
       },
       {
         title: 'Opérateur',
@@ -91,7 +91,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       },
       {
         title: 'Wie wir Geld verdienen',
-        text: 'Shopli verdient eine Provision auf qualifizierende Käufe über unsere Affiliate-Links. Diese Provision kommt von AliExpress ohne zusätzliche Kosten für Sie. Die Provision, die wir verdienen, beeinflusst nicht, welche Produkte wir anzeigen oder wie wir sie bewerten — unsere Bewertungen basieren rein auf Datensignalen.',
+        text: 'Shopli verdient eine Provision auf qualifizierende Käufe über unsere Affiliate-Links. Diese Provision kommt von AliExpress ohne zusätzliche Kosten für Sie. Die Provision, die wir verdienen, beeinflusst nicht, welche Produkte wir anzeigen oder wie wir sie reihen. Die Reihenfolge ergibt sich aus Preis-, Bewertungs- und Bestelldaten sowie daraus, welche Produkte Besucher auf Shopli öffnen.',
       },
       {
         title: 'Betreiber',
@@ -113,7 +113,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       },
       {
         title: 'Cómo ganamos dinero',
-        text: 'Shopli gana una comisión en compras calificadas realizadas a través de nuestros enlaces de afiliados. Esta comisión proviene de AliExpress sin costo adicional para ti. La comisión que ganamos no influye en qué productos mostramos ni cómo los clasificamos — nuestras clasificaciones se basan únicamente en señales de calidad de datos.',
+        text: 'Shopli gana una comisión en compras calificadas realizadas a través de nuestros enlaces de afiliados. Esta comisión proviene de AliExpress sin costo adicional para ti. La comisión que ganamos no influye en qué productos mostramos ni cómo los ordenamos. El orden se basa en datos de precio, valoraciones y pedidos, y en los productos que abren los visitantes de Shopli.',
       },
       {
         title: 'Operador',
@@ -135,7 +135,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       },
       {
         title: 'Come guadagniamo',
-        text: 'Shopli guadagna una commissione sugli acquisti idonei effettuati attraverso i nostri link di affiliazione. Questa commissione viene da AliExpress senza costi aggiuntivi per te. La commissione che guadagniamo non influenza quali prodotti mostriamo o come li classifichiamo — le nostre classificazioni si basano esclusivamente su segnali di qualità dei dati.',
+        text: 'Shopli guadagna una commissione sugli acquisti idonei effettuati attraverso i nostri link di affiliazione. Questa commissione viene da AliExpress senza costi aggiuntivi per te. La commissione che guadagniamo non influenza quali prodotti mostriamo o come li ordiniamo. L\'ordine si basa su dati di prezzo, valutazioni e ordini, e sui prodotti che i visitatori di Shopli aprono.',
       },
       {
         title: 'Operatore',
@@ -157,7 +157,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       },
       {
         title: 'Как мы зарабатываем',
-        text: 'Shopli получает комиссию за квалифицирующие покупки, совершённые по нашим партнёрским ссылкам. Эта комиссия поступает от AliExpress без дополнительных затрат для вас. Комиссия, которую мы зарабатываем, не влияет на то, какие товары мы показываем или как мы их ранжируем — наши рейтинги основаны исключительно на сигналах качества данных.',
+        text: 'Shopli получает комиссию за квалифицирующие покупки, совершённые по нашим партнёрским ссылкам. Эта комиссия поступает от AliExpress без дополнительных затрат для вас. Комиссия, которую мы зарабатываем, не влияет на то, какие товары мы показываем, и на их порядок. Порядок определяется данными о цене, оценках и заказах, а также тем, какие товары открывают посетители Shopli.',
       },
       {
         title: 'Оператор',

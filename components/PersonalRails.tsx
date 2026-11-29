@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import RailCard, { type RailCardItem } from './RailCard';
 import type { HomeCard } from '../lib/home-markdown';
-import { markNotForMe, personalOrder, readNotForMe, readViewed, type NotForMe, type ViewedItem } from '../lib/recently-viewed';
+import { becauseRail, becauseSource, markNotForMe, personalOrder, readNotForMe, readViewed, type NotForMe, type ViewedItem } from '../lib/recently-viewed';
 import { trackBecauseViewedClick, trackNotForMeClick, trackRecentlyViewedClick } from '../lib/analytics';
 
 const COPY: Record<string, { recent: string; because: (title: string) => string; notForMe: string }> = {
@@ -16,8 +16,6 @@ const COPY: Record<string, { recent: string; because: (title: string) => string;
 
 const RAIL_SIZE = 8;
 
-type Item = RailCardItem & { kind: 'similar' | 'diversity' };
-
 interface SimilarEntry {
   product: { id: string; title: string; price: number; imageUrl: string; category: string; discount?: string };
 }
@@ -28,7 +26,7 @@ function fromViewed(v: ViewedItem): RailCardItem {
   return { productId: v.id, title: v.title, imageUrl: v.imageUrl, price: v.price, why: '', stars: 0, category: v.category };
 }
 
-function fromSimilar({ product: p }: SimilarEntry): Item {
+function fromSimilar({ product: p }: SimilarEntry): RailCardItem {
   const pct = parseInt(String(p.discount || ''), 10) || 0;
   return {
     productId: String(p.id),
@@ -39,7 +37,6 @@ function fromSimilar({ product: p }: SimilarEntry): Item {
     stars: 0,
     category: p.category,
     ...(pct >= 10 ? { badge: `−${pct}%`, tone: 'drop' as const, dropPct: pct } : {}),
-    kind: 'similar',
   };
 }
 
@@ -47,15 +44,19 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
   const t = COPY[lang || 'en'] || COPY.en;
   const [viewed, setViewed] = useState<ViewedItem[]>([]);
   const [nfm, setNfm] = useState<NotForMe>({ ids: [], categories: {} });
-  const [similar, setSimilar] = useState<Item[]>([]);
+  const [source, setSource] = useState<ViewedItem | null>(null);
+  const [similar, setSimilar] = useState<RailCardItem[]>([]);
 
   useEffect(() => {
     const v = readViewed(region);
+    const hidden = readNotForMe(region);
+    const src = becauseSource(v, hidden);
     setViewed(v);
-    setNfm(readNotForMe(region));
-    if (!v.length) return;
+    setNfm(hidden);
+    setSource(src);
+    if (!src) return;
     const ctrl = new AbortController();
-    fetch(`/api/products/similar?region=${encodeURIComponent(region)}&id=${encodeURIComponent(v[0].id)}`, { signal: ctrl.signal })
+    fetch(`/api/products/similar?region=${encodeURIComponent(region)}&id=${encodeURIComponent(src.id)}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => setSimilar(Array.isArray(body?.results) ? body.results.map(fromSimilar) : []))
       .catch(() => {});
@@ -63,14 +64,8 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
   }, [region]);
 
   if (!viewed.length) return null;
-  const source = viewed[0];
-  const viewedIds = new Set(viewed.map((v) => v.id));
   const recent = personalOrder(viewed.map(fromViewed), new Set(), nfm).slice(0, RAIL_SIZE);
-
-  const close = personalOrder(similar, viewedIds, nfm).slice(0, RAIL_SIZE - 1);
-  const taken = new Set([...viewedIds, ...close.map((c) => c.productId)]);
-  const fresh = personalOrder<Item>(pool.map((c) => ({ ...c, kind: 'diversity' })), taken, nfm)[0];
-  const because = close.length && fresh ? [...close.slice(0, 3), fresh, ...close.slice(3)] : close;
+  const because = becauseRail<RailCardItem>(source, viewed, similar, pool, nfm, RAIL_SIZE);
 
   const hide = (c: RailCardItem, surface: 'recent' | 'because') => () => {
     setNfm(markNotForMe(region, c.productId, c.category || ''));
@@ -106,16 +101,17 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
       {rail('recently-viewed', t.recent, recent, 'recent', (c, rank) =>
         trackRecentlyViewedClick({ region, product_id: c.productId, category: c.category || '', rank })
       )}
-      {rail('because-viewed', t.because(short(source.title)), because, 'because', (c, rank) =>
-        trackBecauseViewedClick({
-          region,
-          product_id: c.productId,
-          source_product_id: source.id,
-          category: c.category || '',
-          rank,
-          pick_kind: (c as Item).kind,
-        })
-      )}
+      {source &&
+        rail('because-viewed', t.because(short(source.title)), because, 'because', (c, rank) =>
+          trackBecauseViewedClick({
+            region,
+            product_id: c.productId,
+            source_product_id: source.id,
+            category: c.category || '',
+            rank,
+            pick_kind: (c as (typeof because)[number]).kind,
+          })
+        )}
     </>
   );
 }

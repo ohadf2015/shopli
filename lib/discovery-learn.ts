@@ -25,8 +25,8 @@ export const LEARN_WINDOW_DAYS = 28;
 export const HALF_LIFE_DAYS = 7;
 export const BOOST_MIN = 0.75;
 export const BOOST_MAX = 1.4;
-/** Pseudo-impressions each level's prior is worth: a product needs ~this many views before its own clicks outweigh its category's. */
-export const PRIOR_STRENGTH = 50;
+/** Pseudo-views each level's prior is worth: a product needs ~this many views before its own clicks outweigh its category's. */
+export const PRIOR_STRENGTH = 200;
 const PRIOR_CTR = 0.05;
 const EXPLORE = 0.3;
 const READ_CAP_MS = 400;
@@ -34,6 +34,9 @@ const CACHE_MS = 10 * 60 * 1000;
 
 /** Surfaces whose order the ranker controls; personal rails would teach it one visitor's taste. */
 export const LEARN_SURFACES = ['home_drops', 'home_sellers', 'home_finds'];
+
+/** Category as stored by the beacon: GMC product types can be long paths, so both sides cut them the same way. */
+export const categoryKey = (c: string) => c.replace(/[\u0000-\u001f]/g, '').slice(0, 80);
 
 const clamp = (x: number) => Math.min(BOOST_MAX, Math.max(BOOST_MIN, x));
 
@@ -74,7 +77,7 @@ function posterior(r: StatRow, prior: number, m0: number): Posterior {
 }
 
 function priorFor(learned: Learned, cat: string | undefined): number {
-  return (cat && learned.categories.get(cat)?.ctr) || learned.baseline.ctr;
+  return (cat && learned.categories.get(categoryKey(cat))?.ctr) || learned.baseline.ctr;
 }
 
 function rng(seed: string) {
@@ -128,7 +131,7 @@ export function boostsFor(learned: Learned | null, items: Array<{ productId: str
       const draw = sampleBeta(own.alpha, own.beta, `${learned.day}:${learned.region}:${it.productId}`);
       out.set(it.productId, clamp((mean + EXPLORE * (draw - mean)) / m0));
     } else {
-      const cat = it.category ? learned.categories.get(it.category) : undefined;
+      const cat = it.category ? learned.categories.get(categoryKey(it.category)) : undefined;
       if (cat) out.set(it.productId, cat.boost);
     }
   }
