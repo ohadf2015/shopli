@@ -54,13 +54,18 @@ export function worthKeeping(body: any): boolean {
   return text.includes('"product_id"') || text.includes('"promotion_link"') || text.includes('"promo_name"');
 }
 
-export async function readApiCache(key: string): Promise<any | null> {
+// Same as the pages' CDN stale-while-revalidate window: an answer this old is one the CDN would already serve.
+const STALE_SECONDS = 6 * 3600;
+
+export async function readApiCache(key: string): Promise<{ body: any; fresh: boolean } | null> {
   const sql = db();
   if (!sql) return null;
   return capped((async () => {
     if (!(await ensureTable(sql))) return null;
-    const rows = await sql`SELECT body FROM api_cache WHERE key = ${key} AND expires_at > now() LIMIT 1`;
-    return rows[0]?.body ?? null;
+    const rows = await sql`
+      SELECT body, expires_at > now() AS fresh FROM api_cache
+      WHERE key = ${key} AND expires_at > now() - make_interval(secs => ${STALE_SECONDS}) LIMIT 1`;
+    return rows[0] ? { body: rows[0].body, fresh: rows[0].fresh === true } : null;
   })(), null);
 }
 
