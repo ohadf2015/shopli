@@ -1,7 +1,6 @@
 import crypto from 'crypto';
 
 // Shared across function instances and deploys, unlike the CDN cache, which every deploy empties.
-// TTLs match the pages' own s-maxage, so no page shows an older price than its CDN copy already could.
 const TTL_SECONDS: Record<string, number> = {
   'aliexpress.affiliate.productdetail.get': 600,
   'aliexpress.affiliate.product.query': 600,
@@ -54,17 +53,23 @@ export function worthKeeping(body: any): boolean {
   return text.includes('"product_id"') || text.includes('"promotion_link"') || text.includes('"promo_name"');
 }
 
-// Same as the pages' CDN stale-while-revalidate window: an answer this old is one the CDN would already serve.
-const STALE_SECONDS = 6 * 3600;
+// A stale answer is served once and refreshed behind it. Pages then cache that render for hours more,
+// so answers carrying prices (offers.price in structured data) get a short window; links and promo names don't.
+const PRICED = new Set([
+  'aliexpress.affiliate.productdetail.get',
+  'aliexpress.affiliate.product.query',
+  'aliexpress.affiliate.featuredpromo.products.get',
+]);
+export const staleSeconds = (method: string) => (PRICED.has(method) ? 3600 : 6 * 3600);
 
-export async function readApiCache(key: string): Promise<{ body: any; fresh: boolean } | null> {
+export async function readApiCache(key: string, method: string): Promise<{ body: any; fresh: boolean } | null> {
   const sql = db();
   if (!sql) return null;
   return capped((async () => {
     if (!(await ensureTable(sql))) return null;
     const rows = await sql`
       SELECT body, expires_at > now() AS fresh FROM api_cache
-      WHERE key = ${key} AND expires_at > now() - make_interval(secs => ${STALE_SECONDS}) LIMIT 1`;
+      WHERE key = ${key} AND expires_at > now() - make_interval(secs => ${staleSeconds(method)}) LIMIT 1`;
     return rows[0] ? { body: rows[0].body, fresh: rows[0].fresh === true } : null;
   })(), null);
 }

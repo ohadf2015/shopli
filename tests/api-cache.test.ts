@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cacheKey, worthKeeping } from '../lib/api-cache';
+import { cacheKey, staleSeconds, worthKeeping } from '../lib/api-cache';
 
 test('api cache keys ignore the per-call signature and skip uncached methods', () => {
   const a = cacheKey({ method: 'aliexpress.affiliate.productdetail.get', product_ids: '1', timestamp: '1', sign: 'x' });
@@ -17,4 +17,11 @@ test('throttled and empty answers are never stored', () => {
   assert.equal(worthKeeping({}), false);
   assert.equal(worthKeeping({ r: { products: { product: [{ product_id: 1 }] } } }), true);
   assert.equal(worthKeeping({ r: { promos: { promo: [{ promo_name: 'Black Friday' }] } } }), true);
+});
+
+test('answers that carry prices are served stale for an hour at most', () => {
+  assert.equal(staleSeconds('aliexpress.affiliate.productdetail.get'), 3600);
+  assert.equal(staleSeconds('aliexpress.affiliate.product.query'), 3600);
+  assert.equal(staleSeconds('aliexpress.affiliate.featuredpromo.products.get'), 3600);
+  assert.equal(staleSeconds('aliexpress.affiliate.link.generate'), 6 * 3600);
 });
