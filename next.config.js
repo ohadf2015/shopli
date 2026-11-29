@@ -59,6 +59,11 @@ const config = {
     // beforeFiles: the product page's dynamic [id] route would otherwise claim "<id>.md".
     const beforeFiles = [
       { source: '/:region/product/:id(\\d+).md', destination: '/api/products/markdown?region=:region&id=:id' },
+      {
+        source: '/:region/product/:id(\\d+)',
+        has: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
+        destination: '/api/products/markdown?region=:region&id=:id',
+      },
     ];
     // Local-only proxy to the standalone API server. In production every /api
     // route is served by pages/api, and this rule would point unmatched ones at
@@ -71,6 +76,10 @@ const config = {
   },
   async headers() {
     return [
+      {
+        source: '/:region/product/:id(\\d+)',
+        headers: [{ key: 'Link', value: '</:region/product/:id.md>; rel="alternate"; type="text/markdown"' }],
+      },
       {
         source: '/:path*',
         headers: [

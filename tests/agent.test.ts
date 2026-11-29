@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseProductRef, resolveShortLink, priceCheck, agentProduct } from '../lib/agent';
 import { handleMcp, type McpTool } from '../lib/mcp';
+import { productMarkdown } from '../lib/product-markdown';
 
 const ID = '1005012466633371';
 
@@ -94,4 +95,16 @@ test('mcp: initialize negotiates, notifications get no reply, tools list and cal
   assert.equal(bad.error.code, -32602);
   const batch: any = await handleMcp([{ jsonrpc: '2.0', id: 5, method: 'ping' }, { jsonrpc: '2.0', method: 'notifications/x' }], [echo], info);
   assert.equal(batch.length, 1);
+});
+
+test('product markdown: rating, category, dated review excerpts and a check date', () => {
+  const out = productMarkdown('uk', { ...agentProduct({ ...product, categoryPath: 'Furniture > Office Furniture' }, 'uk') }, [], {
+    productId: ID, averageStars: 4.9, ratingCount: 163, writtenCount: 97, histogram: { 5: 154, 4: 8, 3: 1, 2: 0, 1: 0 }, countries: ['ES'], fetchedAt: '',
+    reviews: [{ id: '1', stars: 5, text: 'Easy to   assemble.', country: 'ES', date: '04 Aug 2026', variant: '', photos: [], helpful: 0 }],
+  }, new Date('2026-11-29T10:00:00Z'));
+  assert.match(out, /- Checked: 2026-11-29/);
+  assert.match(out, /4\.9 of 5 from 163 ratings/);
+  assert.match(out, /- Category: Furniture > Office Furniture/);
+  assert.match(out, /> ★★★★★ Easy to assemble\. \(buyer in ES, 04 Aug 2026\)/);
+  assert.doesNotMatch(productMarkdown('uk', agentProduct(product, 'uk'), []), /What buyers say|Category:/);
 });
