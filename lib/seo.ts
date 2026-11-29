@@ -117,9 +117,8 @@ export function getSeoHead(props: SeoProps) {
     { tag: 'meta', name: 'twitter:image', content: finalImage },
   ];
 
-  if (noindex) {
-    meta.push({ tag: 'meta', name: 'robots', content: 'noindex, follow' });
-  }
+  // Without max-image-preview:large, Google Discover shows a thumbnail at most.
+  meta.push({ tag: 'meta', name: 'robots', content: noindex ? 'noindex, follow' : 'max-image-preview:large' });
 
   if (articlePublishedTime) {
     meta.push({ tag: 'meta', property: 'article:published_time', content: articlePublishedTime });

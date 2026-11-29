@@ -2,6 +2,7 @@
 // Each post has: intro, sections, FAQ, JSON-LD, target keywords
 
 import type { BlogPick } from './blog-picks';
+import { regionalPosts } from './blog-posts';
 
 export interface BlogPost {
   slug: string;
@@ -24,6 +25,48 @@ export interface BlogPost {
    * be eight thin pages per post.
    */
   regions?: string[];
+  /** Set when prices or review numbers were re-measured after publishing. */
+  updatedDate?: string;
+  /** At least 1200px wide: Google Discover only shows large cards for large images. */
+  heroImage?: { src: string; width: number; height: number; alt: L };
+  comparison?: Comparison;
+}
+
+type L = { [lang: string]: string };
+
+/** What a sample of recent written reviews says, counted by hand on `measuredOn`. */
+export interface ReviewDigest {
+  /** Lifetime star ratings and average, from the listing's own counter. */
+  ratingCount: number;
+  avgStars: number;
+  /** Lifetime star counts, 1★ to 5★. The written-review sample skews positive; this does not. */
+  histogram?: [number, number, number, number, number];
+  /** Written reviews read, and how many of those gave 4-5 stars. */
+  sampled: number;
+  positive: number;
+  /** Recurring themes, each with how many of the sampled reviews raise it. */
+  praise: L[];
+  complaints: L[];
+  quote?: L;
+}
+
+export interface ComparedPick {
+  /** `name` of the relatedProducts pick whose live card this row describes. */
+  pick: string;
+  productId: string;
+  badge: L;
+  /** Price as measured, with the date, e.g. "$35.99 on Nov 29". */
+  price: L;
+  /** Values in `Comparison.specLabels` order. */
+  specs: L[];
+  reviews: ReviewDigest;
+  verdict: L;
+}
+
+export interface Comparison {
+  measuredOn: string;
+  specLabels: L[];
+  picks: ComparedPick[];
 }
 
 /** Posts publishable in `region`, newest first. */
@@ -1519,6 +1562,7 @@ export const blogPosts: BlogPost[] = [
     publishDate: '2026-11-15',
     category: 'buying-guide',
   },
+  ...regionalPosts,
 ];
 export function getBlogPost(slug: string): BlogPost | undefined {
   return blogPosts.find(p => p.slug === slug);

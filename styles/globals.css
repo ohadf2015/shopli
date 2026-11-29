@@ -506,3 +506,23 @@ html:not([dir="rtl"]) .section-title {
 @media (prefers-reduced-motion: reduce) {
   .route-progress--loading { animation: none; width: 60%; }
 }
+
+
+.reveal { transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal-hidden { opacity: 0; transform: translateY(16px); }
+.reveal-shown { opacity: 1; transform: none; }
+.reveal-shown .cmp-bar { animation: cmp-bar-fill 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: left center; }
+[dir='rtl'] .reveal-shown .cmp-bar { transform-origin: right center; }
+@keyframes cmp-bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.cmp-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.cmp-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -12px rgba(20, 20, 20, 0.25); }
+.cmp-buy { transition: transform 0.15s ease, opacity 0.15s ease; }
+.cmp-buy:hover { opacity: 0.92; }
+.cmp-buy:active { transform: scale(0.98); }
+.blog-fold > summary { list-style: none; }
+.blog-fold > summary::-webkit-details-marker { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .cmp-card, .cmp-buy { transition: none; }
+  .reveal-shown .cmp-bar { animation: none; }
+  .cmp-card:hover { transform: none; }
+}
