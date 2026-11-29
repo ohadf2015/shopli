@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Icon from './icons';
 import LandedCostBadge from './LandedCostBadge';
 import { syncAdd } from '../lib/useWishlist';
+import { trackWishlistAdd } from '../lib/analytics';
 
 export interface KitSku {
   id: string;
@@ -43,6 +44,7 @@ export default function KitAddBar({ region, rtl, currency, skus }: KitAddBarProp
         id: sku.id,
         title: sku.title,
         price: sku.price,
+        currency: sku.currency || currency || null,
         originalPrice: sku.originalPrice,
         imageUrl: sku.imageUrl,
         affiliateLink: sku.affiliateLink,
@@ -53,6 +55,7 @@ export default function KitAddBar({ region, rtl, currency, skus }: KitAddBarProp
         freeShipping: sku.freeShipping,
         shopName: sku.shopName,
       });
+      trackWishlistAdd({ product_id: sku.id, source: 'kit', region });
     }
     setSaved(true);
   };

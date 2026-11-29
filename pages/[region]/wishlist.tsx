@@ -8,7 +8,8 @@ import { getRegion, RegionCode } from '../../lib/regions';
 import { useWishlist, WishlistItem } from '../../lib/useWishlist';
 import { productImage } from '../../lib/img';
 import { trackConversion } from '../../lib/analytics';
-import type { ProductCardProduct } from '../../components/ProductCard';
+import WishlistBasket, { useBasketOpened } from '../../components/WishlistBasket';
+import { basketCopy, basketHref } from '../../lib/basket';
 
 /** Minimal product card rendering inside the wishlist page — avoids importing the full ProductCard component tree just for the wishlist page. */
 function WishlistItemCard({
@@ -17,13 +18,22 @@ function WishlistItemCard({
   currencySymbol,
   region,
   onRemove,
+  buyLabel,
+  openedLabel,
+  opened,
+  onOpen,
 }: {
   item: WishlistItem;
   rtl: boolean;
   currencySymbol: string;
   region: string;
   onRemove: (id: string) => void;
+  buyLabel: string;
+  openedLabel: string;
+  opened: boolean;
+  onOpen: (id: string) => void;
 }) {
+  const buyHref = basketHref(item);
   const productUrl = `/${region}/product/${encodeURIComponent(item.id)}`;
   const price = Number(item.price) || 0;
   const original =
@@ -115,6 +125,27 @@ function WishlistItemCard({
             </span>
           )}
         </div>
+
+        {buyHref && (
+          <a
+            href={buyHref}
+            target="_blank"
+            rel="noopener noreferrer sponsored nofollow"
+            data-cta="wishlist_card"
+            data-product-id={item.id}
+            data-product-title={item.title}
+            data-price={String(price)}
+            data-region={region}
+            onClick={() => onOpen(item.id)}
+            className="relative z-10 mt-2 inline-flex items-center justify-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-opacity hover:opacity-90"
+            style={opened
+              ? { background: 'rgba(16,185,129,0.1)', color: '#047857' }
+              : { background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
+          >
+            <Icon name={opened ? 'check' : 'cart'} size={12} />
+            {opened ? openedLabel : buyLabel}
+          </a>
+        )}
       </div>
     </article>
   );
@@ -129,6 +160,8 @@ export default function WishlistPage() {
   const lang = config.lang || 'en';
 
   const { items: wishlistItems, remove, count } = useWishlist();
+  const { opened, markOpened, reset } = useBasketOpened();
+  const basket = basketCopy(lang);
   const [email, setEmail] = useState('');
   const [emailStatus, setEmailStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -222,6 +255,17 @@ export default function WishlistPage() {
           </div>
         ) : (
           <>
+            <WishlistBasket
+              items={sorted}
+              region={region}
+              lang={lang}
+              currency={config.currency}
+              currencySymbol={config.currencySymbol}
+              opened={opened}
+              onOpen={markOpened}
+              onReset={reset}
+            />
+
             {/* Product grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-12">
               {sorted.map((item) => (
@@ -232,6 +276,10 @@ export default function WishlistPage() {
                   currencySymbol={config.currencySymbol}
                   region={region}
                   onRemove={remove}
+                  buyLabel={basket.buyOne}
+                  openedLabel={basket.opened}
+                  opened={opened.has(item.id)}
+                  onOpen={markOpened}
                 />
               ))}
             </div>

@@ -7,6 +7,8 @@ export interface WishlistItem {
   id: string;
   title: string;
   price: number;
+  /** ISO currency of `price`, recorded since the basket sums prices. */
+  currency?: string | null;
   originalPrice?: number | null;
   imageUrl?: string | null;
   affiliateLink?: string | null;
