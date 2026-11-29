@@ -1,7 +1,7 @@
 import { passesQualityGate } from './quality';
 import { PRICE_SERIES_START } from './verdict';
 import { ensureFeedProductsTable } from './feed-store';
-import { rankPicks, scoreTerms, type PickReason } from './ranking';
+import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
 
 /**
  * "What's actually interesting today", computed from our own history.
@@ -192,7 +192,7 @@ function db() {
  */
 export async function getPickCandidates(
   region: string,
-  { windowDays = 14, reason }: { windowDays?: number; reason?: PickReason } = {}
+  { windowDays = PICK_WINDOW_DAYS, reason }: { windowDays?: number; reason?: PickReason } = {}
 ): Promise<Pick[]> {
   const sql = db();
   if (!sql) return [];
@@ -263,7 +263,7 @@ export async function getPickCandidates(
 /** Today's published picks for a region, best first. */
 export async function getPicks(
   region: string,
-  { limit = 12, windowDays = 14, reason }: { limit?: number; windowDays?: number; reason?: PickReason } = {}
+  { limit = 12, windowDays = PICK_WINDOW_DAYS, reason }: { limit?: number; windowDays?: number; reason?: PickReason } = {}
 ): Promise<Pick[]> {
   return rankPicks(await getPickCandidates(region, { windowDays, reason }), { limit, reason });
 }

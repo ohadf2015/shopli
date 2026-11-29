@@ -11,6 +11,7 @@ import { cacheIfNotEmpty } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { wantsMarkdown, homeMarkdown } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
+import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 
 /**
  * Home: "Is that AliExpress deal actually good?"
@@ -32,7 +33,7 @@ export const COPY = {
     placeholder: 'aliexpress.com/item/… or wireless earbuds',
     check: 'Check it',
     drops: 'Real price drops today',
-    dropsSub: "Cheaper than the product's own price over recent weeks, not a list price the seller made up.",
+    dropsSub: `Cheaper than the product's own usual price over the last ${PICK_WINDOW_DAYS} days, not a list price the seller made up.`,
     sellers: 'Selling fast, rated well',
     sellersSub: 'What buyers are actually ordering right now, from well-rated sellers.',
     finds: "Today's best finds",
@@ -41,7 +42,7 @@ export const COPY = {
     browse: 'Browse',
     seeAll: 'See all',
     howTitle: 'How we judge a deal',
-    how: 'Shopli tracks prices on AliExpress. Every day we record each product’s price and order count, which is how we can tell whether a deal is real: the price sits under the product’s own level over recent weeks, and buyers rate it well. A discount worked out from a list price the seller made up doesn’t count. We earn a small commission if you buy, and it never changes the verdict.',
+    how: `Shopli tracks prices on AliExpress. Every day we record each product’s price and order count, which is how we can tell whether a deal is real: the price sits under the product’s own usual (median) price over the last ${PICK_WINDOW_DAYS} days, and buyers rate it well. A discount worked out from a list price the seller made up doesn’t count. We earn a small commission if you buy, and it never changes the verdict.`,
     asOf: 'Data as of',
     empty: "Today's numbers are still being collected. Search above, or browse a category.",
   },
@@ -52,7 +53,7 @@ export const COPY = {
     placeholder: 'aliexpress.com/item/… או אוזניות אלחוטיות',
     check: 'בדיקה',
     drops: 'ירידות מחיר אמיתיות היום',
-    dropsSub: 'זול יותר מהמחיר של אותו מוצר בשבועות האחרונים, לא ממחיר מחירון שהמוכר המציא.',
+    dropsSub: `זול יותר מהמחיר הרגיל של אותו מוצר ב-${PICK_WINDOW_DAYS} הימים האחרונים, לא ממחיר מחירון שהמוכר המציא.`,
     sellers: 'נמכרים מהר, עם דירוג טוב',
     sellersSub: 'מה שקונים מזמינים עכשיו, ממוכרים עם דירוג גבוה.',
     finds: 'המציאות של היום',
@@ -61,7 +62,7 @@ export const COPY = {
     browse: 'קטגוריות',
     seeAll: 'לכל המוצרים',
     howTitle: 'איך אנחנו שופטים דיל',
-    how: 'ב-Shopli אנחנו עוקבים אחרי מחירים באלי אקספרס. כל יום אנחנו מתעדים את המחיר ומספר ההזמנות של כל מוצר, וכך אפשר לדעת אם דיל הוא אמיתי: המחיר נמוך מהרמה הרגילה של המוצר עצמו בשבועות האחרונים, והקונים מדרגים אותו גבוה. הנחה שמחושבת מול מחיר מחירון שהמוכר המציא לא נחשבת. אנחנו מרוויחים עמלה קטנה אם קונים, והיא אף פעם לא משנה את ההמלצה.',
+    how: `ב-Shopli אנחנו עוקבים אחרי מחירים באלי אקספרס. כל יום אנחנו מתעדים את המחיר ומספר ההזמנות של כל מוצר, וכך אפשר לדעת אם דיל הוא אמיתי: המחיר נמוך מהמחיר הרגיל של המוצר עצמו ב-${PICK_WINDOW_DAYS} הימים האחרונים, והקונים מדרגים אותו גבוה. הנחה שמחושבת מול מחיר מחירון שהמוכר המציא לא נחשבת. אנחנו מרוויחים עמלה קטנה אם קונים, והיא אף פעם לא משנה את ההמלצה.`,
     asOf: 'נתונים נכון ל־',
     empty: 'המספרים של היום עוד נאספים. חפשו למעלה או בחרו קטגוריה.',
   },
