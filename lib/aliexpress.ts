@@ -219,6 +219,31 @@ export async function withPromotionLinks<T extends { id: string; affiliateLink: 
   });
 }
 
+export interface PromoCode {
+  code: string;
+  /** AliExpress' own wording, e.g. "On order over USD 5.0 , get USD 5.00 off". */
+  value: string;
+  minSpend: number | null;
+  /** "YYYY-MM-DD HH:mm:ss" as the API sends it (seller-side clock, zone unstated). */
+  endsAt: string;
+}
+
+/**
+ * The seller code the affiliate API attaches to a few listings (1 of 47 on a
+ * 2026-11-29 search). Dropped once its end date has passed, a day early, since
+ * the API does not say which timezone the date is in.
+ */
+export function parsePromoCode(info: any, now = new Date()): PromoCode | null {
+  const code = String(info?.promo_code || '').trim();
+  const endsAt = String(info?.code_availabletime_end || '').trim();
+  if (!code || !endsAt) return null;
+  const end = Date.parse(endsAt.replace(' ', 'T') + 'Z');
+  if (!Number.isFinite(end) || end - 86400000 < now.getTime()) return null;
+  if (info.code_quantity != null && Number(info.code_quantity) <= 0) return null;
+  const min = parseFloat(info.code_mini_spend);
+  return { code, value: String(info.code_value || '').trim(), minSpend: Number.isFinite(min) ? min : null, endsAt };
+}
+
 export interface SearchProduct {
   id: string;
   sku: string;
@@ -254,6 +279,7 @@ export interface SearchProduct {
   freeShipping: boolean;
   /** Seller's product video (mp4), when the listing has one. */
   videoUrl?: string;
+  promoCode?: PromoCode | null;
 }
 
 /** `language` overrides the region's title language; prices and shipping stay the region's. */
@@ -298,6 +324,7 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
+    promoCode: parsePromoCode(p.promo_code_info),
     };
   });
   const tracked = await withPromotionLinks(mapped as SearchProduct[]);
@@ -447,6 +474,7 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
+    promoCode: parsePromoCode(p.promo_code_info),
   };
 }
 

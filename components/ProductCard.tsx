@@ -6,6 +6,8 @@ import { SITE_URL } from '../lib/seo';
 import { isInWishlist, syncAdd, syncRemove } from '../lib/useWishlist';
 import { productImage } from '../lib/img';
 import LandedCostBadge from './LandedCostBadge';
+import CouponChip from './CouponChip';
+import type { PromoCode } from '../lib/aliexpress';
 import { outHref } from '../lib/out-link';
 
 export interface ProductCardProduct {
@@ -29,6 +31,7 @@ export interface ProductCardProduct {
   discount?: string;
   freeShipping?: boolean;
   shopName?: string;
+  promoCode?: PromoCode | null;
 }
 
 interface ProductCardProps {
@@ -289,6 +292,9 @@ export default function ProductCard({
             </span>
           )}
         </div>
+        {product.promoCode && (
+          <CouponChip promo={product.promoCode} productId={product.id} locale={locale} placement="product_card" />
+        )}
       </div>
 
       {/* Explicit outbound CTA: the card itself links to the on-site PDP, so

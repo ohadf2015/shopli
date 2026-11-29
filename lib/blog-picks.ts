@@ -15,6 +15,7 @@
  * here are round numbers, not quotes.
  */
 import { USD_TO_ILS_RATE } from './landed-cost';
+import { passesQualityGate } from './quality';
 
 export interface BlogPick {
   /** Stable id for the pick; also the caption when `label` has no entry. */
@@ -22,6 +23,8 @@ export interface BlogPick {
   /** Caption by language, e.g. { en: '20,000 mAh', he: '20,000 מיליאמפר' }. */
   label?: Record<string, string>;
   keyword: string;
+  /** Bind the pick to one listing (comparisons); `keyword` is the fallback if it is gone. */
+  productId?: string;
   /** Drop results cheaper than this (in USD) before choosing the listing. */
   minPriceUsd?: number;
   /**
@@ -75,4 +78,19 @@ export function pickCandidates<T extends { price: number; currency?: string; tit
     out = out.filter((p) => needles.some((n) => (p.title || '').toLowerCase().includes(n)));
   }
   return out;
+}
+
+/**
+ * The cheapest seller of a compared pick's model across one search: same
+ * model filter as the pick, the site's quality floor, then lowest item price.
+ * Item price only; shipping is not in the search response.
+ */
+export function cheapestSeller<T extends { price: number; currency?: string; title?: string; rating?: number; volume?: number }>(
+  products: T[],
+  pick: BlogPick
+): T | null {
+  const sellers = pickCandidates(products, pick.minPriceUsd, pick.titleIncludes).filter(
+    (p) => p.price > 0 && passesQualityGate(p)
+  );
+  return sellers.reduce<T | null>((min, p) => (!min || p.price < min.price ? p : min), null);
 }

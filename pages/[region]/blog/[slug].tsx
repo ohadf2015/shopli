@@ -5,8 +5,9 @@ import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
-import { pickCandidates, pickPageSize, BlogPick } from '../../../lib/blog-picks';
+import { cheapestSeller, pickCandidates, pickPageSize, BlogPick } from '../../../lib/blog-picks';
 import RelatedReads from '../../../components/RelatedReads';
+import BlogComparison from '../../../components/BlogComparison';
 import { collectionLinks } from '../../../lib/related-links';
 import { collectionsForBlog } from '../../../lib/related-content';
 import { blogPostingJsonLd, breadcrumbJsonLd, faqJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
@@ -14,7 +15,7 @@ import ProductCard, { ProductCardProduct } from '../../../components/ProductCard
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import MoodBoardsRow from '../../../components/MoodBoardsRow';
 import { moodBoardLinks } from '../../../lib/moodboards';
-import { searchAliExpress, withProductPageOffers } from '../../../lib/aliexpress';
+import { getProductsByIds, searchAliExpress, withProductPageOffers } from '../../../lib/aliexpress';
 import { filterQuality } from '../../../lib/quality';
 import { getReviewCounts } from '../../../lib/review-store';
 import { cacheIfNotEmpty, offersChecked } from '../../../lib/cache';
@@ -105,7 +106,7 @@ function ShopThePicks({
   );
 }
 
-export default function BlogPostPage({ region, config, post, rtl, regionOnly, pickProducts, relatedLinks, moodLinks, error }: any) {
+export default function BlogPostPage({ region, config, post, rtl, regionOnly, pickProducts, cheapest, relatedLinks, moodLinks, error }: any) {
   if (error) {
     return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
   }
@@ -119,6 +120,8 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
   const pageUrl = `${SITE_URL}/${region}/blog/${p.slug}`;
   const title = `${t(p.title)} | Shopli Blog`;
   const description = t(p.metaDesc);
+  const modified = p.updatedDate || p.publishDate;
+  const hero = p.heroImage ? `${SITE_URL}${p.heroImage.src}` : undefined;
 
   const structuredData = [
     breadcrumbJsonLd([
@@ -130,8 +133,9 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
       headline: t(p.title),
       description,
       url: pageUrl,
+      image: hero,
       datePublished: p.publishDate,
-      dateModified: p.publishDate,
+      dateModified: modified,
     }),
     // The guide already renders this Q&A; marking it up is what makes it
     // quotable by AI Overviews and assistants.
@@ -158,8 +162,9 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
         title={title}
         description={description}
         ogType="article"
+        image={hero}
         articlePublishedTime={p.publishDate}
-        articleModifiedTime={p.publishDate}
+        articleModifiedTime={modified}
         hreflang={!regionOnly}
         jsonLd={structuredData}
       />
@@ -180,8 +185,8 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
             <p className="max-w-2xl text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
               {t(p.intro)}
             </p>
-            <time className="text-xs mt-3 block" style={{ color: 'var(--shopli-warm-gray)' }} dateTime={p.publishDate}>
-              {new Date(p.publishDate).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
+            <time className="text-xs mt-3 block" style={{ color: 'var(--shopli-warm-gray)' }} dateTime={modified}>
+              {new Date(modified).toLocaleDateString(config?.locale || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
             </time>
             <div className="mt-4">
               <ShareBar
@@ -195,6 +200,17 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
               />
             </div>
           </header>
+
+          {p.heroImage && (
+            <img
+              src={p.heroImage.src}
+              width={p.heroImage.width}
+              height={p.heroImage.height}
+              alt={t(p.heroImage.alt)}
+              className="w-full h-auto rounded-xl mb-6"
+              fetchpriority="high"
+            />
+          )}
 
           <div className="prose prose-gray max-w-none" style={{ color: 'var(--shopli-navy)' }}>
             {p.sections.map((section: any, i: number) => (
@@ -218,6 +234,9 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
                     />
                   )}
                 </div>
+                {i === 0 && p.comparison && (
+                  <BlogComparison comparison={p.comparison} lang={lang} t={t} region={region} currencySymbol={config?.currencySymbol || ''} cheapest={cheapest} picked={pickProducts} />
+                )}
               </section>
             ))}
 
@@ -306,8 +325,16 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   // independent AliExpress searches, and lib/aliexpress caps real concurrency,
   // so this cannot stampede the rate limiter.
   const picks = (post.relatedProducts || []).slice(0, 6);
+  // A comparison names exact listings; resolve those first, in one call.
+  const boundIds = picks.map((pk) => pk.productId).filter(Boolean) as string[];
+  const bound = boundIds.length ? await getProductsByIds(boundIds, region).catch(() => []) : [];
   const found = await Promise.all(
     picks.map(async (pick: BlogPick) => {
+      const exact = pick.productId && bound.find((b) => b.id === pick.productId);
+      if (exact) {
+        const [priced] = await withProductPageOffers([exact], region);
+        return { pick, best: priced };
+      }
       const products = await searchAliExpress(pick.keyword, region, pickPageSize(pick)).catch(() => []);
       // Best-quality of the top three results, not of all six: the API returns
       // them in relevance order and filterQuality re-sorts on quality alone, so
@@ -340,6 +367,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
     discount: best.discount,
     freeShipping: best.freeShipping,
     shopName: best.shopName,
+    promoCode: best.promoCode ?? null,
     pickName: pick.label?.[lang] || pick.name,
     pickKey: pick.name,
   }));
@@ -351,6 +379,26 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
     (pickProducts.length > 0 || picks.length === 0) && offersChecked(resolved.map((r) => r.best)),
     'public, s-maxage=3600, stale-while-revalidate=86400'
   );
+
+  // For each compared pick: who sells the same model cheapest right now.
+  const comparedNames = new Set((post.comparison?.picks || []).map((c) => c.pick));
+  const cheapestEntries = await Promise.all(
+    picks
+      .filter((pk) => comparedNames.has(pk.name))
+      .map(async (pk) => {
+        const results = await searchAliExpress(pk.keyword, region, 20).catch(() => []);
+        const low = cheapestSeller(results, pk);
+        if (!low) return null;
+        const [priced] = await withProductPageOffers([low], region, 3000);
+        return [pk.name, {
+          id: priced.id,
+          price: priced.price,
+          shopName: priced.shopName || '',
+          promoCode: priced.promoCode ?? null,
+        }] as const;
+      })
+  );
+  const cheapest = Object.fromEntries(cheapestEntries.filter(Boolean) as any);
 
   const relatedLinks = [
     // Guide-to-guide links only; links to collection pages are lib/related-content's job.
@@ -365,6 +413,6 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   return {
     // regionOnly suppresses hreflang: the alternates would point at the eight
     // locales where this post 404s.
-    props: { region, config, post, rtl, regionOnly: !!post.regions, pickProducts, relatedLinks, moodLinks: moodBoardLinks(lang, 4) },
+    props: { region, config, post, rtl, regionOnly: !!post.regions, pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4) },
   };
 };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickCandidates, pickPageSize, priceInUsd } from '../lib/blog-picks';
+import { cheapestSeller, pickCandidates, pickPageSize, priceInUsd } from '../lib/blog-picks';
 import { blogPosts, isBlogPostInRegion } from '../lib/blog';
 
 test('priceInUsd converts the currencies the regions use, and gives up on others', () => {
@@ -62,4 +62,16 @@ test('every guide links only to posts that exist, and every pick has a keyword',
 test('slugs are unique', () => {
   const slugs = blogPosts.map((p) => p.slug);
   assert.equal(new Set(slugs).size, slugs.length);
+});
+
+test('cheapestSeller keeps the same model, drops weak sellers, and takes the lowest price', () => {
+  const pick = { name: 'PD100X', keyword: 'maono pd100x', titleIncludes: ['PD100X'] };
+  const results = [
+    { id: 'official', title: 'MAONO PD100X USB/XLR', price: 47.19, currency: 'USD', rating: 98.8, volume: 166 },
+    { id: 'reseller', title: 'Maono pd100x dynamic mic', price: 44.5, currency: 'USD', rating: 97, volume: 300 },
+    { id: 'weak', title: 'MAONO PD100X', price: 30, currency: 'USD', rating: 80, volume: 500 },
+    { id: 'other-model', title: 'MAONO PD200W', price: 20, currency: 'USD', rating: 99, volume: 900 },
+  ];
+  assert.equal(cheapestSeller(results, pick)?.id, 'reseller');
+  assert.equal(cheapestSeller([], pick), null);
 });
