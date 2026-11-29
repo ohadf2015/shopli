@@ -70,7 +70,7 @@ export function productPageUrl(region: string, id: string, tagged = true): strin
 
 /** The buy link agents get: our redirect, never the tracked AliExpress link itself. */
 export function agentBuyUrl(affiliateLink: string): string | null {
-  return aliexpressUrl(affiliateLink) ? `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(affiliateLink)}` : null;
+  return aliexpressUrl(affiliateLink) ? `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(affiliateLink)}&src=agent` : null;
 }
 
 export interface AgentVerdict {

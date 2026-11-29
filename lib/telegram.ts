@@ -2,6 +2,7 @@ import type { Pick } from './picks';
 import { SITE_URL } from './seo';
 import { estimateLandedCost } from './landed-cost';
 import { isPromotionLink } from './aliexpress';
+import { GO_PATH } from './out-link';
 
 /**
  * The daily channel posts, fed by lib/picks.ts (the same data the site uses)
@@ -126,7 +127,7 @@ export function buildPickPost(
   }
 
   const buttons: PickPost['buttons'] = [];
-  if (buyLink && isPromotionLink(buyLink)) buttons.push({ text: c.buy, url: buyLink });
+  if (buyLink && isPromotionLink(buyLink)) buttons.push({ text: c.buy, url: `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(buyLink)}&src=telegram` });
   buttons.push({ text: c.see, url: `${SITE_URL}/${region}/product/${p.productId}` });
 
   return { photo: p.imageUrl, caption: lines.join('\n'), buttons };

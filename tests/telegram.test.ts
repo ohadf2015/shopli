@@ -30,7 +30,7 @@ test('a price drop shows the usual price it dropped from', () => {
 
 test('the buy button appears only with a tracked promotion link', () => {
   const withLink = buildPickPost('il', pick(), { currencySymbol: '₪', buyLink: LINK });
-  assert.deepEqual(withLink.buttons.map((b) => b.url), [LINK, 'https://www.tryshopli.com/il/product/1005001']);
+  assert.deepEqual(withLink.buttons.map((b) => b.url), [`https://www.tryshopli.com/api/go?u=${encodeURIComponent(LINK)}&src=telegram`, 'https://www.tryshopli.com/il/product/1005001']);
   const untracked = buildPickPost('il', pick(), { buyLink: 'https://www.aliexpress.com/item/1.html' });
   assert.equal(untracked.buttons.length, 1);
   assert.match(untracked.buttons[0].url, /tryshopli\.com\/il\/product\/1005001/);

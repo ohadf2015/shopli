@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parseProductRef, resolveShortLink, priceCheck, agentProduct } from '../lib/agent';
 import { handleMcp, type McpTool } from '../lib/mcp';
 import { productMarkdown } from '../lib/product-markdown';
+import { offsiteClickEvents } from '../lib/offsite-click';
 
 const ID = '1005012466633371';
 
@@ -107,4 +108,13 @@ test('product markdown: rating, category, dated review excerpts and a check date
   assert.match(out, /- Category: Furniture > Office Furniture/);
   assert.match(out, /> ★★★★★ Easy to assemble\. \(buyer in ES, 04 Aug 2026\)/);
   assert.doesNotMatch(productMarkdown('uk', agentProduct(product, 'uk'), []), /What buyers say|Category:/);
+});
+
+test('agent buy links say they came from an agent, and an off-site click becomes one affiliate_click in each sink', () => {
+  assert.match(agentProduct(product, 'uk').buyUrl!, /&src=agent$/);
+  const { growthRadar, posthog } = offsiteClickEvents({ via: 'agent', productId: ID, region: 'uk', linkHost: 's.click.aliexpress.com' });
+  assert.equal(growthRadar.batch[0].event, 'growth:affiliate_click');
+  assert.equal(growthRadar.batch[0].props.placement, 'offsite_agent');
+  assert.equal(posthog.event, 'affiliate_click');
+  assert.equal(posthog.distinct_id, growthRadar.batch[0].distinct_id);
 });
