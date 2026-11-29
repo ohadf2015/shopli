@@ -260,6 +260,7 @@ export const blogPosts: BlogPost[] = [
     ],
     relatedPosts: ['aliexpress-black-friday-real-deals-2026', 'best-power-bank-guide-2026', 'aliexpress-israel-customs-vat'],
     publishDate: '2026-11-17',
+    updatedDate: '2026-11-29',
     category: 'seasonal',
   },
   {
