@@ -113,6 +113,7 @@ export interface AgentProduct {
   rating: number | null;
   totalOrders: number;
   shop: string;
+  category: string;
   imageUrl: string;
   url: string;
   buyUrl: string | null;
@@ -129,6 +130,7 @@ export function agentProduct(p: SearchProduct, region: string, verdict?: Verdict
     rating: p.rating > 0 ? p.rating : null,
     totalOrders: p.volume,
     shop: p.shopName,
+    category: p.categoryPath || p.category || '',
     imageUrl: p.imageUrl,
     url: productPageUrl(region, p.id),
     buyUrl: agentBuyUrl(p.affiliateLink),
