@@ -11,7 +11,12 @@ export interface McpTool {
   title: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  run: (args: Record<string, unknown>) => Promise<unknown>;
+  run: (args: Record<string, unknown>, ctx: McpContext) => Promise<unknown>;
+}
+
+/** Per-request values a tool may need, such as the platform's model-gateway token. */
+export interface McpContext {
+  gatewayToken?: string;
 }
 
 export interface McpServerInfo {
@@ -25,7 +30,7 @@ type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; par
 
 const err = (id: Rpc['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
-async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo): Promise<object | null> {
+async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo, ctx: McpContext): Promise<object | null> {
   if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
     return err(msg?.id, -32600, 'Invalid Request');
   }
@@ -59,7 +64,7 @@ async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo): Promise<obj
       const tool = tools.find((t) => t.name === msg.params?.name);
       if (!tool) return err(msg.id, -32602, `Unknown tool: ${String(msg.params?.name)}`);
       try {
-        const data = await tool.run(msg.params?.arguments || {});
+        const data = await tool.run(msg.params?.arguments || {}, ctx);
         const isError = !!(data && typeof data === 'object' && (data as any).ok === false);
         return ok({
           content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
@@ -80,12 +85,12 @@ async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo): Promise<obj
 }
 
 /** The JSON-RPC response for a POST body, or null when it held only notifications (answer 202). */
-export async function handleMcp(body: unknown, tools: McpTool[], info: McpServerInfo): Promise<object | object[] | null> {
+export async function handleMcp(body: unknown, tools: McpTool[], info: McpServerInfo, ctx: McpContext = {}): Promise<object | object[] | null> {
   if (Array.isArray(body)) {
     if (!body.length) return err(null, -32600, 'Invalid Request');
-    const out = (await Promise.all(body.map((m) => one(m, tools, info)))).filter(Boolean) as object[];
+    const out = (await Promise.all(body.map((m) => one(m, tools, info, ctx)))).filter(Boolean) as object[];
     return out.length ? out : null;
   }
   if (!body || typeof body !== 'object') return err(null, -32700, 'Parse error');
-  return one(body as Rpc, tools, info);
+  return one(body as Rpc, tools, info, ctx);
 }

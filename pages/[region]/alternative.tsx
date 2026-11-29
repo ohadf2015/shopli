@@ -291,7 +291,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
   );
 }
 
-export const getServerSideProps: GetServerSideProps<Props> = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps<Props> = async ({ params, query, req, res }) => {
   const region = String(params?.region || '');
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
@@ -307,7 +307,8 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, qu
 
   if (q) {
     const { findAlternatives } = await import('../../lib/alternative-live');
-    const r = await findAlternatives(q, region);
+    const oidc = req.headers['x-vercel-oidc-token'];
+    const r = await findAlternatives(q, region, 8, typeof oidc === 'string' ? oidc : undefined);
     if ('error' in r) {
       error = r.error;
       label = r.label || q;

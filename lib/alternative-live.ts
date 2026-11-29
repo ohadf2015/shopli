@@ -15,20 +15,24 @@ const translated = new Map<string, string>();
  * accessory filters read English titles. Hebrew input is translated once
  * (bounded, cached); on any failure the search simply finds nothing.
  */
-async function toEnglish(text: string): Promise<string | null> {
+async function toEnglish(text: string, gatewayToken?: string): Promise<string | null> {
   if (!HEBREW_RE.test(text)) return text;
   const known = HE_SUGGESTIONS[text.trim()] || translated.get(text);
   if (known) return known;
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) return null;
   const prompt = `Translate this Hebrew product description into a short English shopping search (2-7 words). Keep brand names as they are. Reply with the English words only.\n\n${text.slice(0, 200)}`;
-  // Paid flash first (fast); the free model the title cron uses when credit runs out.
-  for (const [model, ms] of [['deepseek/deepseek-v4-flash', 4000], ['nvidia/nemotron-3-super-120b-a12b:free', 6000]] as const) {
+  // Vercel AI Gateway first (authenticated by the function's own OIDC token), then OpenRouter.
+  const gateway = gatewayToken || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  const routes: Array<[string, string | undefined, string, number]> = [
+    ['https://ai-gateway.vercel.sh/v1/chat/completions', gateway, 'google/gemini-2.5-flash-lite', 4000],
+    ['https://openrouter.ai/api/v1/chat/completions', process.env.OPENROUTER_API_KEY, 'deepseek/deepseek-v4-flash', 4000],
+  ];
+  for (const [url, key, model, ms] of routes) {
+    if (!key) continue;
     try {
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      const res = await fetch(url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, temperature: 0, max_tokens: 40, reasoning: { enabled: false }, messages: [{ role: 'user', content: prompt }] }),
+        body: JSON.stringify({ model, temperature: 0, max_tokens: 40, messages: [{ role: 'user', content: prompt }] }),
         signal: AbortSignal.timeout(ms),
       });
       const data: any = await res.json().catch(() => null);
@@ -66,7 +70,7 @@ async function asProductPages(products: SearchProduct[], region: string, capMs: 
   });
 }
 
-export async function findAlternatives(input: string, region: string, limit = 8): Promise<AlternativeResult> {
+export async function findAlternatives(input: string, region: string, limit = 8, gatewayToken?: string): Promise<AlternativeResult> {
   const raw = input.trim().slice(0, 500);
   if (!raw) return { ok: false, error: 'no_name' };
   let name = raw;
@@ -79,7 +83,7 @@ export async function findAlternatives(input: string, region: string, limit = 8)
     name = title;
     fromUrl = true;
   }
-  const english = await toEnglish(name);
+  const english = await toEnglish(name, gatewayToken);
   if (!english) return { ok: false, error: 'no_translation', label: name };
   const q = alternativeQuery(english, fromUrl);
   if (!q) return { ok: false, error: 'brand_only', label: name };
