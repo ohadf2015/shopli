@@ -116,6 +116,12 @@ async function callApi(params: Record<string, string>, attempts = 2): Promise<an
   }
 }
 
+/** One signed affiliate-API call; null when the app key is not configured. */
+export function callAffiliateApi(method: string, params: Record<string, string>): Promise<any> {
+  if (!ALIE_KEY || !ALIE_SECRET) return Promise.resolve(null);
+  return callApi({ app_key: ALIE_KEY, format: 'json', v: '2.0', sign_method: 'md5', method, ...params });
+}
+
 /**
  * Last-resort exit URL for a product we could not get a promotion link for.
  *
