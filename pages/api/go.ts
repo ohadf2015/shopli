@@ -26,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const src = typeof req.query.src === 'string' && /^[a-z]{2,20}$/.test(req.query.src) ? req.query.src : null;
     const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : undefined;
     await recordOffsiteClick(
-      { via: src || refHost || 'direct', productId: id || undefined, region, linkHost: target ? new URL(target).hostname : 's.click.aliexpress.com' },
+      { via: src || refHost || 'direct', productId: id || goProductId(req.query.pid) || undefined, region, linkHost: target ? new URL(target).hostname : 's.click.aliexpress.com' },
       ua as string
     );
   }
