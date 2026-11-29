@@ -84,9 +84,9 @@ export const SHOPLI_MCP_TOOLS: McpTool[] = [
       },
       required: ['product'],
     },
-    run: async (a) => {
+    run: async (a, ctx) => {
       const region = agentRegion(a.region);
-      const r = await findAlternatives(String(a.product || ''), region, Math.min(Math.max(Number(a.limit) || 6, 1), 10));
+      const r = await findAlternatives(String(a.product || ''), region, Math.min(Math.max(Number(a.limit) || 6, 1), 10), ctx.gatewayToken);
       if ('error' in r) {
         const message =
           r.error === 'brand_only'

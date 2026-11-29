@@ -27,7 +27,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
     }
   }
-  const out = await handleMcp(body, SHOPLI_MCP_TOOLS, SHOPLI_MCP_INFO);
+  const oidc = req.headers['x-vercel-oidc-token'];
+  const out = await handleMcp(body, SHOPLI_MCP_TOOLS, SHOPLI_MCP_INFO, { gatewayToken: typeof oidc === 'string' ? oidc : undefined });
   if (out === null) return res.status(202).end();
   res.status(200).json(out);
 }

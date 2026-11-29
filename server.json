@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "com.tryshopli/shopli",
+  "name": "com.tryshopli.www/shopli",
   "title": "Shopli: AliExpress price history",
   "description": "Is an AliExpress price a real deal? Daily price records, real price drops, unbranded alternatives.",
   "version": "1.1.0",
