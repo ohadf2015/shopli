@@ -1,0 +1,78 @@
+import crypto from 'crypto';
+
+// Shared across function instances and deploys, unlike the CDN cache, which every deploy empties.
+// TTLs match the pages' own s-maxage, so no page shows an older price than its CDN copy already could.
+const TTL_SECONDS: Record<string, number> = {
+  'aliexpress.affiliate.productdetail.get': 600,
+  'aliexpress.affiliate.product.query': 600,
+  'aliexpress.affiliate.featuredpromo.get': 3600,
+  'aliexpress.affiliate.featuredpromo.products.get': 900,
+  'aliexpress.affiliate.link.generate': 7 * 86400,
+};
+const DB_CAP_MS = 400;
+
+function db() {
+  const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+  if (!url) return null;
+  try {
+    const { neon } = require('@neondatabase/serverless');
+    return neon(url);
+  } catch {
+    return null;
+  }
+}
+
+function capped<T>(work: Promise<T>, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    work.catch(() => fallback),
+    new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), DB_CAP_MS); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+let ensured: Promise<boolean> | null = null;
+function ensureTable(sql: any): Promise<boolean> {
+  ensured ??= sql`
+    CREATE TABLE IF NOT EXISTS api_cache (
+      key        TEXT PRIMARY KEY,
+      body       JSONB NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL
+    )`.then(() => true, () => { ensured = null; return false; });
+  return ensured!;
+}
+
+export function cacheKey(params: Record<string, string>): string | null {
+  if (!TTL_SECONDS[params.method]) return null;
+  const stable = Object.keys(params).filter((k) => k !== 'timestamp' && k !== 'sign').sort().map((k) => `${k}=${params[k]}`).join('&');
+  return crypto.createHash('sha1').update(stable).digest('hex');
+}
+
+// A throttled or empty answer reads like "no such product"; storing one would spread it to every page.
+export function worthKeeping(body: any): boolean {
+  if (!body || body.error_response) return false;
+  const text = JSON.stringify(body);
+  return text.includes('"product_id"') || text.includes('"promotion_link"');
+}
+
+export async function readApiCache(key: string): Promise<any | null> {
+  const sql = db();
+  if (!sql) return null;
+  return capped((async () => {
+    if (!(await ensureTable(sql))) return null;
+    const rows = await sql`SELECT body FROM api_cache WHERE key = ${key} AND expires_at > now() LIMIT 1`;
+    return rows[0]?.body ?? null;
+  })(), null);
+}
+
+export async function writeApiCache(key: string, method: string, body: any): Promise<void> {
+  const sql = db();
+  if (!sql || !worthKeeping(body)) return;
+  await capped((async () => {
+    if (!(await ensureTable(sql))) return;
+    await sql`
+      INSERT INTO api_cache (key, body, expires_at)
+      VALUES (${key}, ${JSON.stringify(body)}::jsonb, now() + make_interval(secs => ${TTL_SECONDS[method]}))
+      ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, expires_at = EXCLUDED.expires_at`;
+    if (Math.random() < 0.01) await sql`DELETE FROM api_cache WHERE expires_at < now() - interval '1 day'`;
+  })(), undefined);
+}
