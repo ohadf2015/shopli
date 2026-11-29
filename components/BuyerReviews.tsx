@@ -189,7 +189,7 @@ export default function BuyerReviews({ reviews, rtl, lang }: Props) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={src}
-                    src={src}
+                    src={cdnImage(src, 140)}
                     alt=""
                     loading="lazy"
                     decoding="async"
