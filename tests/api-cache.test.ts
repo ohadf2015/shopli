@@ -16,4 +16,5 @@ test('throttled and empty answers are never stored', () => {
   assert.equal(worthKeeping({ aliexpress_affiliate_productdetail_get_response: { resp_result: { result: { products: {} } } } }), false);
   assert.equal(worthKeeping({}), false);
   assert.equal(worthKeeping({ r: { products: { product: [{ product_id: 1 }] } } }), true);
+  assert.equal(worthKeeping({ r: { promos: { promo: [{ promo_name: 'Black Friday' }] } } }), true);
 });
