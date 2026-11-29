@@ -23,9 +23,6 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
       style={{ textDecoration: 'none', color: 'var(--shopli-ink)' }}
       data-rail={rail}
       data-pid={c.productId}
-      data-cat={(c.category || '').slice(0, 80)}
-      data-price={c.price}
-      data-drop={c.dropPct || 0}
       onClick={onClick}
     >
       <div
@@ -68,7 +65,7 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
   );
   if (!onHide) return card;
   return (
-    <div className="relative">
+    <div className="relative h-full">
       {card}
       <button
         type="button"

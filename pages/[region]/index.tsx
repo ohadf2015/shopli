@@ -208,8 +208,6 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           </p>
         )}
 
-        <PersonalRails region={region} lang={config.lang} rtl={rtl} sym={sym} pool={[...drops, ...sellers]} />
-
         <SeasonalGuides guides={guides} region={region} rtl={rtl} />
 
         {chips.length > 0 && (
@@ -245,6 +243,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         )}
 
         <MoodBoardsRow links={moodLinks} region={region} rtl={rtl} />
+
+        <PersonalRails region={region} lang={config.lang} rtl={rtl} sym={sym} pool={[...drops, ...sellers]} />
 
         <section
           className="rounded-2xl p-5 sm:p-6 flex flex-col gap-2"

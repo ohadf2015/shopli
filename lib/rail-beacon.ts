@@ -1,14 +1,10 @@
 const ENDPOINT = '/api/discovery/beacon';
 const BATCH = 30;
 
-type Ev = { t: 'i' | 'c'; s: string; p: string; c?: string; pr?: number; d?: number };
+type Ev = { t: 'i' | 'c'; s: string; p: string };
 
-function eventOf(el: HTMLElement, t: Ev['t']): Ev {
-  const d = el.dataset;
-  return { t, s: d.rail || '', p: d.pid || '', c: d.cat || undefined, pr: Number(d.price) || 0, d: Number(d.drop) || 0 };
-}
+const eventOf = (el: HTMLElement, t: Ev['t']): Ev => ({ t, s: el.dataset.rail || '', p: el.dataset.pid || '' });
 
-/** Counts each `[data-rail]` card once per page view at ≥50% visible, plus clicks, and ships them with sendBeacon. */
 export function trackRails(root: HTMLElement, region: string): () => void {
   if (typeof IntersectionObserver === 'undefined' || typeof navigator.sendBeacon !== 'function') return () => {};
   const seen = new Set<string>();
@@ -48,7 +44,14 @@ export function trackRails(root: HTMLElement, region: string): () => void {
   const onClick = (e: MouseEvent) => {
     const el = (e.target as Element | null)?.closest?.<HTMLElement>('a[data-rail]');
     if (!el) return;
-    queue.push(eventOf(el, 'c'));
+    // The server only counts a click that arrives with its view, so they travel together.
+    const k = `${el.dataset.rail}:${el.dataset.pid}`;
+    seen.add(k);
+    const i = queue.findIndex((q) => `${q.s}:${q.p}` === k);
+    if (i >= 0) queue.splice(i, 1);
+    try {
+      navigator.sendBeacon(ENDPOINT, JSON.stringify({ region, events: [eventOf(el, 'i'), eventOf(el, 'c')] }));
+    } catch {}
     flush();
   };
   const onHidden = () => document.visibilityState === 'hidden' && flush();

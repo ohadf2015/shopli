@@ -15,6 +15,7 @@ const COPY: Record<string, { recent: string; because: (title: string) => string;
 };
 
 const RAIL_SIZE = 8;
+const ROW = 'relative grid grid-flow-col auto-cols-[10rem] sm:auto-cols-[12rem] gap-3 sm:gap-5 overflow-x-auto h-[18rem] sm:h-[20rem] pb-1';
 
 interface SimilarEntry {
   product: { id: string; title: string; price: number; imageUrl: string; category: string; discount?: string };
@@ -36,7 +37,7 @@ function fromSimilar({ product: p }: SimilarEntry): RailCardItem {
     why: '',
     stars: 0,
     category: p.category,
-    ...(pct >= 10 ? { badge: `−${pct}%`, tone: 'drop' as const, dropPct: pct } : {}),
+    ...(pct >= 10 ? { badge: `−${pct}%`, tone: 'drop' as const } : {}),
   };
 }
 
@@ -45,7 +46,7 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
   const [viewed, setViewed] = useState<ViewedItem[]>([]);
   const [nfm, setNfm] = useState<NotForMe>({ ids: [], categories: {} });
   const [source, setSource] = useState<ViewedItem | null>(null);
-  const [similar, setSimilar] = useState<RailCardItem[]>([]);
+  const [similar, setSimilar] = useState<RailCardItem[] | null>(null);
 
   useEffect(() => {
     const v = readViewed(region);
@@ -59,26 +60,30 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
     fetch(`/api/products/similar?region=${encodeURIComponent(region)}&id=${encodeURIComponent(src.id)}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => setSimilar(Array.isArray(body?.results) ? body.results.map(fromSimilar) : []))
-      .catch(() => {});
+      .catch(() => setSimilar([]));
     return () => ctrl.abort();
   }, [region]);
 
   if (!viewed.length) return null;
   const recent = personalOrder(viewed.map(fromViewed), new Set(), nfm).slice(0, RAIL_SIZE);
-  const because = becauseRail<RailCardItem>(source, viewed, similar, pool, nfm, RAIL_SIZE);
+  const because = becauseRail<RailCardItem>(source, viewed, similar || [], pool, nfm, RAIL_SIZE);
 
   const hide = (c: RailCardItem, surface: 'recent' | 'because') => () => {
     setNfm(markNotForMe(region, c.productId, c.category || ''));
     trackNotForMeClick({ region, product_id: c.productId, category: c.category || '', surface });
   };
 
+  const heading = (id: string, title: string) => (
+    <h2 id={id} className="text-xl sm:text-2xl font-bold m-0">
+      {title}
+    </h2>
+  );
+
   const rail = (id: string, title: string, items: RailCardItem[], surface: 'recent' | 'because', onPick: (c: RailCardItem, rank: number) => void) =>
     items.length ? (
       <section aria-labelledby={id} className="flex flex-col gap-3">
-        <h2 id={id} className="text-xl sm:text-2xl font-bold m-0">
-          {title}
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        {heading(id, title)}
+        <div className={ROW}>
           {items.map((c, i) => (
             <RailCard
               key={c.productId}
@@ -100,6 +105,16 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
     <>
       {rail('recently-viewed', t.recent, recent, 'recent', (c, rank) =>
         trackRecentlyViewedClick({ region, product_id: c.productId, category: c.category || '', rank })
+      )}
+      {source && similar === null && (
+        <section aria-labelledby="because-viewed" aria-busy="true" className="flex flex-col gap-3">
+          {heading('because-viewed', t.because(short(source.title)))}
+          <div className={ROW}>
+            {[0, 1, 2, 3].map((n) => (
+              <div key={n} className="rounded-2xl animate-pulse" style={{ background: '#F1ECE4' }} />
+            ))}
+          </div>
+        </section>
       )}
       {source &&
         rail('because-viewed', t.because(short(source.title)), because, 'because', (c, rank) =>

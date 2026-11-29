@@ -33,9 +33,21 @@ function write(key: string, value: unknown) {
   }
 }
 
+function isViewedItem(i: any): i is ViewedItem {
+  return (
+    !!i &&
+    typeof i.id === 'string' &&
+    typeof i.title === 'string' &&
+    typeof i.price === 'number' &&
+    Number.isFinite(i.price) &&
+    typeof i.imageUrl === 'string' &&
+    typeof i.category === 'string'
+  );
+}
+
 export function readViewed(region: string): ViewedItem[] {
-  const items = read<ViewedItem[]>(viewedKey(region), []);
-  return Array.isArray(items) ? items.filter((i) => i && typeof i.id === 'string') : [];
+  const items = read<unknown>(viewedKey(region), []);
+  return Array.isArray(items) ? items.filter(isViewedItem) : [];
 }
 
 export function recordView(region: string, item: Omit<ViewedItem, 'at'>) {
@@ -58,7 +70,6 @@ export function markNotForMe(region: string, id: string, category: string): NotF
   return next;
 }
 
-/** Keeps the incoming order, but pushes categories the visitor waved away behind everything else. */
 export function personalOrder<T extends { productId: string; category?: string }>(items: T[], exclude: Set<string>, nfm: NotForMe): T[] {
   return items
     .filter((i) => !exclude.has(i.productId) && !nfm.ids.includes(i.productId))
@@ -67,7 +78,6 @@ export function personalOrder<T extends { productId: string; category?: string }
     .map((x) => x.item);
 }
 
-/** The latest viewed product the visitor has not waved away. */
 export function becauseSource(viewed: ViewedItem[], nfm: NotForMe): ViewedItem | null {
   return viewed.find((v) => !nfm.ids.includes(v.id)) || null;
 }

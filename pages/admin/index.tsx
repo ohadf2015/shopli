@@ -170,7 +170,7 @@ function LearnedList({ title, rows, region }: { title: string; rows: LearnedRow[
         {rows.map((r) => (
           <li key={r.key} className="flex justify-between gap-3 border-t border-gray-100 py-0.5">
             {region ? <a href={`/${region}/product/${r.key}`} className="underline truncate">{r.title || r.key}</a> : <span className="truncate">{r.key}</span>}
-            <span className="whitespace-nowrap text-gray-600">×{r.boost.toFixed(2)} · {r.clicks}/{r.impressions} · {r.ctr}%</span>
+            <span className="whitespace-nowrap text-gray-600">expected boost (before exploration) ×{r.boost.toFixed(2)} · {r.clicks}/{r.impressions} · {r.ctr}%</span>
           </li>
         ))}
       </ul>

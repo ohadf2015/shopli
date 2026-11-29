@@ -30,12 +30,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const breakdown: Array<Record<string, any>> = await sql`
       SELECT region, dim, key, SUM(impressions)::int AS impressions, SUM(clicks)::int AS clicks
       FROM discovery_stats
-      WHERE day >= CURRENT_DATE - ${LEARN_WINDOW_DAYS}::int AND dim IN ('device', 'price_band', 'discount_band')
+      WHERE day > CURRENT_DATE - ${LEARN_WINDOW_DAYS}::int AND dim IN ('device', 'price_band', 'discount_band')
       GROUP BY region, dim, key
       UNION ALL
       SELECT region, 'country' AS dim, country AS key, SUM(impressions)::int, SUM(clicks)::int
       FROM discovery_stats
-      WHERE day >= CURRENT_DATE - ${LEARN_WINDOW_DAYS}::int AND dim = 'product'
+      WHERE day > CURRENT_DATE - ${LEARN_WINDOW_DAYS}::int AND dim = 'product'
       GROUP BY region, country`;
     const regions = await Promise.all(
       ALL_REGIONS.map(async ({ code }) => {

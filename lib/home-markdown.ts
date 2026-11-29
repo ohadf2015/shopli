@@ -13,7 +13,6 @@ export interface HomeCard {
   tone: 'drop' | 'hot';
   stars: number;
   category?: string;
-  dropPct?: number;
 }
 
 export interface SeasonalGuide {

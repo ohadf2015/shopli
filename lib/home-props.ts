@@ -41,7 +41,6 @@ function toCard(p: Pick, rtl: boolean, sym: string, reviews: Record<string, any>
     tone: drop ? 'drop' : 'hot',
     stars: reviews[p.productId]?.averageStars ?? 0,
     category: p.category,
-    dropPct: drop ? p.dropPct : 0,
   };
 }
 

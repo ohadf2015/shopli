@@ -33,13 +33,22 @@ function deviceOf(ua: string): string {
   return /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
 }
 
-const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
+export interface CatalogEntry {
+  category: string;
+  price: number;
+  dropPct: number;
+}
 
-/**
- * Trust boundary for the rail beacon: anything malformed, oversized or from a bot is dropped whole.
- * Returns the batch folded into one row per counter, ready for a single upsert.
- */
-export function parseBeacon(body: unknown, ua: string | undefined, countryHeader: unknown): StatIncrement[] | null {
+export const DAILY_EVENT_CAP = 60;
+
+/** The client only names the card and the action; category, price and discount come from our own catalog. */
+export function parseBeacon(
+  body: unknown,
+  ua: string | undefined,
+  countryHeader: unknown,
+  catalog: Map<string, CatalogEntry>,
+  budget: number
+): { rows: StatIncrement[]; accepted: number } | null {
   if (isBotUserAgent(ua)) return null;
   let data: any = body;
   if (typeof body === 'string') {
@@ -52,10 +61,18 @@ export function parseBeacon(body: unknown, ua: string | undefined, countryHeader
   if (!data || typeof data !== 'object' || !isValidRegion(String(data.region))) return null;
   const events = data.events;
   if (!Array.isArray(events) || !events.length || events.length > MAX_BEACON_EVENTS) return null;
+  const valid = (e: any) =>
+    e &&
+    typeof e === 'object' &&
+    (e.t === 'i' || e.t === 'c') &&
+    (BEACON_SURFACES as readonly string[]).includes(e.s) &&
+    typeof e.p === 'string' &&
+    /^[0-9A-Za-z_-]{1,40}$/.test(e.p);
+  if (!events.every(valid)) return null;
+
   const region = String(data.region);
   const country = typeof countryHeader === 'string' && /^[A-Z]{2}$/.test(countryHeader) ? countryHeader : 'XX';
   const device = deviceOf(ua || '');
-
   const folded = new Map<string, StatIncrement>();
   const add = (surface: string, dim: string, key: string, click: boolean) => {
     const id = `${surface}\u0000${dim}\u0000${key}`;
@@ -65,25 +82,44 @@ export function parseBeacon(body: unknown, ua: string | undefined, countryHeader
     folded.set(id, row);
   };
 
-  for (const e of events) {
-    if (!e || typeof e !== 'object' || (e.t !== 'i' && e.t !== 'c')) return null;
-    const surface = (BEACON_SURFACES as readonly string[]).includes(e.s) ? (e.s as string) : null;
-    const product = typeof e.p === 'string' && /^[0-9A-Za-z_-]{1,40}$/.test(e.p) ? e.p : null;
-    if (!surface || !product) return null;
-    if (e.c !== undefined && typeof e.c !== 'string') return null;
-    const category = e.c ? categoryKey(e.c) : null;
-    const price = num(e.pr, 0, 1e6);
-    if (e.pr !== undefined && price === null) return null;
-    const drop = num(e.d ?? 0, -100, 100);
-    if (drop === null) return null;
+  const viewed = new Set<string>();
+  const clicked = new Set<string>();
+  let accepted = 0;
+  for (const e of [...events.filter((x) => x.t === 'i'), ...events.filter((x) => x.t === 'c')]) {
+    const item = catalog.get(e.p);
+    const card = `${e.s}:${e.p}`;
     const click = e.t === 'c';
-    add(surface, 'product', product, click);
-    if (category) add(surface, 'category', category, click);
-    if (price !== null) add(surface, 'price_band', priceBand(price), click);
-    add(surface, 'discount_band', discountBand(drop), click);
-    add(surface, 'device', device, click);
+    if (!item || accepted >= budget) continue;
+    if (click ? clicked.has(card) || !viewed.has(card) : viewed.has(card)) continue;
+    (click ? clicked : viewed).add(card);
+    accepted++;
+    add(e.s, 'product', e.p, click);
+    if (item.category) add(e.s, 'category', categoryKey(item.category), click);
+    add(e.s, 'price_band', priceBand(item.price), click);
+    add(e.s, 'discount_band', discountBand(item.dropPct), click);
+    add(e.s, 'device', device, click);
   }
-  return [...folded.values()];
+  return { rows: [...folded.values()], accepted };
+}
+
+export function dailyBudget(cap = DAILY_EVENT_CAP) {
+  let day = '';
+  const used = new Map<string, number>();
+  const roll = (today: string) => {
+    if (today !== day) {
+      day = today;
+      used.clear();
+    }
+  };
+  return {
+    left(key: string, today: string) {
+      roll(today);
+      return Math.max(0, cap - (used.get(key) || 0));
+    },
+    spend(key: string, n: number) {
+      used.set(key, (used.get(key) || 0) + n);
+    },
+  };
 }
 
 let ensured = false;

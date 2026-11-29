@@ -54,10 +54,9 @@ export function learnFromRows(
   const valid = rows.filter((r) => r.impressions > 0 && Number.isFinite(r.impressions) && Number.isFinite(r.clicks));
   const cats = valid.filter((r) => r.dim === 'category');
   const prods = valid.filter((r) => r.dim === 'product');
-  if (!prods.length && !cats.length) return null;
+  if (!prods.length) return null;
 
-  // Every impression is counted once under product and once under category, so either sum is the region total.
-  const base = (prods.length ? prods : cats).reduce(
+  const base = prods.reduce(
     (a, r) => ({ i: a.i + r.impressions, c: a.c + Math.min(r.clicks, r.impressions) }),
     { i: 0, c: 0 }
   );
@@ -147,7 +146,7 @@ export async function loadStatRows(sql: Sql, region: string, surfaces: string[] 
            SUM(clicks * power(0.5, (CURRENT_DATE - day) / ${HALF_LIFE_DAYS}::float))::float AS clicks
     FROM discovery_stats
     WHERE region = ${region}
-      AND day >= CURRENT_DATE - ${LEARN_WINDOW_DAYS}::int
+      AND day > CURRENT_DATE - ${LEARN_WINDOW_DAYS}::int
       AND dim IN ('product', 'category')
       AND surface = ANY(${surfaces}::text[])
     GROUP BY dim, key`;
@@ -164,8 +163,11 @@ function readLearned(sql: Sql, region: string): Promise<Learned | null> {
     .catch(() => null);
 }
 
-const capped = <T>(p: Promise<T | null>, ms: number) =>
-  Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+function capped<T>(p: Promise<T | null>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), ms)));
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
 
 /** Never throws, never waits longer than the cap: a slow or missing database means "no learning". */
 export async function loadLearned(sql: Sql | null, region: string, capMs = READ_CAP_MS): Promise<Learned | null> {
