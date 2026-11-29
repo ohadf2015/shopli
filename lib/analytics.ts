@@ -329,3 +329,22 @@ export function installClickTracking(): () => void {
   document.addEventListener('click', onClick, true);
   return () => document.removeEventListener('click', onClick, true);
 }
+
+export function trackRecentlyViewedClick(props: { region: string; product_id: string; category: string; rank: number }) {
+  capture('recently_viewed_click', props);
+}
+
+export function trackBecauseViewedClick(props: {
+  region: string;
+  product_id: string;
+  source_product_id: string;
+  category: string;
+  rank: number;
+  pick_kind: 'similar' | 'diversity';
+}) {
+  capture('because_viewed_click', props);
+}
+
+export function trackNotForMeClick(props: { region: string; product_id: string; category: string; surface: 'recent' | 'because' }) {
+  capture('not_for_me_click', props);
+}

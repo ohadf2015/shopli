@@ -3,6 +3,7 @@ import { getFeaturedCollections } from './collections';
 import { moodBoardLinks } from './moodboards';
 import { getBlogPostsForRegion } from './blog';
 import { getPicks, type Pick } from './picks';
+import { getLearned } from './discovery-learn';
 import { getReviewsBatch } from './review-store';
 import { getProductsByIds } from './aliexpress';
 import type { HomeCard, HomePageProps, SeasonalGuide } from './home-markdown';
@@ -39,6 +40,8 @@ function toCard(p: Pick, rtl: boolean, sym: string, reviews: Record<string, any>
     badge,
     tone: drop ? 'drop' : 'hot',
     stars: reviews[p.productId]?.averageStars ?? 0,
+    category: p.category,
+    dropPct: drop ? p.dropPct : 0,
   };
 }
 
@@ -79,9 +82,10 @@ export async function loadHomeProps(region: RegionCode): Promise<HomePageProps> 
   const rtl = config.direction === 'rtl';
   const lang = config.lang || 'en';
 
+  const learned = getLearned(region);
   const [dropPicks, allPicks] = await Promise.all([
-    getPicks(region, { limit: 8, reason: 'price_drop' }).catch(() => [] as Pick[]),
-    getPicks(region, { limit: 16 }).catch(() => [] as Pick[]),
+    getPicks(region, { limit: 8, reason: 'price_drop', learned }).catch(() => [] as Pick[]),
+    getPicks(region, { limit: 16, learned }).catch(() => [] as Pick[]),
   ]);
   const dropIds = new Set(dropPicks.map((p) => p.productId));
   const sellerPicks = allPicks.filter((p) => !dropIds.has(p.productId)).slice(0, 8);

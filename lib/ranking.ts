@@ -198,9 +198,10 @@ export function diversifyPicks<T extends { reason: PickReason }>(picks: T[], lim
  */
 export function rankPicks<T extends RankItem>(
   candidates: T[],
-  { limit = 12, reason }: { limit?: number; reason?: PickReason } = {}
+  { limit = 12, reason, boosts }: { limit?: number; reason?: PickReason; boosts?: Map<string, number> } = {}
 ): T[] {
-  const scored = [...candidates].sort((a, b) => b.score - a.score || a.productId.localeCompare(b.productId));
+  const key = (p: T) => p.score * (boosts?.get(p.productId) ?? 1);
+  const scored = [...candidates].sort((a, b) => key(b) - key(a) || a.productId.localeCompare(b.productId));
 
   const seed: T[] = [];
   for (const r of REASON_ORDER) {
