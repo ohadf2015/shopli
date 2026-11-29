@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { rankForFeature } from './quality';
+import { waitUntil } from '@vercel/functions';
 import { cacheKey, readApiCache, writeApiCache } from './api-cache';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
@@ -89,10 +90,17 @@ function release(): void {
 async function callApi(params: Record<string, string>, attempts = 2): Promise<any> {
   const key = cacheKey(params);
   const stored = key ? await readApiCache(key) : null;
-  if (stored) return stored;
-  const data = await callApiLive(params, attempts);
-  if (key) await writeApiCache(key, params.method, data);
-  return data;
+  const refresh = async () => {
+    const data = await callApiLive(params, attempts);
+    if (key) await writeApiCache(key, params.method, data);
+    return data;
+  };
+  if (stored?.fresh) return stored.body;
+  if (stored) {
+    waitUntil(refresh().catch(() => undefined));
+    return stored.body;
+  }
+  return refresh();
 }
 
 async function callApiLive(params: Record<string, string>, attempts: number): Promise<any> {
