@@ -69,8 +69,10 @@ export function productPageUrl(region: string, id: string, tagged = true): strin
 }
 
 /** The buy link agents get: our redirect, never the tracked AliExpress link itself. */
-export function agentBuyUrl(affiliateLink: string): string | null {
-  return aliexpressUrl(affiliateLink) ? `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(affiliateLink)}&src=agent` : null;
+export function agentBuyUrl(affiliateLink: string, productId: string, region: string): string | null {
+  return aliexpressUrl(affiliateLink)
+    ? `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(affiliateLink)}&src=agent&pid=${productId}&region=${region}`
+    : null;
 }
 
 export interface AgentVerdict {
@@ -133,7 +135,7 @@ export function agentProduct(p: SearchProduct, region: string, verdict?: Verdict
     category: p.categoryPath || p.category || '',
     imageUrl: p.imageUrl,
     url: productPageUrl(region, p.id),
-    buyUrl: agentBuyUrl(p.affiliateLink),
+    buyUrl: agentBuyUrl(p.affiliateLink, p.id, region),
     ...(verdict ? { verdict: agentVerdict(verdict, p.currency) } : {}),
   };
 }

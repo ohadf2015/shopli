@@ -111,7 +111,7 @@ test('product markdown: rating, category, dated review excerpts and a check date
 });
 
 test('agent buy links say they came from an agent, and an off-site click becomes one affiliate_click in each sink', () => {
-  assert.match(agentProduct(product, 'uk').buyUrl!, /&src=agent$/);
+  assert.match(agentProduct(product, 'uk').buyUrl!, new RegExp(`&src=agent&pid=${ID}&region=uk$`));
   const { growthRadar, posthog } = offsiteClickEvents({ via: 'agent', productId: ID, region: 'uk', linkHost: 's.click.aliexpress.com' });
   assert.equal(growthRadar.batch[0].event, 'growth:affiliate_click');
   assert.equal(growthRadar.batch[0].props.placement, 'offsite_agent');
