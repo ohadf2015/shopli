@@ -110,13 +110,25 @@ html:not([dir="rtl"]) .section-title {
     box-shadow: 4px 4px 0 var(--shopli-ink);
     transition: transform 0.22s var(--ease-spring), box-shadow 0.22s var(--ease-spring);
   }
+  .guide-card {
+    box-shadow: 4px 4px 0 var(--shopli-ink);
+    transition: transform 0.22s var(--ease-spring), box-shadow 0.22s var(--ease-spring);
+  }
+  .guide-card img {
+    transition: transform 0.3s ease;
+  }
   @media (hover: hover) {
-    .product-card:hover {
+    .product-card:hover,
+    .guide-card:hover {
       transform: translate(-3px, -3px);
       box-shadow: 7px 7px 0 var(--shopli-ink);
     }
+    .guide-card:hover img {
+      transform: scale(1.05);
+    }
   }
-  .product-card:active {
+  .product-card:active,
+  .guide-card:active {
     transform: translate(2px, 2px) scale(0.985);
     box-shadow: 2px 2px 0 var(--shopli-ink);
     transition-duration: 0.08s;
