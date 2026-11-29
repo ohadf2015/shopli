@@ -1,4 +1,5 @@
 import type { GetServerSideProps, InferGetServerSidePropsType } from 'next';
+import { useEffect } from 'react';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
@@ -34,6 +35,7 @@ import {
 import { breadcrumbJsonLd, productJsonLd, getProductOgImage, SITE_URL, productPageTitle } from '../../../lib/seo';
 import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
+import { recordView } from '../../../lib/recently-viewed';
 
 interface ProductPageProps {
   region: RegionCode;
@@ -82,6 +84,17 @@ export default function ProductPage({
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/product/${productId}`;
+
+  useEffect(() => {
+    if (!product) return;
+    recordView(region, {
+      id: productId,
+      title: product.title,
+      price: product.price,
+      imageUrl: product.imageUrl || '',
+      category: product.category || '',
+    });
+  }, [region, productId, product]);
 
   if (!product) {
     return (

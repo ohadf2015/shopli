@@ -2,6 +2,7 @@ import { passesQualityGate } from './quality';
 import { PRICE_SERIES_START } from './verdict';
 import { ensureFeedProductsTable } from './feed-store';
 import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
+import { boostsFor, type Learned } from './discovery-learn';
 
 /**
  * "What's actually interesting today", computed from our own history.
@@ -26,7 +27,7 @@ import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './rank
  *   bestseller  — simply selling a lot, every day
  *
  * Deterministic: same snapshots in, same ranking out, ties broken by product id.
- * No sampling, no shuffling, no model in the loop.
+ * No sampling, no shuffling, no model in the loop, unless a caller passes learned click boosts (only the homepage does, see lib/discovery-learn.ts).
  *
  * This file is the measurement half — reading snapshots, deciding what counts
  * as a mover. The scoring and ordering half lives in lib/ranking.ts, which is
@@ -265,9 +266,15 @@ export async function getPickCandidates(
 /** Today's published picks for a region, best first. */
 export async function getPicks(
   region: string,
-  { limit = 12, windowDays = PICK_WINDOW_DAYS, reason }: { limit?: number; windowDays?: number; reason?: PickReason } = {}
+  {
+    limit = 12,
+    windowDays = PICK_WINDOW_DAYS,
+    reason,
+    learned,
+  }: { limit?: number; windowDays?: number; reason?: PickReason; learned?: Promise<Learned | null> } = {}
 ): Promise<Pick[]> {
-  return rankPicks(await getPickCandidates(region, { windowDays, reason }), { limit, reason });
+  const [candidates, model] = await Promise.all([getPickCandidates(region, { windowDays, reason }), learned ?? null]);
+  return rankPicks(candidates, { limit, reason, boosts: boostsFor(model, candidates) });
 }
 
 /**

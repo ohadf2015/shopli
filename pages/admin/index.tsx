@@ -152,6 +152,104 @@ function EarningsPanel() {
   );
 }
 
+type LearnedRow = { key: string; title?: string; impressions: number; clicks: number; ctr: number; boost: number };
+type LearningRegion = {
+  region: string;
+  baseline: { impressions: number; clicks: number; ctr: number } | null;
+  categories: { boosted: LearnedRow[]; penalized: LearnedRow[] };
+  products: { boosted: LearnedRow[]; penalized: LearnedRow[] };
+  breakdown: Array<{ dim: string; key: string; impressions: number; clicks: number }>;
+};
+
+function LearnedList({ title, rows, region }: { title: string; rows: LearnedRow[]; region?: string }) {
+  if (!rows.length) return null;
+  return (
+    <div className="mt-2">
+      <h4 className="text-xs font-semibold text-gray-500">{title}</h4>
+      <ul className="text-sm">
+        {rows.map((r) => (
+          <li key={r.key} className="flex justify-between gap-3 border-t border-gray-100 py-0.5">
+            {region ? <a href={`/${region}/product/${r.key}`} className="underline truncate">{r.title || r.key}</a> : <span className="truncate">{r.key}</span>}
+            <span className="whitespace-nowrap text-gray-600">expected boost (before exploration) ×{r.boost.toFixed(2)} · {r.clicks}/{r.impressions} · {r.ctr}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function LearningPanel() {
+  const [token, setToken] = useState('');
+  const [data, setData] = useState<{ windowDays: number; regions: LearningRegion[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/learning', { headers: { 'x-admin-token': token } });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) throw new Error('Token rejected.');
+      if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
+      setData(body);
+    } catch (e: any) {
+      setData(null);
+      setError(e?.message || 'Could not load learning stats.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const active = data?.regions.filter((r) => r.baseline) ?? [];
+
+  return (
+    <section className="mt-10 bg-white rounded-xl border border-[#141414] p-5">
+      <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>What the homepage ranking learned</h2>
+      {!data && (
+        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); load(); }}>
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Admin token" aria-label="Admin token" className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <button type="submit" disabled={!token || loading} className="px-4 py-2 rounded-lg bg-[#141414] text-white text-sm disabled:opacity-50">
+            {loading ? 'Loading' : 'Show'}
+          </button>
+        </form>
+      )}
+      {error && (
+        <p className="mt-3 text-sm text-red-700">
+          {error} {token && <button className="underline" onClick={load}>Retry</button>}
+        </p>
+      )}
+      {data && (
+        <p className="mt-2 text-xs text-gray-500">
+          Card views (at least half on screen) and clicks on the homepage rails over the last {data.windowDays} days, recent days weighted more (weekly half-life). A boost multiplies a product&apos;s score, between ×0.75 and ×1.4; with no data the order is unchanged. Counts are recency-weighted clicks/views.
+        </p>
+      )}
+      {data && active.length === 0 && <p className="mt-4 text-sm text-gray-600">No card views recorded yet, so every region still ranks exactly as before.</p>}
+      {active.map((r) => (
+        <div key={r.region} className="mt-5 border-t border-gray-200 pt-3">
+          <h3 className="text-base font-semibold" style={{ color: '#1e293b' }}>
+            {r.region.toUpperCase()} <span className="text-sm font-normal text-gray-500">{r.baseline!.clicks.toFixed(1)} clicks / {r.baseline!.impressions.toFixed(1)} views · baseline {r.baseline!.ctr}%</span>
+          </h3>
+          <div className="grid sm:grid-cols-2 gap-x-6">
+            <LearnedList title="Boosted categories" rows={r.categories.boosted} />
+            <LearnedList title="Penalized categories" rows={r.categories.penalized} />
+            <LearnedList title="Boosted products" rows={r.products.boosted} region={r.region} />
+            <LearnedList title="Penalized products" rows={r.products.penalized} region={r.region} />
+          </div>
+          {r.breakdown.length > 0 && (
+            <p className="mt-2 text-xs text-gray-600 [overflow-wrap:anywhere]">
+              {['country', 'device', 'price_band', 'discount_band'].map((dim) => {
+                const rows = r.breakdown.filter((b) => b.dim === dim);
+                return rows.length ? <span key={dim} className="block">{dim}: {rows.map((b) => `${b.key} ${b.clicks}/${b.impressions}`).join(', ')}</span> : null;
+              })}
+            </p>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 const AdminPage: NextPage = () => {
   return (
     <div className="min-h-screen bg-[#FFF4E4]" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
@@ -189,6 +287,7 @@ const AdminPage: NextPage = () => {
         </div>
 
         <EarningsPanel />
+        <LearningPanel />
       </main>
     </div>
   );

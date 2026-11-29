@@ -7,7 +7,10 @@ import SeasonalGuides from '../../components/SeasonalGuides';
 import VideoHero from '../../components/VideoHero';
 import { isValidRegion, RegionCode } from '../../lib/regions';
 import type { RegionConfig } from '../../lib/regions';
-import { productImage } from '../../lib/img';
+import { useEffect, useRef } from 'react';
+import RailCard from '../../components/RailCard';
+import PersonalRails from '../../components/PersonalRails';
+import { trackRails } from '../../lib/rail-beacon';
 import { breadcrumbJsonLd, listingProductsJsonLd, websiteJsonLd, SITE_URL } from '../../lib/seo';
 import { cacheIfNotEmpty } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
@@ -68,49 +71,6 @@ export const COPY = {
   },
 };
 
-function Card({ c, region, sym, rtl, lead = false }: { c: HomeCard; region: string; sym: string; rtl: boolean; lead?: boolean }) {
-  return (
-    <a
-      href={`/${region}/product/${c.productId}`}
-      className="product-card group flex flex-col"
-      style={{ textDecoration: 'none', color: 'var(--shopli-ink)' }}
-    >
-      <div
-        className="relative aspect-square overflow-hidden"
-        style={{ background: '#F1ECE4', borderBottom: '2.5px solid var(--shopli-ink)' }}
-      >
-        {c.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            {...productImage(c.imageUrl, 320, '(max-width: 640px) calc(50vw - 22px), (max-width: 1024px) 33vw, 260px')}
-            alt={c.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-            loading={lead ? 'eager' : 'lazy'}
-            fetchpriority={lead ? 'high' : 'auto'}
-          />
-        )}
-        <span
-          className="absolute top-2 start-2 text-xs font-bold px-2 py-0.5 rounded-full"
-          style={{ background: c.tone === 'drop' ? '#B8F2C9' : '#FFE08A', border: '2px solid var(--shopli-ink)' }}
-        >
-          {c.badge}
-        </span>
-      </div>
-      <div className="p-3 flex flex-col gap-1 flex-1">
-        <span className="text-sm leading-snug line-clamp-2">{c.title}</span>
-        <span className="font-extrabold text-lg tabular-nums" dir="ltr" style={{ textAlign: rtl ? 'right' : 'left' }}>
-          {sym}
-          {c.price.toFixed(2)}
-        </span>
-        <span className="text-xs mt-auto" style={{ color: '#5C554C' }}>
-          {c.stars > 0 ? `★ ${c.stars.toFixed(1)} · ` : ''}
-          {c.why}
-        </span>
-      </div>
-    </a>
-  );
-}
-
 export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf }: HomePageProps) {
   const t = rtl ? COPY.he : COPY.en;
   const pageUrl = `${SITE_URL}/${region}`;
@@ -131,6 +91,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
     ),
   ];
   const sym = config.currencySymbol;
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => (mainRef.current ? trackRails(mainRef.current, region) : undefined), [region]);
 
   const section = (id: string, title: string, sub: string, cards: HomeCard[], lead = false) =>
     cards.length ? (
@@ -148,7 +110,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
           {cards.map((c, i) => (
-            <Card key={c.productId} c={c} region={region} sym={sym} rtl={rtl} lead={lead && i < 2} />
+            <RailCard key={c.productId} c={c} region={region} sym={sym} rtl={rtl} rail={`home_${id}`} lead={lead && i < 2} />
           ))}
         </div>
       </section>
@@ -166,6 +128,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
       <Header currentRegion={region} dir={config.direction} />
 
       <main
+        ref={mainRef}
         dir={config.direction}
         className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10 flex flex-col gap-10 sm:gap-14"
         style={{ fontFamily: rtl ? 'var(--font-assistant), system-ui, sans-serif' : undefined }}
@@ -280,6 +243,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         )}
 
         <MoodBoardsRow links={moodLinks} region={region} rtl={rtl} />
+
+        <PersonalRails region={region} lang={config.lang} rtl={rtl} sym={sym} pool={[...drops, ...sellers]} />
 
         <section
           className="rounded-2xl p-5 sm:p-6 flex flex-col gap-2"

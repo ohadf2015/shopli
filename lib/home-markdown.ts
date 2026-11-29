@@ -12,6 +12,7 @@ export interface HomeCard {
   badge: string;
   tone: 'drop' | 'hot';
   stars: number;
+  category?: string;
 }
 
 export interface SeasonalGuide {
