@@ -3,6 +3,7 @@ import Header from '../../components/Header';
 import SeoHead from '../../components/SeoHead';
 import DealAlertsForm from '../../components/DealAlertsForm';
 import MoodBoardsRow from '../../components/MoodBoardsRow';
+import VideoHero from '../../components/VideoHero';
 import { isValidRegion, RegionCode } from '../../lib/regions';
 import type { RegionConfig } from '../../lib/regions';
 import { productImage } from '../../lib/img';
@@ -38,7 +39,6 @@ export const COPY = {
     sellersSub: 'What buyers are actually ordering right now, from well-rated sellers.',
     finds: "Today's best finds",
     findsSub: "Real price drops first, then what's selling fastest from well-rated sellers. All from our own daily records.",
-    preview: 'Example verdict',
     browse: 'Browse',
     seeAll: 'See all',
     howTitle: 'How we judge a deal',
@@ -58,7 +58,6 @@ export const COPY = {
     sellersSub: 'מה שקונים מזמינים עכשיו, ממוכרים עם דירוג גבוה.',
     finds: 'המציאות של היום',
     findsSub: 'קודם ירידות מחיר אמיתיות, אחר כך מה שנמכר הכי מהר ממוכרים עם דירוג גבוה. הכול מהתיעוד היומי שלנו.',
-    preview: 'דוגמה לבדיקה',
     browse: 'קטגוריות',
     seeAll: 'לכל המוצרים',
     howTitle: 'איך אנחנו שופטים דיל',
@@ -203,31 +202,24 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           </form>
         </section>
         {(drops[0] || sellers[0]) && (() => {
-          const ex = drops[0] || sellers[0];
+          const pool = [...drops, ...sellers];
+          const ex = pool.find((c) => c.videoUrl) || pool[0];
           return (
-            <a
-              href={`/${region}/product/${ex.productId}`}
-              className="hidden lg:flex flex-col gap-3 rounded-2xl bg-white p-5"
-              style={{ border: '2.5px solid var(--shopli-ink)', boxShadow: '8px 8px 0 var(--shopli-ink)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
-            >
-              <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#5C554C' }}>{t.preview}</span>
-              <div className="flex gap-4 items-center">
-                {ex.imageUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img {...productImage(ex.imageUrl, 120)} alt="" className="w-24 h-24 rounded-xl object-cover" style={{ border: '2px solid var(--shopli-ink)' }} />
-                )}
-                <div className="flex flex-col gap-1.5 min-w-0">
-                  <span className="text-sm leading-snug line-clamp-2">{ex.title}</span>
-                  <span
-                    className="self-start px-2.5 py-1 rounded-lg font-bold text-sm"
-                    style={{ background: ex.tone === 'drop' ? '#B8F2C9' : '#FFE08A', border: '2px solid var(--shopli-ink)' }}
-                  >
-                    {ex.tone === 'drop' ? (rtl ? 'זמן טוב לקנות' : 'Good time to buy') : ex.badge} · {sym}{ex.price.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-              <span className="text-sm" style={{ color: '#4A443C' }}>{ex.why}</span>
-            </a>
+            <div className="hidden lg:block">
+              <VideoHero
+                rtl={rtl}
+                item={{
+                  href: `/${region}/product/${ex.productId}`,
+                  title: ex.title,
+                  imageUrl: ex.imageUrl,
+                  ...(ex.videoUrl ? { videoUrl: ex.videoUrl } : {}),
+                  price: `${sym}${ex.price.toFixed(2)}`,
+                  badge: ex.badge,
+                  badgeTone: ex.tone,
+                  caption: ex.why,
+                }}
+              />
+            </div>
           );
         })()}
         </div>

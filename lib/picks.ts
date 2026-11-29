@@ -70,6 +70,7 @@ export interface Pick extends PickMetrics {
   price: number;
   currency: string;
   imageUrl: string;
+  videoUrl?: string;
   rating: number;
   volume: number;
   /** The collection or trend label this product was swept under. */
@@ -205,7 +206,7 @@ export async function getPickCandidates(
     rows = await sql`
       SELECT s.product_id, s.seen_on, s.volume,
              CASE WHEN s.seen_on >= ${PRICE_SERIES_START}::date THEN s.price END AS price,
-             f.title, f.currency, f.image_url, f.rating, f.product_type
+             f.title, f.currency, f.image_url, f.rating, f.product_type, f.video_url
       FROM product_volume_snapshots s
       JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
       WHERE s.region = ${region}
@@ -247,6 +248,7 @@ export async function getPickCandidates(
       price: m.priceNow ?? 0,
       currency: String(meta.currency || ''),
       imageUrl: String(meta.image_url || ''),
+      ...(meta.video_url ? { videoUrl: String(meta.video_url) } : {}),
       rating,
       volume,
       category: String(meta.product_type || ''),

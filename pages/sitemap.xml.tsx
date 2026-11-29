@@ -192,6 +192,13 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     });
   }
 
+  // The AliExpress-alternative finder; its copy exists in English and Hebrew only.
+  for (const region of regionCodes) {
+    if (['en', 'he'].includes(REGIONS[region].lang)) {
+      urls.push({ loc: `${SITE_URL}/${region}/alternative`, changefreq: 'weekly', priority: 0.7 });
+    }
+  }
+
   // The Shopli Weekly: the current issue at /weekly, each past Sunday at its
   // own date. Issues are rebuilt from our snapshots, so these never 404.
   {

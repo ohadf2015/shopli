@@ -137,6 +137,11 @@ export function ensureAffiliateTracking(url: string, productId?: string | number
   return url + (url.includes('?') ? '&' : '?') + `aff_fcid=${TRACKING_ID}`;
 }
 
+export function productVideoUrl(raw: unknown): string | undefined {
+  const s = String(raw || '');
+  return /^https:\/\/[a-z0-9.-]+\.aliexpress-media\.com\/\S+$/i.test(s) ? s : undefined;
+}
+
 /** True only for a link AliExpress will credit to our tracking id. */
 export function isPromotionLink(url: string | undefined | null): boolean {
   return /^https:\/\/s\.click\.aliexpress\.com\//i.test(url || '');
@@ -245,6 +250,8 @@ export interface SearchProduct {
   discount: string;
   commissionRate: number;    // 0-100%
   freeShipping: boolean;
+  /** Seller's product video (mp4), when the listing has one. */
+  videoUrl?: string;
 }
 
 /** `language` overrides the region's title language; prices and shipping stay the region's. */
@@ -288,6 +295,7 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
     discount: p.discount && !p.discount.startsWith('0') ? p.discount : '',
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
+    ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
     };
   });
   const tracked = await withPromotionLinks(mapped as SearchProduct[]);
@@ -436,6 +444,7 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
     discount: p.discount && !String(p.discount).startsWith('0') ? String(p.discount) : '',
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
+    ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
   };
 }
 

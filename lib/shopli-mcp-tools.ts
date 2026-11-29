@@ -8,6 +8,7 @@ import { ALL_REGIONS, getRegion } from './regions';
 import { SITE_URL } from './seo';
 import { agentProduct, agentRegion, productPageUrl, AGENT_UTM } from './agent';
 import { livePriceCheck } from './price-check-live';
+import { findAlternatives } from './alternative-live';
 import type { McpServerInfo, McpTool } from './mcp';
 
 const REGION_CODES = ALL_REGIONS.map((r) => r.code);
@@ -67,6 +68,43 @@ export const SHOPLI_MCP_TOOLS: McpTool[] = [
       const found = rankByQuery(filterQuality(await searchAliExpress(q, region, limit * 3)), q).slice(0, limit);
       const products = await withProductPageOffers(found, region, 4000);
       return { ok: true, region, query: q, products: products.map((p) => agentProduct(p, region)) };
+    },
+  },
+  {
+    name: 'find_aliexpress_alternative',
+    title: 'Find an AliExpress alternative to a product',
+    description:
+      'Given a product name, or a link to it in another online store, find similar unbranded listings on AliExpress. Listings that use the original brand\'s name are left out, since those are usually replicas. Returns AliExpress products with price, rating and orders; compare the price with what the person saw elsewhere.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        product: { type: 'string', description: 'Product name ("40oz insulated tumbler with handle") or a product link from another store.' },
+        region: regionProp,
+        limit: { type: 'integer', minimum: 1, maximum: 10, default: 6 },
+      },
+      required: ['product'],
+    },
+    run: async (a) => {
+      const region = agentRegion(a.region);
+      const r = await findAlternatives(String(a.product || ''), region, Math.min(Math.max(Number(a.limit) || 6, 1), 10));
+      if ('error' in r) {
+        const message =
+          r.error === 'brand_only'
+            ? 'Only brand or model names were given. Describe the product instead, e.g. "hot air styling brush".'
+            : r.error === 'none_found'
+              ? 'No unbranded match on AliExpress for this region.'
+              : r.error === 'no_translation'
+                ? 'Send the product name in English.'
+              : 'Send a product name, or a store link whose address includes the product name.';
+        return { ok: false, error: r.error, message };
+      }
+      return {
+        ok: true,
+        region,
+        searchedFor: r.query,
+        page: `${SITE_URL}/${region}/alternative?q=${encodeURIComponent(r.label)}&${AGENT_UTM}`,
+        products: r.products.map((p) => agentProduct(p, region)),
+      };
     },
   },
   {

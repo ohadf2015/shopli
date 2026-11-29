@@ -32,6 +32,7 @@ function toCard(p: Pick, rtl: boolean, sym: string, reviews: Record<string, any>
     productId: p.productId,
     title: p.title,
     imageUrl: p.imageUrl || '',
+    ...(p.videoUrl ? { videoUrl: p.videoUrl } : {}),
     price: p.price,
     why,
     badge,

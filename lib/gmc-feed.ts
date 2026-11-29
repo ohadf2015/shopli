@@ -35,6 +35,7 @@ export interface GmcFeedItem {
    * lib/picks.ts quality-gate its picks without a live API call.
    */
   rating?: number;
+  videoUrl?: string;
 }
 
 // Google product category mapping for our collection categories
