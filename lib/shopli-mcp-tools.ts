@@ -21,7 +21,7 @@ const regionProp = {
 export const SHOPLI_MCP_INFO: McpServerInfo = {
   name: 'shopli',
   title: 'Shopli: AliExpress price history',
-  version: '1.0.0',
+  version: '1.1.0',
   instructions:
     'Shopli records the price and order count of thousands of AliExpress products every day. Use check_aliexpress_price when someone asks whether an AliExpress deal or discount is real: it compares today\'s price with what the product actually cost on previous days, instead of the seller\'s crossed-out price. Link people to the returned `url` (the Shopli page with the price chart) or `buyUrl`. Shopli is an AliExpress affiliate and earns a commission on purchases through those links.',
 };
