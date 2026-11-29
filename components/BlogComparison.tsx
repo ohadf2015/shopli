@@ -26,12 +26,14 @@ const LOCALES: Record<string, string> = { en: 'en-US', he: 'he-IL', fr: 'fr-FR',
  * digesting what its buyers wrote. Plain HTML table on purpose — it is what
  * search and AI answers can lift as-is.
  */
-export default function BlogComparison({ comparison, lang, t, region, currencySymbol, cheapest = {}, picked = [] }: {
+export default function BlogComparison({ comparison, lang, t, region, currencySymbol, currency, cheapest = {}, picked = [] }: {
   comparison: Comparison;
   lang: string;
   t: (o: any) => string;
   region: string;
   currencySymbol: string;
+  /** ISO code, for locale price formatting. */
+  currency: string;
   /** Cheapest seller of each pick's model, by pick name, read at render. */
   cheapest?: Record<string, Seller>;
   /** The live listings the picks resolved to, to compare against. */
@@ -42,7 +44,13 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
   const date = new Date(comparison.measuredOn).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   const num = (n: number) => n.toLocaleString(locale);
   const cell = 'px-3 py-2 align-top border-b border-orange-100';
-  const money = (n: number) => `${currencySymbol}${n.toFixed(2)}`;
+  const money = (n: number) => {
+    try {
+      return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(n);
+    } catch {
+      return `${currencySymbol}${n.toFixed(2)}`;
+    }
+  };
 
   const BADGE_ICONS = ['tag', 'star', 'flash'] as const;
   const BAR = ['#dc2626', '#f97316', '#facc15', '#86efac', '#16a34a'];
@@ -126,7 +134,7 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
                         target="_blank"
                         rel="noopener noreferrer sponsored"
                         data-cta="blog_comparison"
-                        className="cmp-buy flex items-center justify-center gap-1 w-full text-sm font-bold px-3 py-2.5 rounded-xl"
+                        className="cmp-buy flex items-center justify-center gap-1.5 w-full text-center text-sm font-bold px-3 py-2.5 rounded-xl"
                         style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
                       >
                         {buyCopy(lang).cta}

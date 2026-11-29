@@ -106,6 +106,45 @@ function ShopThePicks({
   );
 }
 
+const LABELS: Record<string, { all: string; guide: string; cmp: string }> = {
+  en: { all: 'All Articles', guide: 'Buying Guide', cmp: 'Comparison' },
+  he: { all: 'כל הכתבות', guide: 'מדריך קנייה', cmp: 'השוואה' },
+  fr: { all: 'Tous les articles', guide: "Guide d'achat", cmp: 'Comparatif' },
+  de: { all: 'Alle Artikel', guide: 'Kaufberatung', cmp: 'Vergleich' },
+  es: { all: 'Todos los artículos', guide: 'Guía de compra', cmp: 'Comparativa' },
+  it: { all: 'Tutti gli articoli', guide: "Guida all'acquisto", cmp: 'Confronto' },
+  ru: { all: 'Все статьи', guide: 'Как выбрать', cmp: 'Сравнение' },
+};
+
+const MORE: Record<string, string> = { en: 'Read more', he: 'להמשך קריאה', fr: 'Lire la suite', de: 'Weiterlesen', es: 'Seguir leyendo', it: 'Continua a leggere', ru: 'Читать дальше' };
+
+/**
+ * A section's paragraphs; past the first one, long sections fold behind
+ * "Read more" so the page scans. Folded text stays in the HTML for search.
+ */
+function SectionBody({ text, more }: { text: string; more: string }) {
+  const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  const cls = 'text-base leading-relaxed mb-3';
+  const color = { color: 'var(--shopli-warm-gray)' };
+  const cut = text.indexOf('. ', 280);
+  if (paras.length < 2 && (text.length < 600 || cut < 0)) return <p className={cls} style={color}>{text}</p>;
+  const [first, ...rest] = paras.length > 1 ? paras : [text.slice(0, cut + 1), text.slice(cut + 2)];
+  return (
+    <>
+      <p className={cls} style={color}>{first}</p>
+      {rest.filter(Boolean).length > 0 && (
+        <details className="blog-fold group">
+          <summary className="cursor-pointer inline-flex items-center gap-1 text-sm font-semibold text-orange-700 mb-3">
+            {more}
+            <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          {rest.filter(Boolean).map((x, k) => <p key={k} className={cls} style={color}>{x}</p>)}
+        </details>
+      )}
+    </>
+  );
+}
+
 export default function BlogPostPage({ region, config, post, rtl, regionOnly, pickProducts, cheapest, relatedLinks, moodLinks, error }: any) {
   if (error) {
     return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
@@ -171,20 +210,20 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
       <Header currentRegion={region} dir={config?.direction} />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
         <Link href={`/${region}/blog`} className="text-orange-700 hover:underline text-sm mb-6 inline-block">
-          &larr; {rtl ? 'כל הכתבות' : 'All Articles'}
+          &larr; {(LABELS[lang] || LABELS.en).all}
         </Link>
 
         <article>
           <header className="mb-8">
             <span className="text-xs font-semibold uppercase tracking-wider text-orange-700">
-              {rtl ? 'מדריך קנייה' : 'Buying Guide'}
+              {(LABELS[lang] || LABELS.en)[p.comparison ? 'cmp' : 'guide']}
             </span>
             <h1 className="text-2xl md:text-4xl font-extrabold mt-2 mb-4" style={{ color: 'var(--shopli-navy)' }}>
               {t(p.title)}
             </h1>
-            <p className="max-w-2xl text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {t(p.intro)}
-            </p>
+            <div className="max-w-2xl">
+              <SectionBody text={t(p.intro)} more={MORE[lang] || MORE.en} />
+            </div>
             <time className="text-xs mt-3 block" style={{ color: 'var(--shopli-warm-gray)' }} dateTime={modified}>
               {new Date(modified).toLocaleDateString(config?.locale || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
             </time>
@@ -219,11 +258,9 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
                   <h2 className="text-xl font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
                     {t(section.heading)}
                   </h2>
-                  <p className="text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
-                    {t(section.body)}
-                  </p>
+                  <SectionBody text={t(section.body)} more={MORE[lang] || MORE.en} />
 
-                  {i === 0 && (
+                  {i === 0 && !p.comparison && (
                     <ShopThePicks
                       region={region}
                       rtl={rtl}
@@ -235,7 +272,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
                   )}
                 </div>
                 {i === 0 && p.comparison && (
-                  <BlogComparison comparison={p.comparison} lang={lang} t={t} region={region} currencySymbol={config?.currencySymbol || ''} cheapest={cheapest} picked={pickProducts} />
+                  <BlogComparison comparison={p.comparison} lang={lang} t={t} region={region} currencySymbol={config?.currencySymbol || ''} currency={config?.currency || 'USD'} cheapest={cheapest} picked={pickProducts} />
                 )}
               </section>
             ))}
