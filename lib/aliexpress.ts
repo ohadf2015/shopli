@@ -546,4 +546,58 @@ export async function getProductsByIds(ids: string[], region: string): Promise<S
   return [];
 }
 
+export interface PromoProduct extends SearchProduct {
+  /** [first_level_category_id, second_level_category_id], language independent. */
+  categoryIds: string[];
+}
+
+export function mapPromoProduct(p: any, region: string): PromoProduct {
+  const cfg = REGION_MAP[region] || REGION_MAP.eu;
+  return {
+    ...mapRawProduct(p, cfg),
+    categoryIds: [String(p.first_level_category_id || ''), String(p.second_level_category_id || '')],
+  };
+}
+
+/** Names of the promo pools AliExpress currently runs for affiliates. */
+export async function getFeaturedPromos(): Promise<string[]> {
+  const data = await callApi({
+    app_key: ALIE_KEY,
+    format: 'json',
+    v: '2.0',
+    sign_method: 'md5',
+    method: 'aliexpress.affiliate.featuredpromo.get',
+  });
+  const raw = data?.aliexpress_affiliate_featuredpromo_get_response?.resp_result?.result?.promos?.promo;
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return list.map((p: any) => String(p?.promo_name || '')).filter(Boolean);
+}
+
+/**
+ * One page of a promo pool for the region. Only products with a promotion
+ * link come back: a sale page link that is not credited to us is not shown.
+ */
+export async function getPromoProducts(promotionName: string, region: string, pageSize = 50, pageNo = 1): Promise<PromoProduct[]> {
+  const cfg = REGION_MAP[region] || REGION_MAP.eu;
+  const data = await callApi({
+    app_key: ALIE_KEY,
+    format: 'json',
+    v: '2.0',
+    sign_method: 'md5',
+    method: 'aliexpress.affiliate.featuredpromo.products.get',
+    tracking_id: TRACKING_ID,
+    promotion_name: promotionName,
+    target_currency: cfg.currency,
+    target_language: cfg.language,
+    country: cfg.shipToCountry,
+    page_size: String(pageSize),
+    page_no: String(pageNo),
+  });
+  const raw = data?.aliexpress_affiliate_featuredpromo_products_get_response?.resp_result?.result?.products?.product;
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const tracked = (await withPromotionLinks(list.map((p: any) => mapPromoProduct(p, region))))
+    .filter((p) => isPromotionLink(p.affiliateLink));
+  return cfg.language === 'HE' ? (applyHebrewOverrides(tracked) as Promise<PromoProduct[]>) : tracked;
+}
+
 export { REGION_MAP };
