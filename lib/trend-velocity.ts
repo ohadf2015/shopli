@@ -64,7 +64,8 @@ async function ensureTable(sql: any): Promise<boolean> {
     await sql`ALTER TABLE product_volume_snapshots ADD COLUMN IF NOT EXISTS price NUMERIC(12,2)`;
     ensured = true;
     return true;
-  } catch {
+  } catch (e) {
+    console.warn('product_volume_snapshots ensureTable failed', String(e).slice(0, 300));
     return false;
   }
 }
@@ -103,7 +104,8 @@ export async function recordVolumes(
       ON CONFLICT (product_id, region, seen_on)
       DO UPDATE SET volume = EXCLUDED.volume, price = COALESCE(EXCLUDED.price, product_volume_snapshots.price)`;
     return rows.length;
-  } catch {
+  } catch (e) {
+    console.warn('recordVolumes failed', region, String(e).slice(0, 300));
     return 0;
   }
 }

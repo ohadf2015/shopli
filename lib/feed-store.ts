@@ -64,7 +64,8 @@ async function ensureTable(sql: any): Promise<boolean> {
     await sql`ALTER TABLE feed_products ADD COLUMN IF NOT EXISTS video_url TEXT NOT NULL DEFAULT ''`;
     ensured = true;
     return true;
-  } catch {
+  } catch (e) {
+    console.warn('feed_products ensureTable failed', String(e).slice(0, 300));
     return false;
   }
 }
@@ -113,7 +114,8 @@ export async function recordFeedProducts(region: string, items: GmcFeedItem[]): 
         video_url       = COALESCE(NULLIF(EXCLUDED.video_url, ''), feed_products.video_url),
         updated_at      = now()`;
     return rows.length;
-  } catch {
+  } catch (e) {
+    console.warn('recordFeedProducts failed', region, String(e).slice(0, 300));
     return 0;
   }
 }
