@@ -61,6 +61,7 @@ async function ensureTable(sql: any): Promise<boolean> {
     // column in the CREATE. lib/picks.ts quality-gates on it; existing rows keep
     // 0, which reads as "unknown" and passes the gate rather than being culled.
     await sql`ALTER TABLE feed_products ADD COLUMN IF NOT EXISTS rating NUMERIC(5,2) NOT NULL DEFAULT 0`;
+    await sql`ALTER TABLE feed_products ADD COLUMN IF NOT EXISTS video_url TEXT NOT NULL DEFAULT ''`;
     ensured = true;
     return true;
   } catch {
@@ -83,8 +84,8 @@ export async function recordFeedProducts(region: string, items: GmcFeedItem[]): 
 
   try {
     await sql`
-      INSERT INTO feed_products (product_id, region, title, price, currency, image_url, brand, product_type, google_category, volume, rating)
-      SELECT id, ${region}, t, pr, cur, img, br, pt, gc, vol, rt
+      INSERT INTO feed_products (product_id, region, title, price, currency, image_url, brand, product_type, google_category, volume, rating, video_url)
+      SELECT id, ${region}, t, pr, cur, img, br, pt, gc, vol, rt, vid
       FROM UNNEST(
         ${rows.map((p) => p.id)}::text[],
         ${rows.map((p) => p.title.slice(0, 500))}::text[],
@@ -95,8 +96,9 @@ export async function recordFeedProducts(region: string, items: GmcFeedItem[]): 
         ${rows.map((p) => (p.productType || '').slice(0, 200))}::text[],
         ${rows.map((p) => p.googleCategory || '')}::text[],
         ${rows.map((p) => String(p.volume ?? 0))}::bigint[],
-        ${rows.map((p) => String(p.rating ?? 0))}::numeric[]
-      ) AS t(id, t, pr, cur, img, br, pt, gc, vol, rt)
+        ${rows.map((p) => String(p.rating ?? 0))}::numeric[],
+        ${rows.map((p) => p.videoUrl || '')}::text[]
+      ) AS t(id, t, pr, cur, img, br, pt, gc, vol, rt, vid)
       ON CONFLICT (product_id, region)
       DO UPDATE SET
         title           = EXCLUDED.title,
@@ -108,6 +110,7 @@ export async function recordFeedProducts(region: string, items: GmcFeedItem[]): 
         google_category = EXCLUDED.google_category,
         volume          = EXCLUDED.volume,
         rating          = EXCLUDED.rating,
+        video_url       = COALESCE(NULLIF(EXCLUDED.video_url, ''), feed_products.video_url),
         updated_at      = now()`;
     return rows.length;
   } catch {

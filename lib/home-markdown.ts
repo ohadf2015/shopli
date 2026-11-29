@@ -5,6 +5,7 @@ export interface HomeCard {
   productId: string;
   title: string;
   imageUrl: string;
+  videoUrl?: string;
   price: number;
   /** Short, factual reason line: "Usually ~€9.99" / "290 sold a day". */
   why: string;

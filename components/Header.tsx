@@ -181,6 +181,14 @@ export default function Header({ currentRegion, dir }: { currentRegion: RegionCo
             )}
           </div>
 
+          <Link
+            href={`/${currentRegion}/alternative`}
+            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            style={{ color: 'var(--shopli-navy)' }}
+          >
+            {rtl ? 'למצוא בזול' : 'Find it cheaper'}
+          </Link>
+
           {isWeeklyRegion(currentRegion) && (
             <Link
               href={`/${currentRegion}/weekly`}
@@ -358,6 +366,13 @@ export default function Header({ currentRegion, dir }: { currentRegion: RegionCo
             onClick={() => setMenuOpen(false)}
           >
             {rtl ? 'טרנדים' : 'Trending'}
+          </Link>
+          <Link
+            href={`/${currentRegion}/alternative`}
+            className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
+            onClick={() => setMenuOpen(false)}
+          >
+            {rtl ? 'למצוא את זה בזול באליאקספרס' : 'Find it cheaper on AliExpress'}
           </Link>
           {isWeeklyRegion(currentRegion) && (
             <Link

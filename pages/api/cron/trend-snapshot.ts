@@ -57,6 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               volume: p.volume,
               // Persisted so lib/picks.ts can quality-gate without a live call.
               rating: p.rating,
+              videoUrl: p.videoUrl,
             });
           }
         }
