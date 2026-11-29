@@ -34,7 +34,6 @@ import {
 import { breadcrumbJsonLd, productJsonLd, getProductOgImage, SITE_URL, productPageTitle } from '../../../lib/seo';
 import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
-import CouponChip from '../../../components/CouponChip';
 
 interface ProductPageProps {
   region: RegionCode;
@@ -313,9 +312,6 @@ export default function ProductPage({
                 {copy.cta}
                 <Icon name="external" size={16} />
               </a>
-              {product.promoCode && (
-                <CouponChip promo={product.promoCode} productId={product.id} locale={lang} placement="pdp" />
-              )}
               {trust.length > 0 && (
                 <p className="mt-3 text-sm font-medium flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--shopli-navy)' }}>
                   {trust.map((t) => (

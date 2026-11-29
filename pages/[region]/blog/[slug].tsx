@@ -341,7 +341,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
       // scoring the whole set can answer "adjustable dumbbells set" with the
       // sixth-most relevant listing. A pick with a price floor drops the
       // accessories under it first (lib/blog-picks.ts).
-      const best = filterQuality(pickCandidates(products, pick.minPriceUsd, pick.titleIncludes).slice(0, 3))[0];
+      const best = filterQuality(pickCandidates(products, pick.minPriceUsd, pick.titleIncludes, pick.titleExcludes).slice(0, 3))[0];
       if (!best) return null;
       const [priced] = await withProductPageOffers([best], region);
       return { pick, best: priced };

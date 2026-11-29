@@ -33,6 +33,8 @@ export interface BlogPick {
    * different camera. Model names stay in Latin script in translated titles.
    */
   titleIncludes?: string[];
+  /** Drop results whose title contains any of these, e.g. ['boom arm'] for a mic model. */
+  titleExcludes?: string[];
 }
 
 /** USD per one unit of each currency. Rough: only used for a price floor. */
@@ -51,7 +53,7 @@ export function priceInUsd(price: number, currency?: string): number | null {
 
 /** Result page size to ask for: wider when a floor will thin the results. */
 export function pickPageSize(pick: BlogPick): number {
-  return pick.minPriceUsd || pick.titleIncludes?.length ? 20 : 6;
+  return pick.minPriceUsd || pick.titleIncludes?.length || pick.titleExcludes?.length ? 20 : 6;
 }
 
 /**
@@ -62,7 +64,8 @@ export function pickPageSize(pick: BlogPick): number {
 export function pickCandidates<T extends { price: number; currency?: string; title?: string }>(
   products: T[],
   minPriceUsd?: number,
-  titleIncludes?: string[]
+  titleIncludes?: string[],
+  titleExcludes?: string[]
 ): T[] {
   let out = products;
   if (minPriceUsd) {
@@ -77,20 +80,26 @@ export function pickCandidates<T extends { price: number; currency?: string; tit
     // is better than a card for a different model.
     out = out.filter((p) => needles.some((n) => (p.title || '').toLowerCase().includes(n)));
   }
+  if (titleExcludes?.length) {
+    const bad = titleExcludes.map((n) => n.toLowerCase());
+    out = out.filter((p) => !bad.some((n) => (p.title || '').toLowerCase().includes(n)));
+  }
   return out;
 }
 
 /**
  * The cheapest seller of a compared pick's model across one search: same
- * model filter as the pick, the site's quality floor, then lowest item price.
+ * model filter as the pick, the site's quality floor, at least 10 sold, then
+ * lowest item price.
  * Item price only; shipping is not in the search response.
  */
 export function cheapestSeller<T extends { price: number; currency?: string; title?: string; rating?: number; volume?: number }>(
   products: T[],
   pick: BlogPick
 ): T | null {
-  const sellers = pickCandidates(products, pick.minPriceUsd, pick.titleIncludes).filter(
-    (p) => p.price > 0 && passesQualityGate(p)
+  const sellers = pickCandidates(products, pick.minPriceUsd, pick.titleIncludes, pick.titleExcludes).filter(
+    // A listing with no sales is often a spare part that names the model.
+    (p) => p.price > 0 && (p.volume ?? 0) >= 10 && passesQualityGate(p)
   );
   return sellers.reduce<T | null>((min, p) => (!min || p.price < min.price ? p : min), null);
 }

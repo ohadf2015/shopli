@@ -3,10 +3,11 @@ import type { BlogPost } from '../blog';
 export const post: BlogPost = {
   slug: 'chauffe-mains-rechargeable-comparatif',
   regions: ['fr'],
+  heroImage: { src: '/blog/chauffe-mains-rechargeable-comparatif.jpg', width: 1600, height: 904, alt: { fr: 'Deux chauffe-mains rechargeables tenus dans des mains gantées, un matin d’hiver à Paris' } },
   category: 'comparison',
   publishDate: '2026-11-29',
   title: {
-    fr: 'Chauffe-mains rechargeable : lequel choisir ? Comparatif 2026',
+    fr: 'Chauffe-mains rechargeable : lequel choisir en 2026 ?',
   },
   metaDesc: {
     fr: "Autonomie relevée par les acheteurs, niveaux de chaleur, modèles magnétiques en deux pièces et sécurité : trois chauffe-mains d'AliExpress comparés.",
@@ -18,13 +19,13 @@ export const post: BlogPost = {
     {
       heading: { fr: '1. Comment choisir : autonomie, niveaux et format' },
       body: {
-        fr: "L'autonomie est la première chose à regarder, et la plus mal comprise. Elle dépend entièrement du niveau choisi : les acheteurs qui ont chronométré le modèle Warm Hand Treasure parlent de 1 h 30 à 2 h en mode moyen, et l'un d'eux tombe à une demi-heure au maximum par grand froid. Comptez donc une matinée au niveau 1, pas une journée de ski. La batterie elle-même est petite : un acheteur a mesuré environ 1 400 mAh sous 5 V sur ce modèle, de quoi redonner quelques pour cent à un téléphone en dépannage, pas une charge complète.\n\nDeuxième point, les niveaux. Presque tous en proposent trois, et c'est rarement le 3 qui sert : sur les deux modèles les plus commentés, plusieurs acheteurs écrivent que le niveau 1 suffit et que le 3 devient presque trop chaud. Un acheteur a pointé un thermomètre infrarouge sur le coldSky au maximum et relevé 53 °C en surface. À l'inverse, quelques avis trouvent peu de différence d'un niveau à l'autre sur les modèles d'entrée de gamme.\n\nTroisième point, le format. Un galet unique chauffe une main à la fois et sert souvent aussi de batterie externe. Les lots de deux, fins ou magnétiques, se partagent entre les deux poches, et les versions aimantées se clipsent en un seul bloc quand une seule main a froid.",
+        fr: "Commencez par l'autonomie, c'est là que viennent la plupart des déceptions. Elle dépend entièrement du niveau choisi : les acheteurs qui ont chronométré le modèle Warm Hand Treasure parlent de 1 h 30 à 2 h en mode moyen, et l'un d'eux tombe à une demi-heure au maximum par grand froid. En pratique, il tient une matinée au niveau 1 ; pour une journée entière sur les pistes, prévoyez de quoi le recharger. La batterie elle-même est petite : un acheteur a mesuré environ 1 400 mAh sous 5 V sur ce modèle, de quoi redonner quelques pour cent à un téléphone en dépannage, sans plus.\n\nCôté niveaux, presque tous en proposent trois, et c'est rarement le 3 qui sert : sur les deux modèles les plus commentés, plusieurs acheteurs écrivent que le niveau 1 suffit et que le 3 devient presque trop chaud. Un acheteur a pointé un thermomètre infrarouge sur le coldSky au maximum et relevé 53 °C en surface. À l'inverse, quelques avis trouvent peu de différence d'un niveau à l'autre sur les modèles d'entrée de gamme.\n\nReste le format. Un galet unique chauffe une main à la fois et sert souvent aussi de batterie externe. Les lots de deux, fins ou magnétiques, se partagent entre les deux poches, et les versions aimantées se clipsent en un seul bloc quand une seule main a froid.",
       },
     },
     {
       heading: { fr: '2. Les annonces à regarder de près' },
       body: {
-        fr: "Premier piège, les avis partagés. Le lot de deux ultra-fins que nous avons retenu est vendu à l'identique par au moins deux boutiques, et les deux annonces affichent les mêmes 189 notes. Le nombre d'avis ne dit donc rien du vendeur chez qui vous commandez. Sur cette même fiche, 53 des 60 avis récents viennent de Corée du Sud, souvent longs et très semblables : ils ne sont pas faux pour autant, mais ce ne sont pas des retours d'hiver français.\n\nDeuxième piège, les avis groupés. Une annonce de chauffe-mains « 2 en 1 batterie externe » à 9,07 € affiche 4,9 étoiles, mais 20 de ses 25 avis écrits ont été publiés entre le 12 et le 15 janvier 2026, depuis les États-Unis, sur une variante intitulée « Only Cable ». Quand la plupart des éloges arrivent la même semaine sur une variante qui ne contient qu'un câble, mieux vaut passer son chemin.\n\nTroisième piège, les prix barrés. Un lot magnétique sans aucune vente s'affichait à 20,44 € « au lieu de 120,26 € » le 29 novembre. Le prix barré ne dit rien de la valeur de l'objet ; comparez plutôt avec les annonces qui ont déjà des centaines de commandes.",
+        fr: "Méfiez-vous d'abord des avis partagés. Le lot de deux ultra-fins que nous avons retenu est vendu à l'identique par au moins deux boutiques, et les deux annonces affichent les mêmes 189 notes. Le nombre d'avis ne dit donc rien du vendeur chez qui vous commandez. Sur cette même fiche, 53 des 60 avis récents viennent de Corée du Sud, souvent longs et très semblables : ils ne sont pas faux pour autant, mais ce ne sont pas des retours d'hiver français.\n\nLes avis publiés en rafale sont un autre signal. Une annonce de chauffe-mains « 2 en 1 batterie externe » à 9,07 € affiche 4,9 étoiles, mais 20 de ses 25 avis écrits ont été publiés entre le 12 et le 15 janvier 2026, depuis les États-Unis, sur une variante intitulée « Only Cable ». Quand la plupart des éloges arrivent la même semaine sur une variante qui ne contient qu'un câble, mieux vaut passer son chemin.\n\nQuant aux prix barrés, ils ne veulent pas dire grand-chose : un lot magnétique sans aucune vente s'affichait à 20,44 € « au lieu de 120,26 € » le 29 novembre. Comparez plutôt avec les annonces qui ont déjà des centaines de commandes.",
       },
     },
     {
@@ -53,7 +54,7 @@ export const post: BlogPost = {
     },
     {
       q: { fr: 'Un chauffe-mains peut-il recharger mon téléphone ?' },
-      a: { fr: "Certains modèles, comme le Warm Hand Treasure, ont une sortie USB pour cela, mais leur batterie est petite : un acheteur a mesuré environ 1 400 mAh. C'est un dépannage de quelques pour cent, pas une vraie batterie externe." },
+      a: { fr: "Certains modèles, comme le Warm Hand Treasure, ont une sortie USB pour cela, mais leur batterie est petite : un acheteur a mesuré environ 1 400 mAh. Ça dépanne de quelques pour cent, guère plus." },
     },
     {
       q: { fr: 'Est-ce dangereux pour la peau ?' },
@@ -78,21 +79,23 @@ export const post: BlogPost = {
     {
       name: 'Warm Hand Treasure',
       label: { fr: 'Galet unique, sert de batterie externe' },
-      keyword: 'Warm Hand Treasure hand warmer rechargeable',
+      keyword: 'chauffe-mains double face Warm Hand Treasure',
       productId: '1005010321969465',
+      titleIncludes: ['Warm Hand Treasure'],
       minPriceUsd: 5,
     },
     {
       name: 'Lot de 2 ultra-fins',
       label: { fr: 'Lot de 2 ultra-fins, pour les gants' },
-      keyword: 'rechargeable hand warmer 2 pack ultra thin',
+      keyword: 'chauffe-mains rechargeable lot de 2 ultra-fins',
       productId: '1005013148572367',
+      titleIncludes: ['lot de 2, ultra-fins'],
       minPriceUsd: 8,
     },
     {
       name: 'coldSky magnétique',
       label: { fr: 'Lot de 2 magnétique avec écran' },
-      keyword: 'coldSky rechargeable hand warmer magnetic digital display',
+      keyword: 'coldSky hand warmer',
       productId: '1005013253240772',
       titleIncludes: ['coldSky'],
     },
