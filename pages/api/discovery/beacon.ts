@@ -26,7 +26,11 @@ function catalogFor(sql: any, region: string): Promise<Map<string, CatalogEntry>
         ])
       );
     })
-    .catch(() => new Map<string, CatalogEntry>());
+    .catch((e) => {
+      console.warn('discovery catalog read failed', region, String(e).slice(0, 300));
+      catalogs.delete(region);
+      return new Map<string, CatalogEntry>();
+    });
   catalogs.set(region, { at: Date.now(), value });
   return value;
 }
@@ -63,6 +67,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       budget.spend(key, parsed.accepted);
       await recordStats(sql, parsed.rows);
     }
-  } catch {}
+  } catch (e) {
+    console.warn('discovery beacon failed', String(e).slice(0, 300));
+  }
   return res.status(204).end();
 }
