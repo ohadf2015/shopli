@@ -29,8 +29,15 @@ const config = {
       { protocol: 'https', hostname: '**.alicdn.com' },
     ],
   },
+  skipTrailingSlashRedirect: true,
   async redirects() {
     return [
+      // Next's own trailing-slash redirect, minus /ingest/: posthog-js posts to /e/.
+      {
+        source: '/:path((?!ingest/).+)/',
+        destination: '/:path',
+        permanent: true,
+      },
       // Ended Andoer softbox light kit; bookmarked visitors still arrive here.
       {
         source: '/:region/product/1005011681039717',
@@ -40,10 +47,13 @@ const config = {
     ];
   },
   async rewrites() {
-    // AliExpress deals feed aliases on the canonical /il path.
+    // AliExpress deals feed aliases on the canonical /il path, and the first-party PostHog proxy.
     const feedAliases = [
       { source: '/il/api/deals', destination: '/il/data/deals.json' },
       { source: '/il/api/health', destination: '/il/health.json' },
+      { source: '/ingest/static/:path*', destination: 'https://eu-assets.i.posthog.com/static/:path*' },
+      { source: '/ingest/array/:path*', destination: 'https://eu-assets.i.posthog.com/array/:path*' },
+      { source: '/ingest/:path*', destination: 'https://eu.i.posthog.com/:path*' },
     ];
     // Local-only proxy to the standalone API server. In production every /api
     // route is served by pages/api, and this rule would point unmatched ones at

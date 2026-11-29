@@ -13,7 +13,7 @@
 import { GO_PATH } from './out-link';
 
 export const POSTHOG_KEY = 'phc_m3X2YeaZ89r7m8yQYXfc6afyrygXmJG7TegJco5H9skD';
-export const POSTHOG_HOST = 'https://eu.i.posthog.com';
+export const POSTHOG_HOST = '/ingest';
 
 declare global {
   interface Window {
