@@ -49,8 +49,18 @@ At this traffic, anything that has to learn from visitors will be learning from 
   - Hanukkah, Christmas and Valentine's windows in the trend calendar.
   - Honest Hanukkah timing in the existing gift guide.
   - Fix for the `localCurrency` bug that showed "€4" as "$1" on USD regions.
-- **Discovery and learning PR**: recently viewed, "because you viewed", a "not for me" control, and a ranking that learns per country from impressions and clicks. See that PR for details.
-- **Motion and speed PR**: page transitions, entrance and press animations, and speed fixes. See that PR for details.
+- **PR #164**: discovery and learning.
+  - Recently viewed and "because you viewed" rails on the homepage, plus a "not for me" button.
+  - A beacon counts views and clicks. It only accepts products in the region's catalog, derives each product's attributes on the server, and caps how many events one visitor can send.
+  - Homepage order learns from those counts per region and country, by category, price band, discount band and device, with smoothing and a limit of ×0.75 to ×1.4. With no data the order is the same as before.
+  - The learned numbers show in /admin.
+- **PR #165**: motion and speed.
+  - View transitions between pages and staggered card reveals below the fold.
+  - Hover and press feedback.
+  - Product pages prefetch when a visitor presses on a link (conservative prefetch).
+  - Every animation turns off with reduced motion.
+- **PR #166**: /il homepage cache fix.
+  - /il was cached for 30 s because one slow price lookup marked the whole page unchecked. Now only the cards that miss the deadline are dropped, and the page caches for 10 minutes.
 
 ## Decisions made
 
