@@ -51,7 +51,7 @@ export function cacheKey(params: Record<string, string>): string | null {
 export function worthKeeping(body: any): boolean {
   if (!body || body.error_response) return false;
   const text = JSON.stringify(body);
-  return text.includes('"product_id"') || text.includes('"promotion_link"');
+  return text.includes('"product_id"') || text.includes('"promotion_link"') || text.includes('"promo_name"');
 }
 
 export async function readApiCache(key: string): Promise<any | null> {
