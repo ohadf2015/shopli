@@ -101,8 +101,10 @@ async function callApi(params: Record<string, string>, attempts = 2): Promise<an
         const data = await res.json();
         if (!data?.error_response) return data;
         last = data;
-      } catch {
+        console.warn('aliexpress error_response', params.method, JSON.stringify(data.error_response).slice(0, 200));
+      } catch (e) {
         last = null;
+        console.warn('aliexpress call failed', params.method, String(e).slice(0, 200));
       }
       if (attempt < attempts - 1) {
         release();

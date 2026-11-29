@@ -31,6 +31,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // Categories run concurrently: sequentially this was ~90 AliExpress searches
   // back to back and the whole sweep measured 343s, past the function limit.
+  const started = Date.now();
   const results: Record<string, number> = {};
   const feedResults: Record<string, number> = {};
   await Promise.all(
@@ -105,6 +106,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       results[code] = await recordVolumes(code, Array.from(seen.values()));
       feedResults[code] = await recordFeedProducts(code, Array.from(feedItems.values()));
       await pruneFeedProducts(code);
+      console.warn('trend-snapshot', code, { seen: seen.size, feedItems: feedItems.size, recorded: results[code], feed: feedResults[code], ms: Date.now() - started });
 
       // Review warming deliberately does NOT happen here. It needs today's
       // picks, which need this sweep's snapshot — but this function's headroom
