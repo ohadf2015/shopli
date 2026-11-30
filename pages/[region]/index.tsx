@@ -123,7 +123,9 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         title={config.meta.title}
         description={config.meta.description}
         jsonLd={structuredData}
-      />
+      >
+        <link rel="alternate" type="text/markdown" href={`/${region}.md`} />
+      </SeoHead>
       <Header currentRegion={region} dir={config.direction} />
 
       <main

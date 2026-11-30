@@ -110,6 +110,12 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     priority: 0.5,
   });
 
+  urls.push({
+    loc: `${SITE_URL}/agents`,
+    changefreq: 'monthly',
+    priority: 0.4,
+  });
+
   // Israel import calculator and the per-store guides
   urls.push({
     loc: `${SITE_URL}/landed`,

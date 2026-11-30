@@ -44,6 +44,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Terms of Service',
     contact: 'Contact',
     facts: 'Facts',
+    agents: 'For AI agents: MCP server and API',
   },
   he: {
     explore: 'לגלוש',
@@ -59,6 +60,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'תנאי השימוש',
     contact: 'צור קשר',
     facts: 'עובדות',
+    agents: 'לסוכני בינה מלאכותית: שרת MCP ו-API',
   },
   fr: {
     explore: 'Explorer',
@@ -74,6 +76,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Conditions d\'utilisation',
     contact: 'Nous contacter',
     facts: 'Faits',
+    agents: 'Pour les agents IA : serveur MCP et API',
   },
   de: {
     explore: 'Entdecken',
@@ -89,6 +92,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Nutzungsbedingungen',
     contact: 'Kontakt',
     facts: 'Fakten',
+    agents: 'Für KI-Agenten: MCP-Server und API',
   },
   es: {
     explore: 'Explorar',
@@ -104,6 +108,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Términos de servicio',
     contact: 'Contacto',
     facts: 'Datos',
+    agents: 'Para agentes de IA: servidor MCP y API',
   },
   it: {
     explore: 'Esplora',
@@ -119,6 +124,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Termini di servizio',
     contact: 'Contatti',
     facts: 'Fatti',
+    agents: 'Per agenti IA: server MCP e API',
   },
   ru: {
     explore: 'Обзор',
@@ -134,6 +140,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Условия обслуживания',
     contact: 'Контакты',
     facts: 'Факты',
+    agents: 'Для ИИ-агентов: MCP-сервер и API',
   },
 };
 
@@ -158,6 +165,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
     { href: `${base}/terms`, label: t.terms },
     { href: `${base}/contact`, label: t.contact },
     { href: '/entity-map', label: t.facts },
+    { href: '/agents', label: t.agents },
   ];
 
   return (

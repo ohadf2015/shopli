@@ -6,6 +6,8 @@ import { comparisons } from '../lib/comparisons';
 import { ALL_REGIONS, getRegion } from '../lib/regions';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { IL_VAT_RATE, DUTY_FREE_THRESHOLD_USD } from '../lib/landed-cost';
+import { SHOPLI_MCP_TOOLS } from '../lib/shopli-mcp-tools';
+import { AI_CATALOG_PATH, MCP_CARD_PATH, MCP_PATH } from '../lib/agent-discovery';
 
 /**
  * llms.txt — the Markdown index assistants and AI crawlers read to find out
@@ -47,7 +49,8 @@ function buildLlmsTxt(): string {
     `- [Full text of every guide, comparison and collection](${SITE_URL}/llms-full.txt): one Markdown file.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): every indexable URL across all regions.`,
     `- [Product feed](${SITE_URL}/products-feed.xml): current products in XML.`,
-    `- [MCP server](${SITE_URL}/api/mcp): Streamable HTTP, no key. Tools: check_aliexpress_price, search_aliexpress_products, get_price_drops, israel_import_tax, list_buying_guides. Add it with \`claude mcp add --transport http shopli ${SITE_URL}/api/mcp\` or any MCP client.`,
+    `- [MCP server](${SITE_URL}${MCP_PATH}): Streamable HTTP, no key. Tools: ${SHOPLI_MCP_TOOLS.map((t) => t.name).join(', ')}. Add it with \`claude mcp add --transport http shopli ${SITE_URL}${MCP_PATH}\` or any MCP client. [Server card](${SITE_URL}${MCP_CARD_PATH}), [setup page](${SITE_URL}/agents).`,
+    `- [AI catalog](${SITE_URL}${AI_CATALOG_PATH}): the MCP server card, the OpenAPI contract and this file, as one JSON list.`,
     `- [Price check API](${SITE_URL}/api/products/price-check?product=ALIEXPRESS_URL_OR_ID&region=us): JSON. Is this AliExpress price a real deal? Today's price against the prices we recorded on previous days, with a verdict (good, fair, wait, mixed, new).`,
     `- Any product page as Markdown: add \`.md\`, e.g. \`${SITE_URL}/us/product/PRODUCT_ID.md\`. Price today, verdict, usual price and the daily price record.`,
     `- [Today's price drops API](${SITE_URL}/api/products/picks?region=us&reason=price_drop): JSON, products at least 10% under their own usual price, with the ranking terms.`,

@@ -12,6 +12,19 @@ export interface McpTool {
   description: string;
   inputSchema: Record<string, unknown>;
   run: (args: Record<string, unknown>, ctx: McpContext) => Promise<unknown>;
+  /** Protocol metadata sent with the tool, e.g. `{ ui: { resourceUri } }` for an MCP Apps view. */
+  _meta?: Record<string, unknown>;
+}
+
+/** A static resource the server can read back, such as an MCP Apps view (`ui://`). */
+export interface McpResource {
+  uri: string;
+  name: string;
+  title?: string;
+  description?: string;
+  mimeType: string;
+  text: string;
+  _meta?: Record<string, unknown>;
 }
 
 /** Per-request values a tool may need, such as the platform's model-gateway token. */
@@ -24,6 +37,19 @@ export interface McpServerInfo {
   title: string;
   version: string;
   instructions: string;
+  resources?: McpResource[];
+}
+
+/** What tools/list publishes for each tool; the server card lists the same thing. */
+export function toolDescriptors(tools: McpTool[]) {
+  return tools.map(({ name, title, description, inputSchema, _meta }) => ({
+    name,
+    title,
+    description,
+    inputSchema,
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    ...(_meta ? { _meta } : {}),
+  }));
 }
 
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any };
@@ -43,7 +69,10 @@ async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo, ctx: McpCont
       const asked = String(msg.params?.protocolVersion || '');
       return ok({
         protocolVersion: MCP_PROTOCOL_VERSIONS.includes(asked) ? asked : MCP_PROTOCOL_VERSIONS[0],
-        capabilities: { tools: { listChanged: false } },
+        capabilities: {
+          tools: { listChanged: false },
+          ...(info.resources?.length ? { resources: { listChanged: false } } : {}),
+        },
         serverInfo: { name: info.name, title: info.title, version: info.version },
         instructions: info.instructions,
       });
@@ -51,15 +80,7 @@ async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo, ctx: McpCont
     case 'ping':
       return ok({});
     case 'tools/list':
-      return ok({
-        tools: tools.map(({ name, title, description, inputSchema }) => ({
-          name,
-          title,
-          description,
-          inputSchema,
-          annotations: { readOnlyHint: true, openWorldHint: true },
-        })),
-      });
+      return ok({ tools: toolDescriptors(tools) });
     case 'tools/call': {
       const tool = tools.find((t) => t.name === msg.params?.name);
       if (!tool) return err(msg.id, -32602, `Unknown tool: ${String(msg.params?.name)}`);
@@ -76,7 +97,14 @@ async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo, ctx: McpCont
       }
     }
     case 'resources/list':
-      return ok({ resources: [] });
+      return ok({ resources: (info.resources || []).map(({ text, ...r }) => r) });
+    case 'resources/templates/list':
+      return ok({ resourceTemplates: [] });
+    case 'resources/read': {
+      const r = (info.resources || []).find((x) => x.uri === msg.params?.uri);
+      if (!r) return err(msg.id, -32002, `Resource not found: ${String(msg.params?.uri)}`);
+      return ok({ contents: [{ uri: r.uri, mimeType: r.mimeType, text: r.text, ...(r._meta ? { _meta: r._meta } : {}) }] });
+    }
     case 'prompts/list':
       return ok({ prompts: [] });
     default:

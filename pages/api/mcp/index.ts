@@ -1,6 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { handleMcp } from '../../lib/mcp';
-import { SHOPLI_MCP_INFO, SHOPLI_MCP_TOOLS } from '../../lib/shopli-mcp-tools';
+import { handleMcp } from '../../../lib/mcp';
+import { SHOPLI_MCP_INFO, SHOPLI_MCP_TOOLS } from '../../../lib/shopli-mcp-tools';
+import { MCP_CARD_PATH } from '../../../lib/agent-discovery';
+import { SITE_URL } from '../../../lib/seo';
 
 export const config = { maxDuration: 30 };
 
@@ -17,6 +19,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       transport: 'streamable-http (stateless, JSON responses)',
       usage: 'POST JSON-RPC 2.0 messages to this URL.',
       tools: SHOPLI_MCP_TOOLS.map((t) => t.name),
+      serverCard: `${SITE_URL}${MCP_CARD_PATH}`,
     });
   }
   let body = req.body;
