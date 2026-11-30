@@ -7,6 +7,7 @@ import ShareBar from '../../../components/ShareBar';
 import FindSimilar from '../../../components/FindSimilar';
 import BuyerReviews from '../../../components/BuyerReviews';
 import LandedCostBadge from '../../../components/LandedCostBadge';
+import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
 import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, sparklineSegments, type Verdict } from '../../../lib/verdict';
@@ -299,6 +300,8 @@ export default function ProductPage({
                 </span>
               )}
             </div>
+
+            <RegionHint region={region} />
 
             {/* IL landed-cost breakdown: duty-free under $75 vs +18% VAT */}
             {region === 'il' && (
