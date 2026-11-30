@@ -19,6 +19,7 @@ const CSP = [
 const HOME_MARKDOWN_ACCEPT = '(?!.*text/markdown\\s*;\\s*q=0(?:\\.0*)?\\s*(?:,|$))(?:(?!text/html).)*text/markdown.*';
 
 const { fetchBoiUsdIls } = require('./lib/boi-rate');
+const { endedProductRedirects } = require('./lib/ended-products');
 
 const REGIONS = 'il|eu|us|uk|fr|de|it|es|ru';
 // Points agents at the AI Catalog, llms.txt and the OpenAPI contract from every response;
@@ -51,12 +52,8 @@ const config = {
         destination: '/:path',
         permanent: true,
       },
-      // Ended Andoer softbox light kit; bookmarked visitors still arrive here.
-      {
-        source: '/:region/product/1005011681039717',
-        destination: '/:region/collection/content-creator',
-        permanent: true,
-      },
+      // Ended listings that AI answers still link to: a live search for the same kind of product.
+      ...endedProductRedirects(),
     ];
   },
   async rewrites() {
