@@ -1,0 +1,95 @@
+import type { GetStaticProps } from 'next';
+import Header from '../components/Header';
+import SeoHead from '../components/SeoHead';
+import { SITE_URL } from '../lib/seo';
+import { getRegion } from '../lib/regions';
+import { SHOPLI_MCP_TOOLS } from '../lib/shopli-mcp-tools';
+import { AI_CATALOG_PATH, LLMS_PATH, MCP_CARD_PATH, MCP_PATH, OPENAPI_PATH } from '../lib/agent-discovery';
+
+const TITLE = 'Shopli for AI agents: MCP server and API';
+const DESCRIPTION =
+  'Connect an AI assistant to Shopli: an MCP server and a JSON API that check whether an AliExpress price is a real deal, find price drops and estimate Israel import tax. No key needed.';
+
+interface Props {
+  tools: { name: string; title: string; description: string }[];
+}
+
+/** The tool list comes from the MCP server itself, so this page changes when a tool does. */
+export const getStaticProps: GetStaticProps<Props> = async () => ({
+  props: { tools: SHOPLI_MCP_TOOLS.map(({ name, title, description }) => ({ name, title, description })) },
+});
+
+const ink = { color: 'var(--shopli-navy)' };
+const gray = { color: 'var(--shopli-warm-gray)' };
+
+export default function AgentsPage({ tools }: Props) {
+  const region = getRegion('eu');
+  const url = `${SITE_URL}/agents`;
+  const mcpUrl = `${SITE_URL}${MCP_PATH}`;
+  const files = [
+    { href: MCP_CARD_PATH, label: 'MCP server card', what: 'name, endpoint, transport and every tool, as JSON' },
+    { href: OPENAPI_PATH, label: 'OpenAPI contract', what: 'the JSON endpoints, their parameters and responses' },
+    { href: LLMS_PATH, label: 'llms.txt', what: 'an index of the guides, comparisons and tools on this site' },
+    { href: AI_CATALOG_PATH, label: 'AI catalog', what: 'the three files above in one list' },
+  ];
+
+  return (
+    <>
+      <SeoHead
+        region="eu"
+        path="/agents"
+        canonical={url}
+        hreflang={false}
+        title={TITLE}
+        description={DESCRIPTION}
+        jsonLd={{ '@context': 'https://schema.org', '@type': 'TechArticle', headline: TITLE, description: DESCRIPTION, url }}
+      />
+      <Header currentRegion="eu" dir={region.direction} />
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
+        <h1 className="text-3xl md:text-4xl font-extrabold mb-4" style={ink}>
+          {TITLE}
+        </h1>
+        <p className="text-base leading-relaxed mb-6" style={gray}>
+          The MCP server speaks Streamable HTTP at <code>{mcpUrl}</code>. It is read-only and needs no key. To add it to Claude Code:
+        </p>
+        <pre className="text-sm p-4 mb-8 overflow-x-auto rounded-lg" style={{ background: 'var(--shopli-warm-card)', ...ink }}>
+          <code className="language-bash">{`claude mcp add --transport http shopli ${mcpUrl}`}</code>
+        </pre>
+
+        <h2 className="text-xl font-bold mb-3" style={ink}>
+          Tools
+        </h2>
+        <dl className="space-y-4 mb-8">
+          {tools.map((t) => (
+            <div key={t.name}>
+              <dt className="font-bold" style={ink}>
+                <code>{t.name}</code>
+              </dt>
+              <dd className="mt-1 text-sm leading-relaxed" style={gray}>
+                {t.description}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <h2 className="text-xl font-bold mb-3" style={ink}>
+          Files for agents
+        </h2>
+        <ul className="space-y-2 mb-8 text-sm" style={gray}>
+          {files.map((f) => (
+            <li key={f.href}>
+              <a href={f.href} className="underline font-semibold" style={ink}>
+                {f.label}
+              </a>
+              : {f.what}.
+            </li>
+          ))}
+        </ul>
+
+        <p className="text-sm leading-relaxed" style={gray}>
+          Shopli is an AliExpress affiliate. Product and buy links the tools return carry its tracking, and it earns a commission on purchases made through them.
+        </p>
+      </main>
+    </>
+  );
+}

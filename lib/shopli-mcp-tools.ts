@@ -10,6 +10,10 @@ import { agentProduct, agentRegion, productPageUrl, AGENT_UTM } from './agent';
 import { livePriceCheck } from './price-check-live';
 import { findAlternatives } from './alternative-live';
 import type { McpServerInfo, McpTool } from './mcp';
+import { PRODUCT_CARDS_URI, PRODUCT_CARDS_VIEW } from './mcp-app-view';
+
+/** Hosts that support MCP Apps show these results as product cards. */
+const PRODUCT_CARDS_META = { ui: { resourceUri: PRODUCT_CARDS_URI } };
 
 const REGION_CODES = ALL_REGIONS.map((r) => r.code);
 const regionProp = {
@@ -24,6 +28,7 @@ export const SHOPLI_MCP_INFO: McpServerInfo = {
   version: '1.1.0',
   instructions:
     'Shopli records the price and order count of thousands of AliExpress products every day. Use check_aliexpress_price when someone asks whether an AliExpress deal or discount is real: it compares today\'s price with what the product actually cost on previous days, instead of the seller\'s crossed-out price. Link people to the returned `url` (the Shopli page with the price chart) or `buyUrl`. Shopli is an AliExpress affiliate and earns a commission on purchases through those links.',
+  resources: [PRODUCT_CARDS_VIEW],
 };
 
 export const SHOPLI_MCP_TOOLS: McpTool[] = [
@@ -60,6 +65,7 @@ export const SHOPLI_MCP_TOOLS: McpTool[] = [
       },
       required: ['query'],
     },
+    _meta: PRODUCT_CARDS_META,
     run: async (a) => {
       const q = String(a.query || '').trim().slice(0, 120);
       if (!q) return { ok: false, error: 'bad_input', message: 'Send a query.' };
@@ -84,6 +90,7 @@ export const SHOPLI_MCP_TOOLS: McpTool[] = [
       },
       required: ['product'],
     },
+    _meta: PRODUCT_CARDS_META,
     run: async (a, ctx) => {
       const region = agentRegion(a.region);
       const r = await findAlternatives(String(a.product || ''), region, Math.min(Math.max(Number(a.limit) || 6, 1), 10), ctx.gatewayToken);

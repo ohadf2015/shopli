@@ -3,7 +3,7 @@
   "info": {
     "title": "Shopli AliExpress price history API",
     "version": "1.0.0",
-    "description": "Shopli records the price and order count of thousands of AliExpress products every day. These read-only endpoints need no key. Shopli is an AliExpress affiliate; buyUrl links carry its tracking. An MCP server with the same tools is at https://www.tryshopli.com/api/mcp."
+    "description": "Shopli records the price and order count of thousands of AliExpress products every day. These read-only endpoints need no key. Shopli is an AliExpress affiliate; buyUrl links carry its tracking. An MCP server with the same tools is at https://www.tryshopli.com/mcp (server card: https://www.tryshopli.com/mcp/server-card)."
   },
   "servers": [
     {

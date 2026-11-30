@@ -52,6 +52,11 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
           <link rel="dns-prefetch" href="https://api-sg.aliexpress.com" />
           <link rel="dns-prefetch" href="https://www.aliexpress.com" />
 
+          {/* For agents: the AI Catalog lists the MCP server card, the OpenAPI contract and llms.txt. */}
+          <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
+          <link rel="describedby" href="/llms.txt" type="text/markdown" title="llms.txt" />
+          <link rel="service-desc" href="/openapi.json" type="application/openapi+json" title="Shopli API (OpenAPI)" />
+
           {/* Prefetch, not prerender: a prerendered page would run analytics for visits that never happen. */}
           <script
             type="speculationrules"

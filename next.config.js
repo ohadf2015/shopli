@@ -20,6 +20,15 @@ const HOME_MARKDOWN_ACCEPT = '(?!.*text/markdown\\s*;\\s*q=0(?:\\.0*)?\\s*(?:,|$
 
 const { fetchBoiUsdIls } = require('./lib/boi-rate');
 
+const REGIONS = 'il|eu|us|uk|fr|de|it|es|ru';
+// Points agents at the AI Catalog, llms.txt and the OpenAPI contract from every response;
+// _document carries the same three as <link> tags.
+const AGENT_LINKS = [
+  '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"',
+  '</llms.txt>; rel="describedby"; type="text/markdown"',
+  '</openapi.json>; rel="service-desc"; type="application/openapi+json"',
+].join(', ');
+
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
@@ -63,11 +72,19 @@ const config = {
     // Markdown and language variants get their own URL so the HTML needs no Vary,
     // which would split the CDN cache per browser and send most visitors to a cold render.
     const beforeFiles = [
+      // MCP server at /mcp (Streamable HTTP), its server card (SEP-2127) and the AI Catalog.
+      // beforeFiles: the [region] route would otherwise claim /mcp.
+      { source: '/mcp', destination: '/api/mcp' },
+      { source: '/mcp/server-card', destination: '/api/mcp/server-card' },
+      { source: '/.well-known/mcp/server-card.json', destination: '/api/mcp/server-card' },
+      { source: '/.well-known/mcp.json', destination: '/api/mcp/server-card' },
+      { source: '/.well-known/ai-catalog.json', destination: '/api/ai-catalog' },
       {
-        source: '/:region(il|eu|us|uk|fr|de|it|es|ru)',
+        source: `/:region(${REGIONS})`,
         has: [{ type: 'header', key: 'accept', value: HOME_MARKDOWN_ACCEPT }],
         destination: '/api/home-markdown?region=:region',
       },
+      { source: `/:region(${REGIONS}).md`, destination: '/api/home-markdown?region=:region' },
       {
         source: '/deals',
         has: [{ type: 'header', key: 'accept-language', value: '(?:he|he-[^,;]*)(?:[,;].*)?' }],
@@ -91,11 +108,9 @@ const config = {
     };
   },
   async headers() {
+    // A later rule that sets the same header replaces an earlier one: the sitewide
+    // rule comes first, and the page rules repeat its links next to their markdown mirror.
     return [
-      {
-        source: '/:region/product/:id(\\d+)',
-        headers: [{ key: 'Link', value: '</:region/product/:id.md>; rel="alternate"; type="text/markdown"' }],
-      },
       {
         source: '/:path*',
         headers: [
@@ -103,7 +118,16 @@ const config = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Link', value: AGENT_LINKS },
         ],
+      },
+      {
+        source: `/:region(${REGIONS})`,
+        headers: [{ key: 'Link', value: `</:region.md>; rel="alternate"; type="text/markdown", ${AGENT_LINKS}` }],
+      },
+      {
+        source: '/:region/product/:id(\\d+)',
+        headers: [{ key: 'Link', value: `</:region/product/:id.md>; rel="alternate"; type="text/markdown", ${AGENT_LINKS}` }],
       },
       // CORS for the ali_express deals feed mirrored under /il
       {

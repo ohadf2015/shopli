@@ -188,7 +188,9 @@ export default function ProductPage({
         ogType="product"
         canonical={pageUrl}
         jsonLd={structuredData}
-      />
+      >
+        <link rel="alternate" type="text/markdown" href={`/${region}/product/${productId}.md`} />
+      </SeoHead>
       <Header currentRegion={region} dir={config.direction} />
 
       <main
