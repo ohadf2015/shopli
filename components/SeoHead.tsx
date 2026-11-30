@@ -13,8 +13,8 @@ interface SeoHeadProps {
   noindex?: boolean;
   articlePublishedTime?: string;
   articleModifiedTime?: string;
-  /** Set false for non-regional pages (e.g. /deals) that must not emit hreflang alternates */
-  hreflang?: boolean;
+  /** false: no alternates (non-regional pages); a region list: alternates for those regions only */
+  hreflang?: boolean | string[];
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   children?: React.ReactNode;
 }

@@ -50,8 +50,9 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const { getAllComparisonSlugs } = await import('../lib/comparisons').catch(() => ({
     getAllComparisonSlugs: () => [] as string[],
   }));
-  const { getBlogPostsForRegion } = await import('../lib/blog').catch(() => ({
+  const { getBlogPostsForRegion, blogPostNativeRegions } = await import('../lib/blog').catch(() => ({
     getBlogPostsForRegion: (_r: string) => [] as Array<{ slug: string; publishDate?: string; updatedDate?: string }>,
+    blogPostNativeRegions: (_p: unknown) => [] as string[],
   }));
 
   // lastmod: today only for pages whose content is live AliExpress data
@@ -289,7 +290,9 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   // Blog posts — per region, since a region-restricted post 404s elsewhere and
   // listing it for all nine would put eight dead URLs in the sitemap.
   for (const region of regionCodes) {
-    for (const { slug, publishDate, updatedDate } of getBlogPostsForRegion(region)) {
+    for (const post of getBlogPostsForRegion(region)) {
+      if (!blogPostNativeRegions(post as any).includes(region)) continue;
+      const { slug, publishDate, updatedDate } = post;
       urls.push({
         loc: `${SITE_URL}/${region}/blog/${slug}`,
         changefreq: 'monthly',

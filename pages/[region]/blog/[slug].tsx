@@ -4,7 +4,7 @@ import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
-import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
+import { blogPostNativeRegions, getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { cheapestSeller, pickCandidates, pickPageSize, BlogPick } from '../../../lib/blog-picks';
 import RelatedReads from '../../../components/RelatedReads';
 import BlogComparison from '../../../components/BlogComparison';
@@ -145,7 +145,7 @@ function SectionBody({ text, more }: { text: string; more: string }) {
   );
 }
 
-export default function BlogPostPage({ region, config, post, rtl, regionOnly, pickProducts, cheapest, relatedLinks, moodLinks, error }: any) {
+export default function BlogPostPage({ region, config, post, rtl, regionOnly, nativeRegions, pickProducts, cheapest, relatedLinks, moodLinks, error }: any) {
   if (error) {
     return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
   }
@@ -204,7 +204,8 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, pi
         image={hero}
         articlePublishedTime={p.publishDate}
         articleModifiedTime={modified}
-        hreflang={!regionOnly}
+        hreflang={regionOnly ? false : nativeRegions}
+        canonical={nativeRegions.includes(region) ? undefined : `${SITE_URL}/${nativeRegions.includes('eu') ? 'eu' : nativeRegions[0]}/blog/${p.slug}`}
         jsonLd={structuredData}
       />
       <Header currentRegion={region} dir={config?.direction} />
@@ -450,6 +451,8 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   return {
     // regionOnly suppresses hreflang: the alternates would point at the eight
     // locales where this post 404s.
-    props: { region, config, post, rtl, regionOnly: !!post.regions, pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4) },
+    // A region whose language the post isn't written in shows the English text,
+    // so it points search engines at the version it duplicates.
+    props: { region, config, post, rtl, regionOnly: !!post.regions, nativeRegions: blogPostNativeRegions(post), pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4) },
   };
 };

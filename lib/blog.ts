@@ -2,6 +2,7 @@
 // Each post has: intro, sections, FAQ, JSON-LD, target keywords
 
 import type { BlogPick } from './blog-picks';
+import { REGIONS } from './regions';
 import { regionalPosts } from './blog-posts';
 
 export interface BlogPost {
@@ -70,6 +71,19 @@ export interface Comparison {
 }
 
 /** Posts publishable in `region`, newest first. */
+/** Languages the whole post is written in, not just its title. */
+export function postLanguages(post: BlogPost): string[] {
+  return Object.keys(post.intro).filter((l) => post.intro[l] && post.sections.every((s) => s.body[l]));
+}
+
+/** Regions where the post is published in the region's own language, so it can stand as its own search result. */
+export function blogPostNativeRegions(post: BlogPost): string[] {
+  const langs = postLanguages(post);
+  return Object.entries(REGIONS)
+    .filter(([code, c]) => (!post.regions || post.regions.includes(code)) && langs.includes(c.lang || 'en'))
+    .map(([code]) => code);
+}
+
 export function getBlogPostsForRegion(region: string): BlogPost[] {
   return blogPosts
     .filter((p) => (p.category as string) !== 'draft')
