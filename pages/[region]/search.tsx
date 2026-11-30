@@ -3,7 +3,7 @@ import { aliexpressIdFromInput } from '../../lib/ae-link';
 import { parseProductRef, resolveShortLink } from '../../lib/agent';
 import { watchProduct } from '../../lib/trend-velocity';
 import { useRouter } from 'next/router';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
 import ProductCard from '../../components/ProductCard';
@@ -12,6 +12,7 @@ import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../lib/re
 import { breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../lib/seo';
 import type { SearchProduct } from '../../lib/aliexpress';
 import { cacheIfNotEmpty, offersChecked } from '../../lib/cache';
+import { endedProduct } from '../../lib/ended-products';
 
 const SEARCH_PRICE_CAP_MS = 3000;
 
@@ -22,6 +23,8 @@ interface SearchPageProps {
   products: SearchProduct[];
   rtl: boolean;
   error: string | null;
+  /** Set when an ended listing redirected here: its id and name in the page's language. */
+  ended?: { id: string; name: string } | null;
 }
 
 export default function SearchPage({
@@ -31,10 +34,20 @@ export default function SearchPage({
   products,
   rtl,
   error,
+  ended = null,
 }: SearchPageProps) {
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
   const lang = config.lang || 'en';
+
+  useEffect(() => {
+    if (!ended) return;
+    try {
+      window.posthog?.capture('ended_product_search_view', { product_id: ended.id, region, results: products.length });
+    } catch {
+      /* analytics must never break the page */
+    }
+  }, [ended, region, products.length]);
 
   const pageUrl = `${SITE_URL}/${region}/search${initialQuery ? `?q=${encodeURIComponent(initialQuery)}` : ''}`;
   const title = initialQuery
@@ -147,6 +160,18 @@ export default function SearchPage({
           {rtl ? 'חיפוש מוצרים' : 'Search products'}
         </h1>
 
+        {ended && products.length > 0 && (
+          <p
+            className="text-sm sm:text-base mb-4 max-w-xl rounded-xl px-4 py-3"
+            style={{ background: '#FFF4E4', color: 'var(--shopli-navy)' }}
+            role="status"
+          >
+            {rtl
+              ? `המוצר "${ended.name}" כבר לא נמכר באליאקספרס. אלה המוצרים הדומים שנמכרים שם היום.`
+              : `The ${ended.name} is no longer sold on AliExpress. These are the closest listings on sale there today.`}
+          </p>
+        )}
+
         <form onSubmit={onSubmit} className="flex gap-2 mb-8 max-w-xl" role="search">
           <input
             type="search"
@@ -221,6 +246,10 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
   const q = typeof query?.q === 'string' ? query.q.trim() : '';
+  const endedListing = endedProduct(query?.ended);
+  const ended = endedListing
+    ? { id: String(query.ended), name: rtl ? endedListing.name.he : endedListing.name.en }
+    : null;
 
   // A pasted AliExpress link goes to our page for it, where the verdict answers
   // "is this a good deal?", and joins the daily price record so that verdict fills in.
@@ -272,6 +301,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       products: JSON.parse(JSON.stringify(products)),
       rtl,
       error,
+      ended,
     },
   };
 };
