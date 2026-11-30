@@ -332,6 +332,7 @@ export default function ProductCard({
           {showCompareLink && region && product.id && (
             <a
               href={`/${region}/compare?ids=${encodeURIComponent(product.id)}`}
+              rel="nofollow"
               onClick={() => {
                 try {
                   sessionStorage.setItem('shopli:compare-from', location.pathname + location.search);

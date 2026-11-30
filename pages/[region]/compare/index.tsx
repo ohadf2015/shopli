@@ -411,6 +411,7 @@ export default function ProductComparePage({
             </p>
             <a
               href={`/${region}/compare?ids=sample`}
+              rel="nofollow"
               className="btn-secondary text-sm"
             >
               {tr('Load sample comparison', 'השוואת דוגמה')}

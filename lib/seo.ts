@@ -13,10 +13,11 @@ export function getCanonical(region: RegionCode, path = '') {
   return getPageUrl(region, path);
 }
 
-export function getHreflangTags(region: RegionCode, path: string) {
+export function getHreflangTags(region: RegionCode, path: string, only?: string[]) {
   const tags: Array<{ rel: string; hrefLang: string; href: string }> = [];
 
   for (const [code, config] of Object.entries(REGIONS)) {
+    if (only && !only.includes(code)) continue;
     tags.push({
       rel: 'alternate',
       hrefLang: config.hreflang,
@@ -25,7 +26,7 @@ export function getHreflangTags(region: RegionCode, path: string) {
   }
 
   // x-default = English (Europe)
-  tags.push({
+  if (!only || only.includes('eu')) tags.push({
     rel: 'alternate',
     hrefLang: 'x-default',
     href: `${SITE_URL}/eu${path}`,
@@ -69,8 +70,8 @@ interface SeoProps {
   noindex?: boolean;
   articlePublishedTime?: string;
   articleModifiedTime?: string;
-  /** Set false for non-regional pages (e.g. /deals) that must not emit hreflang alternates */
-  hreflang?: boolean;
+  /** false: no alternates (non-regional pages); a region list: alternates for those regions only */
+  hreflang?: boolean | string[];
 }
 
 export function getSeoHead(props: SeoProps) {
@@ -132,7 +133,7 @@ export function getSeoHead(props: SeoProps) {
   if (!hreflang) {
     meta.push({ tag: 'link', rel: 'canonical', href: url });
   }
-  for (const t of hreflang ? getHreflangTags(region, path) : []) {
+  for (const t of hreflang ? getHreflangTags(region, path, Array.isArray(hreflang) ? hreflang : undefined) : []) {
     if (t.rel === 'canonical') {
       meta.push({ tag: 'link', rel: 'canonical', href: canonical || t.href });
     } else {
