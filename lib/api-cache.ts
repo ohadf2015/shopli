@@ -21,11 +21,11 @@ function db() {
   }
 }
 
-function capped<T>(work: Promise<T>, fallback: T): Promise<T> {
+export function capped<T>(work: Promise<T>, fallback: T, ms = DB_CAP_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     work.catch(() => fallback),
-    new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), DB_CAP_MS); }),
+    new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), ms); }),
   ]).finally(() => clearTimeout(timer));
 }
 

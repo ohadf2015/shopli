@@ -6,28 +6,28 @@ type Copy = { price: (t: string, p: string) => string; off: (d: string, was: str
 const COPY: Record<string, Copy> = {
   de: {
     price: (t, p) => `${t} für ${p}.`,
-    off: (d, was) => `${d} unter dem Listenpreis des Verkäufers (${was}).`,
+    off: (d, was) => `Das sind ${d} weniger als der Listenpreis des Verkäufers (${was}).`,
     shipping: 'Die Versandkosten zeigt AliExpress an der Kasse.',
   },
   fr: {
     price: (t, p) => `${t} à ${p}.`,
-    off: (d, was) => `${d} sous le prix affiché par le vendeur (${was}).`,
+    off: (d, was) => `Soit ${d} de moins que le prix de référence du vendeur (${was}).`,
     shipping: 'Les frais de livraison s’affichent au paiement sur AliExpress.',
   },
   es: {
     price: (t, p) => `${t} por ${p}.`,
-    off: (d, was) => `Un ${d} menos que el precio de lista del vendedor (${was}).`,
+    off: (d, was) => `Es un ${d} menos que el precio de referencia del vendedor (${was}).`,
     shipping: 'AliExpress muestra el envío al pagar.',
   },
   it: {
     price: (t, p) => `${t} a ${p}.`,
-    off: (d, was) => `${d} in meno del prezzo di listino del venditore (${was}).`,
+    off: (d, was) => `Il ${d} in meno rispetto al listino del venditore (${was}).`,
     shipping: 'Le spese di spedizione compaiono alla cassa di AliExpress.',
   },
   ru: {
     price: (t, p) => `${t} за ${p}.`,
-    off: (d, was) => `На ${d} ниже цены продавца (${was}).`,
-    shipping: 'Стоимость доставки AliExpress покажет при оплате.',
+    off: (d, was) => `Это на ${d} ниже начальной цены продавца (${was}).`,
+    shipping: 'Стоимость доставки AliExpress покажет при оформлении заказа.',
   },
 };
 

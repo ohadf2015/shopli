@@ -19,6 +19,7 @@ import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct } from '../../../lib/feed-store';
 import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
+import { capped } from '../../../lib/api-cache';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
 import { watchProduct } from '../../../lib/trend-velocity';
 import { isBotUserAgent } from '../../../lib/out-link';
@@ -591,11 +592,13 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     return { notFound: true };
   }
 
+  let live: SearchProduct | undefined;
   // Dual-source: AliExpress → demo catalog. Both miss → hard 404 (not soft-404 props).
   const product = await resolvePdpProduct(productId, region, config.currency, {
     getProductsByIds: async (ids, r) => {
       const found = await getProductsByIds(ids, r);
-      if (found[0]) waitUntil(saveProductCopy(r, found[0]));
+      live = found[0];
+      if (live) waitUntil(saveProductCopy(r, live));
       return found;
     },
     getStoredProduct: storedProduct,
@@ -609,7 +612,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   }
   // A ChatGPT visit is demand: the daily sweep then keeps a copy and the sitemap lists the page.
   if (context.query.utm_source === 'chatgpt.com' && !isBotUserAgent(context.req.headers['user-agent'])) {
-    waitUntil(watchProduct(region, { id: productId }));
+    waitUntil(capped(watchProduct(region, { id: productId }), false, 2000));
   }
 
   // Cache at the edge so repeat views don't re-hit the AliExpress API — but
@@ -624,13 +627,12 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // background, so the following view gets fresh price data. 6 h, not a day:
   // the page emits offers.price in its Product markup.
   //
-  // A stored or demo copy carries no tracked buy link, so its fresh period
-  // stays short; the background re-render then swaps in the live, tracked
-  // product on the next view instead of holding the untracked one.
+  // A stored or demo copy keeps a short fresh period, so the background
+  // re-render swaps in the live product on the next view.
   cacheIfNotEmpty(
     context.res,
     !!product,
-    isPromotionLink(product.affiliateLink)
+    product === live && isPromotionLink(product.affiliateLink)
       ? 'public, s-maxage=600, stale-while-revalidate=21600'
       : 'public, s-maxage=60, stale-while-revalidate=21600'
   );

@@ -4,6 +4,7 @@ import { dailyBudget } from '../../lib/discovery-beacon';
 import { today } from '../../lib/discovery-learn';
 import { watchProduct } from '../../lib/trend-velocity';
 import { isValidRegion } from '../../lib/regions';
+import { capped } from '../../lib/api-cache';
 
 export const config = { api: { bodyParser: { sizeLimit: '2kb' } } };
 
@@ -20,7 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const region = /^\/([a-z]{2})\/product\//.exec(click.path)?.[1];
     await Promise.all([
       recordClick(click),
-      click.placement !== 'selftest' && region && isValidRegion(region) && watchProduct(region, { id: click.productId }),
+      click.placement !== 'selftest' && region && isValidRegion(region) && capped(watchProduct(region, { id: click.productId }), false, 2000),
     ]);
   }
   return res.status(204).end();

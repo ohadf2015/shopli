@@ -1,5 +1,6 @@
 import { isPromotionLink, type SearchProduct } from './aliexpress';
 import { GO_PATH } from './out-link';
+import { capped } from './api-cache';
 
 /** Same age limit as the swept catalogue: a listing that left AliExpress stops resolving about then. */
 export const COPY_MAX_AGE_DAYS = 14;
@@ -35,35 +36,38 @@ export async function ensureCopiesTable(sql: any): Promise<void> {
 /** Keeps the last good live answer, so one empty AliExpress reply does not turn a product into a 404. */
 export async function saveProductCopy(region: string, p: SearchProduct, sql: any = db()): Promise<void> {
   if (!sql || !p.id || !p.title || !(p.price > 0)) return;
-  try {
-    await ensureCopiesTable(sql);
-    await sql`
-      INSERT INTO product_copies (product_id, region, body)
-      VALUES (${p.id}, ${region}, ${JSON.stringify(p)}::jsonb)
-      ON CONFLICT (product_id, region) DO UPDATE SET body = EXCLUDED.body, saved_at = now()
-      WHERE product_copies.saved_at < now() - interval '12 hours'`;
-    if (Math.random() < 0.01) {
-      await sql`DELETE FROM product_copies WHERE saved_at < now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`;
-    }
-  } catch (e) {
-    console.warn('product copy not saved', String(e).slice(0, 300));
-  }
+  await capped(
+    (async () => {
+      await ensureCopiesTable(sql);
+      await sql`
+        INSERT INTO product_copies (product_id, region, body)
+        VALUES (${p.id}, ${region}, ${JSON.stringify(p)}::jsonb)
+        ON CONFLICT (product_id, region) DO UPDATE SET body = EXCLUDED.body, saved_at = now()
+        WHERE product_copies.saved_at < now() - interval '12 hours'`;
+      if (Math.random() < 0.01) {
+        await sql`DELETE FROM product_copies WHERE saved_at < now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`;
+      }
+    })().catch((e) => console.warn('product copy not saved', String(e).slice(0, 300))),
+    undefined,
+    2000,
+  );
 }
 
 export async function getProductCopy(productId: string, region: string, sql: any = db()): Promise<SearchProduct | null> {
   if (!sql) return null;
-  try {
-    await ensureCopiesTable(sql);
-    const rows = await sql`
-      SELECT body FROM product_copies
-      WHERE product_id = ${productId} AND region = ${region}
-        AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
-      LIMIT 1`;
-    const p: SearchProduct | undefined = rows[0]?.body;
-    return p ? { ...p, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) } : null;
-  } catch {
-    return null;
-  }
+  const p = await capped<SearchProduct | null>(
+    (async () => {
+      await ensureCopiesTable(sql);
+      const rows = await sql`
+        SELECT body FROM product_copies
+        WHERE product_id = ${productId} AND region = ${region}
+          AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
+        LIMIT 1`;
+      return rows[0]?.body ?? null;
+    })(),
+    null,
+  );
+  return p ? { ...p, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) } : null;
 }
 
 export interface DemandPage { region: string; productId: string; savedOn: string; imageUrl: string }
