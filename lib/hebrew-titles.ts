@@ -145,6 +145,12 @@ export function cleanGeneratedTitle(raw: unknown, sourceTitle: string): string |
   return title;
 }
 
+/** A rewrite may only keep Latin words and numbers the listing already had: no invented brand, model or spec. */
+export function addsNothingNew(title: string, sourceTitle: string): boolean {
+  const source = sourceTitle.toLowerCase();
+  return (title.toLowerCase().match(/[a-z]{2,}|\d+/g) || []).every((token) => source.includes(token));
+}
+
 /**
  * Parse the LLM's reply into {id, title} pairs. Tolerates the ```json fence
  * every model adds despite being told not to, and prose around the array.

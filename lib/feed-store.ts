@@ -214,6 +214,30 @@ export async function getFeedProduct(
   }
 }
 
+export interface CataloguePage { region: string; productId: string; imageUrl: string; seenOn: string }
+
+/** Every product a sweep saw recently, in every region: the pages the sitemap can promise will resolve. */
+export async function listCataloguePages(maxAgeDays = 14, limit = 20000, sql: any = db()): Promise<CataloguePage[]> {
+  if (!sql || !(await ensureTable(sql))) return [];
+  try {
+    const rows: Array<Record<string, any>> = await sql`
+      SELECT product_id, region, image_url, updated_at
+      FROM feed_products
+      WHERE updated_at > now() - make_interval(days => ${maxAgeDays})
+      ORDER BY volume DESC
+      LIMIT ${limit}`;
+    return rows.map((r) => ({
+      region: String(r.region),
+      productId: String(r.product_id),
+      imageUrl: String(r.image_url || ''),
+      seenOn: new Date(r.updated_at).toISOString().slice(0, 10),
+    }));
+  } catch (e) {
+    console.warn('listCataloguePages failed', String(e).slice(0, 300));
+    return [];
+  }
+}
+
 /**
  * Drop rows no sweep has re-seen recently. A product that disappears from
  * AliExpress would otherwise stay in the feed forever, and GMC disapproves
