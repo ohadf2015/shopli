@@ -19,10 +19,7 @@ import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct } from '../../../lib/feed-store';
 import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
-import { capped } from '../../../lib/api-cache';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
-import { watchProduct } from '../../../lib/trend-velocity';
-import { isBotUserAgent } from '../../../lib/out-link';
 import { waitUntil } from '@vercel/functions';
 import { getDemoProductById } from '../../../lib/demo-products';
 import { getProductReviews } from '../../../lib/review-store';
@@ -609,10 +606,6 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   });
   if (!product) {
     return pdpGsspWhenMissing();
-  }
-  // A ChatGPT visit is demand: the daily sweep then keeps a copy and the sitemap lists the page.
-  if (context.query.utm_source === 'chatgpt.com' && !isBotUserAgent(context.req.headers['user-agent'])) {
-    waitUntil(capped(watchProduct(region, { id: productId }), false, 2000));
   }
 
   // Cache at the edge so repeat views don't re-hit the AliExpress API — but
