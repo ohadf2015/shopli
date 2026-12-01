@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { cleanGeneratedTitle, parseGeneratedTitles } from '../lib/hebrew-titles';
+import { addsNothingNew, cleanGeneratedTitle, parseGeneratedTitles } from '../lib/hebrew-titles';
 
 test('cleanGeneratedTitle accepts a short natural Hebrew title', () => {
   assert.equal(cleanGeneratedTitle('מטחנת קפה חשמלית', 'garbled source'), 'מטחנת קפה חשמלית');
@@ -49,4 +49,11 @@ test('parseGeneratedTitles returns [] on garbage', () => {
 test('parseGeneratedTitles drops entries without an id', () => {
   const rows = parseGeneratedTitles('[{"title":"מטחנת קפה"},{"id":"3","title":"סיר מוקה"}]');
   assert.deepEqual(rows, [{ id: '3', title: 'סיר מוקה' }]);
+});
+
+test('a rewrite may not add a brand, model or number the listing did not have', () => {
+  const source = 'Ugreen 100w usb סוג c מטען מהיר';
+  assert.equal(addsNothingNew('מטען מהיר Ugreen 100W', source), true);
+  assert.equal(addsNothingNew('מטען מהיר Anker', source), false);
+  assert.equal(addsNothingNew('מטען מהיר 240W', source), false);
 });

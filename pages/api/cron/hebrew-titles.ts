@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { authorized } from '../../../lib/admin-auth';
 import {
+  addsNothingNew,
   cleanGeneratedTitle,
   getProductsMissingHebrewTitles,
   parseGeneratedTitles,
@@ -17,32 +19,50 @@ import {
  *   curl -H "Authorization: Bearer $CRON_SECRET" \
  *     "https://www.tryshopli.com/api/cron/hebrew-titles?batches=5"
  *
- * Cost: policies.yaml cheap tier — the OpenRouter free model first, paid
- * flash as server-side fallback; ~10 titles per call, well under a cent per
- * full sweep even on the paid model.
+ * Models: Vercel AI Gateway first (the function's own OIDC token), then
+ * OpenRouter. `?dry=1` returns the titles without saving them and also
+ * accepts the admin token, so a change can be read before it reaches a page.
  */
 
-const MODELS = ['nvidia/nemotron-3-super-120b-a12b:free', 'deepseek/deepseek-v4-flash'];
 const BATCH_SIZE = 10;
 // Leaves headroom under the function's 300s ceiling; each LLM call is 5-15s.
 const DEADLINE_MS = 240_000;
 
-async function callOpenRouter(apiKey: string, body: Record<string, unknown>): Promise<any> {
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-    // A hung provider must not eat the function's whole deadline.
-    signal: AbortSignal.timeout(60_000),
-  });
-  return res.json().catch(() => null);
+interface Route { url: string; key: string; model: string }
+
+function routes(oidc: string | undefined): Route[] {
+  const gateway = oidc || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  const router = process.env.OPENROUTER_API_KEY;
+  const out: Route[] = [];
+  for (const model of ['google/gemini-2.5-flash', 'google/gemini-2.5-flash-lite']) {
+    if (gateway) out.push({ url: 'https://ai-gateway.vercel.sh/v1/chat/completions', key: gateway, model });
+  }
+  if (router) out.push({ url: 'https://openrouter.ai/api/v1/chat/completions', key: router, model: 'deepseek/deepseek-v4-flash' });
+  return out;
+}
+
+async function askModel(route: Route, prompt: string): Promise<string> {
+  try {
+    const res = await fetch(route.url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${route.key}`, 'Content-Type': 'application/json' },
+      // reasoning off: otherwise the token budget goes on chain-of-thought and no JSON arrives.
+      body: JSON.stringify({ model: route.model, temperature: 0, max_tokens: 1200, reasoning: { enabled: false }, messages: [{ role: 'user', content: prompt }] }),
+      // A hung provider must not eat the function's whole deadline.
+      signal: AbortSignal.timeout(60_000),
+    });
+    const data: any = await res.json().catch(() => null);
+    const text = data?.choices?.[0]?.message?.content || '';
+    if (!text) console.warn('[hebrew-titles] no answer', route.model, res.status, String(data?.error?.message || '').slice(0, 160));
+    return text;
+  } catch (e: any) {
+    console.warn('[hebrew-titles] model call failed', route.model, e?.name || 'error');
+    return '';
+  }
 }
 
 async function generateBatch(
-  apiKey: string,
+  available: Route[],
   items: Array<{ id: string; title: string; productType: string }>
 ): Promise<Array<{ id: string; title: string; sourceTitle: string }>> {
   const prompt = `You write short, natural Hebrew product titles for an Israeli shopping site.
@@ -52,24 +72,10 @@ Return ONLY a JSON array: [{"id":"...","title":"..."}]
 Input:
 ${JSON.stringify(items.map((i) => ({ id: i.id, title: i.title, category: i.productType })))}`;
 
-  const body: Record<string, unknown> = {
-    messages: [{ role: 'user', content: prompt }],
-    temperature: 0.2,
-    // Kept low on purpose: OpenRouter gates requests by max_tokens against
-    // remaining credits, so a bloated ceiling can 402 even a :free model.
-    max_tokens: 800,
-    // nemotron is a reasoning model — without this it burns the whole token
-    // budget on chain-of-thought and never emits the JSON array.
-    reasoning: { enabled: false },
-  };
-  // Try the free model pinned (NOT the models-array: a paid candidate in the
-  // array makes OpenRouter's credit gate 402 the whole request when the
-  // balance is empty). Only on an empty/failed parse, retry the paid flash.
-  let data: any = await callOpenRouter(apiKey, { ...body, model: MODELS[0] });
-  let rows = parseGeneratedTitles(data?.choices?.[0]?.message?.content || '');
-  if (!rows.length) {
-    data = await callOpenRouter(apiKey, { ...body, model: MODELS[1] });
-    rows = parseGeneratedTitles(data?.choices?.[0]?.message?.content || '');
+  let rows: ReturnType<typeof parseGeneratedTitles> = [];
+  for (const route of available) {
+    rows = parseGeneratedTitles(await askModel(route, prompt));
+    if (rows.length) break;
   }
   const byId = new Map(items.map((i) => [i.id, i]));
   const out: Array<{ id: string; title: string; sourceTitle: string }> = [];
@@ -77,7 +83,7 @@ ${JSON.stringify(items.map((i) => ({ id: i.id, title: i.title, category: i.produ
     const item = byId.get(String(row.id));
     if (!item) continue;
     const title = cleanGeneratedTitle(row.title, item.title);
-    if (title) out.push({ id: item.id, title, sourceTitle: item.title });
+    if (title && addsNothingNew(title, item.title)) out.push({ id: item.id, title, sourceTitle: item.title });
   }
   return out;
 }
@@ -85,26 +91,34 @@ ${JSON.stringify(items.map((i) => ({ id: i.id, title: i.title, category: i.produ
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(503).json({ error: 'CRON_SECRET not configured' });
-  if (req.headers.authorization !== `Bearer ${secret}`) {
+  const dry = req.query.dry === '1';
+  if (req.headers.authorization !== `Bearer ${secret}` && !(dry && authorized(req))) {
     return res.status(401).json({ error: 'unauthorized' });
   }
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: 'OPENROUTER_API_KEY not configured' });
+  const oidc = req.headers['x-vercel-oidc-token'];
+  const available = routes(typeof oidc === 'string' ? oidc : undefined);
+  if (!available.length) return res.status(503).json({ error: 'No AI Gateway token or OpenRouter key' });
 
-  const maxBatches = Math.max(1, Math.min(50, parseInt(String(req.query.batches || '50'), 10) || 50));
+  if (dry) {
+    const candidates = await getProductsMissingHebrewTitles(BATCH_SIZE);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ ok: true, dry, candidates: candidates.length, titles: await generateBatch(available, candidates) });
+  }
+
+  const maxBatches = Math.max(1, Math.min(100, parseInt(String(req.query.batches || '100'), 10) || 100));
   const started = Date.now();
   let batches = 0;
   let saved = 0;
   let examined = 0;
-  // A batch that yields nothing valid twice in a row means the queue head is
-  // rows the model keeps failing — stop rather than burning the deadline.
+  // Nothing valid twice running means the model route is broken: stop rather than burn the deadline.
   let emptyStreak = 0;
+  // Read once and walk it, so a title the gate rejects is not asked for again in this run.
+  const queue = await getProductsMissingHebrewTitles(maxBatches * BATCH_SIZE);
 
-  while (batches < maxBatches && Date.now() - started < DEADLINE_MS) {
-    const candidates = await getProductsMissingHebrewTitles(BATCH_SIZE);
-    if (!candidates.length) break;
+  while (examined < queue.length && Date.now() - started < DEADLINE_MS) {
+    const candidates = queue.slice(examined, examined + BATCH_SIZE);
     examined += candidates.length;
-    const generated = await generateBatch(apiKey, candidates).catch(() => []);
+    const generated = await generateBatch(available, candidates).catch(() => []);
     if (generated.length) {
       saved += await saveHebrewTitles(generated);
       emptyStreak = 0;
@@ -116,5 +130,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ ok: true, batches, examined, saved, ms: Date.now() - started });
+  const ok = !(examined > 0 && saved === 0);
+  return res.status(ok ? 200 : 502).json({ ok, batches, examined, saved, ms: Date.now() - started });
 }

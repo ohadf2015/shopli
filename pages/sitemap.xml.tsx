@@ -7,6 +7,7 @@ import { searchCollection } from '../lib/aliexpress';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
 import { listDemandPages } from '../lib/product-copy';
+import { listCataloguePages } from '../lib/feed-store';
 
 function xmlEncode(s: string): string {
   return s
@@ -294,15 +295,20 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     }
   }
 
-  // Pages people reached or asked about, each only in the region where that happened. Time-boxed: a slow
+  // Pages people reached or asked about, then each region's own swept catalogue. Time-boxed: a slow
   // database leaves the sitemap as above.
   const listed = new Set(urls.map((u) => u.loc));
-  const demand = await Promise.race([listDemandPages(), new Promise<[]>((resolve) => setTimeout(() => resolve([]), 2000))]);
-  for (const d of demand) {
-    const loc = `${SITE_URL}/${d.region}/product/${d.productId}`;
-    if (!regionCodes.includes(d.region) || listed.has(loc)) continue;
-    urls.push({ loc, changefreq: 'daily', priority: 0.8, lastmod: d.savedOn, images: d.imageUrl ? [d.imageUrl] : [] });
-  }
+  const within = <T,>(work: Promise<T[]>) =>
+    Promise.race([work, new Promise<T[]>((resolve) => setTimeout(() => resolve([]), 2500))]);
+  const [demand, catalogue] = await Promise.all([within(listDemandPages()), within(listCataloguePages())]);
+  const addProduct = (region: string, id: string, priority: number, lastmod: string, image: string) => {
+    const loc = `${SITE_URL}/${region}/product/${id}`;
+    if (!regionCodes.includes(region) || listed.has(loc)) return;
+    listed.add(loc);
+    urls.push({ loc, changefreq: 'daily', priority, lastmod, images: image ? [image] : [] });
+  };
+  for (const d of demand) addProduct(d.region, d.productId, 0.8, d.savedOn, d.imageUrl);
+  for (const c of catalogue) addProduct(c.region, c.productId, 0.6, c.seenOn, c.imageUrl);
 
   // Blog posts — per region, since a region-restricted post 404s elsewhere and
   // listing it for all nine would put eight dead URLs in the sitemap.
