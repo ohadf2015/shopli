@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { addsNothingNew, cleanGeneratedTitle, parseGeneratedTitles, withHebrewTitles } from '../lib/hebrew-titles';
+import { addsNothingNew, cleanGeneratedTitle, getProductsMissingHebrewTitles, parseGeneratedTitles, withHebrewTitles } from '../lib/hebrew-titles';
 
 test('cleanGeneratedTitle accepts a short natural Hebrew title', () => {
   assert.equal(cleanGeneratedTitle('מטחנת קפה חשמלית', 'garbled source'), 'מטחנת קפה חשמלית');
@@ -65,4 +65,13 @@ test('stored rows take the Hebrew override on the Hebrew site only, and survive 
   assert.equal(await withHebrewTitles('de', items, (i) => i.productId, read), items);
   const down = async (): Promise<Map<string, string>> => { throw new Error('down'); };
   assert.deepEqual(await withHebrewTitles('il', items, (i) => i.productId, down), items);
+});
+
+test('the title queue takes visited products first, once each, and works without the copies table', async () => {
+  const feed = [{ product_id: '1', title: 'a' }, { product_id: '2', title: 'b' }];
+  const sql = (copies: () => unknown[]) => async (s: TemplateStringsArray) =>
+    s.join('').includes('FROM product_copies') ? copies() : s.join('').includes('FROM feed_products') ? feed : [];
+  const ids = async (c: () => unknown[]) => (await getProductsMissingHebrewTitles(10, sql(c))).map((q) => q.id);
+  assert.deepEqual(await ids(() => [{ product_id: '9', title: 'v' }, { product_id: '2', title: 'b' }]), ['9', '2', '1']);
+  assert.deepEqual(await ids(() => { throw new Error('no table'); }), ['1', '2']);
 });
