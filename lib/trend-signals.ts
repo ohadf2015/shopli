@@ -17,7 +17,7 @@ export interface Signal { geo: string; keyword: string; level: number; growth: n
 
 /** Rising now and not already rising: the day it starts, not the fourth day of a spike. */
 export function isStarting(today: Signal, earlier: Array<{ growth: number }>): boolean {
-  if (today.growth < 1.8 || today.level < 0.03) return false;
+  if (earlier.length < 2 || today.growth < 1.8 || today.level < 0.03) return false;
   return earlier.every((e) => e.growth < 1.5);
 }
 
