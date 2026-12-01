@@ -24,7 +24,10 @@ import {
  * accepts the admin token, so a change can be read before it reaches a page.
  */
 
-const BATCH_SIZE = 10;
+// The gateway allows 5 requests a minute per model, so each request carries many titles.
+const BATCH_SIZE = 25;
+const RATE_PAUSE_MS = 15_000;
+const MAX_EMPTY = 4;
 // Leaves headroom under the function's 300s ceiling; each LLM call is 5-15s.
 const DEADLINE_MS = 240_000;
 
@@ -47,7 +50,7 @@ async function askModel(route: Route, prompt: string): Promise<string> {
       method: 'POST',
       headers: { Authorization: `Bearer ${route.key}`, 'Content-Type': 'application/json' },
       // reasoning off: otherwise the token budget goes on chain-of-thought and no JSON arrives.
-      body: JSON.stringify({ model: route.model, temperature: 0, max_tokens: 1200, reasoning: { enabled: false }, messages: [{ role: 'user', content: prompt }] }),
+      body: JSON.stringify({ model: route.model, temperature: 0, max_tokens: 3000, reasoning: { enabled: false }, messages: [{ role: 'user', content: prompt }] }),
       // A hung provider must not eat the function's whole deadline.
       signal: AbortSignal.timeout(60_000),
     });
@@ -110,26 +113,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let batches = 0;
   let saved = 0;
   let examined = 0;
-  // Nothing valid twice running means the model route is broken: stop rather than burn the deadline.
+  // Nothing valid several times running means more than a rate limit: stop rather than burn the deadline.
   let emptyStreak = 0;
   // Read once and walk it, so a title the gate rejects is not asked for again in this run.
   const queue = await getProductsMissingHebrewTitles(maxBatches * BATCH_SIZE);
 
   while (examined < queue.length && Date.now() - started < DEADLINE_MS) {
     const candidates = queue.slice(examined, examined + BATCH_SIZE);
-    examined += candidates.length;
     const generated = await generateBatch(available, candidates).catch(() => []);
+    batches++;
     if (generated.length) {
       saved += await saveHebrewTitles(generated);
+      examined += candidates.length;
       emptyStreak = 0;
     } else {
-      emptyStreak++;
-      if (emptyStreak >= 2) break;
+      // Nothing came back, most often the rate limit: wait and ask for the same titles again.
+      if (++emptyStreak >= MAX_EMPTY) break;
+      await new Promise((r) => setTimeout(r, RATE_PAUSE_MS));
     }
-    batches++;
   }
 
   res.setHeader('Cache-Control', 'no-store');
-  const ok = !(examined > 0 && saved === 0);
+  const ok = !(queue.length > 0 && saved === 0);
   return res.status(ok ? 200 : 502).json({ ok, batches, examined, saved, ms: Date.now() - started });
 }
