@@ -6,7 +6,7 @@ export type NewClick = Omit<Click, 'at'>;
 const PATH_RE = /^\/[\w\-/.%]{0,200}$/;
 const PLACEMENT_RE = /^[\w.-]{1,60}$/;
 
-const countryCode = (v: unknown) => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) ? v : '');
+export const countryCode = (v: unknown) => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) ? v : '');
 
 /** The buy click a page reported, or null for anything we should not store. */
 export function parseClick(body: unknown, userAgent: string | undefined, country: unknown): NewClick | null {

@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { goTarget, goProductId, isBotUserAgent } from '../../lib/out-link';
 import { generatePromotionLinks } from '../../lib/aliexpress';
 import { fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
-import { parseClick, recordClick } from '../../lib/click-log';
+import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
@@ -25,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const via = src || refHost || 'direct';
     const stored = parseClick({ product_id: productId, placement: `offsite_${via}` }, ua, req.headers['x-vercel-ip-country']);
     await Promise.all([
-      recordOffsiteClick({ via, productId, region, linkHost: target ? new URL(target).hostname : 's.click.aliexpress.com' }, ua as string),
+      recordOffsiteClick({ via, productId, region, country: countryCode(req.headers['x-vercel-ip-country']) || undefined, linkHost: target ? new URL(target).hostname : 's.click.aliexpress.com' }, ua as string),
       stored && recordClick(stored),
     ]);
   }

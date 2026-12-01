@@ -195,7 +195,7 @@ test('an order on another product takes the latest same-country click within 48 
   const o = mapOrder({ ...ROW, sub_order_id: 9, product_id: 900, ship_to_country: 'LT' })!;
   const click = (over: object) => ({ productId: '1', at: '2026-11-28T09:00:00Z', path: '/eu/product/1', placement: 'pdp_main', country: 'LT', ...over });
   assert.deepEqual(attributeOrders([o], [click({})]).get('9'), { ...click({}), placement: 'same_country' });
-  assert.equal(attributeOrders([o], [click({ country: 'IL' }), click({ country: '' }), click({ at: '2026-11-26T09:00:00Z' }), click({ at: '2026-11-29T09:00:00Z' })]).size, 0);
+  assert.equal(attributeOrders([o], [click({ placement: 'selftest' }), click({ country: 'IL' }), click({ country: '' }), click({ at: '2026-11-26T09:00:00Z' }), click({ at: '2026-11-29T09:00:00Z' })]).size, 0);
 });
 
 test('an order older than the click log reads as not looked up, never as no click', () => {

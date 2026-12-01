@@ -208,6 +208,7 @@ export function attributeClick(o: Pick<AffiliateOrder, 'productId' | 'createdAt'
  * buyer-derived last four digits of the order id; the click on one covers the cart.
  */
 export function attributeOrders(orders: AffiliateOrder[], clicks: Click[]): Map<string, Click> {
+  clicks = clicks.filter((c) => c.placement !== 'selftest');
   const out = new Map<string, Click>();
   const byCheckout = new Map<string, Click>();
   const key = (o: AffiliateOrder) => `${o.createdAt}|${o.shipToCountry}|${o.orderId.slice(-4)}`;

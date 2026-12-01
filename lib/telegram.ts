@@ -127,7 +127,7 @@ export function buildPickPost(
   }
 
   const buttons: PickPost['buttons'] = [];
-  if (buyLink && isPromotionLink(buyLink)) buttons.push({ text: c.buy, url: `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(buyLink)}&src=telegram` });
+  if (buyLink && isPromotionLink(buyLink)) buttons.push({ text: c.buy, url: `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(buyLink)}&src=telegram&pid=${p.productId}&region=${region}` });
   buttons.push({ text: c.see, url: `${SITE_URL}/${region}/product/${p.productId}` });
 
   return { photo: p.imageUrl, caption: lines.join('\n'), buttons };
