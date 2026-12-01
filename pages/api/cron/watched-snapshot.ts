@@ -13,7 +13,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
 
   const started = Date.now();
-  const [unpriced, uncopied] = await Promise.all([watchedDueToday(1200), watchedWithoutCopy(200)]);
+  const [unpriced, uncopied] = await Promise.all([watchedDueToday(1200), watchedWithoutCopy(400)]);
   const due = [...new Map([...uncopied, ...unpriced].map((d) => [`${d.region}/${d.id}`, d])).values()];
   const batches: Array<{ region: string; ids: string[] }> = [];
   for (const { id, region } of due) {

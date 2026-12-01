@@ -101,7 +101,7 @@ export async function watchedWithoutCopy(limit: number, sql: any = db()): Promis
       SELECT w.product_id, w.region FROM watched_products w
       LEFT JOIN product_copies c ON c.product_id = w.product_id AND c.region = w.region
       WHERE c.saved_at IS NULL OR c.saved_at < now() - interval '7 days'
-      ORDER BY w.checks DESC, c.saved_at ASC NULLS FIRST
+      ORDER BY random()
       LIMIT ${limit}`;
     return rows.map((r: any) => ({ id: r.product_id, region: r.region }));
   } catch {
