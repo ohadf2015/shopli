@@ -312,6 +312,10 @@ export function installClickTracking(): () => void {
         link_host: url.hostname,
       };
       trackConversion('affiliate_click', baseProps);
+      // Our own copy of the click, which the daily order sync matches purchases against.
+      try {
+        navigator.sendBeacon?.('/api/click', JSON.stringify({ product_id: baseProps.product_id, path: page, placement: baseProps.placement }));
+      } catch { /* analytics must never break the page */ }
       if (card?.getAttribute('data-trending-hub') === 'true') {
         capture('trending_hub_click', baseProps);
       }

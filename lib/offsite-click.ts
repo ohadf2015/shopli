@@ -9,6 +9,18 @@ export interface OffsiteClick {
   productId?: string;
   region?: string;
   linkHost: string;
+  /** The visitor's country; the event is sent from our server, so its IP says nothing. */
+  country?: string;
+}
+
+/** Our own buy links use rel=noreferrer, so the browser's Sec-Fetch-Site is what says a click came from our page. */
+export function fromOurPage(headers: { referer?: string; host?: string; 'sec-fetch-site'?: string | string[] }): boolean {
+  if (headers['sec-fetch-site'] === 'same-origin') return true;
+  try {
+    return !!headers.referer && new URL(headers.referer).host === headers.host;
+  } catch {
+    return false;
+  }
 }
 
 /** A buy link followed from outside our pages: no page script runs, so the redirect itself records the affiliate_click. */
@@ -21,7 +33,7 @@ export function offsiteClickEvents(c: OffsiteClick, now = new Date()) {
       sent_at: now.toISOString(),
       batch: [{ event: 'growth:affiliate_click', distinct_id: distinctId, ts: now.toISOString(), insert_id: randomUUID(), props }],
     },
-    posthog: { api_key: POSTHOG_KEY, event: 'affiliate_click', distinct_id: distinctId, timestamp: now.toISOString(), properties: { ...props, $process_person_profile: false } },
+    posthog: { api_key: POSTHOG_KEY, event: 'affiliate_click', distinct_id: distinctId, timestamp: now.toISOString(), properties: { ...props, $process_person_profile: false, $geoip_disable: true, $geoip_country_code: c.country } },
   };
 }
 

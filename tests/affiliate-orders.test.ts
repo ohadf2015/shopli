@@ -6,6 +6,7 @@ import {
   attributeOrders,
   expectedCommissionCents,
   fetchOrders,
+  lookedUp,
   mapOrder,
   mergeOrders,
   parseOrderPage,
@@ -131,7 +132,7 @@ test('attributeClick picks the last click on the product within the lookback', (
 const row = (over: Partial<EarningsRow>): EarningsRow => ({
   sub_order_id: '1', status: 'Payment Completed', product_id: '10', product_title: 'A', currency: 'USD',
   paid_cents: 1000, commission_paid_cents: 70, commission_finished_cents: null, ship_to_country: 'IL',
-  tracking_id: 'shopli', created_at: '2026-11-20T00:00:00Z', click_path: null, click_placement: null, ...over,
+  tracking_id: 'shopli', created_at: '2026-11-20T00:00:00Z', click_path: null, click_placement: null, click_checked: true, ...over,
 });
 
 test('summarizeEarnings totals valid orders and windows by order date', () => {
@@ -188,4 +189,28 @@ test('fetchOrders reports pages it could not read', async () => {
   const late = await fetchOrders(new Date(), async () => ({}), 175, Date.now() - 1);
   assert.equal(late.errors.length, 4);
   assert.ok(late.errors.every((e) => e.includes('deadline')));
+});
+
+test('an order on another product takes the latest same-country click within 48 hours, labelled as likely', () => {
+  const o = mapOrder({ ...ROW, sub_order_id: 9, product_id: 900, ship_to_country: 'LT' })!;
+  const click = (over: object) => ({ productId: '1', at: '2026-11-28T09:00:00Z', path: '/eu/product/1', placement: 'pdp_main', country: 'LT', ...over });
+  assert.deepEqual(attributeOrders([o], [click({})]).get('9'), { ...click({}), placement: 'same_country' });
+  assert.equal(attributeOrders([o], [click({ placement: 'selftest' }), click({ country: 'IL' }), click({ country: '' }), click({ at: '2026-11-26T09:00:00Z' }), click({ at: '2026-11-29T09:00:00Z' })]).size, 0);
+});
+
+test('an order older than the click log reads as not looked up, never as no click', () => {
+  const o = mapOrder(ROW)!;
+  assert.equal(lookedUp([o], null).size, 0);
+  assert.equal(lookedUp([o], '2026-11-25T00:00:00Z').size, 0);
+  assert.equal(lookedUp([o], '2026-11-01T00:00:00Z').size, 1);
+  const [s] = summarizeEarnings(
+    [row({ click_checked: false }), row({ sub_order_id: '2' }), row({ sub_order_id: '3', click_path: '/eu/product/1', click_placement: 'same_country' })],
+    30,
+    new Date('2026-11-29T00:00:00Z'),
+  );
+  assert.deepEqual(Object.keys(s.byPage).sort(), [
+    '/eu/product/1 (likely: same country, another product)',
+    'click not looked up (before the click log)',
+    'no Shopli click found',
+  ]);
 });

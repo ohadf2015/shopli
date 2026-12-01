@@ -10,16 +10,13 @@ ALIEXPRESS_APP_SECRET=
 ALIEXPRESS_TRACKING_ID=
 NEXT_PUBLIC_ALIEXPRESS_TRACKING_ID=
 
-# Neon Postgres (reviews, price history, affiliate orders)
+# Neon Postgres (reviews, price history, affiliate clicks and orders)
 DATABASE_URL=
 NEON_DATABASE_URL=
 
 # Vercel cron auth, and the /admin page (import + Earnings panel)
 CRON_SECRET=
 ADMIN_TOKEN=
-
-# PostHog personal key, query:read on the Shopli project: matches affiliate orders to clicks
-POSTHOG_PERSONAL_API_KEY=
 
 # Telegram channel posts and email
 TELEGRAM_BOT_TOKEN=

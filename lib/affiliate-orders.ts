@@ -1,4 +1,7 @@
 import { callAffiliateApi } from './aliexpress';
+import { ensureClicksTable, type Click } from './click-log';
+
+export type { Click };
 
 export const ORDER_STATUSES = ['Payment Completed', 'Buyer Confirmed Receipt', 'Completed Settlement', 'Invalid'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -10,6 +13,9 @@ const MAX_PAGES = 40;
 /** Order timestamps from the affiliate API are US Pacific wall-clock time. */
 const AE_TZ = 'America/Los_Angeles';
 export const CLICK_LOOKBACK_DAYS = 7;
+/** How long before an order a click on another product still counts as the likely source. */
+export const SAME_COUNTRY_HOURS = 48;
+export const SAME_COUNTRY = 'same_country';
 
 export interface AffiliateOrder {
   subOrderId: string;
@@ -184,8 +190,6 @@ export async function fetchOrders(
   return { orders: mergeOrders(all), fetched, errors };
 }
 
-export interface Click { productId: string; at: string; path: string; placement: string | null }
-
 /** Last Shopli click on the same product in the days before the order. */
 export function attributeClick(o: Pick<AffiliateOrder, 'productId' | 'createdAt'>, clicks: Click[]): Click | null {
   const t = Date.parse(o.createdAt);
@@ -204,6 +208,7 @@ export function attributeClick(o: Pick<AffiliateOrder, 'productId' | 'createdAt'
  * buyer-derived last four digits of the order id; the click on one covers the cart.
  */
 export function attributeOrders(orders: AffiliateOrder[], clicks: Click[]): Map<string, Click> {
+  clicks = clicks.filter((c) => c.placement !== 'selftest');
   const out = new Map<string, Click>();
   const byCheckout = new Map<string, Click>();
   const key = (o: AffiliateOrder) => `${o.createdAt}|${o.shipToCountry}|${o.orderId.slice(-4)}`;
@@ -218,49 +223,44 @@ export function attributeOrders(orders: AffiliateOrder[], clicks: Click[]): Map<
     const c = byCheckout.get(key(o));
     if (c && !out.has(o.subOrderId)) out.set(o.subOrderId, { ...c, placement: 'same_checkout' });
   }
+  // AliExpress pays for whatever the buyer takes after a click, so the product often differs.
+  for (const o of orders) {
+    if (out.has(o.subOrderId) || !o.shipToCountry) continue;
+    const t = Date.parse(o.createdAt);
+    let best: Click | null = null;
+    for (const c of clicks) {
+      const ct = Date.parse(c.at);
+      if (c.country !== o.shipToCountry || ct > t || ct < t - SAME_COUNTRY_HOURS * 3600000) continue;
+      if (!best || ct > Date.parse(best.at)) best = c;
+    }
+    if (best) out.set(o.subOrderId, { ...best, placement: SAME_COUNTRY });
+  }
   return out;
 }
 
-const POSTHOG_API = 'https://eu.posthog.com';
-const POSTHOG_PROJECT = '151059';
-
 const CLICK_LIMIT = 10000;
 
-export async function fetchClicks(
-  productIds: string[],
-  key = process.env.POSTHOG_PERSONAL_API_KEY,
-): Promise<{ clicks: Click[]; truncated: boolean } | null> {
-  const ids = [...new Set(productIds.filter((p) => /^\d+$/.test(p)))];
-  if (!key) return null;
-  if (!ids.length) return { clicks: [], truncated: false };
-  const query = `SELECT toString(properties.product_id), toString(timestamp), toString(properties.$pathname), toString(properties.placement)
-    FROM events
-    WHERE event = 'affiliate_click'
-      AND properties.$host IN ('www.tryshopli.com', 'tryshopli.com')
-      AND timestamp > now() - INTERVAL ${SYNC_WINDOW_DAYS + CLICK_LOOKBACK_DAYS} DAY
-      AND toString(properties.product_id) IN (${ids.map((i) => `'${i}'`).join(',')})
-    ORDER BY timestamp DESC
+/** Newest clicks first, plus when the log began: before that, "no click" is unknown rather than none. */
+export async function loadClicks(sql: any): Promise<{ clicks: Click[]; since: string | null; truncated: boolean }> {
+  await ensureClicksTable(sql);
+  const rows = await sql`
+    SELECT product_id, clicked_at, path, placement, country FROM affiliate_clicks
+    WHERE clicked_at > now() - make_interval(days => ${SYNC_WINDOW_DAYS + CLICK_LOOKBACK_DAYS})
+    ORDER BY clicked_at DESC
     LIMIT ${CLICK_LIMIT}`;
-  try {
-    const res = await fetch(`${POSTHOG_API}/api/projects/${POSTHOG_PROJECT}/query/`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: { kind: 'HogQLQuery', query } }),
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const rows: string[][] = data.results || [];
-    const clicks = rows.map((r) => ({
-      productId: r[0],
-      at: new Date(r[1].includes('T') || r[1].endsWith('Z') ? r[1] : r[1].replace(' ', 'T') + 'Z').toISOString(),
-      path: r[2] || '',
-      placement: r[3] && r[3] !== 'null' ? r[3] : null,
-    }));
-    return { clicks, truncated: rows.length >= CLICK_LIMIT };
-  } catch {
-    return null;
-  }
+  const [first] = await sql`SELECT min(clicked_at) AS at FROM affiliate_clicks`;
+  const iso = (v: string | Date) => new Date(v).toISOString();
+  return {
+    clicks: rows.map((r: any) => ({ productId: r.product_id, at: iso(r.clicked_at), path: r.path, placement: r.placement, country: r.country })),
+    since: first?.at ? iso(first.at) : null,
+    truncated: rows.length >= CLICK_LIMIT,
+  };
+}
+
+/** Orders whose whole look-back window the click log covers. */
+export function lookedUp(orders: AffiliateOrder[], since: string | null): Set<string> {
+  const from = since ? Date.parse(since) + CLICK_LOOKBACK_DAYS * 86400000 : Infinity;
+  return new Set(orders.filter((o) => Date.parse(o.createdAt) >= from).map((o) => o.subOrderId));
 }
 
 function db() {
@@ -302,6 +302,7 @@ export async function ensureOrdersTable(sql: any): Promise<void> {
       first_seen_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at                TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
+  await sql`ALTER TABLE affiliate_orders ADD COLUMN IF NOT EXISTS click_checked BOOLEAN NOT NULL DEFAULT false`;
   await sql`CREATE INDEX IF NOT EXISTS affiliate_orders_created_at ON affiliate_orders (created_at)`;
 }
 
@@ -309,7 +310,12 @@ const STATUS_ORDER = ORDER_STATUSES as readonly string[];
 const UPSERT_BATCH = 200;
 
 /** Status never moves back down the lifecycle, and a known finished amount is never blanked. */
-export async function upsertOrders(sql: any, orders: AffiliateOrder[], clickFor: Map<string, Click>): Promise<number> {
+export async function upsertOrders(
+  sql: any,
+  orders: AffiliateOrder[],
+  clickFor: Map<string, Click>,
+  checked: Set<string> = new Set(),
+): Promise<number> {
   let written = 0;
   for (let i = 0; i < orders.length; i += UPSERT_BATCH) {
     const b = orders.slice(i, i + UPSERT_BATCH);
@@ -320,12 +326,12 @@ export async function upsertOrders(sql: any, orders: AffiliateOrder[], clickFor:
         sub_order_id, order_id, status, effect_detail_status, product_id, product_title, product_count,
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
-        created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, raw)
+        created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, click_checked, raw)
       SELECT sub_order_id, order_id, status, effect_detail_status, product_id, product_title, product_count,
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
         created_at::timestamptz, paid_at::timestamptz, finished_at::timestamptz, settled_at::timestamptz,
-        click_at::timestamptz, click_path, click_placement, raw::jsonb
+        click_at::timestamptz, click_path, click_placement, click_checked, raw::jsonb
       FROM unnest(
         ${col((o) => o.subOrderId)}::text[], ${col((o) => o.orderId)}::text[], ${col((o) => o.status)}::text[],
         ${col((o) => o.effectDetailStatus)}::text[], ${col((o) => o.productId)}::text[], ${col((o) => o.productTitle)}::text[],
@@ -335,11 +341,11 @@ export async function upsertOrders(sql: any, orders: AffiliateOrder[], clickFor:
         ${col((o) => o.orderType)}::text[], ${col((o) => o.orderPlatform)}::text[], ${col((o) => o.isNewBuyer)}::boolean[],
         ${col((o) => o.createdAt)}::text[], ${col((o) => o.paidAt)}::text[], ${col((o) => o.finishedAt)}::text[], ${col((o) => o.settledAt)}::text[],
         ${col((o) => click(o)?.at ?? null)}::text[], ${col((o) => click(o)?.path ?? null)}::text[], ${col((o) => click(o)?.placement ?? null)}::text[],
-        ${col((o) => JSON.stringify(o.raw))}::text[]
+        ${col((o) => checked.has(o.subOrderId))}::boolean[], ${col((o) => JSON.stringify(o.raw))}::text[]
       ) AS t(sub_order_id, order_id, status, effect_detail_status, product_id, product_title, product_count,
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
-        created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, raw)
+        created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, click_checked, raw)
       ON CONFLICT (sub_order_id) DO UPDATE SET
         order_id = EXCLUDED.order_id,
         status = CASE WHEN COALESCE(array_position(${STATUS_ORDER}::text[], EXCLUDED.status), 0)
@@ -365,6 +371,7 @@ export async function upsertOrders(sql: any, orders: AffiliateOrder[], clickFor:
         click_at = COALESCE(EXCLUDED.click_at, affiliate_orders.click_at),
         click_path = COALESCE(EXCLUDED.click_path, affiliate_orders.click_path),
         click_placement = COALESCE(EXCLUDED.click_placement, affiliate_orders.click_placement),
+        click_checked = affiliate_orders.click_checked OR EXCLUDED.click_checked,
         raw = EXCLUDED.raw,
         updated_at = now()`;
     written += b.length;
@@ -388,6 +395,8 @@ export interface SyncResult {
   byStatus: Record<string, number>;
   fetched: Record<string, number>;
   clickJoin: 'ok' | 'unavailable';
+  /** Clicks the log returned; a day of orders with this stuck at zero means clicks are not being stored. */
+  clicks: number | null;
   attributed: number;
   errors: string[];
 }
@@ -395,26 +404,31 @@ export interface SyncResult {
 export async function syncAffiliateOrders(opts: { dryRun?: boolean; now?: Date; deadlineMs?: number } = {}): Promise<SyncResult> {
   const deadline = Date.now() + (opts.deadlineMs ?? Infinity);
   const { orders, fetched, errors } = await fetchOrders(opts.now, callAffiliateApi, SYNC_WINDOW_DAYS, deadline);
-  const clicks = await fetchClicks(orders.map((o) => o.productId));
-  if (clicks?.truncated) errors.push('click lookup hit its row limit; older clicks were not read');
-  const clickFor = clicks ? attributeOrders(orders, clicks.clicks) : new Map<string, Click>();
+  const sql = db();
+  let log: Awaited<ReturnType<typeof loadClicks>> | null = null;
+  try {
+    if (sql) log = await loadClicks(sql);
+  } catch (e: any) {
+    errors.push(`click lookup failed: ${String(e?.message || e).slice(0, 200)}`);
+  }
+  if (log?.truncated) errors.push('click lookup hit its row limit; older clicks were not read');
+  const clickFor = log ? attributeOrders(orders, log.clicks) : new Map<string, Click>();
   const byStatus: Record<string, number> = {};
   for (const o of orders) byStatus[o.status] = (byStatus[o.status] || 0) + 1;
   const result: SyncResult = {
-    ok: false, written: 0, byStatus, fetched, clickJoin: clicks ? 'ok' : 'unavailable', attributed: clickFor.size, errors,
+    ok: false, written: 0, byStatus, fetched, clickJoin: log ? 'ok' : 'unavailable', clicks: log ? log.clicks.length : null, attributed: clickFor.size, errors,
   };
   if (opts.dryRun) {
     result.ok = errors.length === 0;
     return result;
   }
-  const sql = db();
   if (!sql) {
     errors.push('DATABASE_URL not configured');
     return result;
   }
   try {
     await ensureOrdersTable(sql);
-    result.written = await upsertOrders(sql, orders, clickFor);
+    result.written = await upsertOrders(sql, orders, clickFor, lookedUp(orders, log?.since ?? null));
   } catch (e: any) {
     errors.push(`write failed: ${String(e?.message || e).slice(0, 200)}`);
   }
@@ -442,6 +456,13 @@ export interface EarningsRow {
   created_at: string | Date;
   click_path: string | null;
   click_placement: string | null;
+  click_checked: boolean;
+}
+
+function pageKey(r: Pick<EarningsRow, 'click_path' | 'click_placement' | 'click_checked'>): string {
+  const page = r.click_path || (r.click_placement ? r.click_placement : null);
+  if (!page) return r.click_checked ? 'no Shopli click found' : 'click not looked up (before the click log)';
+  return r.click_placement === SAME_COUNTRY ? `${page} (likely: same country, another product)` : page;
 }
 
 interface Bucket { orders: number; gmvCents: number; commissionCents: number }
@@ -494,7 +515,7 @@ export function summarizeEarnings(rows: EarningsRow[], days: number, now = new D
     add(s.total);
     add(s.byCountry[r.ship_to_country || '?'] ||= bucket());
     add(s.byTrackingId[r.tracking_id || '?'] ||= bucket());
-    add(s.byPage[r.click_path || 'no Shopli click found'] ||= bucket());
+    add(s.byPage[pageKey(r)] ||= bucket());
     const pm = products.get(r.currency)!;
     let p = pm.get(r.product_id);
     if (!p) { p = { ...bucket(), productId: r.product_id, title: r.product_title, href: productHref(r) }; pm.set(r.product_id, p); }
@@ -506,12 +527,12 @@ export function summarizeEarnings(rows: EarningsRow[], days: number, now = new D
   return [...perCurrency.values()];
 }
 
-export async function loadSyncStatus(sql: any): Promise<{ lastRun: { at: string; ok: boolean; errors: string[] } | null; lastOkAt: string | null }> {
+export async function loadSyncStatus(sql: any): Promise<{ lastRun: { at: string; ok: boolean; errors: string[]; clicks: number | null } | null; lastOkAt: string | null }> {
   await ensureRunsTable(sql);
   const [last] = await sql`SELECT ran_at, ok, result FROM affiliate_order_sync_runs ORDER BY ran_at DESC LIMIT 1`;
   const [okRow] = await sql`SELECT max(ran_at) AS at FROM affiliate_order_sync_runs WHERE ok`;
   return {
-    lastRun: last ? { at: last.ran_at, ok: last.ok, errors: last.result?.errors ?? [] } : null,
+    lastRun: last ? { at: last.ran_at, ok: last.ok, errors: last.result?.errors ?? [], clicks: last.result?.clicks ?? null } : null,
     lastOkAt: okRow?.at ?? null,
   };
 }
@@ -520,7 +541,7 @@ export async function loadEarningsRows(sql: any, days: number): Promise<Earnings
   await ensureOrdersTable(sql);
   return sql`
     SELECT sub_order_id, status, product_id, product_title, currency, paid_cents, commission_paid_cents,
-           commission_finished_cents, ship_to_country, tracking_id, created_at, click_path, click_placement
+           commission_finished_cents, ship_to_country, tracking_id, created_at, click_path, click_placement, click_checked
     FROM affiliate_orders
     WHERE created_at > now() - make_interval(days => ${days})
     ORDER BY created_at DESC`;
