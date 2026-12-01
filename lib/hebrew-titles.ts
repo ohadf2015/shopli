@@ -1,3 +1,5 @@
+import { capped } from './api-cache';
+
 /**
  * Natural Hebrew product titles.
  *
@@ -69,6 +71,18 @@ export async function getHebrewTitles(ids: string[]): Promise<Map<string, string
     }
   } catch { /* fail open */ }
   return out;
+}
+
+/** Rows read straight from our tables carry the API's title; on the Hebrew site they take the override. */
+export async function withHebrewTitles<T extends { title: string }>(
+  region: string,
+  items: T[],
+  idOf: (item: T) => string,
+  read: (ids: string[]) => Promise<Map<string, string>> = getHebrewTitles,
+): Promise<T[]> {
+  if (region !== 'il' || !items.length) return items;
+  const titles = await capped(read(items.map(idOf)), new Map<string, string>(), 1500);
+  return items.map((i) => (titles.has(idOf(i)) ? { ...i, title: titles.get(idOf(i))! } : i));
 }
 
 export async function saveHebrewTitles(

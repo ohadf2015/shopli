@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { addsNothingNew, cleanGeneratedTitle, parseGeneratedTitles } from '../lib/hebrew-titles';
+import { addsNothingNew, cleanGeneratedTitle, parseGeneratedTitles, withHebrewTitles } from '../lib/hebrew-titles';
 
 test('cleanGeneratedTitle accepts a short natural Hebrew title', () => {
   assert.equal(cleanGeneratedTitle('מטחנת קפה חשמלית', 'garbled source'), 'מטחנת קפה חשמלית');
@@ -56,4 +56,13 @@ test('a rewrite may not add a brand, model or number the listing did not have', 
   assert.equal(addsNothingNew('מטען מהיר Ugreen 100W', source), true);
   assert.equal(addsNothingNew('מטען מהיר Anker', source), false);
   assert.equal(addsNothingNew('מטען מהיר 240W', source), false);
+});
+
+test('stored rows take the Hebrew override on the Hebrew site only, and survive a failed lookup', async () => {
+  const items = [{ productId: '1', title: 'ארוך' }, { productId: '2', title: 'נשאר' }];
+  const read = async () => new Map([['1', 'קצר']]);
+  assert.deepEqual((await withHebrewTitles('il', items, (i) => i.productId, read)).map((i) => i.title), ['קצר', 'נשאר']);
+  assert.equal(await withHebrewTitles('de', items, (i) => i.productId, read), items);
+  const down = async (): Promise<Map<string, string>> => { throw new Error('down'); };
+  assert.deepEqual(await withHebrewTitles('il', items, (i) => i.productId, down), items);
 });
