@@ -15,7 +15,7 @@ const DEADLINE_MS = 240_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Daily Google Trends scan, three countries a day in rotation. A keyword that
+ * Google Trends scan, one country per run and three runs a day, because Google throttles one address after about 70 requests. A keyword that
  * jumps while it was flat the days before is "starting"; for those the live
  * AliExpress search runs at once and the best sellers get a saved page copy.
  * Stops on the first blocked request rather than hammering Google.
@@ -37,7 +37,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const codes = Object.keys(GEOS);
   const day = Math.floor(Date.now() / 86400000);
   const forced = String(req.query.geo || '').toUpperCase();
-  const today = forced && GEOS[forced] ? [forced] : [0, 1, 2].map((i) => codes[(day * 3 + i) % codes.length]);
+  const slot = Math.floor(new Date().getUTCHours() / 8);
+  const today = forced && GEOS[forced] ? [forced] : [codes[(day * 3 + slot) % codes.length]];
   const read: Signal[] = [];
   let blocked: string | null = null;
 
@@ -56,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const history: Signal[] = read.length
     ? (await sql`SELECT geo, keyword, level::float AS level, growth::float AS growth FROM trend_signals
-        WHERE seen_on >= CURRENT_DATE - 5 AND seen_on < CURRENT_DATE AND geo = ANY(${today})`)
+        WHERE seen_on >= CURRENT_DATE - 9 AND seen_on < CURRENT_DATE AND geo = ANY(${today})`)
     : [];
   const starting = startingFrom(read, history);
 
