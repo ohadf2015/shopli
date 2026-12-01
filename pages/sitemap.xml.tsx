@@ -333,9 +333,9 @@ ${urls.map(buildUrlEntry).join('\n')}
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   // Fresh sitemap: revalidate hourly, serve stale for a day.
   // Do not send X-Robots-Tag here: sitemaps must be trusted by crawlers.
-  // A rate-limited sweep yields a sitemap missing its product URLs. Never cache
+  // A rate-limited sweep or a slow database yields a sitemap missing product URLs. Never cache
   // that for an hour — a short sitemap tells Google the pages were removed.
-  cacheIfNotEmpty(res, dynamicProductIds.size > 0, 'public, s-maxage=3600, stale-while-revalidate=86400');
+  cacheIfNotEmpty(res, dynamicProductIds.size > 0 && catalogue.length > 0, 'public, s-maxage=3600, stale-while-revalidate=86400');
   res.write(xml);
   res.end();
 
