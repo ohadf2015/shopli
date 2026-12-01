@@ -19,7 +19,7 @@ const LINKS = [
   },
 ];
 
-type SyncStatus = { lastRun: { at: string; ok: boolean; errors: string[] } | null; lastOkAt: string | null };
+type SyncStatus = { lastRun: { at: string; ok: boolean; errors: string[]; clicks: number | null } | null; lastOkAt: string | null };
 type EarningsResponse = { sync: SyncStatus; windows: Array<{ days: number; currencies: EarningsSummary[] }> };
 type Bucket = { orders: number; gmvCents: number; commissionCents: number };
 
@@ -110,6 +110,7 @@ function EarningsPanel() {
         <p className="mt-2 text-xs text-gray-500">
           AliExpress affiliate orders by order date. GMV is what buyers paid, in the currency AliExpress settles in. Commission is the estimate AliExpress reports; invalid orders are left out of the totals.
           {data.sync.lastOkAt ? ` Last successful sync ${new Date(data.sync.lastOkAt).toLocaleString()}.` : ' No successful sync yet.'}
+          {data.sync.lastRun?.clicks != null ? ` Buy clicks on record at that sync: ${data.sync.lastRun.clicks}.` : ''}
         </p>
       )}
       {data?.sync.lastRun && !data.sync.lastRun.ok && (

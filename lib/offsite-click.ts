@@ -11,6 +11,16 @@ export interface OffsiteClick {
   linkHost: string;
 }
 
+/** Our own buy links use rel=noreferrer, so the browser's Sec-Fetch-Site is what says a click came from our page. */
+export function fromOurPage(headers: { referer?: string; host?: string; 'sec-fetch-site'?: string | string[] }): boolean {
+  if (headers['sec-fetch-site'] === 'same-origin') return true;
+  try {
+    return !!headers.referer && new URL(headers.referer).host === headers.host;
+  } catch {
+    return false;
+  }
+}
+
 /** A buy link followed from outside our pages: no page script runs, so the redirect itself records the affiliate_click. */
 export function offsiteClickEvents(c: OffsiteClick, now = new Date()) {
   const distinctId = randomUUID();
