@@ -13,6 +13,8 @@
     { "path": "/api/cron/watched-snapshot", "schedule": "15 4 * * *" },
     { "path": "/api/cron/trending-pages", "schedule": "30 4 * * *" },
     { "path": "/api/cron/google-trends", "schedule": "0 5 * * *" },
+    { "path": "/api/cron/google-trends", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/google-trends", "schedule": "0 21 * * *" },
     { "path": "/api/cron/affiliate-orders", "schedule": "45 4 * * *" }
   ],
   "functions": {
