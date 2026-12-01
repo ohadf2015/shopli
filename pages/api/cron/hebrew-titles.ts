@@ -67,7 +67,7 @@ async function askModel(route: Route, prompt: string): Promise<string> {
 async function generateBatch(
   available: Route[],
   items: Array<{ id: string; title: string; productType: string }>
-): Promise<Array<{ id: string; title: string; sourceTitle: string }>> {
+): Promise<{ answered: boolean; titles: Array<{ id: string; title: string; sourceTitle: string }> }> {
   const prompt = `You write short, natural Hebrew product titles for an Israeli shopping site.
 Each input title is a machine-translated AliExpress listing title (keyword-stuffing run through literal translation). Rewrite each as a clean Hebrew title of 2-6 words: what the product actually is, plus the brand if one appears. No sizes, no voltages, no marketing words, no repeated keywords. Latin brand names stay in Latin script. Use correct, natural Hebrew (e.g. פרנץ׳ פרס, מטחנת קפה חשמלית).
 Return ONLY a JSON array: [{"id":"...","title":"..."}]
@@ -88,7 +88,7 @@ ${JSON.stringify(items.map((i) => ({ id: i.id, title: i.title, category: i.produ
     const title = cleanGeneratedTitle(row.title, item.title);
     if (title && addsNothingNew(title, item.title)) out.push({ id: item.id, title, sourceTitle: item.title });
   }
-  return out;
+  return { answered: rows.length > 0, titles: out };
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -105,7 +105,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (dry) {
     const candidates = await getProductsMissingHebrewTitles(BATCH_SIZE);
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ ok: true, dry, candidates: candidates.length, titles: await generateBatch(available, candidates) });
+    return res.status(200).json({ ok: true, dry, candidates: candidates.length, ...(await generateBatch(available, candidates)) });
   }
 
   const maxBatches = Math.max(1, Math.min(100, parseInt(String(req.query.batches || '100'), 10) || 100));
@@ -113,27 +113,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let batches = 0;
   let saved = 0;
   let examined = 0;
-  // Nothing valid several times running means more than a rate limit: stop rather than burn the deadline.
+  // No answer several times running means more than a rate limit: stop rather than burn the deadline.
   let emptyStreak = 0;
   // Read once and walk it, so a title the gate rejects is not asked for again in this run.
   const queue = await getProductsMissingHebrewTitles(maxBatches * BATCH_SIZE);
 
   while (examined < queue.length && Date.now() - started < DEADLINE_MS) {
     const candidates = queue.slice(examined, examined + BATCH_SIZE);
-    const generated = await generateBatch(available, candidates).catch(() => []);
+    const { answered, titles } = await generateBatch(available, candidates).catch(() => ({ answered: false, titles: [] }));
     batches++;
-    if (generated.length) {
-      saved += await saveHebrewTitles(generated);
+    if (answered) {
+      saved += await saveHebrewTitles(titles);
       examined += candidates.length;
       emptyStreak = 0;
     } else {
-      // Nothing came back, most often the rate limit: wait and ask for the same titles again.
+      // Most often the rate limit: wait and ask for the same titles again.
       if (++emptyStreak >= MAX_EMPTY) break;
       await new Promise((r) => setTimeout(r, RATE_PAUSE_MS));
     }
   }
 
   res.setHeader('Cache-Control', 'no-store');
-  const ok = !(queue.length > 0 && saved === 0);
+  // Titles the gate rejects are not a failure; a model that never answered is.
+  const ok = queue.length === 0 || examined > 0;
   return res.status(ok ? 200 : 502).json({ ok, batches, examined, saved, ms: Date.now() - started });
 }
