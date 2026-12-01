@@ -2,6 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { parseClick, recordClick } from '../../lib/click-log';
 import { dailyBudget } from '../../lib/discovery-beacon';
 import { today } from '../../lib/discovery-learn';
+import { watchProduct } from '../../lib/trend-velocity';
+import { isValidRegion } from '../../lib/regions';
 
 export const config = { api: { bodyParser: { sizeLimit: '2kb' } } };
 
@@ -15,7 +17,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const click = parseClick(req.body, req.headers['user-agent'], req.headers['x-vercel-ip-country']);
   if (click && (!site || site === 'same-origin') && budget.left(ip, today())) {
     budget.spend(ip, 1);
-    await recordClick(click);
+    const region = /^\/([a-z]{2})\/product\//.exec(click.path)?.[1];
+    await Promise.all([
+      recordClick(click),
+      click.placement !== 'selftest' && region && isValidRegion(region) && watchProduct(region, { id: click.productId }),
+    ]);
   }
   return res.status(204).end();
 }
