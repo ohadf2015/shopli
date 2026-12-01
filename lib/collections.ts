@@ -667,6 +667,42 @@ export const COLLECTIONS: CollectionDef[] = [
     icon: 'run',
     googleCategory: '469',
   },
+  // Rising in Google Trends (US, DE, IL) on 2026-12-01 against a steady baseline.
+  {
+    slug: 'cozy-winter-wear',
+    keywords: ['plush slippers women', 'winter beanie knit', 'thermal socks', 'flannel pajamas set', 'knit scarf'],
+    name: { en: 'Cozy Winter Wear', he: 'לבוש חורף חם', fr: 'Tenues Douillettes d\'Hiver', de: 'Gemütliche Winterkleidung', es: 'Ropa Cómoda de Invierno', it: 'Abbigliamento Invernale Comodo' },
+    desc: { en: 'Slippers, beanies, pajamas and scarves — the winter basics people are searching for most', he: 'נעלי בית, כובעי צמר, פיג\'מות וצעיפים — בסיס החורף שהכי מחפשים', fr: 'Chaussons, bonnets, pyjamas et écharpes — les basiques d\'hiver les plus recherchés', de: 'Hausschuhe, Mützen, Schlafanzüge und Schals — die gefragtesten Winterbasics', es: 'Pantuflas, gorros, pijamas y bufandas — lo más buscado del invierno', it: 'Pantofole, berretti, pigiami e sciarpe — i basic invernali più cercati' },
+    icon: 'sun',
+  },
+  {
+    slug: 'heated-gear',
+    keywords: ['heated vest usb', 'heated gloves rechargeable', 'electric heating blanket', 'portable space heater', 'hand warmer rechargeable'],
+    name: { en: 'Heated Gear', he: 'ציוד מחמם', fr: 'Équipement Chauffant', de: 'Beheizte Ausrüstung', es: 'Equipo con Calefacción', it: 'Abbigliamento Riscaldato' },
+    desc: { en: 'Heated vests, gloves, blankets and hand warmers for cold days', he: 'אפודים, כפפות, שמיכות ומחממי ידיים לימים קרים', fr: 'Gilets, gants, couvertures et chauffe-mains pour le froid', de: 'Heizwesten, Handschuhe, Decken und Handwärmer für kalte Tage', es: 'Chalecos, guantes, mantas y calentadores de manos para el frío', it: 'Gilet, guanti, coperte e scaldamani per le giornate fredde' },
+    icon: 'sun',
+  },
+  {
+    slug: 'advent-and-stocking-stuffers',
+    keywords: ['advent calendar 24 days', 'stocking stuffers small gifts', 'mini gift set', 'secret santa gift', 'squishy fidget toy'],
+    name: { en: 'Advent Calendars & Stocking Stuffers', he: 'לוחות שנה לאדוונט ומתנות קטנות', fr: 'Calendriers de l\'Avent et Petits Cadeaux', de: 'Adventskalender & Kleine Geschenke', es: 'Calendarios de Adviento y Detalles', it: 'Calendari dell\'Avvento e Regalini' },
+    desc: { en: 'Small gifts and 24-day calendars, searched far more than a month ago', he: 'מתנות קטנות ולוחות 24 יום, חיפושים גבוהים בהרבה מלפני חודש', fr: 'Petits cadeaux et calendriers de 24 jours, bien plus recherchés qu\'il y a un mois', de: 'Kleine Geschenke und 24-Tage-Kalender, viel gefragter als vor einem Monat', es: 'Detalles y calendarios de 24 días, mucho más buscados que hace un mes', it: 'Regalini e calendari da 24 giorni, molto più cercati di un mese fa' },
+    icon: 'mask',
+  },
+  {
+    slug: 'clean-air-and-humidity',
+    keywords: ['humidifier ultrasonic', 'air purifier hepa', 'aroma diffuser', 'dehumidifier mini', 'robot vacuum cleaner'],
+    name: { en: 'Clean Air & Cozy Home', he: 'אוויר נקי ובית נעים', fr: 'Air Sain et Maison Confortable', de: 'Saubere Luft & Gemütliches Zuhause', es: 'Aire Limpio y Hogar Acogedor', it: 'Aria Pulita e Casa Accogliente' },
+    desc: { en: 'Humidifiers, air purifiers, diffusers and robot vacuums for the heating season', he: 'מכשירי אדים, מטהרי אוויר, מפיצי ריח ושואבי רובוט לעונת החימום', fr: 'Humidificateurs, purificateurs, diffuseurs et robots aspirateurs pour l\'hiver', de: 'Luftbefeuchter, Luftreiniger, Diffusoren und Saugroboter für die Heizsaison', es: 'Humidificadores, purificadores, difusores y robots aspiradores para el invierno', it: 'Umidificatori, purificatori, diffusori e robot aspirapolvere per l\'inverno' },
+    icon: 'lamp',
+  },
+  {
+    slug: 'instant-camera-gifts',
+    keywords: ['instant camera kids', 'photo printer mini portable', 'tripod phone flexible', 'photo album polaroid', 'led ring light'],
+    name: { en: 'Instant Cameras & Photo Gifts', he: 'מצלמות מיידיות ומתנות צילום', fr: 'Appareils Instantanés et Cadeaux Photo', de: 'Sofortbildkameras & Foto-Geschenke', es: 'Cámaras Instantáneas y Regalos Foto', it: 'Fotocamere Istantanee e Regali Foto' },
+    desc: { en: 'Instant cameras, mini printers, tripods and photo albums that make easy gifts', he: 'מצלמות מיידיות, מדפסות מיני, חצובות ואלבומים למתנה קלה', fr: 'Appareils instantanés, mini imprimantes, trépieds et albums, faciles à offrir', de: 'Sofortbildkameras, Mini-Drucker, Stative und Alben als einfache Geschenke', es: 'Cámaras instantáneas, mini impresoras, trípodes y álbumes para regalar', it: 'Fotocamere istantanee, mini stampanti, treppiedi e album da regalare' },
+    icon: 'camera',
+  },
 ];
 
 /**
@@ -689,7 +725,7 @@ const FEATURED_ORDER_GLOBAL: Record<number, string[]> = {
   8: ['back-to-school', 'halloween', 'home-office', 'coffee-ritual', 'lighting', 'kitchen'], // Sep: BTS + Halloween ramp
   9: ['halloween', 'lighting', 'coffee-ritual', 'kitchen', 'sleep-sanctuary', 'gadgets-under-10'], // Oct: Halloween peak
   10: ['gadgets-under-10', 'wireless-audio', 'phone-accessories', 'smart-home', 'kitchen', 'home-office'], // Nov: Black Friday gifting
-  11: ['gadgets-under-10', 'coffee-ritual', 'wireless-audio', 'smart-home', 'sleep-sanctuary', 'kitchen'], // Dec: holiday gifts
+  11: ['advent-and-stocking-stuffers', 'cozy-winter-wear', 'heated-gear', 'instant-camera-gifts', 'clean-air-and-humidity', 'gadgets-under-10'], // Dec: holiday gifts
 };
 
 /**

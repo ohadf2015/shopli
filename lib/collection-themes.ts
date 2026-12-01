@@ -71,6 +71,7 @@ export const THEMES: Theme[] = [
     slugs: [
       'kitchen', 'home-bar', 'lighting', 'smart-home', 'sleep-sanctuary', 'zero-waste',
       'balcony-garden', 'microgreens', 'tea-ceremony', 'coffee-ritual', 'home-office', 'dorm-room',
+      'clean-air-and-humidity', 'cozy-winter-wear', 'heated-gear',
     ],
   },
   {
@@ -79,7 +80,7 @@ export const THEMES: Theme[] = [
     name: { en: 'Tech & Gaming', he: 'טכנולוגיה וגיימינג', fr: 'Tech & Gaming', de: 'Technik & Gaming', es: 'Tecnología y Gaming', it: 'Tech e Gaming' },
     slugs: [
       'wireless-audio', 'phone-accessories', 'gaming-gear', 'gadgets-under-10',
-      'content-creator', 'maker-lab', 'car',
+      'content-creator', 'maker-lab', 'car', 'instant-camera-gifts',
     ],
   },
   {
@@ -88,7 +89,7 @@ export const THEMES: Theme[] = [
     name: { en: 'Out & About', he: 'בחוץ ובדרכים', fr: 'Sorties & Voyages', de: 'Unterwegs', es: 'Aire Libre', it: 'Fuori Casa' },
     slugs: [
       'travel', 'camping', 'home-gym', 'pet', 'summer-essentials', 'back-to-school',
-      'halloween', 'jewelry-making',
+      'halloween', 'jewelry-making', 'advent-and-stocking-stuffers',
     ],
   },
 ];
