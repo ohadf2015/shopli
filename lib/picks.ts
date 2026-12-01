@@ -3,6 +3,7 @@ import { PRICE_SERIES_START } from './verdict';
 import { ensureFeedProductsTable } from './feed-store';
 import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
 import { boostsFor, type Learned } from './discovery-learn';
+import { withHebrewTitles } from './hebrew-titles';
 
 /**
  * "What's actually interesting today", computed from our own history.
@@ -258,9 +259,10 @@ export async function getPickCandidates(
     });
   }
 
-  return picks
+  const usable = picks
     .filter((p) => p.title && p.imageUrl && p.price > 0)
     .sort((a, b) => b.score - a.score || a.productId.localeCompare(b.productId));
+  return withHebrewTitles(region, usable, (p) => p.productId);
 }
 
 /** Today's published picks for a region, best first. */

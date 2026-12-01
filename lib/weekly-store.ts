@@ -6,6 +6,7 @@
  * would ship to the browser, the Neon driver included (see PR #89).
  */
 
+import { withHebrewTitles } from './hebrew-titles';
 import { PRICE_SERIES_START } from './verdict';
 import {
   addDays,
@@ -77,7 +78,8 @@ export async function loadWeeklyIssue(region: WeeklyRegion, issueDate: string): 
         category: String(r.product_type || ''),
       });
     }
-    return buildWeeklyIssue(region, issueDate, series, meta);
+    const named = await withHebrewTitles(region, [...meta].map(([id, m]) => ({ id, ...m })), (m) => m.id);
+    return buildWeeklyIssue(region, issueDate, series, new Map(named.map(({ id, ...m }) => [id, m])));
   } catch {
     return null;
   }
