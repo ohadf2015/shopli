@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getProductsByIds } from '../../../lib/aliexpress';
 import { recordVolumes, watchedDueToday } from '../../../lib/trend-velocity';
+import { saveProductCopy, watchedWithoutCopy } from '../../../lib/product-copy';
 
 const DEADLINE_MS = 240_000;
 const CONCURRENCY = 6;
@@ -12,7 +13,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
 
   const started = Date.now();
-  const due = await watchedDueToday(1200);
+  const [unpriced, uncopied] = await Promise.all([watchedDueToday(1200), watchedWithoutCopy(400)]);
+  const due = [...new Map([...uncopied, ...unpriced].map((d) => [`${d.region}/${d.id}`, d])).values()];
   const batches: Array<{ region: string; ids: string[] }> = [];
   for (const { id, region } of due) {
     const last = batches.find((b) => b.region === region && b.ids.length < 4);
@@ -27,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       while (next < batches.length && Date.now() - started < DEADLINE_MS) {
         const { region, ids } = batches[next++];
         const products = await getProductsByIds(ids, region).catch(() => []);
+        await Promise.all(products.map((p) => saveProductCopy(region, p)));
         recorded += await recordVolumes(region, products.map((p) => ({ id: p.id, volume: p.volume, price: p.price })));
       }
     })

@@ -6,6 +6,7 @@ import { COLLECTION_CONTENT } from '../lib/collection-content';
 import { searchCollection } from '../lib/aliexpress';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
+import { listDemandPages } from '../lib/product-copy';
 
 function xmlEncode(s: string): string {
   return s
@@ -291,6 +292,16 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         lastmod: today,
       });
     }
+  }
+
+  // Pages people reached or asked about, each only in the region where that happened. Time-boxed: a slow
+  // database leaves the sitemap as above.
+  const listed = new Set(urls.map((u) => u.loc));
+  const demand = await Promise.race([listDemandPages(), new Promise<[]>((resolve) => setTimeout(() => resolve([]), 2000))]);
+  for (const d of demand) {
+    const loc = `${SITE_URL}/${d.region}/product/${d.productId}`;
+    if (!regionCodes.includes(d.region) || listed.has(loc)) continue;
+    urls.push({ loc, changefreq: 'daily', priority: 0.8, lastmod: d.savedOn, images: d.imageUrl ? [d.imageUrl] : [] });
   }
 
   // Blog posts — per region, since a region-restricted post 404s elsewhere and

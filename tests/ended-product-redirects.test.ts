@@ -8,6 +8,7 @@ const { endedProduct } = require(path.join(process.cwd(), 'lib/ended-products.js
 test('an ended listing that AI answers link to goes to a live search for the same kind of product', async () => {
   const redirects: Array<{ source: string; destination: string; permanent: boolean }> =
     await nextConfig.redirects();
+  for (const id of ['3256809322622768', '1005010044108059']) assert.ok(redirects.some((r) => r.source.endsWith(`/product/${id}`)), id);
   const rule = redirects.find((r) => r.source.endsWith('/product/1005011681039717'));
   assert.ok(rule);
   assert.equal(rule.source, '/:region/product/1005011681039717');

@@ -16,14 +16,19 @@ import { cacheIfNotEmpty } from '../../../lib/cache';
 import { trendingEnabled } from '../../../lib/flags';
 import { productImage } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
-import { getProductsByIds, ensureAffiliateTracking, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
+import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct } from '../../../lib/feed-store';
+import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
+import { capped } from '../../../lib/api-cache';
+import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
+import { watchProduct } from '../../../lib/trend-velocity';
+import { isBotUserAgent } from '../../../lib/out-link';
+import { waitUntil } from '@vercel/functions';
 import { getDemoProductById } from '../../../lib/demo-products';
 import { getProductReviews } from '../../../lib/review-store';
 import type { ProductReviews } from '../../../lib/reviews';
 import {
   buildPdpAbout,
-  buildPdpDescription,
   buildPdpSpecs,
   buildPdpProsCons,
   buildPdpFaq,
@@ -553,7 +558,7 @@ export default function ProductPage({
  */
 async function storedProduct(id: string, region: string): Promise<SearchProduct | null> {
   const row = await getFeedProduct(id, region);
-  if (!row || !(row.price > 0)) return null;
+  if (!row || !(row.price > 0)) return getProductCopy(id, region);
   return {
     id: row.id,
     sku: '',
@@ -563,7 +568,7 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
     currency: row.currency,
     imageUrl: row.imageUrl,
     images: row.imageUrl ? [row.imageUrl] : [],
-    affiliateLink: ensureAffiliateTracking('', row.id),
+    affiliateLink: trackedBuyLink(row.id),
     rating: row.rating,
     reviewCount: 0,
     volume: row.volume || 0,
@@ -587,9 +592,15 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     return { notFound: true };
   }
 
+  let live: SearchProduct | undefined;
   // Dual-source: AliExpress → demo catalog. Both miss → hard 404 (not soft-404 props).
   const product = await resolvePdpProduct(productId, region, config.currency, {
-    getProductsByIds,
+    getProductsByIds: async (ids, r) => {
+      const found = await getProductsByIds(ids, r);
+      live = found[0];
+      if (live) waitUntil(saveProductCopy(r, live));
+      return found;
+    },
     getStoredProduct: storedProduct,
     getDemoProductById,
     // Past this, a tap on a product card shows our stored copy instead of
@@ -598,6 +609,10 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   });
   if (!product) {
     return pdpGsspWhenMissing();
+  }
+  // A ChatGPT visit is demand: the daily sweep then keeps a copy and the sitemap lists the page.
+  if (context.query.utm_source === 'chatgpt.com' && !isBotUserAgent(context.req.headers['user-agent'])) {
+    waitUntil(capped(watchProduct(region, { id: productId }), false, 2000));
   }
 
   // Cache at the edge so repeat views don't re-hit the AliExpress API — but
@@ -612,13 +627,12 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // background, so the following view gets fresh price data. 6 h, not a day:
   // the page emits offers.price in its Product markup.
   //
-  // A stored or demo copy carries no tracked buy link, so its fresh period
-  // stays short; the background re-render then swaps in the live, tracked
-  // product on the next view instead of holding the untracked one.
+  // A stored or demo copy keeps a short fresh period, so the background
+  // re-render swaps in the live product on the next view.
   cacheIfNotEmpty(
     context.res,
     !!product,
-    isPromotionLink(product.affiliateLink)
+    product === live && isPromotionLink(product.affiliateLink)
       ? 'public, s-maxage=600, stale-while-revalidate=21600'
       : 'public, s-maxage=60, stale-while-revalidate=21600'
   );
@@ -642,7 +656,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   ]);
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
 
-  const description = product ? buildPdpDescription(product, rtl) : '';
+  const description = product ? buildPdpMetaDescription(product, config.lang || 'en') : '';
   const { pros, cons } = product
     ? buildPdpProsCons(product, rtl)
     : { pros: [] as string[], cons: [] as string[] };
