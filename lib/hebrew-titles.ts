@@ -113,16 +113,29 @@ export async function saveHebrewTitles(
   }
 }
 
+type Queued = { id: string; title: string; productType: string };
+
+const queued = (r: Record<string, any>): Queued => ({ id: String(r.product_id), title: String(r.title || ''), productType: String(r.product_type || '') });
+
 /**
- * Products from the il feed store that still have no override, best sellers
- * first — the batch generator's work queue.
+ * Products with no override yet, the batch generator's work queue: the ones
+ * visitors opened on /il first (they may be outside the swept catalogue), then
+ * the il feed store, best sellers first.
  */
-export async function getProductsMissingHebrewTitles(
-  limit = 30
-): Promise<Array<{ id: string; title: string; productType: string }>> {
-  const sql = db();
+export async function getProductsMissingHebrewTitles(limit = 30, sql: any = db()): Promise<Queued[]> {
   if (!sql) return [];
   if (!(await ensureTable(sql))) return [];
+  let visited: Queued[] = [];
+  try {
+    const rows: Array<Record<string, any>> = await sql`
+      SELECT c.product_id, c.body->>'title' AS title, c.body->>'categoryPath' AS product_type
+      FROM product_copies c
+      LEFT JOIN hebrew_titles h ON h.product_id = c.product_id
+      WHERE c.region = 'il' AND h.product_id IS NULL
+      ORDER BY c.saved_at DESC
+      LIMIT ${limit}`;
+    visited = rows.map(queued);
+  } catch { /* no copies table yet: the catalogue below is the whole queue */ }
   try {
     const rows: Array<Record<string, any>> = await sql`
       SELECT f.product_id, f.title, f.product_type
@@ -131,13 +144,9 @@ export async function getProductsMissingHebrewTitles(
       WHERE f.region = 'il' AND h.product_id IS NULL
       ORDER BY f.volume DESC, f.updated_at DESC
       LIMIT ${limit}`;
-    return rows.map((r) => ({
-      id: String(r.product_id),
-      title: String(r.title || ''),
-      productType: String(r.product_type || ''),
-    }));
+    return [...new Map([...visited, ...rows.map(queued)].map((q) => [q.id, q])).values()].slice(0, limit);
   } catch {
-    return [];
+    return visited;
   }
 }
 
