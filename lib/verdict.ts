@@ -4,7 +4,8 @@
  * Built only from facts we hold ourselves: the price we recorded for this
  * product every day (product_volume_snapshots), its order count over the same
  * days, and the buyer rating AliExpress reports. No list price, no seller
- * "discount", which a seller can set to anything.
+ * "discount", which a seller can set to anything. A "price drop" is claimed
+ * only against a price we recorded ourselves (priceDropProof).
  *
  * Pure and deterministic so it can be unit-tested and so the same inputs always
  * give the same verdict.
@@ -95,6 +96,50 @@ export function computeVerdict(input: {
   else kind = 'fair';
 
   return { kind, vsMedianPct, median: med, low, high, isLowest, perDay, readings, spanDays };
+}
+
+export interface DropProof {
+  /** The earlier price, as we recorded it. */
+  wasPrice: number;
+  /** First and last day we recorded it. */
+  fromDay: string;
+  wasDay: string;
+  /** How many daily readings sat at that price. */
+  seen: number;
+  /** Percent below wasPrice today. */
+  pct: number;
+}
+
+/** A drop smaller than this is noise, not a deal. */
+export const DROP_MIN_PCT = 8;
+
+/**
+ * Proof of a real price drop: today's price is at least DROP_MIN_PCT under a
+ * price we recorded on two or more separate days (a single odd reading proves
+ * nothing) and under its own median. Of the qualifying earlier prices, the most
+ * recent one wins, so "was" is what the buyer would have paid lately, not an old
+ * spike. Null when we can't back it, and the page then claims no drop.
+ */
+export function priceDropProof(input: { priceNow: number; history: PricePoint[] }): DropProof | null {
+  const h = input.history
+    .filter((p) => p.price > 0 && /^\d{4}-\d{2}-\d{2}$/.test(p.day))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  if (h.length < MIN_READINGS || !(input.priceNow > 0)) return null;
+  if (input.priceNow >= median(h.map((p) => p.price)) * 0.97) return null;
+
+  let best: DropProof | null = null;
+  for (const c of h) {
+    const near = h.filter((p) => Math.abs(p.price - c.price) <= c.price * 0.02);
+    if (near.length < 2) continue;
+    const wasPrice = median(near.map((p) => p.price));
+    const pct = Math.round(((wasPrice - input.priceNow) / wasPrice) * 100);
+    if (pct < DROP_MIN_PCT) continue;
+    const wasDay = near[near.length - 1].day;
+    if (!best || wasDay > best.wasDay || (wasDay === best.wasDay && pct > best.pct)) {
+      best = { wasPrice, fromDay: near[0].day, wasDay, seen: near.length, pct };
+    }
+  }
+  return best;
 }
 
 /**

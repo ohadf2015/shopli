@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeVerdict, sparklineSegments, verdictReason, type PricePoint } from '../lib/verdict';
+import { computeVerdict, priceDropProof, sparklineSegments, verdictReason, type PricePoint } from '../lib/verdict';
 
 function series(prices: number[], start = '2026-09-01', vol0 = 1000, perDay = 10): PricePoint[] {
   const t0 = Date.parse(start);
@@ -74,4 +74,34 @@ test('sparkline breaks at a gap in the record instead of drawing a slide', () =>
   assert.equal(gaps.length, 1);
   const xs = solid[0].split(' ').map((p) => Number(p.split(',')[0]));
   assert.ok(xs[1] - xs[0] < 5, 'consecutive days sit close together');
+});
+
+test('drop proof: a price we recorded on several days, now clearly lower', () => {
+  const h = series([20, 20, 20.2, 20, 19.9, 15, 15, 15]);
+  const d = priceDropProof({ priceNow: 15, history: h })!;
+  assert.ok(d);
+  assert.equal(d.wasPrice, 20);
+  assert.equal(d.pct, 25);
+  assert.equal(d.seen, 5);
+  assert.equal(d.wasDay, h[4].day);
+});
+
+test('drop proof: one spike reading is not proof', () => {
+  assert.equal(priceDropProof({ priceNow: 10, history: series([10, 10, 10, 10, 30, 10, 10]) }), null);
+});
+
+test('drop proof: no drop when the price is flat, up, or the history is thin', () => {
+  assert.equal(priceDropProof({ priceNow: 10, history: series([10, 10, 10, 10, 10, 10]) }), null);
+  assert.equal(priceDropProof({ priceNow: 12, history: series([10, 10, 10, 10, 10, 10]) }), null);
+  assert.equal(priceDropProof({ priceNow: 5, history: series([10, 10, 10]) }), null);
+});
+
+test('drop proof: the latest earlier price wins over an older, higher one', () => {
+  const d = priceDropProof({ priceNow: 10, history: series([30, 30, 20, 20, 20, 10, 10]) })!;
+  assert.equal(d.wasPrice, 20);
+  assert.equal(d.pct, 50);
+});
+
+test('drop proof: below 8% is noise', () => {
+  assert.equal(priceDropProof({ priceNow: 9.4, history: series([10, 10, 10, 10, 10, 9.4]) }), null);
 });
