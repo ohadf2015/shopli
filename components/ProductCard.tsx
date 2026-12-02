@@ -192,7 +192,7 @@ export default function ProductCard({
         {showDiscount && (
           <span
             className="absolute top-2 end-2 text-[0.6rem] sm:text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-sm "
-            style={{ color: 'var(--shopli-orange)' }}
+            style={{ color: 'var(--shopli-orange-text)' }}
           >
             -{product.discount}
           </span>

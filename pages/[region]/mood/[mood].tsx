@@ -142,7 +142,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
               <section key={i} className="mb-10">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center"
-                    style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange)' }}>
+                    style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}>
                     {i + 1}
                   </span>
                   <h2 className="text-lg font-bold" style={{ color: 'var(--shopli-navy)' }}>{group.caption}</h2>
@@ -214,7 +214,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         {relatedBoards.length > 0 && (
           <section className="border-t border-[#141414] py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
-              <h2 className="text-sm font-semibold uppercase tracking-widest mb-4" style={{ color: 'var(--shopli-orange)' }}>
+              <h2 className="text-sm font-semibold uppercase tracking-widest mb-4" style={{ color: 'var(--shopli-orange-text)' }}>
                 {rtl ? 'ערכות דומות' : 'More looks'}
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">

@@ -194,7 +194,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
                               className="w-full h-20 object-contain mb-1"
                             />
                             <p className="text-xs text-gray-700 line-clamp-2">{item.title}</p>
-                            <p className="text-xs font-bold mt-1 tabular-nums" style={{ color: 'var(--shopli-orange)' }} dir="ltr">
+                            <p className="text-xs font-bold mt-1 tabular-nums" style={{ color: 'var(--shopli-orange-text)' }} dir="ltr">
                               {config?.currencySymbol || ''}
                               {typeof item.price === 'number' ? item.price.toFixed(2) : item.price}
                             </p>

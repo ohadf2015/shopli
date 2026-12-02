@@ -13,6 +13,10 @@ export interface HomeCard {
   tone: 'drop' | 'hot';
   stars: number;
   category?: string;
+  /** Usual (median) price the drop badge is measured against; set on drop cards only. */
+  usual?: number;
+  /** Recorded daily prices, oldest first; set on drop cards with three or more readings. */
+  series?: number[];
 }
 
 export interface SeasonalGuide {

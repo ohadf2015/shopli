@@ -11,6 +11,48 @@ export interface VideoHeroItem {
   badge?: string;
   badgeTone?: 'drop' | 'hot';
   caption?: string;
+  /** Usual price, shown struck through beside the price. */
+  was?: string;
+  /** Recorded daily prices, oldest first; drawn as a small line under the price. */
+  series?: number[];
+  /** Plain label for that line, such as "Price over the last 14 days". */
+  seriesLabel?: string;
+}
+
+/** A small price line. The last point is today's, marked with a dot. */
+export function PriceLine({ series, label, rtl }: { series: number[]; label: string; rtl: boolean }) {
+  const w = 240;
+  const h = 44;
+  const pad = 4;
+  const min = Math.min(...series);
+  const max = Math.max(...series);
+  const span = max - min || 1;
+  const pts = series.map((v, i) => [
+    pad + (i * (w - pad * 2)) / Math.max(1, series.length - 1),
+    pad + (h - pad * 2) * (1 - (v - min) / span),
+  ]);
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <figure className="m-0 flex flex-col gap-1">
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        width="100%"
+        height={h}
+        role="img"
+        aria-label={label}
+        preserveAspectRatio="none"
+        style={{ transform: rtl ? 'scaleX(-1)' : undefined }}
+      >
+        <path d={`${d} L${lx.toFixed(1)} ${h} L${pad} ${h} Z`} fill="var(--shopli-drop-bg)" opacity="0.7" />
+        <path d={d} fill="none" stroke="var(--shopli-drop)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <circle cx={lx} cy={ly} r="3.5" fill="var(--shopli-drop)" />
+      </svg>
+      <figcaption className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
+        {label}
+      </figcaption>
+    </figure>
+  );
 }
 
 function mayAutoplay(): boolean {
@@ -48,11 +90,11 @@ export default function VideoHero({ item, rtl, eager = false, className = '' }: 
   return (
     <a
       href={item.href}
-      className={`group relative block overflow-hidden rounded-3xl ${className}`}
-      style={{ border: '2.5px solid var(--shopli-ink)', boxShadow: '8px 8px 0 var(--shopli-ink)', background: '#F1ECE4', color: '#fff', textDecoration: 'none' }}
+      className={`group relative block overflow-hidden rounded-3xl bg-white ${className}`}
+      style={{ border: '1px solid var(--shopli-line)', boxShadow: 'var(--shopli-shadow-hover)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
       aria-label={item.title}
     >
-      <div className="relative aspect-[4/5] sm:aspect-square">
+      <div className="relative aspect-[4/3]" style={{ background: '#F6F1EA' }}>
         {poster && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -78,8 +120,12 @@ export default function VideoHero({ item, rtl, eager = false, className = '' }: 
         )}
         {item.badge && (
           <span
-            className="absolute top-3 start-3 text-sm font-extrabold px-3 py-1 rounded-full"
-            style={{ background: item.badgeTone === 'drop' ? '#B8F2C9' : '#FFE08A', border: '2px solid var(--shopli-ink)', color: 'var(--shopli-ink)' }}
+            className="absolute top-3 start-3 text-sm font-extrabold px-3 py-1 rounded-full tabular-nums"
+            style={
+              item.badgeTone === 'drop'
+                ? { background: 'var(--shopli-drop-bg)', color: 'var(--shopli-drop)' }
+                : { background: '#FFF1C7', color: '#6B4200' }
+            }
           >
             {item.badge}
           </span>
@@ -92,16 +138,31 @@ export default function VideoHero({ item, rtl, eager = false, className = '' }: 
             {rtl ? '▶ וידאו מהמוכר' : '▶ Seller video'}
           </span>
         )}
-        <div
-          className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex flex-col gap-1"
-          style={{ background: 'linear-gradient(to top, rgba(20,20,20,.88), rgba(20,20,20,.55) 60%, transparent)' }}
-        >
-          {item.caption && <span className="text-xs font-semibold uppercase tracking-wide opacity-80">{item.caption}</span>}
-          <span className="text-base sm:text-lg font-semibold leading-snug line-clamp-2">{item.title}</span>
-          <span className="text-2xl sm:text-3xl font-extrabold tabular-nums" dir="ltr" style={{ textAlign: rtl ? 'right' : 'left' }}>
+      </div>
+      <div className="p-4 sm:p-5 flex flex-col gap-2">
+        <span className="text-base sm:text-lg font-semibold leading-snug line-clamp-2">{item.title}</span>
+        <span className="flex items-baseline gap-3 flex-wrap" dir="ltr" style={{ justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
+          <span
+            className="text-3xl font-extrabold tabular-nums"
+            style={{ color: item.was && item.badgeTone === 'drop' ? 'var(--shopli-drop)' : 'var(--shopli-ink)' }}
+          >
             {item.price}
           </span>
-        </div>
+          {item.was && (
+            <s className="text-lg tabular-nums" style={{ color: 'var(--shopli-warm-gray)' }}>
+              {item.was}
+            </s>
+          )}
+        </span>
+        {item.series && item.series.length >= 3 ? (
+          <PriceLine series={item.series} label={item.seriesLabel || ''} rtl={rtl} />
+        ) : (
+          item.caption && (
+            <span className="text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
+              {item.caption}
+            </span>
+          )
+        )}
       </div>
     </a>
   );

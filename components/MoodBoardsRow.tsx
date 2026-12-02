@@ -18,7 +18,7 @@ export default function MoodBoardsRow({ links, region, rtl }: { links: MoodBoard
             href={`/${region}/mood/${l.slug}`}
             data-track="mood-board-row"
             className="px-4 py-3 rounded-xl bg-white text-sm font-semibold flex items-center justify-between gap-2"
-            style={{ border: '2.5px solid var(--shopli-ink)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+            style={{ border: '1px solid var(--shopli-line)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
           >
             <span>{l.title}</span>
             <span aria-hidden="true">{rtl ? '←' : '→'}</span>

@@ -27,7 +27,7 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
     >
       <div
         className="relative aspect-square overflow-hidden"
-        style={{ background: '#F1ECE4', borderBottom: '2.5px solid var(--shopli-ink)' }}
+        style={{ background: '#F6F1EA' }}
       >
         {c.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -41,23 +41,35 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
         )}
         {c.badge && (
           <span
-            className="absolute top-2 start-2 text-xs font-bold px-2 py-0.5 rounded-full"
-            style={{ background: c.tone === 'drop' ? '#B8F2C9' : '#FFE08A', border: '2px solid var(--shopli-ink)' }}
+            className="absolute top-2 start-2 text-xs font-bold px-2 py-1 rounded-full tabular-nums"
+            style={
+              c.tone === 'drop'
+                ? { background: 'var(--shopli-drop-bg)', color: 'var(--shopli-drop)' }
+                : { background: '#FFF1C7', color: '#6B4200' }
+            }
           >
             {c.badge}
           </span>
         )}
       </div>
-      <div className="p-3 flex flex-col gap-1 flex-1">
+      <div className="p-3 sm:p-4 flex flex-col gap-1.5 flex-1">
         <span className="text-sm leading-snug line-clamp-2">{c.title}</span>
-        <span className="font-extrabold text-lg tabular-nums" dir="ltr" style={{ textAlign: rtl ? 'right' : 'left' }}>
-          {sym}
-          {c.price.toFixed(2)}
+        <span className="flex items-baseline gap-2 flex-wrap" dir="ltr" style={{ justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
+          <span className="font-extrabold text-lg tabular-nums" style={{ color: c.tone === 'drop' && c.usual ? 'var(--shopli-drop)' : 'var(--shopli-ink)' }}>
+            {sym}
+            {c.price.toFixed(2)}
+          </span>
+          {c.tone === 'drop' && c.usual ? (
+            <s className="text-sm tabular-nums" style={{ color: 'var(--shopli-warm-gray)' }}>
+              {sym}
+              {c.usual.toFixed(2)}
+            </s>
+          ) : null}
         </span>
         {(c.stars > 0 || c.why) && (
-          <span className="text-xs mt-auto" style={{ color: '#5C554C' }}>
-            {c.stars > 0 ? `★ ${c.stars.toFixed(1)} · ` : ''}
-            {c.why}
+          <span className="text-xs mt-auto" style={{ color: 'var(--shopli-warm-gray)' }}>
+            {c.stars > 0 ? `★ ${c.stars.toFixed(1)}` : ''}
+            {c.tone === 'drop' && c.usual ? '' : `${c.stars > 0 && c.why ? ' · ' : ''}${c.why}`}
           </span>
         )}
       </div>
@@ -73,7 +85,7 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
         aria-label={hideLabel}
         title={hideLabel}
         className="absolute top-2 end-2 w-8 h-8 rounded-full bg-white text-base leading-none flex items-center justify-center"
-        style={{ border: '2px solid var(--shopli-ink)', color: 'var(--shopli-ink)' }}
+        style={{ border: '1px solid var(--shopli-line-strong)', color: 'var(--shopli-ink)', boxShadow: 'var(--shopli-shadow)' }}
       >
         ×
       </button>

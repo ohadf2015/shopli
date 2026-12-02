@@ -71,7 +71,7 @@ function ShopThePicks({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {resolved.map((product) => (
             <div key={product.id}>
-              <div className="text-xs font-semibold mb-1.5 truncate" style={{ color: 'var(--shopli-orange)' }}>
+              <div className="text-xs font-semibold mb-1.5 truncate" style={{ color: 'var(--shopli-orange-text)' }}>
                 {product.pickName}
               </div>
               <ProductCard
@@ -94,7 +94,7 @@ function ShopThePicks({
               key={rp.keyword}
               href={`/${region}/search?q=${encodeURIComponent(rp.keyword)}`}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-white border border-orange-200 hover:border-orange-400 hover:shadow-sm transition-all"
-              style={{ color: 'var(--shopli-orange)' }}
+              style={{ color: 'var(--shopli-orange-text)' }}
             >
               {rp.label?.[lang] || rp.name}
               <span aria-hidden="true">{rtl ? '←' : '→'}</span>

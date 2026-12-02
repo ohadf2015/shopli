@@ -2,7 +2,7 @@ import { getRegion, localCurrency, type RegionCode } from './regions';
 import { getFeaturedCollections } from './collections';
 import { moodBoardLinks } from './moodboards';
 import { getBlogPostsForRegion } from './blog';
-import { getPicks, type Pick } from './picks';
+import { getPicks, DROP_MIN_PCT, type Pick } from './picks';
 import { getLearned } from './discovery-learn';
 import { getReviewsBatch } from './review-store';
 import { getProductsByIds } from './aliexpress';
@@ -41,7 +41,23 @@ function toCard(p: Pick, rtl: boolean, sym: string, reviews: Record<string, any>
     tone: drop ? 'drop' : 'hot',
     stars: reviews[p.productId]?.averageStars ?? 0,
     category: p.category,
+    ...(drop && p.priceMedian ? { usual: p.priceMedian } : {}),
+    ...(drop && (p.priceSeries?.length ?? 0) >= 3 ? { series: p.priceSeries!.map((n) => Math.round(n * 100) / 100) } : {}),
   };
+}
+
+/**
+ * A drop card's badge was worked out from the snapshot price, but the card shows
+ * the live price from the product lookup. Measure the badge again against the
+ * price the shopper sees, and drop the card when that price is no longer a real
+ * drop, so the home page never shows "−10%" beside a price above its usual one.
+ */
+export function honestDrop(card: HomeCard): HomeCard | null {
+  if (card.tone !== 'drop' || !card.usual || card.usual <= 0) return card;
+  const pct = Math.round((1 - card.price / card.usual) * 100);
+  if (pct < DROP_MIN_PCT) return null;
+  const badge = `−${pct}%`;
+  return badge === card.badge ? card : { ...card, badge };
 }
 
 // Cards link to /product/<id>, which prices from the by-id call; the snapshot
@@ -108,7 +124,9 @@ export async function loadHomeProps(region: RegionCode): Promise<HomePageProps> 
   const { checked } = priced;
   const keep = (from: number, to: number) =>
     priced.cards.slice(from, to).filter((_, i) => !checked || priced.verified[from + i]);
-  const drops = keep(0, dropPicks.length);
+  const drops = keep(0, dropPicks.length)
+    .map(honestDrop)
+    .filter((c): c is HomeCard => c !== null);
   const sellers = keep(dropPicks.length, priced.cards.length);
   const chips = getFeaturedCollections(region, 10).map((c) => ({
     slug: c.slug,

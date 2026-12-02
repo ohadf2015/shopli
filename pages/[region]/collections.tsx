@@ -75,7 +75,7 @@ export default function CollectionsPage({ region, config, rtl, themes }: Collect
             <div className="flex items-center gap-2 mb-4">
               <div
                 className="w-8 h-8 rounded-lg flex items-center justify-center"
-                style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange)' }}
+                style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}
               >
                 <Icon name={t.icon as any} size={16} />
               </div>

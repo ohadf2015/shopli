@@ -40,7 +40,7 @@ export default function CompareAboveFoldExit({
     >
       <p
         className="text-xs font-semibold uppercase tracking-wider mb-1 inline-flex items-center gap-1"
-        style={{ color: 'var(--shopli-orange)' }}
+        style={{ color: 'var(--shopli-orange-text)' }}
       >
         <Icon name="check" size={12} />
         {deadLanding

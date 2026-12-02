@@ -119,7 +119,7 @@ export default function ProductPage({
         <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 text-center">
           <div
             className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-            style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange)' }}
+            style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}
           >
             <Icon name="package" size={32} />
           </div>
@@ -247,7 +247,7 @@ export default function ProductPage({
               {drop && (
                 <span
                   className="absolute top-3 end-3 text-xs font-bold px-2.5 py-1 rounded-full"
-                  style={{ background: '#B8F2C9', border: '2px solid #141414', color: '#141414' }}
+                  style={{ background: 'var(--shopli-drop-bg)', color: 'var(--shopli-drop)' }}
                 >
                   <span dir="ltr">−{drop.pct}%</span> · {copy.verified}
                 </span>
@@ -473,13 +473,13 @@ export default function ProductPage({
             </ul>
           </div>
           <div className="bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
-            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-orange)' }}>
+            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-orange-text)' }}>
               {rtl ? 'חסרונות' : 'Cons'}
             </h2>
             <ul className="space-y-2 text-sm" style={{ color: 'var(--shopli-navy)' }}>
               {cons.map((con) => (
                 <li key={con} className="flex items-start gap-2">
-                  <span style={{ color: 'var(--shopli-orange)' }}>✗</span>
+                  <span style={{ color: 'var(--shopli-orange-text)' }}>✗</span>
                   <span>{con}</span>
                 </li>
               ))}
@@ -536,7 +536,8 @@ export default function ProductPage({
           className="md:hidden fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 px-4 pt-3"
           style={{
             background: '#FFF4E4',
-            borderTop: '2.5px solid #141414',
+            borderTop: '1px solid var(--shopli-line)',
+            boxShadow: '0 -8px 24px rgba(60, 30, 0, 0.08)',
             paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
           }}
         >
@@ -562,7 +563,7 @@ export default function ProductPage({
             rel="nofollow sponsored noopener noreferrer"
             data-cta="pdp_sticky"
             className="flex-1 text-center font-bold rounded-xl py-3"
-            style={{ background: 'var(--shopli-orange)', border: '2.5px solid #141414', boxShadow: '3px 3px 0 #141414', color: '#141414' }}
+            style={{ background: 'var(--shopli-orange)', boxShadow: '0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1)', color: '#141414' }}
             data-product-id={product.id}
             data-product-title={product.title}
             data-price={product.price.toFixed(2)}

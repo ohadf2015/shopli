@@ -229,7 +229,7 @@ export default function SearchPage({
             <a
               href={`/${region}#categories`}
               className="inline-block mt-4 text-sm font-semibold"
-              style={{ color: 'var(--shopli-orange)' }}
+              style={{ color: 'var(--shopli-orange-text)' }}
             >
               {rtl ? 'לקטגוריות ←' : 'Browse categories →'}
             </a>

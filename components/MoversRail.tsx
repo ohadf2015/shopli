@@ -131,7 +131,7 @@ export default function MoversRail({
           <Link
             href={`/${region}/game`}
             className="text-sm font-semibold flex items-center gap-1 hover:underline whitespace-nowrap"
-            style={{ color: 'var(--shopli-orange)' }}
+            style={{ color: 'var(--shopli-orange-text)' }}
           >
             {c.all}
             <Icon name={rtl ? 'chevron-left' : 'chevron-right'} size={14} />
@@ -164,7 +164,7 @@ export default function MoversRail({
                 {m.dropPct >= DROP_MIN_PCT && (
                   <span
                     className="absolute top-2 end-2 text-[11px] font-bold px-2 py-1 rounded-full bg-white/95 backdrop-blur-sm "
-                    style={{ color: 'var(--shopli-orange)' }}
+                    style={{ color: 'var(--shopli-orange-text)' }}
                   >
                     -{m.dropPct}%
                   </span>
@@ -174,7 +174,7 @@ export default function MoversRail({
                 <h3 className="text-sm font-semibold line-clamp-2 mb-1" style={{ color: 'var(--shopli-navy)' }}>
                   {m.title}
                 </h3>
-                <div className="text-base font-bold mb-1" style={{ color: 'var(--shopli-orange)' }}>
+                <div className="text-base font-bold mb-1" style={{ color: 'var(--shopli-orange-text)' }}>
                   {currencySymbol}{m.price.toFixed(2)}
                 </div>
                 {(starsOf(m) > 0 || m.reviewCount > 0) && (

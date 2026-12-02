@@ -171,7 +171,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
   return (
     <footer
       className="mt-16"
-      style={{ background: 'var(--shopli-warm-card)', borderTop: '2.5px solid var(--shopli-ink)' }}
+      style={{ background: 'var(--shopli-warm-card)', borderTop: '1px solid var(--shopli-line)' }}
       dir={rtl ? 'rtl' : 'ltr'}
     >
       <div className="max-w-6xl mx-auto px-4 py-10">

@@ -227,7 +227,7 @@ export default function ProductComparePage({
         <a
           href={backHref}
           className="inline-flex items-center gap-1 text-sm font-semibold mb-3 hover:underline"
-          style={{ color: 'var(--shopli-orange)' }}
+          style={{ color: 'var(--shopli-orange-text)' }}
           data-compare-back
         >
           <Icon name={rtl ? 'arrow-right' : 'arrow-left'} size={14} />
@@ -330,7 +330,7 @@ export default function ProductComparePage({
             <div className="min-w-0 flex-1 text-center sm:text-start">
               <p
                 className="text-xs font-semibold uppercase tracking-wider mb-1 inline-flex items-center gap-1"
-                style={{ color: 'var(--shopli-orange)' }}
+                style={{ color: 'var(--shopli-orange-text)' }}
               >
                 <Icon name="check" size={12} />
                 {tr('Our pick', 'הבחירה שלנו')}
@@ -392,7 +392,7 @@ export default function ProductComparePage({
           <div className="text-center py-12 sm:py-16 px-4 rounded-xl border border-dashed border-[#141414] bg-[#FFF4E4]/50">
             <div
               className="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-              style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange)' }}
+              style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}
             >
               <Icon name="list" size={28} />
             </div>
@@ -425,7 +425,7 @@ export default function ProductComparePage({
                   trackCompareNextAction({ region, surface: 'compare_tool', target: 'trending' })
                 }
                 className="font-semibold underline"
-                style={{ color: 'var(--shopli-orange)' }}
+                style={{ color: 'var(--shopli-orange-text)' }}
               >
                 {tr('browse what is trending now', 'גלו מה טרנדי עכשיו')}
               </a>
@@ -494,7 +494,7 @@ export default function ProductComparePage({
                       {p.discount && (
                         <span
                           className="absolute top-2 end-2 text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-white/95 "
-                          style={{ color: 'var(--shopli-orange)' }}
+                          style={{ color: 'var(--shopli-orange-text)' }}
                         >
                           -{p.discount}
                         </span>

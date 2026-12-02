@@ -285,7 +285,7 @@ export default function TrendingPage({ region, config, products, rtl, generatedA
           <div className="flex items-center gap-3 mb-2">
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange)' }}
+              style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}
             >
               <Icon name="trending-up" size={20} />
             </div>

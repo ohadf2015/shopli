@@ -104,7 +104,7 @@ export default function NotFound() {
         <section className="max-w-xl mx-auto text-center">
           <div
             className="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-            style={{ background: 'oklch(92% 0.06 45)', color: 'var(--shopli-orange)' }}
+            style={{ background: 'oklch(92% 0.06 45)', color: 'var(--shopli-orange-text)' }}
           >
             <Icon name="package" size={28} />
           </div>
@@ -142,7 +142,7 @@ export default function NotFound() {
             <h2 id="live-deals" className="text-lg sm:text-xl font-bold" style={{ color: 'var(--shopli-navy)' }}>
               {t.live}
             </h2>
-            <a href={`/${region}`} className="text-sm font-semibold" style={{ color: 'var(--shopli-orange)' }}>
+            <a href={`/${region}`} className="text-sm font-semibold" style={{ color: 'var(--shopli-orange-text)' }}>
               {t.home} {rtl ? '←' : '→'}
             </a>
           </div>
@@ -169,7 +169,7 @@ export default function NotFound() {
                     <p className="text-sm leading-snug line-clamp-2 mb-1" style={{ color: 'var(--shopli-navy)' }}>
                       {p.title}
                     </p>
-                    <p className="font-bold" style={{ color: 'var(--shopli-orange)' }}>
+                    <p className="font-bold" style={{ color: 'var(--shopli-orange-text)' }}>
                       {fmt(p.price)}
                     </p>
                   </div>
