@@ -28,3 +28,7 @@ export function cacheIfNotEmpty(res: ServerResponse, hasContent: boolean, value:
 export function offersChecked(products: object[]): boolean {
   return !products.some((p) => (p as { offerUnchecked?: boolean })?.offerUnchecked);
 }
+
+// Every page that prints a product price shares one window, so two pages can
+// differ by a stale render of at most ~40 minutes, not hours.
+export const PRICE_PAGE_CACHE = 'public, s-maxage=600, stale-while-revalidate=1800';

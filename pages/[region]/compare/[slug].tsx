@@ -16,7 +16,7 @@ import { collectionByline } from '../../../lib/collection-content';
 import { productImage } from '../../../lib/img';
 import { listingAggregateFields } from '../../../lib/pdp';
 import { articleJsonLd, breadcrumbJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
-import { cacheIfNotEmpty, offersChecked } from '../../../lib/cache';
+import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 import { outHref } from '../../../lib/out-link';
 
 export default function ComparisonPage({ region, config, comparison, prod1Items, prod2Items, rtl, error }: any) {
@@ -312,7 +312,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
     prod2Items = p2 || [];
   } catch {}
 
-  cacheIfNotEmpty(res, (prod1Items.length > 0 || prod2Items.length > 0) && offersChecked([...prod1Items, ...prod2Items]), 'public, s-maxage=3600, stale-while-revalidate=21600');
+  cacheIfNotEmpty(res, (prod1Items.length > 0 || prod2Items.length > 0) && offersChecked([...prod1Items, ...prod2Items]), PRICE_PAGE_CACHE);
 
   return {
     props: { region, config, comparison, prod1Items, prod2Items, rtl },

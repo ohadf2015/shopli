@@ -16,7 +16,7 @@ import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { getComparison } from '../../../lib/comparisons';
 import { listingAggregateFields } from '../../../lib/pdp';
 import { articleJsonLd, breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
-import { cacheIfNotEmpty, offersChecked } from '../../../lib/cache';
+import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 
 interface Product { id: string; title: string; price: number; originalPrice: number | null; currency: string; imageUrl: string; affiliateLink: string; rating: number; reviewCount: number; volume: number; shopName: string; discount: string; category?: string; }
 interface ItemGroup { caption: string; note: string; products: Product[]; }
@@ -290,7 +290,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
 
     // Mood boards are curated + slow to build (several AliExpress searches each).
     // Without this every crawl and every visitor pays a 5-8s uncached SSR.
-    cacheIfNotEmpty(res, itemGroups.length > 0 && offersChecked(results.flat()), 'public, s-maxage=3600, stale-while-revalidate=21600'); // stale window keeps crawler visits off the cold 2-9 s path
+    cacheIfNotEmpty(res, itemGroups.length > 0 && offersChecked(results.flat()), PRICE_PAGE_CACHE); // stale window keeps crawler visits off the cold 2-9 s path
 
     return {
       props: {
