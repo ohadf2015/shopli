@@ -10,8 +10,9 @@ module.exports = {
         shopli: {
           navy: 'oklch(22.5% 0.04 264)',
           'navy-light': 'oklch(30% 0.05 264)',
-          orange: 'oklch(65% 0.18 45)',
-          'orange-dark': 'oklch(55% 0.2 45)',
+          orange: 'oklch(71% 0.19 52)',
+          'orange-text': 'oklch(56% 0.18 45)',
+          'orange-dark': 'oklch(62% 0.2 47)',
           teal: 'oklch(55% 0.14 185)',
           red: 'oklch(55% 0.22 25)',
         },

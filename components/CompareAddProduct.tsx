@@ -174,7 +174,7 @@ export default function CompareAddProduct({
                       {h.price.toFixed(2)}
                     </span>
                   </span>
-                  <span className="text-sm font-semibold shrink-0" style={{ color: 'var(--shopli-orange)' }}>
+                  <span className="text-sm font-semibold shrink-0" style={{ color: 'var(--shopli-orange-text)' }}>
                     {added ? (tr('Added', 'נוסף')) : tr('+ Add', '+ הוסף')}
                   </span>
                 </button>

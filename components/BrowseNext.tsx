@@ -73,7 +73,7 @@ export default function BrowseNext({ region, rtl, lang, surface }: BrowseNextPro
           >
             <span
               className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-              style={{ background: 'oklch(94% 0.05 55)', color: 'var(--shopli-orange)' }}
+              style={{ background: 'oklch(94% 0.05 55)', color: 'var(--shopli-orange-text)' }}
             >
               <Icon name={l.icon} size={18} />
             </span>
@@ -93,7 +93,7 @@ export default function BrowseNext({ region, rtl, lang, surface }: BrowseNextPro
             </span>
             <span
               className="shrink-0 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform"
-              style={{ color: 'var(--shopli-orange)' }}
+              style={{ color: 'var(--shopli-orange-text)' }}
             >
               <Icon name={rtl ? 'chevron-left' : 'chevron-right'} size={16} />
             </span>

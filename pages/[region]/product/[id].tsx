@@ -119,7 +119,7 @@ export default function ProductPage({
         <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 text-center">
           <div
             className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-            style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange)' }}
+            style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}
           >
             <Icon name="package" size={32} />
           </div>
@@ -473,13 +473,13 @@ export default function ProductPage({
             </ul>
           </div>
           <div className="bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
-            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-orange)' }}>
+            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-orange-text)' }}>
               {rtl ? 'חסרונות' : 'Cons'}
             </h2>
             <ul className="space-y-2 text-sm" style={{ color: 'var(--shopli-navy)' }}>
               {cons.map((con) => (
                 <li key={con} className="flex items-start gap-2">
-                  <span style={{ color: 'var(--shopli-orange)' }}>✗</span>
+                  <span style={{ color: 'var(--shopli-orange-text)' }}>✗</span>
                   <span>{con}</span>
                 </li>
               ))}

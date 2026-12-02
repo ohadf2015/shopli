@@ -89,7 +89,7 @@ export default function KitAddBar({ region, rtl, currency, skus }: KitAddBarProp
           <a
             href={`/${region}/wishlist`}
             className="text-sm font-semibold underline-offset-2 hover:underline"
-            style={{ color: 'var(--shopli-orange)' }}
+            style={{ color: 'var(--shopli-orange-text)' }}
           >
             {rtl ? 'למועדפים' : 'View wishlist'}
           </a>

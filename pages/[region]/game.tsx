@@ -148,7 +148,7 @@ export default function GamePage({ region, config, rtl, rounds }: GamePageProps)
 
         {finished ? (
           <div className="rounded-3xl border border-[#141414] p-8 text-center">
-            <div className="text-5xl font-extrabold mb-1" style={{ color: 'var(--shopli-orange)' }}>
+            <div className="text-5xl font-extrabold mb-1" style={{ color: 'var(--shopli-orange-text)' }}>
               {score}
             </div>
             <div className="text-sm mb-6" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -171,7 +171,7 @@ export default function GamePage({ region, config, rtl, rounds }: GamePageProps)
           <div className="rounded-3xl border border-[#141414] overflow-hidden">
             <div className="px-4 py-2 text-xs flex items-center justify-between" style={{ background: 'oklch(96% 0.01 60)', color: 'var(--shopli-warm-gray)' }}>
               <span>{c.round(index + 1, total)}</span>
-              <span className="font-semibold" style={{ color: 'var(--shopli-orange)' }}>{score}</span>
+              <span className="font-semibold" style={{ color: 'var(--shopli-orange-text)' }}>{score}</span>
             </div>
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -221,7 +221,7 @@ export default function GamePage({ region, config, rtl, rounds }: GamePageProps)
 
               {picked != null && verdict && (
                 <div className="mt-4 pt-4 border-t border-[#141414]">
-                  <div className="font-bold text-sm mb-1" style={{ color: 'var(--shopli-orange)' }}>
+                  <div className="font-bold text-sm mb-1" style={{ color: 'var(--shopli-orange-text)' }}>
                     {c[verdict.key]} · {c.actual}: {sym}{round.price.toFixed(2)}
                   </div>
                   {round.ratingCount > 0 && (

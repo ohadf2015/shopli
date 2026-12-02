@@ -81,7 +81,7 @@ export default function CollectionGlance({
               <img {...productImage(p.imageUrl, 120)} alt="" className="w-14 h-14 object-contain rounded bg-white shrink-0" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-[0.65rem] font-semibold uppercase tracking-wider" style={{ color: 'var(--shopli-orange)' }}>
+              <p className="text-[0.65rem] font-semibold uppercase tracking-wider" style={{ color: 'var(--shopli-orange-text)' }}>
                 {T[key][l]} · {stat}
               </p>
               <a
@@ -98,7 +98,7 @@ export default function CollectionGlance({
                   rel="nofollow sponsored noopener noreferrer"
                   data-cta="collection_glance"
                   className="mt-1 inline-flex items-center gap-1 text-[0.7rem] font-bold hover:underline"
-                  style={{ color: 'var(--shopli-orange)' }}
+                  style={{ color: 'var(--shopli-orange-text)' }}
                 >
                   {money(p.price)} · {T.cta[l]} <span aria-hidden="true">↗</span>
                 </a>

@@ -34,7 +34,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement }: {
     }
   };
 
-  const linkStyle = { color: 'var(--shopli-orange)' };
+  const linkStyle = { color: 'var(--shopli-orange-text)' };
 
   if (state === 'done') {
     return (

@@ -173,7 +173,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                   href={`/${currentRegion}/collections`}
                   onClick={() => setCatOpen(false)}
                   className="block px-4 py-2.5 text-sm font-semibold border-t border-gray-50 hover:bg-orange-50/50"
-                  style={{ color: 'var(--shopli-orange)' }}
+                  style={{ color: 'var(--shopli-orange-text)' }}
                 >
                   {rtl ? 'כל הקטגוריות ←' : 'All categories →'}
                 </Link>
@@ -303,7 +303,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                       </div>
                     </div>
                     {r.code === currentRegion && (
-                      <Icon name="check" size={14} className="text-shopli-orange" />
+                      <Icon name="check" size={14} className="text-shopli-orange-text" />
                     )}
                   </Link>
                 ))}
@@ -452,7 +452,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <Link
               href={`/${currentRegion}/collections`}
               className="block px-3 py-2.5 rounded-lg text-sm font-semibold"
-              style={{ color: 'var(--shopli-orange)' }}
+              style={{ color: 'var(--shopli-orange-text)' }}
               onClick={() => setMenuOpen(false)}
             >
               {rtl ? 'הצג הכל ←' : 'View all →'}

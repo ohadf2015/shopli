@@ -89,7 +89,7 @@ export default function DealsPage({ region, config, lang, groups, updatedIso, up
         {/* HERO */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-12 md:pt-12 md:pb-14">
           <div className="max-w-3xl">
-            <div className="text-xs font-bold tracking-widest uppercase mb-3" style={{ color: 'var(--shopli-orange)' }}>
+            <div className="text-xs font-bold tracking-widest uppercase mb-3" style={{ color: 'var(--shopli-orange-text)' }}>
               {rtl ? 'שופלי — דילים יומיים' : 'SHOPLI — DAILY DEALS'}
             </div>
             <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-4" style={{ color: 'var(--shopli-navy)' }}>
@@ -137,14 +137,14 @@ export default function DealsPage({ region, config, lang, groups, updatedIso, up
               <div className="flex items-center justify-between mb-6">
                 <div>
                   <div className="flex items-center gap-3 mb-1">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange)' }}>
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}>
                       <Icon name={(group.icon || 'tag') as any} size={16} />
                     </div>
                     <h2 className="text-xl md:text-2xl font-bold" style={{ color: 'var(--shopli-navy)' }}>{group.name}</h2>
                   </div>
                   <p className="text-sm mt-1" style={{ color: 'var(--shopli-warm-gray)' }}>{group.desc}</p>
                 </div>
-                <a href={`/${region}/collection/${group.slug}`} className="text-sm font-semibold flex items-center gap-1 hover:underline whitespace-nowrap" style={{ color: 'var(--shopli-orange)' }}>
+                <a href={`/${region}/collection/${group.slug}`} className="text-sm font-semibold flex items-center gap-1 hover:underline whitespace-nowrap" style={{ color: 'var(--shopli-orange-text)' }}>
                   {copy.viewAll}
                   <Icon name={rtl ? 'chevron-left' : 'chevron-right'} size={14} />
                 </a>

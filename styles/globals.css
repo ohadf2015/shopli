@@ -10,9 +10,12 @@
   --shopli-cream: #FFF4E4;
   --shopli-navy: #141414;
   --shopli-navy-light: oklch(30% 0.05 264);
-  --shopli-orange: oklch(65% 0.18 45);
-  --shopli-orange-dark: oklch(55% 0.2 45);
-  /* White on this orange is 3.4:1, under WCAG AA; ink is 5.6:1. */
+  /* Bright tangerine for fills (buttons, badges, logo); ink on it is 7:1. */
+  --shopli-orange: oklch(71% 0.19 52);
+  --shopli-orange-dark: oklch(62% 0.2 47);
+  /* Orange for text on cream or white, dark enough to read (4.6:1 on white). */
+  --shopli-orange-text: oklch(56% 0.18 45);
+  /* White on the fill orange is 2.6:1, so text on it stays ink. */
   --shopli-on-orange: var(--shopli-ink);
   /* Prices and positive marks read in ink in the new look. */
   --shopli-teal: #141414;
@@ -73,7 +76,7 @@ html:not([dir="rtl"]) .section-title {
   }
   .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(200, 90, 20, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+    box-shadow: 0 6px 16px rgba(250, 120, 20, 0.32), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
   }
   .btn-primary:active {
     transform: translateY(1px);
@@ -657,9 +660,9 @@ html:not([dir="rtl"]) .section-title {
 .sale-live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--shopli-orange); animation: sale-pulse 1.6s ease-out infinite; }
 .sale-hero-title { margin: 14px 0 8px; font-size: clamp(2.4rem, 9vw, 5rem); line-height: 1; font-weight: 900; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .sale-hero-sub { max-width: 36rem; font-size: 0.95rem; line-height: 1.5; color: rgb(255 255 255 / 0.72); }
-.sale-hero-ended { margin-top: 20px; font-weight: 700; color: var(--shopli-orange); }
+.sale-hero-ended { margin-top: 20px; font-weight: 700; color: var(--shopli-orange-text); }
 .sale-countdown { margin-top: 22px; display: flex; flex-direction: column; align-items: flex-start; }
-.sale-countdown-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--shopli-orange); }
+.sale-countdown-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--shopli-orange-text); }
 .sale-countdown-boxes { display: flex; gap: 8px; margin-top: 10px; }
 .sale-countdown-box {
   min-width: 68px; padding: 10px 8px 8px; border-radius: 16px; text-align: center;

@@ -49,7 +49,7 @@ export default function RelatedReads({
                 className="block rounded-lg border border-[#141414] bg-white p-4 hover:bg-orange-50/40 transition-colors"
                 data-related-kind={r.kind}
               >
-                <span className="block text-[0.65rem] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--shopli-orange)' }}>
+                <span className="block text-[0.65rem] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--shopli-orange-text)' }}>
                   {T[r.kind][l]}
                 </span>
                 <span className="block text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>

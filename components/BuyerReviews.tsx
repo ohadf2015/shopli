@@ -56,7 +56,7 @@ const FLAGS: Record<string, string> = {
 
 function Stars({ n }: { n: number }) {
   return (
-    <span aria-hidden className="tracking-tight" style={{ color: 'var(--shopli-orange)' }}>
+    <span aria-hidden className="tracking-tight" style={{ color: 'var(--shopli-orange-text)' }}>
       {'★'.repeat(n)}
       <span style={{ color: 'oklch(85% 0.02 60)' }}>{'★'.repeat(5 - n)}</span>
     </span>
@@ -209,7 +209,7 @@ export default function BuyerReviews({ reviews, rtl, lang }: Props) {
           type="button"
           onClick={() => setExpanded(true)}
           className="mt-3 text-sm font-semibold hover:underline"
-          style={{ color: 'var(--shopli-orange)' }}
+          style={{ color: 'var(--shopli-orange-text)' }}
         >
           {c.more} ({reviews.reviews.length - 4})
         </button>
