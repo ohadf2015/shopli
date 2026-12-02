@@ -7,7 +7,7 @@ import { getThemeGroups } from '../lib/collection-themes';
 import { getWishlistSnapshot } from '../lib/useWishlist';
 import { isWeeklyRegion } from '../lib/weekly';
 
-export default function Header({ currentRegion, dir }: { currentRegion: RegionCode; dir?: string }) {
+export default function Header({ currentRegion, dir, hideSearch = false }: { currentRegion: RegionCode; dir?: string; hideSearch?: boolean }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
@@ -75,7 +75,7 @@ export default function Header({ currentRegion, dir }: { currentRegion: RegionCo
   };
 
   return (
-    <header className="site-header sticky top-0 z-50 backdrop-blur-md" style={{ background: 'color-mix(in srgb, var(--shopli-cream) 92%, transparent)', borderBottom: '2.5px solid var(--shopli-ink)' }}>
+    <header className="site-header sticky top-0 z-50 backdrop-blur-md" style={{ background: 'color-mix(in srgb, var(--shopli-cream) 92%, transparent)', borderBottom: '1px solid var(--shopli-line)' }}>
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link
@@ -90,13 +90,13 @@ export default function Header({ currentRegion, dir }: { currentRegion: RegionCo
             <path d="M12 12c0-3 1-5 4-5s4 2 4 5" stroke="white" strokeWidth="2" fill="none" />
             <circle cx="16" cy="17" r="3" fill="var(--shopli-orange)" />
           </svg>
-          <span className="hidden xs:inline sm:inline">shopli</span>
+          <span>shopli</span>
         </Link>
 
         {/* Desktop search */}
         <form
           onSubmit={onSearch}
-          className="hidden md:flex flex-1 max-w-md mx-4"
+          className={hideSearch ? 'hidden' : 'hidden md:flex flex-1 max-w-md mx-4'}
           role="search"
           toolname="search_site"
           tooldescription="Search shopli for AliExpress products by keyword or by pasting an AliExpress link."
@@ -115,7 +115,7 @@ export default function Header({ currentRegion, dir }: { currentRegion: RegionCo
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={rtl ? 'חפשו או הדביקו קישור מאליאקספרס' : 'Search or paste an AliExpress link'}
-              className="w-full ps-9 pe-3 py-2 text-sm rounded-xl border-2 border-[#141414] bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors"
+              className="w-full ps-9 pe-3 py-2 text-sm rounded-xl border border-[#CDBFA8] bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors"
               style={{ color: 'var(--shopli-navy)' }}
               aria-label={rtl ? 'חיפוש מוצרים' : 'Search products'}
             />

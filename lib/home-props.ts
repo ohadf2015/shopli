@@ -42,6 +42,7 @@ function toCard(p: Pick, rtl: boolean, sym: string, reviews: Record<string, any>
     stars: reviews[p.productId]?.averageStars ?? 0,
     category: p.category,
     ...(drop && p.priceMedian ? { usual: p.priceMedian } : {}),
+    ...(drop && (p.priceSeries?.length ?? 0) >= 3 ? { series: p.priceSeries!.map((n) => Math.round(n * 100) / 100) } : {}),
   };
 }
 

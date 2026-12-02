@@ -34,7 +34,7 @@ export const COPY = {
     h1: 'Is that AliExpress deal actually good?',
     sub: 'We record prices and orders on thousands of products every day, so you can tell a real price drop from a made-up one.',
     label: 'Paste an AliExpress link or search',
-    placeholder: 'aliexpress.com/item/… or wireless earbuds',
+    placeholder: 'Paste a link or search',
     check: 'Check it',
     drops: 'Real price drops today',
     dropsSub: `Cheaper than the product's own usual price over the last ${PICK_WINDOW_DAYS} days, not a list price the seller made up.`,
@@ -47,13 +47,15 @@ export const COPY = {
     howTitle: 'How we judge a deal',
     how: `Shopli tracks prices on AliExpress. Every day we record each product’s price and order count, which is how we can tell whether a deal is real: the price sits under the product’s own usual (median) price over the last ${PICK_WINDOW_DAYS} days, and buyers rate it well. A discount worked out from a list price the seller made up doesn’t count. We earn a small commission if you buy, and it never changes the verdict.`,
     asOf: 'Data as of',
+    trust: (date: string) => `Prices recorded every day, last on ${date}. We may earn a commission when you buy, and it never changes which deals we show.`,
+    line: `Price over the last ${PICK_WINDOW_DAYS} days`,
     empty: "Today's numbers are still being collected. Search above, or browse a category.",
   },
   he: {
     h1: 'הדיל הזה מאליאקספרס באמת שווה?',
     sub: 'אנחנו מתעדים מחירים והזמנות של אלפי מוצרים כל יום, כדי שתדעו להבדיל בין ירידת מחיר אמיתית למזויפת.',
     label: 'הדביקו קישור מאליאקספרס או חפשו',
-    placeholder: 'aliexpress.com/item/… או אוזניות אלחוטיות',
+    placeholder: 'הדביקו קישור או חפשו',
     check: 'בדיקה',
     drops: 'ירידות מחיר אמיתיות היום',
     dropsSub: `זול יותר מהמחיר הרגיל של אותו מוצר ב-${PICK_WINDOW_DAYS} הימים האחרונים, לא ממחיר מחירון שהמוכר המציא.`,
@@ -66,6 +68,8 @@ export const COPY = {
     howTitle: 'איך אנחנו שופטים דיל',
     how: `ב-Shopli אנחנו עוקבים אחרי מחירים באלי אקספרס. כל יום אנחנו מתעדים את המחיר ומספר ההזמנות של כל מוצר, וכך אפשר לדעת אם דיל הוא אמיתי: המחיר נמוך מהמחיר הרגיל של המוצר עצמו ב-${PICK_WINDOW_DAYS} הימים האחרונים, והקונים מדרגים אותו גבוה. הנחה שמחושבת מול מחיר מחירון שהמוכר המציא לא נחשבת. אנחנו מרוויחים עמלה קטנה אם קונים, והיא אף פעם לא משנה את ההמלצה.`,
     asOf: 'נתונים נכון ל־',
+    trust: (date: string) => `המחירים מתועדים כל יום, לאחרונה ב-${date}. ייתכן שנקבל עמלה כשקונים, והיא אף פעם לא משנה אילו דילים אנחנו מציגים.`,
+    line: `המחיר ב-${PICK_WINDOW_DAYS} הימים האחרונים`,
     empty: 'המספרים של היום עוד נאספים. חפשו למעלה או בחרו קטגוריה.',
   },
 };
@@ -104,7 +108,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             {t.seeAll} {rtl ? '←' : '→'}
           </a>
         </div>
-        <p className="text-sm m-0" style={{ color: '#5C554C' }}>
+        <p className="text-sm m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
           {sub}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -126,7 +130,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
       >
         <link rel="alternate" type="text/markdown" href={`/${region}.md`} />
       </SeoHead>
-      <Header currentRegion={region} dir={config.direction} />
+      <Header currentRegion={region} dir={config.direction} hideSearch />
 
       <main
         ref={mainRef}
@@ -157,18 +161,25 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
                 name="q"
                 toolparamdescription="Product keywords such as 'wireless earbuds', or an AliExpress product link."
                 placeholder={t.placeholder}
-                className="flex-1 min-w-0 h-14 px-4 text-base bg-white rounded-xl"
-                style={{ border: '2.5px solid var(--shopli-ink)' }}
+                className="flex-1 min-w-0 h-14 px-4 text-base bg-white rounded-xl focus:outline-none focus:ring-4 focus:ring-orange-200"
+                style={{ border: '1px solid var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)' }}
               />
               <button type="submit" className="btn-primary h-14 px-5 text-base">
                 {t.check}
               </button>
             </div>
           </form>
+          {asOf && (
+            <p className="text-sm leading-relaxed m-0 flex gap-2 items-start" style={{ color: 'var(--shopli-warm-gray)' }}>
+              <span aria-hidden className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--shopli-drop)' }} />
+              {t.trust(asOf)}
+            </p>
+          )}
         </section>
         {(drops[0] || sellers[0]) && (() => {
           const pool = [...drops, ...sellers];
-          const ex = pool.find((c) => c.videoUrl) || pool[0];
+          // A real drop with its own price line says what Shopli does better than any video.
+          const ex = drops.find((c) => c.series && c.usual) || pool.find((c) => c.videoUrl) || pool[0];
           return (
             <div className="hidden lg:block">
               <VideoHero
@@ -182,6 +193,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
                   badge: ex.badge,
                   badgeTone: ex.tone,
                   caption: ex.why,
+                  ...(ex.tone === 'drop' && ex.usual ? { was: `${sym}${ex.usual.toFixed(2)}` } : {}),
+                  ...(ex.series ? { series: ex.series, seriesLabel: t.line } : {}),
                 }}
               />
             </div>
@@ -190,7 +203,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         </div>
 
         {drops.length === 0 && sellers.length === 0 && (
-          <p className="m-0" style={{ color: '#5C554C' }}>
+          <p className="m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
             {t.empty}
           </p>
         )}
@@ -202,11 +215,6 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         ) : (
           // One or two drops make a lonely row: show them first in a single grid.
           section('finds', t.finds, t.findsSub, [...drops, ...sellers].slice(0, 8), true)
-        )}
-        {asOf && (
-          <p className="text-xs -mt-6 m-0" style={{ color: '#5C554C' }}>
-            {t.asOf} {asOf}
-          </p>
         )}
 
         <SeasonalGuides guides={guides} region={region} rtl={rtl} />
@@ -222,7 +230,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
                   key={c.slug}
                   href={`/${region}/collection/${c.slug}`}
                   className="px-4 py-2.5 rounded-full bg-white text-sm font-semibold"
-                  style={{ border: '2.5px solid var(--shopli-ink)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+                  style={{ border: '1px solid var(--shopli-line-strong)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
                 >
                   {c.name}
                 </a>
@@ -231,7 +239,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
                 href={`/${region}/collections`}
                 className="px-4 py-2.5 rounded-full text-sm font-semibold"
                 style={{
-                  border: '2.5px solid var(--shopli-ink)',
+                  border: '1px solid var(--shopli-ink)',
                   background: 'var(--shopli-ink)',
                   color: 'var(--shopli-cream)',
                   textDecoration: 'none',
@@ -249,7 +257,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
 
         <section
           className="rounded-2xl p-5 sm:p-6 flex flex-col gap-2"
-          style={{ background: 'var(--shopli-ink)', color: 'var(--shopli-cream)', border: '2.5px solid var(--shopli-ink)' }}
+          style={{ background: 'var(--shopli-ink)', color: 'var(--shopli-cream)' }}
         >
           <h2 className="text-lg sm:text-xl font-bold m-0">{t.howTitle}</h2>
           <p className="text-sm sm:text-base leading-relaxed m-0">{t.how}</p>

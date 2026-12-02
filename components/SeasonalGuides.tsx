@@ -14,7 +14,7 @@ export default function SeasonalGuides({ guides, region, rtl }: { guides?: Seaso
             href={`/${region}/blog/${g.slug}`}
             data-track="seasonal-guide"
             className="guide-card rounded-2xl bg-white overflow-hidden flex flex-col"
-            style={{ border: '2.5px solid var(--shopli-ink)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+            style={{ border: '1px solid var(--shopli-line)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
           >
             {g.image && (
               <img src={g.image} alt="" width={1600} height={900} loading="lazy" decoding="async" className="w-full h-auto block" style={{ aspectRatio: '16 / 9', objectFit: 'cover' }} />

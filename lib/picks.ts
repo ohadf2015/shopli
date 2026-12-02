@@ -65,6 +65,8 @@ export interface PickMetrics {
   dropPct: number;
   /** Date (YYYY-MM-DD) of the most recent snapshot behind these numbers. */
   asOf: string;
+  /** Recorded daily prices, oldest first: the line the home hero draws. */
+  priceSeries?: number[];
 }
 
 export interface Pick extends PickMetrics {
@@ -152,6 +154,7 @@ export function aggregateSnapshots(snaps: PickSnapshot[]): PickMetrics | null {
     priceMedian,
     dropPct,
     asOf: last.seenOn,
+    priceSeries: sorted.map((s) => s.price).filter((p): p is number => typeof p === 'number' && p > 0),
   };
 }
 

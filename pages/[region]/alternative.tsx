@@ -173,7 +173,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
                 placeholder={t.namePh}
                 toolparamdescription="Product name, or a link to the product in another online store."
                 className="h-14 px-4 text-base bg-white rounded-xl"
-                style={{ border: '2.5px solid var(--shopli-ink)' }}
+                style={{ border: '1px solid var(--shopli-line-strong)' }}
               />
               <div className="flex gap-2 items-end">
                 <label className="flex flex-col gap-1 text-sm font-semibold flex-1 min-w-0">
@@ -188,7 +188,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
                     placeholder={sym}
                     toolparamdescription={`Price the person saw elsewhere, in ${config.currency}. Optional.`}
                     className="h-14 px-4 text-base bg-white rounded-xl font-normal"
-                    style={{ border: '2.5px solid var(--shopli-ink)' }}
+                    style={{ border: '1px solid var(--shopli-line-strong)' }}
                   />
                 </label>
                 <button type="submit" className="btn-primary h-14 px-6 text-base shrink-0">
@@ -204,7 +204,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
                     key={s}
                     href={`/${region}/alternative?q=${encodeURIComponent(s)}`}
                     className="px-3.5 py-2 rounded-full bg-white text-sm font-semibold"
-                    style={{ border: '2px solid var(--shopli-ink)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+                    style={{ border: '1px solid var(--shopli-line-strong)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
                   >
                     {s}
                   </a>
@@ -216,7 +216,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
         </div>
 
         {error && (
-          <p className="m-0 rounded-xl p-4 text-base" style={{ background: '#FFF0C2', border: '2px solid var(--shopli-ink)' }}>
+          <p className="m-0 rounded-xl p-4 text-base" style={{ background: '#FFF0C2', border: '1px solid var(--shopli-line-strong)' }}>
             {error === 'no_name' ? t.noName : error === 'brand_only' ? t.brandOnly : error === 'no_translation' ? t.noTranslation : t.none}
           </p>
         )}
@@ -227,14 +227,14 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
               {t.results(label)}
             </h2>
             {seen != null && cheapest != null && (
-              <p className="m-0 text-base sm:text-lg font-semibold rounded-xl p-4" style={{ background: '#B8F2C9', border: '2px solid var(--shopli-ink)' }}>
+              <p className="m-0 text-base sm:text-lg font-semibold rounded-xl p-4" style={{ background: '#B8F2C9', border: '1px solid var(--shopli-line-strong)' }}>
                 {t.youSaw(fmt(seen, sym), fmt(cheapest, sym), fmt(dearest!, sym))}
               </p>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {products.map((p) => (
                 <article key={p.id} className="product-card flex flex-col">
-                  <a href={`/${region}/product/${p.id}`} className="relative block aspect-square overflow-hidden" style={{ background: '#F1ECE4', borderBottom: '2.5px solid var(--shopli-ink)' }}>
+                  <a href={`/${region}/product/${p.id}`} className="relative block aspect-square overflow-hidden" style={{ background: '#F6F1EA' }}>
                     {p.imageUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img {...productImage(p.imageUrl, 320, '(max-width: 640px) 45vw, 260px')} alt={p.title} className="w-full h-full object-cover" loading="lazy" />

@@ -68,12 +68,12 @@ export default function VerdictCard({
     <section
       aria-label={rtl ? 'האם כדאי לקנות' : 'Is it a good buy'}
       className="mb-5 rounded-2xl bg-white p-4 sm:p-5 flex flex-col gap-3"
-      style={{ border: '2.5px solid #141414', boxShadow: '5px 5px 0 #141414', color: '#141414' }}
+      style={{ border: '1px solid var(--shopli-line)', boxShadow: 'var(--shopli-shadow)', color: '#141414' }}
     >
       <div className="flex items-center gap-2 flex-wrap">
         <span
           className="px-3 py-1.5 rounded-lg font-extrabold text-base sm:text-lg"
-          style={{ background: TONE[verdict.kind], border: '2.5px solid #141414' }}
+          style={{ background: TONE[verdict.kind] }}
         >
           {verdictLabel(verdict.kind, lang)}
         </span>
@@ -84,7 +84,7 @@ export default function VerdictCard({
         <div
           data-drop-proof
           className="rounded-xl px-3 py-2.5 text-sm leading-snug"
-          style={{ border: '2px solid #141414', background: '#E6FAEC' }}
+          style={{ background: '#E6FAEC' }}
         >
           <div className="font-extrabold">
             {rtl ? 'ירידה מאומתת: ' : 'Verified drop: '}
@@ -104,7 +104,7 @@ export default function VerdictCard({
       {cells.length > 0 && (
         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
           {cells.map((c) => (
-            <div key={c.label} className="rounded-xl px-2.5 py-2" style={{ border: '2px solid #141414', background: '#FFF4E4' }}>
+            <div key={c.label} className="rounded-xl px-2.5 py-2" style={{ border: '1px solid var(--shopli-line)', background: '#FFF9F0' }}>
               <div className="text-xs" style={{ color: '#5C554C' }}>{c.label}</div>
               <div className="font-bold text-sm tabular-nums" dir="ltr">{c.value}</div>
             </div>
