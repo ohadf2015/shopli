@@ -75,11 +75,11 @@ export function buildPdpSpecs(p: SearchProduct, rtl: boolean): SpecRow[] {
   ];
   if (p.originalPrice && p.originalPrice > p.price) {
     rows.push({
-      label: t(rtl, 'מחיר מקורי', 'Original price'),
+      label: t(rtl, 'מחיר מחירון של המוכר', "Seller's list price"),
       value: `${p.originalPrice.toFixed(2)} ${p.currency}`,
     });
   }
-  if (p.discount) rows.push({ label: t(rtl, 'הנחה', 'Discount'), value: p.discount });
+  if (p.discount) rows.push({ label: t(rtl, 'הנחה לפי המוכר', "Seller's discount"), value: p.discount });
   if (p.categoryPath) rows.push({ label: t(rtl, 'קטגוריה', 'Category'), value: p.categoryPath });
   if (p.shopName) rows.push({ label: t(rtl, 'מוכר', 'Seller'), value: p.shopName });
   rows.push({
@@ -224,7 +224,11 @@ export type ResolvePdpProductDeps = {
    * Needs getStoredProduct; without either, the live answer is awaited in full.
    */
   liveBudgetMs?: number;
+  /** After the budget, how long to keep waiting on the live call when no stored copy exists. */
+  liveGraceMs?: number;
 };
+
+const LIVE_GRACE_MS = 5000;
 
 export async function resolvePdpProduct(
   productId: string,
@@ -259,7 +263,9 @@ export async function resolvePdpProduct(
     } else {
       storedTried = true;
       const stored = await deps.getStoredProduct(productId, region).catch(() => null);
-      product = stored || (await live);
+      // Capped: an API that retries past the function limit turns a page we
+      // could still answer into a 504 for the crawler.
+      product = stored || (await Promise.race([live, new Promise<null>((r) => setTimeout(() => r(null), deps.liveGraceMs ?? LIVE_GRACE_MS))]));
     }
   } else {
     product = await live;

@@ -167,3 +167,16 @@ test('live budget: fast live answer wins over stored', async () => {
   assert.equal(product?.title, 'Product fast-1');
   assert.equal(storedCalled, false);
 });
+
+test('live budget: a live call that never answers and nothing stored ends in not-found, not a hang', async () => {
+  const started = Date.now();
+  const product = await resolvePdpProduct('hung-1', 'eu', 'EUR', {
+    getProductsByIds: () => new Promise(() => undefined),
+    getStoredProduct: async () => null,
+    getDemoProductById,
+    liveBudgetMs: 20,
+    liveGraceMs: 60,
+  });
+  assert.equal(product, null);
+  assert.ok(Date.now() - started < 1000);
+});

@@ -6,11 +6,12 @@ import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
 import FindSimilar from '../../../components/FindSimilar';
 import BuyerReviews from '../../../components/BuyerReviews';
+import PriceDropAlert from '../../../components/PriceDropAlert';
 import LandedCostBadge from '../../../components/LandedCostBadge';
 import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
 import { buyCopy } from '../../../lib/buy-copy';
-import { computeVerdict, sparklineSegments, type Verdict } from '../../../lib/verdict';
+import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory } from '../../../lib/trend-velocity';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { trendingEnabled } from '../../../lib/flags';
@@ -40,6 +41,9 @@ import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
 
+// Worst case of a cold render: two AliExpress attempts, then reviews and history.
+export const config = { maxDuration: 30 };
+
 interface ProductPageProps {
   region: RegionCode;
   config: RegionConfig;
@@ -55,6 +59,7 @@ interface ProductPageProps {
   similarEnabled: boolean;
   reviews: ProductReviews | null;
   verdict: Verdict;
+  drop: DropProof | null;
   sparkline: { solid: string[]; gaps: string[] };
 }
 
@@ -83,6 +88,7 @@ export default function ProductPage({
   similarEnabled,
   reviews,
   verdict,
+  drop,
   sparkline,
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   const lang = config.lang || 'en';
@@ -138,11 +144,8 @@ export default function ProductPage({
     title: product.title,
     price: product.price,
     currencySymbol: config.currencySymbol,
-    originalPrice:
-      product.originalPrice != null && product.originalPrice > product.price
-        ? product.originalPrice
-        : undefined,
-    discount: product.discount,
+    originalPrice: drop ? drop.wasPrice : undefined,
+    discount: drop ? `${drop.pct}%` : undefined,
     image: product.imageUrl || undefined,
     lang,
   });
@@ -154,8 +157,13 @@ export default function ProductPage({
     product.rating > 0 ? `${Math.round(product.rating)}${copy.positive}` : '',
     product.volume > 0 ? `${product.volume.toLocaleString(locale)}${copy.orders}` : '',
     copy.protection,
+    verdict.kind !== 'new' && verdict.spanDays > 0 ? copy.tracked(verdict.spanDays) : '',
   ].filter(Boolean);
-  const originalPrice = product.originalPrice != null && product.originalPrice > product.price ? product.originalPrice : null;
+  // A struck-through price is claimed only when our own readings back it; the
+  // seller's list price is shown, but labelled as the seller's.
+  const listPrice = product.originalPrice != null && product.originalPrice > product.price ? product.originalPrice : null;
+  const dateFmt = (d: string) =>
+    new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
   // Still no aggregateRating, deliberately, now that the page HAS reviews: they
   // are AliExpress buyers' reviews republished with attribution, and marking up
@@ -233,12 +241,12 @@ export default function ProductPage({
                   <Icon name="package" size={64} />
                 </div>
               )}
-              {product.discount && (
+              {drop && (
                 <span
-                  className="absolute top-3 end-3 text-xs font-bold px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm "
-                  style={{ color: 'var(--shopli-orange)' }}
+                  className="absolute top-3 end-3 text-xs font-bold px-2.5 py-1 rounded-full"
+                  style={{ background: '#B8F2C9', border: '2px solid #141414', color: '#141414' }}
                 >
-                  -{product.discount}
+                  <span dir="ltr">−{drop.pct}%</span> · {copy.verified}
                 </span>
               )}
             </div>
@@ -282,7 +290,7 @@ export default function ProductPage({
               )}
             </div>
 
-            <div className="flex items-baseline gap-2 mb-5 flex-wrap">
+            <div className="flex items-baseline gap-2 mb-1 flex-wrap">
               <span
                 className="text-3xl sm:text-4xl font-extrabold tabular-nums"
                 style={{ color: 'var(--shopli-teal)' }}
@@ -291,17 +299,27 @@ export default function ProductPage({
                 {config.currencySymbol}
                 {product.price.toFixed(2)}
               </span>
-              {originalPrice != null && (
-                <span
-                  className="text-base sm:text-lg line-through tabular-nums"
-                  style={{ color: 'var(--shopli-warm-gray)' }}
-                  dir="ltr"
-                >
-                  {config.currencySymbol}
-                  {originalPrice.toFixed(2)}
+              {drop && (
+                <span className="text-base sm:text-lg tabular-nums" style={{ color: 'var(--shopli-warm-gray)' }} dir="ltr">
+                  <span className="line-through">
+                    {config.currencySymbol}
+                    {drop.wasPrice.toFixed(2)}
+                  </span>
                 </span>
               )}
             </div>
+            <p className="mb-5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
+              {drop ? (
+                <>
+                  {copy.was} {config.currencySymbol}
+                  {drop.wasPrice.toFixed(2)} · {dateFmt(drop.wasDay)} · {copy.verified} <span dir="ltr">−{drop.pct}%</span>
+                </>
+              ) : listPrice != null ? (
+                <>
+                  {copy.listPrice}: <span className="line-through" dir="ltr">{config.currencySymbol}{listPrice.toFixed(2)}</span>
+                </>
+              ) : null}
+            </p>
 
             <RegionHint region={region} />
 
@@ -345,6 +363,7 @@ export default function ProductPage({
               <p className="mt-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
                 {copy.note}
               </p>
+              <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
 
             <VerdictCard
@@ -354,6 +373,8 @@ export default function ProductPage({
               ratingCount={reviews && reviews.ratingCount > 0 ? reviews.ratingCount : null}
               currencySymbol={config.currencySymbol}
               rtl={rtl}
+              drop={drop}
+              priceNow={product.price}
             />
 
             <p className="text-sm sm:text-base leading-relaxed mb-6" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -522,7 +543,14 @@ export default function ProductPage({
               {product.price.toFixed(2)}
             </span>
             <span className="text-xs" style={{ color: '#5C554C' }}>
-              {copy.now}
+              {drop ? (
+                <>
+                  <span className="line-through" dir="ltr">{config.currencySymbol}{drop.wasPrice.toFixed(2)}</span>{' '}
+                  <span dir="ltr">−{drop.pct}%</span>
+                </>
+              ) : (
+                copy.now
+              )}
             </span>
           </div>
           <a
@@ -648,6 +676,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     ]),
   ]);
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
+  const drop = priceDropProof({ priceNow: product.price, history });
 
   const description = product ? buildPdpMetaDescription(product, config.lang || 'en') : '';
   const { pros, cons } = product
@@ -672,6 +701,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       similarEnabled: trendingEnabled(),
       reviews,
       verdict,
+      drop,
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },
   };

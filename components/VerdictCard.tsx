@@ -1,4 +1,4 @@
-import type { Verdict } from '../lib/verdict';
+import type { DropProof, Verdict } from '../lib/verdict';
 import { verdictLabel, verdictReason } from '../lib/verdict';
 
 /**
@@ -22,6 +22,8 @@ export default function VerdictCard({
   ratingCount,
   currencySymbol,
   rtl,
+  drop,
+  priceNow,
 }: {
   verdict: Verdict;
   /** Precomputed sparkline for a 320×72 box; empty when there is too little history. */
@@ -31,10 +33,15 @@ export default function VerdictCard({
   ratingCount: number | null;
   currencySymbol: string;
   rtl: boolean;
+  /** Set only when our own daily readings back a drop. */
+  drop?: DropProof | null;
+  priceNow?: number;
 }) {
   const lang = rtl ? 'he' : 'en';
   const fmt = (n: number) => `${currencySymbol}${n.toFixed(2)}`;
   const nf = (n: number) => n.toLocaleString(rtl ? 'he-IL' : 'en-US');
+  const day = (d: string) =>
+    new Date(`${d}T00:00:00Z`).toLocaleDateString(rtl ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const stars = rating > 0 ? (rating / 20).toFixed(1) : null;
 
   const cells: Array<{ label: string; value: string }> = [];
@@ -72,6 +79,27 @@ export default function VerdictCard({
         </span>
       </div>
       <p className="text-sm sm:text-base leading-snug m-0">{verdictReason(verdict, lang, fmt)}</p>
+
+      {drop && priceNow != null && (
+        <div
+          data-drop-proof
+          className="rounded-xl px-3 py-2.5 text-sm leading-snug"
+          style={{ border: '2px solid #141414', background: '#E6FAEC' }}
+        >
+          <div className="font-extrabold">
+            {rtl ? 'ירידה מאומתת: ' : 'Verified drop: '}
+            <span dir="ltr">−{drop.pct}%</span>
+          </div>
+          <div className="mt-0.5">
+            {rtl
+              ? `היה ${fmt(drop.wasPrice)} (${drop.seen} ימים, עד ${day(drop.wasDay)}). עכשיו ${fmt(priceNow)}.`
+              : `Was ${fmt(drop.wasPrice)} (${drop.seen} daily readings, last on ${day(drop.wasDay)}). Now ${fmt(priceNow)}.`}
+          </div>
+          <div className="text-xs mt-0.5" style={{ color: '#5C554C' }}>
+            {rtl ? 'מחירים שתיעדנו בעצמנו, לא מחיר מחירון של המוכר.' : 'Prices we recorded ourselves, not the seller’s list price.'}
+          </div>
+        </div>
+      )}
 
       {cells.length > 0 && (
         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
