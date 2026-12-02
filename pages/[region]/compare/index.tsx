@@ -34,6 +34,7 @@ import {
   SITE_URL,
 } from '../../../lib/seo';
 import { outHref } from '../../../lib/out-link';
+import { PRICE_PAGE_CACHE } from '../../../lib/cache';
 
 interface ComparePageProps {
   region: RegionCode;
@@ -829,7 +830,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
 
   // Keyed on ?ids= by the CDN, so a shared comparison link is cheap on repeat hits.
   // Short TTL: prices here are the thing being compared.
-  if (!error) res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+  if (!error) res.setHeader('Cache-Control', PRICE_PAGE_CACHE);
 
   return {
     props: {

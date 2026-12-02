@@ -215,8 +215,8 @@ export const getServerSideProps: GetServerSideProps = async ({ res, query }) => 
 
   // Fresh deals: revalidate hourly at the CDN, serve stale up to a day. Empty renders are
   // never cached long — one rate-limit window would freeze a zero-group page at the CDN.
-  const { cacheIfNotEmpty, offersChecked } = await import('../lib/cache');
-  cacheIfNotEmpty(res, groups.length > 0 && offersChecked(groups.flatMap((g) => g.products)), 'public, s-maxage=3600, stale-while-revalidate=86400');
+  const { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } = await import('../lib/cache');
+  cacheIfNotEmpty(res, groups.length > 0 && offersChecked(groups.flatMap((g) => g.products)), PRICE_PAGE_CACHE);
 
   return {
     props: {

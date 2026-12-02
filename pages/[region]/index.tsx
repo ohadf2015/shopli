@@ -12,7 +12,7 @@ import RailCard from '../../components/RailCard';
 import PersonalRails from '../../components/PersonalRails';
 import { trackRails } from '../../lib/rail-beacon';
 import { breadcrumbJsonLd, listingProductsJsonLd, websiteJsonLd, SITE_URL } from '../../lib/seo';
-import { cacheIfNotEmpty } from '../../lib/cache';
+import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
@@ -269,7 +269,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   const props = await loadHomeProps(region);
   const found = props.drops.length + props.sellers.length > 0 && props.pricesChecked;
 
-  cacheIfNotEmpty(res, found, 'public, s-maxage=600, stale-while-revalidate=86400');
+  cacheIfNotEmpty(res, found, PRICE_PAGE_CACHE);
 
   return { props };
 };

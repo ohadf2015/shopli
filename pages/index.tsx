@@ -1,7 +1,7 @@
 import { GetServerSideProps } from 'next';
 import { COPY } from './[region]/index';
 import { loadHomeProps } from '../lib/home-props';
-import { cacheIfNotEmpty } from '../lib/cache';
+import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../lib/cache';
 import { wantsMarkdown, homeMarkdown } from '../lib/home-markdown';
 import type { RegionCode } from '../lib/regions';
 
@@ -30,7 +30,7 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
   if (wantsMarkdown(req.headers.accept)) {
     const props = await loadHomeProps(region as RegionCode);
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-    cacheIfNotEmpty(res, props.drops.length + props.sellers.length > 0, 'public, s-maxage=600, stale-while-revalidate=86400');
+    cacheIfNotEmpty(res, props.drops.length + props.sellers.length > 0, PRICE_PAGE_CACHE);
     res.write(homeMarkdown(props, props.rtl ? COPY.he : COPY.en));
     res.end();
     return { props: {} };

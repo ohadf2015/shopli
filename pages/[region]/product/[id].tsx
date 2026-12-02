@@ -12,7 +12,7 @@ import VerdictCard from '../../../components/VerdictCard';
 import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, sparklineSegments, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory } from '../../../lib/trend-velocity';
-import { cacheIfNotEmpty } from '../../../lib/cache';
+import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { trendingEnabled } from '../../../lib/flags';
 import { productImage } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
@@ -626,8 +626,8 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     context.res,
     !!product,
     product === live && isPromotionLink(product.affiliateLink)
-      ? 'public, s-maxage=600, stale-while-revalidate=21600'
-      : 'public, s-maxage=60, stale-while-revalidate=21600'
+      ? PRICE_PAGE_CACHE
+      : 'public, s-maxage=60, stale-while-revalidate=1800'
   );
 
   const lang = config.lang || 'en';
