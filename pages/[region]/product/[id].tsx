@@ -197,6 +197,9 @@ export default function ProductPage({
         description={description}
         image={ogImage}
         ogType="product"
+        // A product exists in a region only if AliExpress ships it there; alternates to the
+        // other seven regions were dead links the crawler reported as 404.
+        hreflang={false}
         canonical={pageUrl}
         jsonLd={structuredData}
       >
