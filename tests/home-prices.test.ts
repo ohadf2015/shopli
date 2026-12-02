@@ -23,3 +23,22 @@ test('every lookup failing stays unchecked', async () => {
   const r = await pricedLikeProductPage('il', cards, () => Promise.reject(new Error('down')), 30);
   assert.equal(r.checked, false);
 });
+
+import { honestDrop } from '../lib/home-props';
+
+const drop = (price: number, usual: number, badge = '−10%') =>
+  ({ productId: 'x', title: 'x', imageUrl: '', price, why: '', badge, tone: 'drop', stars: 0, usual }) as any;
+
+test('a drop card whose live price sits above its usual price is dropped', () => {
+  assert.equal(honestDrop(drop(2.32, 2.3)), null);
+});
+
+test('a drop card measures its badge against the live price', () => {
+  assert.equal(honestDrop(drop(3.98, 5.61, '−14%'))?.badge, '−29%');
+});
+
+test('a drop under the minimum is dropped, cards that are not drops pass through', () => {
+  assert.equal(honestDrop(drop(9.5, 10)), null);
+  const hot = { ...drop(5, 10), tone: 'hot', badge: 'Best seller' };
+  assert.equal(honestDrop(hot), hot);
+});

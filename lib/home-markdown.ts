@@ -13,6 +13,8 @@ export interface HomeCard {
   tone: 'drop' | 'hot';
   stars: number;
   category?: string;
+  /** Usual (median) price the drop badge is measured against; set on drop cards only. */
+  usual?: number;
 }
 
 export interface SeasonalGuide {
