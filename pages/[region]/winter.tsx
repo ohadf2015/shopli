@@ -6,7 +6,7 @@ import ShareBar from '../../components/ShareBar';
 import DealAlertsForm from '../../components/DealAlertsForm';
 import SeoHead from '../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../lib/regions';
-import { WINTER_SLOTS, WINTER_WATTS, kwh, winterCopy } from '../../lib/winter';
+import { WINTER_SLOTS, WINTER_WATTS, distinct, kwh, winterCopy } from '../../lib/winter';
 import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../lib/cache';
 import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../lib/seo';
 
@@ -150,8 +150,8 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   const region = params?.region as string;
   if (!isValidRegion(region)) return { notFound: true };
   const { searchMoodSlots } = await import('../../lib/aliexpress');
-  const found = await searchMoodSlots(region, WINTER_SLOTS, 4).catch(() => WINTER_SLOTS.map(() => []));
-  const sections = WINTER_SLOTS.map((slot, i) => ({ key: slot.key, products: found[i] || [] }));
+  const found = await searchMoodSlots(region, WINTER_SLOTS, 10).catch(() => WINTER_SLOTS.map(() => []));
+  const sections = WINTER_SLOTS.map((slot, i) => ({ key: slot.key, products: distinct(found[i] || []) }));
   cacheIfNotEmpty(
     res,
     sections.every((s) => s.products.length > 0) && offersChecked(sections.flatMap((s) => s.products)),
