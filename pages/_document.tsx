@@ -67,6 +67,13 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
             }}
           />
 
+          {/* Chrome rejects these when it skips the page fade (e.g. the viewport resized), and nothing else awaits them. */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});v.finished.catch(function(){})}});`,
+            }}
+          />
+
           {/* PostHog analytics (EU project 151059, shared across products, split by $host) */}
           <script
             dangerouslySetInnerHTML={{
