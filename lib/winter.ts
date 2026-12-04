@@ -3,11 +3,11 @@ import type { SlotRule } from './slot-match';
 export type WinterKey = 'hands' | 'feet' | 'body' | 'bed' | 'room' | 'drinks';
 
 export const WINTER_SLOTS: (SlotRule & { key: WinterKey; keywords: string[] })[] = [
-  { key: 'hands', keywords: ['rechargeable hand warmer', 'heated gloves rechargeable'], match: ['hand warmer', 'handwarmer', 'heated glove', 'heating glove', 'electric glove'], not: ['sticker', 'toy', 'cover only'] },
-  { key: 'feet', keywords: ['plush warm slippers', 'thermal socks winter'], match: ['slipper', 'thermal sock', 'heated sock', 'foot warmer', 'heated insole', 'heating insole'], not: ['summer', 'sandal', 'dog', 'pet', 'baby', 'bathroom'] },
+  { key: 'hands', keywords: ['rechargeable hand warmer', 'heated gloves rechargeable'], match: ['hand warmer', 'handwarmer', 'heated glove', 'heating glove', 'electric glove'], not: ['sticker', 'toy', 'cover only', 'accessory', 'accessories', 'water bag', 'hot water'] },
+  { key: 'feet', keywords: ['plush warm slippers', 'thermal socks winter'], match: ['slipper', 'thermal sock', 'heated sock', 'foot warmer', 'heated insole', 'heating insole'], not: ['summer', 'sandal', 'flip flop', 'dog', 'pet', 'baby', 'bathroom'] },
   { key: 'body', keywords: ['heated vest usb', 'heated jacket'], match: ['heated vest', 'heating vest', 'heated jacket', 'heating jacket', 'electric vest', 'usb vest'], not: ['dog', 'pet', 'toy', 'cooling'] },
-  { key: 'bed', keywords: ['electric heated blanket', 'electric heating pad blanket'], match: ['electric blanket', 'heated blanket', 'heating blanket', 'electric heating blanket', 'heated mattress', 'electric heated blanket'], not: ['3d print', 'car seat', 'repair', 'dog', 'pet', 'controller only', 'sauna'] },
-  { key: 'room', keywords: ['portable space heater', 'desk fan heater'], match: ['space heater', 'fan heater', 'electric heater', 'desk heater', 'portable heater', 'room heater'], not: ['water', 'aquarium', 'car', '3d', 'element', 'module', 'soldering', 'gun', 'shrink', 'mosquito', 'replacement'] },
+  { key: 'bed', keywords: ['electric heated blanket', 'electric heating pad blanket'], match: ['electric blanket', 'heated blanket', 'heating blanket', 'electric heating blanket', 'heated mattress', 'electric heated blanket'], not: ['3d print', 'car seat', 'repair', 'dog', 'pet', 'controller only', 'sauna', '12v', 'car', 'rv'] },
+  { key: 'room', keywords: ['mini desk heater', 'small portable heater', 'desk fan heater'], match: ['space heater', 'fan heater', 'mini heater', 'electric heater', 'desk heater', 'portable heater', 'room heater'], not: ['water', 'aquarium', 'car', '3d', 'element', 'module', 'soldering', 'gun', 'shrink', 'mosquito', 'replacement', '1500w', '2000w', '2500w', '3000w'] },
   { key: 'drinks', keywords: ['coffee mug warmer', 'vacuum insulated thermos mug'], match: ['mug warmer', 'cup warmer', 'heated mug', 'heating coaster', 'thermos', 'vacuum flask', 'thermal mug', 'insulated mug'], not: ['lunch', 'food', 'sticker', 'lid only', 'brush'] },
 ];
 

@@ -10,6 +10,9 @@ test('winter slots keep warmth gear and reject look-alikes', () => {
   assert.ok(slotMatches('Portable Space Heater for Desk', rule('room')));
   assert.ok(!slotMatches('Electric Heater for Aquarium Water', rule('room')));
   assert.ok(!slotMatches('3D Printer Heated Blanket Pad', rule('bed')));
+  assert.ok(!slotMatches('12V Heating Mat Heated Mattress for Car RV', rule('bed')));
+  assert.ok(!slotMatches('Portable 2000W Space Heater with Fan', rule('room')));
+  assert.ok(!slotMatches('USB Heated Gloves Accessory Heating Hand Warmer', rule('hands')));
   assert.ok(!slotMatches('Warm White LED String Lights', rule('body')));
 });
 
