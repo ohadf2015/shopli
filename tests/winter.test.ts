@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WINTER_COPY, WINTER_SLOTS, kwh } from '../lib/winter';
+import { WINTER_COPY, WINTER_SLOTS, distinct, kwh } from '../lib/winter';
 import { slotMatches } from '../lib/slot-match';
 
 const rule = (key: string) => WINTER_SLOTS.find((s) => s.key === key)!;
@@ -23,4 +23,9 @@ test('every language names every section', () => {
     }
   }
   assert.equal(kwh(1000, 4), 4);
+});
+
+test('near-identical relistings show once', () => {
+  const titles = ['Hand Warmers Rechargeable 2 Pack, Slim', 'Hand Warmers Rechargeable 2 Pack, Mini', 'USB Heated Gloves'];
+  assert.equal(distinct(titles.map((title) => ({ title }))).length, 2);
 });

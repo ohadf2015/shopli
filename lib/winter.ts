@@ -11,6 +11,19 @@ export const WINTER_SLOTS: (SlotRule & { key: WinterKey; keywords: string[] })[]
   { key: 'drinks', keywords: ['coffee mug warmer', 'vacuum insulated thermos mug'], match: ['mug warmer', 'cup warmer', 'heated mug', 'heating coaster', 'thermos', 'vacuum flask', 'thermal mug', 'insulated mug'], not: ['lunch', 'food', 'sticker', 'lid only', 'brush'] },
 ];
 
+/** One card per listing family: sellers relist the same pack under near-identical titles. */
+export function distinct<T extends { title: string }>(products: T[], limit = 4): T[] {
+  const seen = new Set<string>();
+  return products
+    .filter((p) => {
+      const head = p.title.toLowerCase().split(/\s+/).slice(0, 3).join(' ');
+      if (seen.has(head)) return false;
+      seen.add(head);
+      return true;
+    })
+    .slice(0, limit);
+}
+
 /** Typical power draw in watts; the page tells readers to check the listing. */
 export const WINTER_WATTS: { key: WinterKey; watts: number }[] = [
   { key: 'hands', watts: 5 },
