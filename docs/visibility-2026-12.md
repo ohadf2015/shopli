@@ -5,6 +5,11 @@
 - Orders come mostly from ChatGPT shopping cards landing on product pages, not from cited text answers.
 - Probe questions: not cited yet. Traffic is far too small for A/B tests.
 
+## Biggest gap: product pages are barely linked
+The live audit followed 68 hub pages (region homes, trending, weekly, blog, compare, deals, linked collections): they link 644 product URLs, the sitemap lists 6,428. Trending now links its cards to our pages (PR #213). Server-rendered related links on product pages wait for 2026-12-20.
+
+The sitemap also stamps about 4,500 of those product URLs with today's date, which makes lastmod easy for Google to ignore.
+
 ## Getting products picked up by ChatGPT and other assistants
 - OpenAI ranks shopping offers on availability, price, quality and whether the merchant is maker or primary seller (https://help.openai.com/en/articles/11128490-shopping-in-chatgpt). We are not the seller, so keep price and availability markup current.
 - OAI-SearchBot must not be blocked (https://developers.openai.com/api/docs/bots). Checked: 7 crawlers get 200 on 8 product pages.
@@ -26,5 +31,6 @@ At 3 to 13 visitors a day, voting, referral games, web push and live counters wi
 ## Held until the product page grading ends (2026-12-20)
 - Server-rendered related products on product pages (they link to nothing today).
 - Translate verdict, alerts and labels for de, fr, ru, es, it.
+- The "bigger discount" chip in Find similar still ranks on the seller's discount.
 - Hreflang only to regions the sitemap lists.
 - Expired sale banners used as main image; very long titles.
