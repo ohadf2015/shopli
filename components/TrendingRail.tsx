@@ -49,9 +49,6 @@ function formatCount(n: number): string {
 
 function momentumLine(item: TrendingItem, rtl: boolean): string {
   const p = item.product;
-  if (item.reason === 'price_drop' && p.discount) {
-    return rtl ? `המחיר ירד ב-${p.discount}` : `Price dropped ${p.discount}`;
-  }
   if (p.recentTrades > 0) {
     return rtl
       ? `${formatCount(p.recentTrades)} עסקאות השבוע`
@@ -64,7 +61,6 @@ function momentumLine(item: TrendingItem, rtl: boolean): string {
 }
 
 function badgeFor(reason: TrendReason, rtl: boolean): { label: string; shimmer: boolean } {
-  if (reason === 'price_drop') return { label: rtl ? 'ירידת מחיר' : 'Price drop', shimmer: true };
   if (reason === 'freshness') return { label: rtl ? 'חדש' : 'Just dropped', shimmer: false };
   return { label: rtl ? 'טרנדי' : 'Trending', shimmer: false };
 }
@@ -82,8 +78,6 @@ export function TrendCard({
   const p = item.product;
   const badge = badgeFor(item.reason, rtl);
   const href = `/${region}/product/${encodeURIComponent(p.id)}`;
-  const original =
-    p.originalPrice != null && p.originalPrice > p.price ? p.originalPrice : null;
   const discountPct = p.discount ? parseFloat(String(p.discount)) || 0 : 0;
 
   const onClick = () => {
@@ -166,12 +160,6 @@ export function TrendCard({
               {currencySymbol}
               {p.price.toFixed(2)}
             </span>
-            {original != null && (
-              <span className="text-xs line-through tabular-nums" style={{ color: 'var(--t-muted)' }}>
-                {currencySymbol}
-                {original.toFixed(2)}
-              </span>
-            )}
           </div>
 
           <div className="flex items-center gap-1.5 text-[0.7rem] font-semibold mt-auto" style={{ color: 'var(--t-orange)' }}>

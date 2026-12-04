@@ -28,7 +28,6 @@ function fromViewed(v: ViewedItem): RailCardItem {
 }
 
 function fromSimilar({ product: p }: SimilarEntry): RailCardItem {
-  const pct = parseInt(String(p.discount || ''), 10) || 0;
   return {
     productId: String(p.id),
     title: p.title,
@@ -37,7 +36,6 @@ function fromSimilar({ product: p }: SimilarEntry): RailCardItem {
     why: '',
     stars: 0,
     category: p.category,
-    ...(pct >= 10 ? { badge: `−${pct}%`, tone: 'drop' as const } : {}),
   };
 }
 

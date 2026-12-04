@@ -36,8 +36,6 @@ function WishlistItemCard({
   const buyHref = basketHref(item);
   const productUrl = `/${region}/product/${encodeURIComponent(item.id)}`;
   const price = Number(item.price) || 0;
-  const original =
-    item.originalPrice != null && item.originalPrice > price ? item.originalPrice : null;
 
   return (
     <article className="product-card group overflow-hidden flex flex-col h-full relative">
@@ -63,12 +61,6 @@ function WishlistItemCard({
           <div className="w-full h-full flex items-center justify-center" style={{ color: 'var(--shopli-warm-gray)' }}>
             <Icon name="package" size={32} />
           </div>
-        )}
-
-        {item.discount && (
-          <span className="absolute top-2 end-2 text-[0.6rem] sm:text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-sm " style={{ color: 'var(--shopli-orange-text)' }}>
-            -{item.discount}
-          </span>
         )}
 
         {/* Remove button */}
@@ -102,11 +94,6 @@ function WishlistItemCard({
           <span className="font-bold text-sm sm:text-base tabular-nums" style={{ color: 'var(--shopli-teal)' }} dir="ltr">
             {currencySymbol}{price.toFixed(2)}
           </span>
-          {original != null && (
-            <span className="text-[0.65rem] sm:text-xs line-through tabular-nums" style={{ color: 'var(--shopli-warm-gray)' }} dir="ltr">
-              {currencySymbol}{original.toFixed(2)}
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-1 flex-wrap mt-auto" style={{ color: 'var(--shopli-warm-gray)' }}>

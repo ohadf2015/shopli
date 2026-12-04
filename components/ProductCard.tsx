@@ -97,18 +97,7 @@ export default function ProductCard({
 
   const stars = ratingStars(product.rating || 0);
   const sold = formatSold(product.volume || 0, rtl);
-  // Suppress noise: a "discount" under 10% is rounding, not a deal — don't
-  // burn badge attention on it.
-  const discountPct = product.discount
-    ? parseFloat(String(product.discount).replace('%', '').trim())
-    : 0;
-  const showDiscount = Number.isFinite(discountPct) && discountPct >= 10;
   const price = Number(product.price) || 0;
-  const original =
-    product.originalPrice != null && product.originalPrice > price
-      ? product.originalPrice
-      : null;
-
   const productPageUrl = region && product.id && !directAffiliate
     ? `/${region}/product/${encodeURIComponent(product.id)}`
     : undefined;
@@ -189,15 +178,6 @@ export default function ProductCard({
           </div>
         )}
 
-        {showDiscount && (
-          <span
-            className="absolute top-2 end-2 text-[0.6rem] sm:text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-sm "
-            style={{ color: 'var(--shopli-orange-text)' }}
-          >
-            -{product.discount}
-          </span>
-        )}
-
         {product.freeShipping && (
           <span className="badge-shipping absolute bottom-2 start-2 flex items-center gap-0.5">
             <Icon name="truck" size={10} />
@@ -248,16 +228,6 @@ export default function ProductCard({
             {currencySymbol}
             {price.toFixed(2)}
           </span>
-          {original != null && (
-            <span
-              className="text-[0.65rem] sm:text-xs line-through tabular-nums"
-              style={{ color: 'var(--shopli-warm-gray)' }}
-              dir="ltr"
-            >
-              {currencySymbol}
-              {original.toFixed(2)}
-            </span>
-          )}
         </div>
 
         {/* IL landed-cost chip: duty-free under $75 vs +18% VAT, est. total */}
@@ -318,7 +288,7 @@ export default function ProductCard({
         </div>
       )}
       {(showShare || showCompareLink) && (
-        <div className="px-2 pb-2.5 pt-0 flex items-center justify-between gap-2 relative z-10">
+        <div className="px-2 pb-1.5 pt-0 flex items-center justify-between gap-2 relative z-10">
           {showShare && (
             <WhatsAppShare
               title={product.title}
@@ -326,7 +296,8 @@ export default function ProductCard({
               locale={(locale as 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru') || 'en'}
               size="sm"
               variant="text"
-              className="text-[0.7rem] gap-1 min-w-0 text-[#128C7E] hover:underline"
+              iconOnly
+              className="justify-center w-8 h-8 rounded-lg text-[#128C7E] hover:bg-[#128C7E]/10"
             />
           )}
           {showCompareLink && region && product.id && (
@@ -338,8 +309,8 @@ export default function ProductCard({
                   sessionStorage.setItem('shopli:compare-from', location.pathname + location.search);
                 } catch {}
               }}
-              className="text-[0.65rem] font-semibold px-2 py-1 rounded-lg border border-[#141414] hover:border-orange-200 hover:bg-orange-50/40 transition-colors bg-white"
-              style={{ color: 'var(--shopli-navy)' }}
+              className="ms-auto text-[0.7rem] font-semibold px-2 py-2 hover:underline underline-offset-2"
+              style={{ color: 'var(--shopli-warm-gray)' }}
             >
               {rtl ? 'השווה' : 'Compare'}
             </a>
