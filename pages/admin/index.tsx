@@ -93,7 +93,7 @@ function EarningsPanel() {
 
       {!data && (
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); load(token); }}>
-          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Admin token" aria-label="Admin token" className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <input type="password" autoComplete="current-password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Admin token" aria-label="Admin token" className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
           <button type="submit" disabled={!token || loading} className="px-4 py-2 rounded-lg bg-[#141414] text-white text-sm disabled:opacity-50">
             {loading ? 'Loading' : 'Show'}
           </button>
@@ -209,7 +209,7 @@ function LearningPanel() {
       <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>What the homepage ranking learned</h2>
       {!data && (
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); load(); }}>
-          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Admin token" aria-label="Admin token" className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <input type="password" autoComplete="current-password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Admin token" aria-label="Admin token" className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
           <button type="submit" disabled={!token || loading} className="px-4 py-2 rounded-lg bg-[#141414] text-white text-sm disabled:opacity-50">
             {loading ? 'Loading' : 'Show'}
           </button>
