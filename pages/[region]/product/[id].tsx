@@ -370,14 +370,6 @@ export default function ProductPage({
               <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
 
-            <CheaperListing
-              productId={product.id}
-              title={product.title}
-              region={region}
-              lang={lang}
-              currencySymbol={config.currencySymbol}
-            />
-
             <VerdictCard
               verdict={verdict}
               spark={sparkline}
@@ -387,6 +379,13 @@ export default function ProductPage({
               rtl={rtl}
               drop={drop}
               priceNow={product.price}
+            />
+
+            <CheaperListing
+              productId={product.id}
+              region={region}
+              lang={lang}
+              currencySymbol={config.currencySymbol}
             />
 
             <p className="text-sm sm:text-base leading-relaxed mb-6" style={{ color: 'var(--shopli-warm-gray)' }}>
