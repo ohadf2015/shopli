@@ -159,6 +159,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
     { href: `${base}/blog`, label: t.guides },
     { href: `/deals?region=${currentRegion}`, label: t.deals },
     { href: `${base}/wishlist`, label: t.wishlist },
+    ...(region.code === 'il' ? [{ href: '/popcorn-pens', label: 'עטי פופקורן' }] : []),
   ];
 
   const legalLinks = [

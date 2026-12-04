@@ -137,6 +137,11 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     });
   }
 
+  urls.push(
+    { loc: `${SITE_URL}/popcorn-pens`, changefreq: 'daily', priority: 0.8, images: [`${SITE_URL}/popcorn/hero.webp`] },
+    { loc: `${SITE_URL}/popcorn-pens/ideas`, changefreq: 'monthly', priority: 0.6 },
+  );
+
   // Regional homepages
   for (const region of regionCodes) {
     urls.push({

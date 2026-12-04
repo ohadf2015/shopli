@@ -8,7 +8,7 @@ import '../styles/globals.css';
 import { organizationJsonLd } from '../lib/seo';
 import { installClickTracking, landingContext } from '../lib/analytics';
 import { revealCards } from '../lib/reveal-cards';
-import { getRegion } from '../lib/regions';
+import { getRegion, isIsraelRootPath } from '../lib/regions';
 import Footer from '../components/Footer';
 import RouteProgress from '../components/RouteProgress';
 import FeedbackWidget from '../components/FeedbackWidget';
@@ -40,7 +40,7 @@ function regionFromPath(asPath?: string, query?: unknown): string {
   const m = asPath?.match(/^\/([a-z]{2})(?:\/|$)/)?.[1];
   if (m) return m;
   // Israel-only tools and guides live outside the /il prefix.
-  if (/^\/(landed|how-to-)/.test(asPath || '')) return 'il';
+  if (isIsraelRootPath(asPath || '')) return 'il';
   return 'eu';
 }
 
@@ -64,7 +64,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
     let code = Array.isArray(q) ? q[0] : q;
     if (!code) {
       const m = router.asPath?.match(/^\/([a-z]{2})(?:\/|$)/);
-      code = m?.[1];
+      code = m?.[1] || (isIsraelRootPath(router.asPath || '') ? 'il' : undefined);
     }
     // getRegion falls back to the EU (en/ltr) config for unknown/absent codes.
     const config = getRegion(code || 'eu');
