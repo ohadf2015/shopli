@@ -16,9 +16,10 @@ export async function findCheapestListing(id: string, region: string): Promise<C
   const [local] = region === 'us' ? [english] : await getProductsByIds([id], region);
   if (!local || !(local.price > 0)) return null;
 
-  const pools = await Promise.all(
-    duplicateQueries(english.title).map((q) => searchAliExpress(q, region, 20, 'EN').catch(() => [] as SearchProduct[]))
-  );
+  const searched = await Promise.allSettled(duplicateQueries(english.title).map((q) => searchAliExpress(q, region, 20, 'EN')));
+  const pools = searched.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  // A search that failed is not a search that found nothing: don't answer, so nothing gets cached.
+  if (!pools.length) return null;
   const candidates = [...new Map(pools.flat().map((p) => [p.id, p])).values()].filter((p) => p.id !== id);
   const hash = await imageHash(english.imageUrl);
   if (!hash) return null;
