@@ -1,4 +1,5 @@
 import jpeg from 'jpeg-js';
+import { passesQualityGate } from './quality';
 
 /**
  * "The same item at another store": AliExpress has no product identity across
@@ -10,8 +11,10 @@ import jpeg from 'jpeg-js';
 export const MAX_HASH_DISTANCE = 4;
 /** Under this share of the viewed price it is a part or a smaller option, not the item. */
 export const MIN_PRICE_RATIO = 0.6;
-/** A smaller gap than this is rounding or exchange drift, not "cheaper". */
-export const MIN_SAVING_RATIO = 0.01;
+/** Shipping isn't compared, so a smaller gap could be eaten by it. */
+export const MIN_SAVING_RATIO = 0.05;
+/** Positive-feedback points the cheaper seller may trail the viewed one by. */
+export const MAX_RATING_DROP = 3;
 
 export interface Listing {
   id: string;
@@ -102,6 +105,15 @@ export function isSameItem(source: Listing & { hash: string }, other: Listing & 
     hashDistance(source.hash, other.hash) <= MAX_HASH_DISTANCE &&
     titlesOverlap(source.title, other.title) &&
     specsAgree(source.title, other.title)
+  );
+}
+
+export function worthSwitching(viewed: { price: number; rating: number }, other: { price: number; rating: number; volume: number }): boolean {
+  return (
+    other.price >= viewed.price * MIN_PRICE_RATIO &&
+    other.price <= viewed.price * (1 - MIN_SAVING_RATIO) &&
+    passesQualityGate(other) &&
+    (!viewed.rating || other.rating >= viewed.rating - MAX_RATING_DROP)
   );
 }
 

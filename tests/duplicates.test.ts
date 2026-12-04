@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { differenceHash, duplicateQueries, hashDistance, imageHash, isSameItem, specsAgree } from '../lib/duplicates';
+import { differenceHash, duplicateQueries, hashDistance, imageHash, isSameItem, specsAgree, worthSwitching } from '../lib/duplicates';
 
 const hash = '10'.repeat(32);
 const base = { id: '1', title: 'MAGCUBIC Projector HY300 PRO 8K Android 14', price: 50, hash };
@@ -41,4 +41,12 @@ test('asks the image CDN for JPEG, since it defaults to WebP', async () => {
   const spy = (async (_: string, init: any) => { accept = init.headers.accept; return new Response(null, { status: 404 }); }) as unknown as typeof fetch;
   await imageHash('https://ae01.alicdn.com/x.jpg', spy);
   assert.equal(accept, 'image/jpeg');
+});
+
+test('a switch needs a real saving from a seller nearly as good', () => {
+  const viewed = { price: 45.06, rating: 98 };
+  assert.equal(worthSwitching(viewed, { price: 44.35, rating: 98, volume: 500 }), false);
+  assert.equal(worthSwitching(viewed, { price: 40, rating: 93.6, volume: 500 }), false);
+  assert.equal(worthSwitching(viewed, { price: 40, rating: 97, volume: 20 }), false);
+  assert.equal(worthSwitching(viewed, { price: 40, rating: 97, volume: 500 }), true);
 });

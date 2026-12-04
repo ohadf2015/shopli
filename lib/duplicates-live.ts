@@ -1,12 +1,14 @@
 import { getProductsByIds, searchAliExpress, type SearchProduct } from './aliexpress';
-import { MIN_PRICE_RATIO, MIN_SAVING_RATIO, duplicateQueries, imageHash, isSameItem } from './duplicates';
+import { duplicateQueries, imageHash, isSameItem, worthSwitching } from './duplicates';
 
 export interface CheapestResult {
   /** Other listings of the same item that we found and priced. */
   matches: number;
   /** Set only when one of them is cheaper than the listing being viewed. */
-  cheaper: { id: string; price: number; shopName: string; rating: number; volume: number; affiliateLink: string } | null;
+  cheaper: { id: string; title: string; price: number; shopName: string; rating: number; volume: number; affiliateLink: string } | null;
   price: number;
+  /** Positive feedback of the viewed seller, 0-100. */
+  rating: number;
 }
 
 export async function findCheapestListing(id: string, region: string): Promise<CheapestResult | null> {
@@ -32,7 +34,7 @@ export async function findCheapestListing(id: string, region: string): Promise<C
       })
     )
   ).filter((p): p is SearchProduct => p !== null);
-  if (!same.length) return { matches: 0, cheaper: null, price: local.price };
+  if (!same.length) return { matches: 0, cheaper: null, price: local.price, rating: local.rating };
 
   // Search prices differ from product-page prices outside the US, so compare by id only.
   const priced = await getProductsByIds(
@@ -40,11 +42,10 @@ export async function findCheapestListing(id: string, region: string): Promise<C
     region
   );
   const best = priced
-    .filter((p) => p.price >= local.price * MIN_PRICE_RATIO && p.currency === local.currency)
+    .filter((p) => p.currency === local.currency && p.affiliateLink && worthSwitching(local, p))
     .sort((a, b) => a.price - b.price)[0];
-  const cheaper =
-    best && best.price <= local.price * (1 - MIN_SAVING_RATIO) && best.affiliateLink
-      ? { id: best.id, price: best.price, shopName: best.shopName || '', rating: best.rating, volume: best.volume, affiliateLink: best.affiliateLink }
-      : null;
-  return { matches: same.length, cheaper, price: local.price };
+  const cheaper = best
+    ? { id: best.id, title: best.title, price: best.price, shopName: best.shopName || '', rating: best.rating, volume: best.volume, affiliateLink: best.affiliateLink }
+    : null;
+  return { matches: same.length, cheaper, price: local.price, rating: local.rating };
 }

@@ -3,19 +3,19 @@ import Icon from './icons';
 import { outHref } from '../lib/out-link';
 import type { CheapestResult } from '../lib/duplicates-live';
 
-type Copy = { title: (save: string) => string; at: string; check: string; buy: string; best: (n: number) => string };
+type Copy = { title: (save: string) => string; at: string; stats: (pct: number, orders: number) => string; check: string; buy: string; best: (n: number) => string };
 
 const COPY: Record<string, Copy> = {
-  en: { title: (s) => `Same item, ${s} cheaper at another store`, at: 'Their price', check: 'Matched by photo and name. Check you pick the same option.', buy: 'See the cheaper listing', best: (n) => `We compared ${n + 1} listings with this photo. None is meaningfully cheaper than this one.` },
-  he: { title: (s) => `אותו מוצר, זול ב-${s} בחנות אחרת`, at: 'המחיר שם', check: 'זוהה לפי תמונה ושם. בדקו שבחרתם את אותה אפשרות.', buy: 'לרשימה הזולה', best: (n) => `השווינו ${n + 1} רשימות עם אותה תמונה. אף אחת לא זולה בהרבה מזו.` },
-  de: { title: (s) => `Gleicher Artikel, ${s} günstiger bei einem anderen Händler`, at: 'Preis dort', check: 'Über Foto und Namen zugeordnet. Bitte dieselbe Variante wählen.', buy: 'Günstigeres Angebot ansehen', best: (n) => `${n + 1} Angebote mit diesem Foto verglichen. Keines ist deutlich günstiger.` },
-  fr: { title: (s) => `Le même article, ${s} moins cher dans une autre boutique`, at: 'Son prix', check: 'Rapproché par la photo et le nom. Vérifiez l’option choisie.', buy: 'Voir l’offre moins chère', best: (n) => `${n + 1} offres avec cette photo comparées. Aucune n’est nettement moins chère.` },
-  es: { title: (s) => `El mismo artículo, ${s} más barato en otra tienda`, at: 'Su precio', check: 'Emparejado por foto y nombre. Elige la misma opción.', buy: 'Ver la oferta más barata', best: (n) => `Comparamos ${n + 1} anuncios con esta foto. Ninguno es claramente más barato.` },
-  it: { title: (s) => `Stesso articolo, ${s} in meno in un altro negozio`, at: 'Il suo prezzo', check: 'Abbinato per foto e nome. Scegli la stessa variante.', buy: 'Vedi l’offerta più economica', best: (n) => `Abbiamo confrontato ${n + 1} annunci con questa foto. Nessuno costa molto meno.` },
-  ru: { title: (s) => `Тот же товар на ${s} дешевле в другом магазине`, at: 'Цена там', check: 'Найдено по фото и названию. Проверьте, что выбрали ту же комплектацию.', buy: 'Открыть более дешёвый', best: (n) => `Сравнили объявлений с этим фото: ${n + 1}. Заметно дешевле нет.` },
+  en: { title: (s) => `Same item, ${s} less at another store`, at: 'Their price', stats: (p, o) => `${p}% positive, ${o} orders`, check: 'Matched by photo and name. Shipping isn’t included, and check you pick the same option.', buy: 'See that listing', best: (n) => `We checked ${n} other listings with this photo. None is a clearly better buy.` },
+  he: { title: (s) => `אותו מוצר ב-${s} פחות בחנות אחרת`, at: 'המחיר שם', stats: (p, o) => `${p}% משוב חיובי, ${o} הזמנות`, check: 'זיהינו לפי התמונה והשם. המחיר בלי משלוח, וכדאי לוודא שבחרתם אותה אפשרות.', buy: 'לצפייה בהצעה הזולה', best: (n) => `בדקנו הצעות נוספות עם אותה תמונה (${n}). לא מצאנו אחת משתלמת יותר באופן ברור.` },
+  de: { title: (s) => `Gleicher Artikel, ${s} weniger bei einem anderen Händler`, at: 'Preis dort', stats: (p, o) => `${p}% positiv, ${o} Bestellungen`, check: 'Über Foto und Namen zugeordnet. Ohne Versand; bitte dieselbe Variante wählen.', buy: 'Dieses Angebot ansehen', best: (n) => `Weitere Angebote mit diesem Foto geprüft: ${n}. Keines lohnt sich deutlich mehr.` },
+  fr: { title: (s) => `Le même article, ${s} de moins dans une autre boutique`, at: 'Son prix', stats: (p, o) => `${p}% d’avis positifs, ${o} commandes`, check: 'Rapproché par la photo et le nom. Hors livraison ; vérifiez l’option choisie.', buy: 'Voir cette offre', best: (n) => `Autres offres avec cette photo vérifiées : ${n}. Aucune n’est nettement plus intéressante.` },
+  es: { title: (s) => `El mismo artículo, ${s} menos en otra tienda`, at: 'Su precio', stats: (p, o) => `${p}% positivo, ${o} pedidos`, check: 'Emparejado por foto y nombre. Sin envío; elige la misma opción.', buy: 'Ver esa oferta', best: (n) => `Otros anuncios con esta foto revisados: ${n}. Ninguno compensa claramente.` },
+  it: { title: (s) => `Stesso articolo, ${s} in meno in un altro negozio`, at: 'Il suo prezzo', stats: (p, o) => `${p}% positivo, ${o} ordini`, check: 'Abbinato per foto e nome. Spedizione esclusa; scegli la stessa variante.', buy: 'Vedi quell’offerta', best: (n) => `Altri annunci con questa foto controllati: ${n}. Nessuno conviene chiaramente di più.` },
+  ru: { title: (s) => `Тот же товар в другом магазине дешевле на ${s}`, at: 'Цена там', stats: (p, o) => `${p}% положительных отзывов, заказов: ${o}`, check: 'Подобрано по фото и названию. Без учёта доставки; проверьте комплектацию.', buy: 'Открыть это предложение', best: (n) => `Проверили другие предложения с этим фото (${n}). Явно выгоднее не нашлось.` },
 };
 
-export default function CheaperListing({ productId, title, region, lang, currencySymbol }: { productId: string; title: string; region: string; lang: string; currencySymbol: string }) {
+export default function CheaperListing({ productId, region, lang, currencySymbol }: { productId: string; region: string; lang: string; currencySymbol: string }) {
   const [result, setResult] = useState<CheapestResult | null>(null);
   useEffect(() => {
     setResult(null);
@@ -45,7 +45,7 @@ export default function CheaperListing({ productId, title, region, lang, currenc
       className="mb-6 rounded-xl border bg-white p-4"
       style={{ borderColor: 'var(--shopli-orange)' }}
       data-product-id={c.id}
-      data-product-title={title}
+      data-product-title={c.title}
       data-price={c.price.toFixed(2)}
       data-currency={currencySymbol}
       data-region={region}
@@ -56,7 +56,7 @@ export default function CheaperListing({ productId, title, region, lang, currenc
       <p className="mt-1 text-sm" style={{ color: 'var(--shopli-navy)' }}>
         {t.at}: <strong dir="ltr">{money(c.price)}</strong>
         {c.shopName ? ` · ${c.shopName}` : ''}
-        {c.rating > 0 ? ` · ★ ${(c.rating / 20).toFixed(1)}` : ''}
+        {c.rating > 0 ? ` · ${t.stats(Math.round(c.rating), c.volume)}` : ''}
       </p>
       <p className="mt-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{t.check}</p>
       <a
