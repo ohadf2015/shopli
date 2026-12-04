@@ -158,7 +158,7 @@ test('rankTrending keeps distinct products that share generic words', () => {
 });
 
 test('trendReasonLabel returns localized human reasons', () => {
-  assert.match(trendReasonLabel('price_drop', false), /price dropped/i);
+  assert.match(trendReasonLabel('price_drop', false), /seller.s discount/i);
   assert.match(trendReasonLabel('order_momentum', false), /popular/i);
   assert.match(trendReasonLabel('freshness', false), /new/i);
   assert.match(trendReasonLabel('price_drop', true), /[\u0590-\u05FF]/);

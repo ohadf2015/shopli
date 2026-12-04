@@ -42,7 +42,6 @@ interface TrendingPageProps {
 function getTrendReason(p: SearchProduct, lang: string): string {
   const volume = p.volume || 0;
   const rating = (p.rating || 0) / 20;
-  const discount = p.discount ? parseInt(p.discount.replace(/[^0-9]/g, ''), 10) || 0 : 0;
 
   const soldLabel = (n: number) => {
     if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
@@ -51,7 +50,6 @@ function getTrendReason(p: SearchProduct, lang: string): string {
 
   // Hebrew / RTL blurbs
   if (lang === 'he') {
-    if (discount >= 30) return `הנחה ענקית ${discount}% — מוביל במכירות`;
     if (volume >= 10000) return `נמכר ${soldLabel(volume)} פעמים`;
     if (rating >= 4.7 && volume >= 1000) return `דירוג מעולה ${rating.toFixed(1)} · ${soldLabel(volume)} נמכרו`;
     if (rating >= 4.5) return `דירוג גבוה ${rating.toFixed(1)}`;
@@ -59,7 +57,6 @@ function getTrendReason(p: SearchProduct, lang: string): string {
   }
 
   // Default English, also used for other Latin locales
-  if (discount >= 30) return `Up to ${discount}% off — top seller`;
   if (volume >= 10000) return `${soldLabel(volume)} sold`;
   if (rating >= 4.7 && volume >= 1000) return `Rated ${rating.toFixed(1)} · ${soldLabel(volume)} sold`;
   if (rating >= 4.5) return `Top rated ${rating.toFixed(1)}`;

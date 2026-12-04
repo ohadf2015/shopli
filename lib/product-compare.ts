@@ -114,12 +114,12 @@ export function buildCompareRows(
     {
       key: 'originalPrice',
       label: {
-        en: 'Original price',
-        he: 'מחיר מקורי',
-        fr: 'Prix d\'origine',
-        de: 'Originalpreis',
-        es: 'Precio original',
-        it: 'Prezzo originale',
+        en: "Seller's list price",
+        he: 'מחיר מחירון של המוכר',
+        fr: 'Prix catalogue du vendeur',
+        de: 'Listenpreis des Verkäufers',
+        es: 'Precio de lista del vendedor',
+        it: 'Prezzo di listino del venditore',
       },
       values: products.map((p) => p.originalPrice),
       display: products.map((p) =>
@@ -131,12 +131,12 @@ export function buildCompareRows(
     {
       key: 'discount',
       label: {
-        en: 'Discount',
-        he: 'הנחה',
-        fr: 'Réduction',
-        de: 'Rabatt',
-        es: 'Descuento',
-        it: 'Sconto',
+        en: "Seller's discount",
+        he: 'הנחה לפי המוכר',
+        fr: 'Réduction du vendeur',
+        de: 'Rabatt laut Verkäufer',
+        es: 'Descuento del vendedor',
+        it: 'Sconto del venditore',
       },
       values: products.map((p) => p.discount || null),
       display: products.map((p) => (p.discount ? `-${p.discount}` : '—')),

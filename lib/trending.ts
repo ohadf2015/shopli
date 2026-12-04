@@ -293,7 +293,7 @@ export function rankTrending(
 }
 
 const REASON_LABELS: Record<TrendReason, { en: string; he: string }> = {
-  price_drop: { en: 'Price dropped', he: 'המחיר ירד' },
+  price_drop: { en: "Seller's discount", he: 'הנחה לפי המוכר' },
   click_velocity: { en: 'Shoppers are clicking it', he: 'קונים לוחצים עליו' },
   view_velocity: { en: 'Getting lots of views', he: 'צובר צפיות' },
   order_momentum: { en: 'Popular this week', he: 'פופולרי השבוע' },

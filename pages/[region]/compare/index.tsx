@@ -491,14 +491,6 @@ export default function ProductComparePage({
                           {tr('Our pick', 'הבחירה שלנו')}
                         </span>
                       )}
-                      {p.discount && (
-                        <span
-                          className="absolute top-2 end-2 text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-white/95 "
-                          style={{ color: 'var(--shopli-orange-text)' }}
-                        >
-                          -{p.discount}
-                        </span>
-                      )}
                       <button
                         type="button"
                         onClick={() => removeProduct(p.id)}
@@ -525,15 +517,6 @@ export default function ProductComparePage({
                             {config.currencySymbol}
                             {p.price.toFixed(2)}
                           </span>
-                          {p.originalPrice != null && p.originalPrice > p.price && (
-                            <span
-                              className="text-xs line-through"
-                              style={{ color: 'var(--shopli-warm-gray)' }}
-                            >
-                              {config.currencySymbol}
-                              {p.originalPrice.toFixed(2)}
-                            </span>
-                          )}
                         </div>
                         <a
                           href={p.affiliateLink ? outHref(p.affiliateLink) : `/${region}/product/${encodeURIComponent(p.id)}`}
