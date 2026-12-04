@@ -34,3 +34,13 @@ At 3 to 13 visitors a day, voting, referral games, web push and live counters wi
 - The "bigger discount" chip in Find similar still ranks on the seller's discount.
 - Hreflang only to regions the sitemap lists.
 - Expired sale banners used as main image; very long titles.
+
+## OpenAI product feed: can we join? (checked 2026-12-05)
+Not ruled out in writing, but in practice unlikely.
+- The program is for merchants (https://chatgpt.com/merchants). Affiliates are not mentioned.
+- Every feed row needs the seller's name, and marketplace offers need a marketplace setup (https://developers.openai.com/commerce/specs/feed).
+- The Merchant Feed Terms make the applicant warrant rights to the content and accurate prices, and indemnify OpenAI (https://openai.com/policies/merchant-feed-terms-of-service/).
+- Shopping and the standard feed are US only for now.
+
+Enquiry to send through help.openai.com:
+"We run a price-comparison site based in Israel. We don't sell anything; each page links buyers to the original marketplace listing through an affiliate link. Can a publisher like this submit a product feed naming the actual seller and marketplace? If so, which countries can we target besides the US?"

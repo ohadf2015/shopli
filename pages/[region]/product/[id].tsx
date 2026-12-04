@@ -5,6 +5,7 @@ import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
 import FindSimilar from '../../../components/FindSimilar';
+import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import LandedCostBadge from '../../../components/LandedCostBadge';
@@ -368,6 +369,14 @@ export default function ProductPage({
               </p>
               <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
+
+            <CheaperListing
+              productId={product.id}
+              title={product.title}
+              region={region}
+              lang={lang}
+              currencySymbol={config.currencySymbol}
+            />
 
             <VerdictCard
               verdict={verdict}
