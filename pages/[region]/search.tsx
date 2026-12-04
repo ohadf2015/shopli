@@ -95,7 +95,7 @@ export default function SearchPage({
           description: p.title,
           image: p.imageUrl,
           url: p.affiliateLink || pageUrl,
-          brand: p.shopName,
+          seller: p.shopName,
           price: p.price,
           currency: p.currency || config.currency,
           ratingValue: p.rating > 0 ? p.rating / 20 : undefined,

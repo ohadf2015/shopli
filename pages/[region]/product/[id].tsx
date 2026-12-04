@@ -179,7 +179,7 @@ export default function ProductPage({
       description: about,
       image: product.imageUrl,
       url: pageUrl,
-      brand: product.shopName,
+      seller: product.shopName,
       price: product.price,
       currency: product.currency || config.currency,
       availability: 'https://schema.org/InStock',

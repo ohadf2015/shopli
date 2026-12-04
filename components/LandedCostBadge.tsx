@@ -42,6 +42,7 @@ export default function LandedCostBadge({
       : estimateLandedCost({ price: price ?? 0, currency, freeShipping, shippingIls }, usdIls);
   if (!est) return null;
 
+  const shipsFree = skus && skus.length > 0 ? skus.every((k) => k.freeShipping) : !!freeShipping;
   const vatPct = Math.round(IL_VAT_RATE * 100);
   const skuCount = skus && skus.length > 0 ? skus.length : 1;
 
@@ -122,7 +123,7 @@ export default function LandedCostBadge({
         <div className="flex justify-between gap-4">
           <dt style={{ color: 'var(--shopli-warm-gray)' }}>משלוח</dt>
           <dd className="tabular-nums font-medium" dir="ltr">
-            {est.shippingIls > 0 ? ils(est.shippingIls) : 'חינם'}
+            {est.shippingIls > 0 ? ils(est.shippingIls) : shipsFree ? 'חינם' : 'לפי AliExpress בקופה'}
           </dd>
         </div>
         {!est.dutyFree && (
@@ -135,7 +136,7 @@ export default function LandedCostBadge({
           className="flex justify-between gap-4 pt-1.5 mt-1.5 border-t font-bold"
           style={{ borderColor: est.dutyFree ? 'rgba(16,185,129,0.25)' : 'rgba(245,158,11,0.25)' }}
         >
-          <dt>סה״כ משוער עד הבית</dt>
+          <dt>{shipsFree || est.shippingIls > 0 ? 'סה״כ משוער עד הבית' : 'סה״כ משוער לפני משלוח'}</dt>
           <dd className="tabular-nums" dir="ltr">{ils(est.totalIls)}</dd>
         </div>
       </dl>

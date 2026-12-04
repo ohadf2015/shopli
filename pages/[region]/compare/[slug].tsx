@@ -69,7 +69,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
           description: item.title,
           image: item.imageUrl || item.image,
           url: item.id ? `${SITE_URL}/${region}/product/${encodeURIComponent(item.id)}` : pageUrl,
-          brand: item.shopName,
+          seller: item.shopName,
           price: typeof item.price === 'number' ? item.price : parseFloat(item.price) || undefined,
           currency: item.currency || config?.currency,
           // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)

@@ -236,7 +236,7 @@ export default function TrendingPage({ region, config, products, rtl, generatedA
           description: `${p.trendReason} — ${p.categoryLabel}`,
           image: p.imageUrl,
           url: p.id ? `${SITE_URL}/${region}/product/${encodeURIComponent(p.id)}` : pageUrl,
-          brand: p.shopName,
+          seller: p.shopName,
           price: p.price,
           currency: config.currency,
           ...listingAggregateFields(p, {
@@ -330,7 +330,6 @@ export default function TrendingPage({ region, config, products, rtl, generatedA
                   showShare
                   className="h-full"
                   trendingHub={true}
-                  directAffiliate={true}
                 />
               </div>
             ))}
