@@ -35,7 +35,7 @@ export default function PopcornSets({ sets, placement }: { sets: SearchProduct[]
               target="_blank"
               rel="sponsored nofollow noopener"
               data-cta={placement}
-              className="mt-auto flex min-h-11 items-center justify-center rounded-xl bg-[color:var(--shopli-orange)] px-2 font-bold text-[color:var(--shopli-ink)] whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]"
+              className="mt-auto flex min-h-11 items-center justify-center rounded-xl bg-[color:var(--shopli-orange)] px-1 text-xs sm:text-base font-bold text-[color:var(--shopli-ink)] whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]"
             >
               לקנייה באליאקספרס
             </a>
