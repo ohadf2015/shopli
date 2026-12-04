@@ -3,7 +3,8 @@ import { REGIONS } from '../lib/regions';
 import { cacheIfNotEmpty } from '../lib/cache';
 import { SITE_URL, getCollectionOgImage } from '../lib/seo';
 import { COLLECTION_CONTENT } from '../lib/collection-content';
-import { searchCollection } from '../lib/aliexpress';
+import { searchCollection, getFeaturedPromos } from '../lib/aliexpress';
+import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
 import { listDemandPages } from '../lib/product-copy';
@@ -68,6 +69,9 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const collections = getAllCollections();
   const moodSlugs = getAllMoodboardSlugs();
   const compareSlugs = getAllComparisonSlugs();
+  // Between sales the page is a countdown and noindexes itself.
+  const saleLive =
+    activeCampaigns(parseCampaigns(await getFeaturedPromos().catch(() => []), now.getTime()), now.getTime()).length > 0;
 
   // Collect dynamic product IDs from all collections (AliExpress API)
   // so PDP pages for live deal products appear in the sitemap.
@@ -149,12 +153,14 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       lastmod: today,
       images: [getCollectionOgImage('trending', 'Trending Products 2026', 'en')],
     });
-    urls.push({
-      loc: `${SITE_URL}/${region}/sales`,
-      changefreq: 'daily',
-      priority: 0.8,
-      lastmod: today,
-    });
+    if (saleLive) {
+      urls.push({
+        loc: `${SITE_URL}/${region}/sales`,
+        changefreq: 'daily',
+        priority: 0.8,
+        lastmod: today,
+      });
+    }
     // Guess the Price — indexable when it has rounds; the empty state sets
     // noindex on itself, which is the thin-page case rather than a different
     // policy.

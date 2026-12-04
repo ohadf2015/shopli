@@ -166,6 +166,7 @@ export default function SalesPage({ region, config, active, next, nowMs }: Sales
         title={lead ? copy.title(leadName) : copy.idleTitle}
         description={lead ? copy.description(leadName) : copy.idleDescription}
         jsonLd={jsonLd}
+        noindex={active.length === 0}
       />
       <Header currentRegion={region} dir={config.direction} />
       <main
