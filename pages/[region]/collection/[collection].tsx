@@ -15,6 +15,7 @@ import { getComparison } from '../../../lib/comparisons';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
+import { winterCopy } from '../../../lib/winter';
 import { listingAggregateFields } from '../../../lib/pdp';
 import { COLLECTION_CONTENT, collectionByline } from '../../../lib/collection-content';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
@@ -213,6 +214,13 @@ export default function CollectionPage({ region, config, collection, content, se
           >
             {collection.desc}
           </p>
+        )}
+
+        {(collection.slug === 'heated-gear' || collection.slug === 'cozy-winter-wear') && (
+          <a href={`/${region}/winter`} className="winter-tile flex items-center gap-3 p-2 pe-4 mb-6 font-bold w-fit">
+            <img src="/winter/hands.webp" alt="" width={56} height={56} style={{ width: 56 }} className="rounded-xl" />
+            {winterCopy(lang).nav}
+          </a>
         )}
 
         {!content && (
