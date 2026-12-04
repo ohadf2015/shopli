@@ -93,7 +93,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
               toolparamdescription="The email address that should receive deal alerts."
               required
               placeholder={rtl ? 'האימייל שלך' : 'your@email.com'}
-              className="flex-1 px-4 py-2.5 rounded-xl text-sm text-gray-900 placeholder-gray-400 border-0 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              className="flex-1 min-w-0 px-4 py-2.5 rounded-xl text-sm text-gray-900 placeholder-gray-400 border-0 focus:outline-none focus:ring-2 focus:ring-orange-400"
             />
             {/* Honeypot: real users never see or fill this; the rail drops bots that do.
                 Hidden by clipping in place, not by pushing it 9999px off to the left: that
