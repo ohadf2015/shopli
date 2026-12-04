@@ -12,7 +12,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const result = await findCheapestListing(id, region);
     if (!result) return res.status(200).json({ ok: false });
-    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=3600');
+    // "No duplicates" is retried sooner: AliExpress search results vary between calls.
+    res.setHeader('Cache-Control', `public, s-maxage=${result.matches ? 3600 : 600}`);
     return res.status(200).json({ ok: true, ...result });
   } catch (e: any) {
     console.warn('[cheapest]', id, region, e?.message || e);
