@@ -122,7 +122,7 @@ export default function ProductComparePage({
           description: p.title,
           image: p.imageUrl,
           url: p.id ? `${SITE_URL}/${region}/product/${encodeURIComponent(p.id)}` : shareUrl,
-          brand: p.shopName,
+          seller: p.shopName,
           price: p.price,
           currency: p.currency || config.currency,
           // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)
@@ -141,7 +141,7 @@ export default function ProductComparePage({
           description: p.title,
           image: p.imageUrl,
           url: p.id ? `${SITE_URL}/${region}/product/${encodeURIComponent(p.id)}` : shareUrl,
-          brand: p.shopName,
+          seller: p.shopName,
           price: p.price,
           currency: p.currency || config.currency,
           // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)

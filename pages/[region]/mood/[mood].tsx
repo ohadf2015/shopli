@@ -75,7 +75,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         description: p.title,
         image: p.imageUrl,
         url: pdpUrl(p),
-        brand: p.shopName,
+        seller: p.shopName,
         price: p.price,
         currency: config?.currency,
         ...listingAggregateFields(p, { ratingValue: p.rating ? p.rating / 20 : undefined, reviewCount: p.reviewCount }),

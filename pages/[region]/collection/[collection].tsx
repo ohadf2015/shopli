@@ -139,7 +139,7 @@ export default function CollectionPage({ region, config, collection, content, se
           description: p.title,
           image: p.imageUrl,
           url: p.id ? `${SITE_URL}/${region}/product/${encodeURIComponent(p.id)}` : pageUrl,
-          brand: p.shopName,
+          seller: p.shopName,
           price: p.price,
           currency: config?.currency,
           // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)

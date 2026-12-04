@@ -111,7 +111,7 @@ export function getSeoHead(props: SeoProps) {
     { tag: 'meta', property: 'og:url', content: url },
     { tag: 'meta', property: 'og:type', content: ogType },
     { tag: 'meta', property: 'og:image', content: finalImage },
-    { tag: 'meta', property: 'og:locale', content: config?.locale || 'en' },
+    { tag: 'meta', property: 'og:locale', content: (config?.locale || 'en').replace('-', '_').replace('_EU', '_GB') },
     { tag: 'meta', name: 'twitter:card', content: 'summary_large_image' },
     { tag: 'meta', name: 'twitter:title', content: finalTitle },
     { tag: 'meta', name: 'twitter:description', content: finalDesc },
@@ -356,6 +356,7 @@ export function productJsonLd({
   image,
   url,
   brand,
+  seller,
   price,
   currency,
   availability = 'https://schema.org/InStock',
@@ -370,6 +371,8 @@ export function productJsonLd({
   image?: string;
   url: string;
   brand?: string;
+  /** Store name; not the product's brand. */
+  seller?: string;
   price?: number;
   currency?: string;
   availability?: string;
@@ -400,7 +403,7 @@ export function productJsonLd({
           availability,
           priceValidUntil: validUntil,
           itemCondition: 'https://schema.org/NewCondition',
-          seller: { '@type': 'Organization', name: brand || 'AliExpress' },
+          seller: { '@type': 'Organization', name: seller || 'AliExpress' },
           ...(shipCountry
             ? {
                 shippingDetails: {
@@ -436,7 +439,7 @@ export function productJsonLd({
     description: description || title,
     image: image || OG_IMAGE_URL,
     brand: brand ? { '@type': 'Brand', name: brand } : undefined,
-    sku: sku || undefined,
+    sku: sku ? String(sku) : undefined,
     offers: offer,
     aggregateRating,
     url,

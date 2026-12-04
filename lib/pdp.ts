@@ -24,15 +24,6 @@ export function buildPdpDescription(p: SearchProduct, rtl: boolean): string {
   const parts: string[] = [
     t(rtl, `${p.title} במחיר ${price} ${p.currency}`, `${p.title} for ${price} ${p.currency}`),
   ];
-  if (p.originalPrice && p.originalPrice > p.price && p.discount) {
-    parts.push(
-      t(
-        rtl,
-        `מחיר המחירון של המוכר ${p.originalPrice.toFixed(2)}, הנחה של ${p.discount} ממנו`,
-        `the seller's list price is ${p.originalPrice.toFixed(2)}, which makes it ${p.discount} off that`
-      )
-    );
-  }
   parts.push(
     p.freeShipping
       ? t(rtl, 'משלוח חינם', 'free shipping')
@@ -112,15 +103,6 @@ export function buildPdpProsCons(
     pros.push(t(rtl, 'משלוח חינם', 'Free shipping'));
   } else {
     cons.push(t(rtl, 'המשלוח בתשלום', 'Shipping is not free'));
-  }
-  if (p.originalPrice && p.originalPrice > p.price) {
-    pros.push(
-      t(
-        rtl,
-        `מבצע פעיל — ${p.discount || 'מחיר מופחת'}`,
-        `Active deal — ${p.discount || 'reduced price'}`
-      )
-    );
   }
   if (p.volume >= 10000) {
     pros.push(
