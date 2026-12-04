@@ -161,6 +161,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         lastmod: today,
       });
     }
+    urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
     // Collections hub — links every collection page, grouped by theme
     urls.push({
       loc: `${SITE_URL}/${region}/collections`,

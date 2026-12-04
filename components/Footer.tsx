@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getRegion, RegionCode } from '../lib/regions';
+import { winterCopy } from '../lib/winter';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 
@@ -152,6 +153,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
   const base = `/${region.code}`;
 
   const links = [
+    { href: `${base}/winter`, label: winterCopy(lang).nav },
     { href: `${base}/trending`, label: t.trending },
     { href: `${base}/compare`, label: t.compare },
     { href: `${base}/blog`, label: t.guides },
