@@ -1,5 +1,5 @@
 import Document, { Html, Head, Main, NextScript, DocumentContext, DocumentInitialProps } from 'next/document';
-import { getRegion, isIsraelRootPath } from '../lib/regions';
+import { getRegion, isHebrewRootPath } from '../lib/regions';
 
 interface ShopliDocumentProps extends DocumentInitialProps {
   lang: string;
@@ -17,7 +17,7 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
       const match = asPath.match(/^\/([a-z]{2})(?:\/|$)/);
       regionCode = match?.[1] || '';
     }
-    if (!regionCode && isIsraelRootPath(asPath || '')) regionCode = 'il';
+    if (!regionCode && isHebrewRootPath(asPath || '')) regionCode = 'il';
     if (!regionCode && req?.headers?.host) {
       // Fallback: no region prefix means default to English/Europe
       regionCode = 'eu';
