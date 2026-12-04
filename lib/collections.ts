@@ -509,7 +509,7 @@ export const COLLECTIONS: CollectionDef[] = [
   },
   {
     slug: 'face-masks',
-    keywords: ['sheet mask', 'clay mask', 'peel-off mask', 'gel mask', 'charcoal mask'],
+    keywords: ['face sheet mask', 'clay mask', 'peel-off mask', 'gel mask', 'charcoal mask'],
     name: { en: 'Face Masks', he: 'מסכות פנים' },
     desc: { en: 'Sheet masks clay masks and peel-off masks for every skin type', he: 'מסכות בד, מסכות חימר ומסכות פילינג לכל סוג עור' },
     icon: 'mask',
