@@ -1,10 +1,9 @@
 import type { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import SeoHead from '../../components/SeoHead';
-import PopcornSets from '../../components/PopcornSets';
+import PopcornPickCard from '../../components/PopcornPick';
 import { PopcornPage } from '../../components/PopcornPage';
-import { popcornSets } from '../../lib/popcorn';
-import type { SearchProduct } from '../../lib/aliexpress';
+import { popcornPick, type PopcornPick } from '../../lib/popcorn';
 import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../lib/cache';
 import { SITE_URL, breadcrumbJsonLd } from '../../lib/seo';
 
@@ -17,13 +16,13 @@ const IDEAS = [
   ['frame', 'פרח למסגרת', 'עלי כותרת גדולים, ובמרכז הרבה נקודות צפופות.'],
 ] as const;
 
-export const getServerSideProps: GetServerSideProps<{ sets: SearchProduct[] }> = async ({ res }) => {
-  const sets = await popcornSets().catch(() => [] as SearchProduct[]);
-  cacheIfNotEmpty(res, sets.length > 0 && offersChecked(sets), PRICE_PAGE_CACHE);
-  return { props: { sets: JSON.parse(JSON.stringify(sets)) } };
+export const getServerSideProps: GetServerSideProps<{ pick: PopcornPick | null }> = async ({ res }) => {
+  const pick = await popcornPick().catch(() => null);
+  cacheIfNotEmpty(res, !!pick?.reviews && offersChecked([pick.set]), PRICE_PAGE_CACHE);
+  return { props: { pick: JSON.parse(JSON.stringify(pick)) } };
 };
 
-export default function PopcornIdeasPage({ sets }: { sets: SearchProduct[] }) {
+export default function PopcornIdeasPage({ pick }: { pick: PopcornPick | null }) {
   return (
     <>
       <SeoHead
@@ -39,12 +38,12 @@ export default function PopcornIdeasPage({ sets }: { sets: SearchProduct[] }) {
       <PopcornPage>
         <h1 className="text-4xl font-extrabold leading-tight">6 רעיונות לציור עם עטי פופקורן</h1>
         <p className="mt-2 text-lg">
-          את החימום עושה מבוגר. עדיין אין עטים? <Link href="/popcorn-pens#sets" className="font-bold underline">לסטים ולמחירים</Link>
+          מייבשים כשעה, ומבוגר מחמם. עדיין אין עטים? <Link href="/popcorn-pens#sets" className="font-bold underline">לסט ולמחיר</Link>
         </p>
         <p className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">הציורים כאן הם איורים להמחשה, לא צילומים של תוצאות.</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {IDEAS.map(([img, title, body], i) => (
-            <li key={img} className="overflow-hidden rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white">
+            <li key={img} className="pop-rise overflow-hidden rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white">
               <img src={`/popcorn/idea-${img}.webp`} alt={`איור: ${title}`} width={480} height={480} loading={i < 2 ? 'eager' : 'lazy'} className="w-full" />
               <div className="p-4">
                 <h2 className="text-xl font-bold">{title}</h2>
@@ -54,9 +53,8 @@ export default function PopcornIdeasPage({ sets }: { sets: SearchProduct[] }) {
           ))}
         </ul>
         <section className="mt-12">
-          <h2 className="mb-1 text-2xl font-bold">עם מה מציירים</h2>
-          <p className="mb-4 text-sm text-[color:var(--shopli-warm-gray)]">קישורי שותפים: אם תקנו דרכם, שופלי עשויה לקבל עמלה. התמונות של המוכרים.</p>
-          <PopcornSets sets={sets} placement="popcorn_ideas" />
+          <h2 className="mb-4 text-2xl font-bold">עם מה מציירים</h2>
+          <PopcornPickCard pick={pick} placement="popcorn_ideas" />
         </section>
       </PopcornPage>
     </>
