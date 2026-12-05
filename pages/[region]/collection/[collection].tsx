@@ -1,7 +1,10 @@
 import { GetServerSideProps } from 'next';
+import { useState } from 'react';
 import Header from '../../../components/Header';
 import Icon from '../../../components/icons';
 import ProductCard from '../../../components/ProductCard';
+import SortBar from '../../../components/SortBar';
+import { sortProducts, type SortKey } from '../../../lib/sort-products';
 import ShareBar from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import CollectionGlance from '../../../components/CollectionGlance';
@@ -53,6 +56,7 @@ const PICKS_TITLE: Record<string, (name: string, n: number, from: string) => str
 };
 
 export default function CollectionPage({ region, config, collection, content, sections, rtl, noindex, byline, error, related }: any) {
+  const [sort, setSort] = useState<SortKey>('default');
   if (error) {
     return (
       <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -250,8 +254,9 @@ export default function CollectionPage({ region, config, collection, content, se
                     </p>
                   )}
                 </div>
+                {!content && section.products.length > 3 && <SortBar value={sort} onChange={setSort} lang={lang} />}
                 <div className={content ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}>
-                  {section.products.slice(0, content ? 4 : 12).map((p: any) => (
+                  {sortProducts(section.products.slice(0, content ? 4 : 12), content ? 'default' : sort).map((p: any) => (
                     <ProductCard
                       key={p.id}
                       product={p}
