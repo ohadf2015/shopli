@@ -1,0 +1,215 @@
+/**
+ * Database side of the trend engine: reading the signals the radar ranks, and
+ * keeping the guides it writes. Everything fails open: without a database the
+ * blog shows only its hand-written guides.
+ */
+import type { BlogPost } from './blog';
+import type { ArticleFacts } from './trend-article';
+import { GEO_REGION, type BuyerReading, type SalesReading, type SearchReading } from './trend-radar';
+
+export type ArticleStatus = 'published' | 'draft' | 'rejected' | 'retired';
+
+export interface StoredArticle {
+  slug: string;
+  region: string;
+  topic: string;
+  status: ArticleStatus;
+  post: BlogPost;
+  problems: string[];
+  createdAt: string;
+  publishedAt: string | null;
+  refreshedAt: string | null;
+}
+
+export function db(): any {
+  const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+  if (!url) return null;
+  try {
+    const { neon } = require('@neondatabase/serverless');
+    return neon(url);
+  } catch {
+    return null;
+  }
+}
+
+let ensured = false;
+export async function ensureTrendTables(sql: any): Promise<void> {
+  if (ensured) return;
+  await sql`CREATE TABLE IF NOT EXISTS trend_signals (
+    geo TEXT NOT NULL, keyword TEXT NOT NULL, seen_on DATE NOT NULL DEFAULT CURRENT_DATE,
+    level NUMERIC NOT NULL, growth NUMERIC NOT NULL, PRIMARY KEY (geo, keyword, seen_on))`;
+  await sql`ALTER TABLE trend_signals ADD COLUMN IF NOT EXISTS starting BOOLEAN NOT NULL DEFAULT false`;
+  await sql`CREATE TABLE IF NOT EXISTS trend_keywords (
+    geo TEXT NOT NULL, keyword TEXT NOT NULL, source TEXT NOT NULL, parent TEXT,
+    added_on DATE NOT NULL DEFAULT CURRENT_DATE, PRIMARY KEY (geo, keyword))`;
+  await sql`CREATE TABLE IF NOT EXISTS trend_articles (
+    slug TEXT NOT NULL, region TEXT NOT NULL, topic TEXT NOT NULL, status TEXT NOT NULL,
+    post JSONB NOT NULL, facts JSONB, problems JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), published_at TIMESTAMPTZ, refreshed_at TIMESTAMPTZ,
+    PRIMARY KEY (slug, region))`;
+  await sql`CREATE INDEX IF NOT EXISTS trend_articles_region_status ON trend_articles (region, status)`;
+  ensured = true;
+}
+
+/** Keywords found rising under a broad term, scanned alongside the fixed list for 30 days. */
+export async function discoveredKeywords(sql: any, geo: string, limit = 16): Promise<string[]> {
+  const rows: Array<{ keyword: string }> = await sql`
+    SELECT keyword FROM trend_keywords WHERE geo = ${geo} AND added_on >= CURRENT_DATE - 30
+    ORDER BY added_on DESC LIMIT ${limit}`;
+  return rows.map((r) => r.keyword);
+}
+
+export async function addKeyword(sql: any, geo: string, keyword: string, parent: string): Promise<void> {
+  await sql`INSERT INTO trend_keywords (geo, keyword, source, parent) VALUES (${geo}, ${keyword}, 'rising-query', ${parent})
+    ON CONFLICT (geo, keyword) DO NOTHING`;
+}
+
+export async function allKeywords(sql: any): Promise<string[]> {
+  const rows: Array<{ keyword: string }> = await sql`SELECT DISTINCT keyword FROM trend_keywords WHERE added_on >= CURRENT_DATE - 30`;
+  return rows.map((r) => r.keyword);
+}
+
+/** Search readings for the last two weeks, with the days a keyword started. */
+export async function readSearch(sql: any, region: string): Promise<SearchReading[]> {
+  const geo = Object.keys(GEO_REGION).find((g) => GEO_REGION[g] === region);
+  if (!geo) return [];
+  const rows: Array<any> = await sql`
+    SELECT geo, keyword, level::float AS level, growth::float AS growth, starting, seen_on::text AS seen_on
+    FROM trend_signals WHERE geo = ${geo} AND seen_on >= CURRENT_DATE - 14`;
+  return rows.map((r) => ({ geo: r.geo, keyword: r.keyword, level: r.level, growth: r.growth, starting: !!r.starting, seenOn: r.seen_on }));
+}
+
+/** Units sold per day this week and the week before, for products with readings in both. */
+export async function readSales(sql: any, region: string): Promise<SalesReading[]> {
+  const rows: Array<any> = await sql`
+    WITH w AS (
+      SELECT product_id,
+        (max(volume) FILTER (WHERE seen_on > CURRENT_DATE - 7) - min(volume) FILTER (WHERE seen_on > CURRENT_DATE - 7))::float
+          / NULLIF(max(seen_on) FILTER (WHERE seen_on > CURRENT_DATE - 7) - min(seen_on) FILTER (WHERE seen_on > CURRENT_DATE - 7), 0) AS now_rate,
+        (max(volume) FILTER (WHERE seen_on <= CURRENT_DATE - 7) - min(volume) FILTER (WHERE seen_on <= CURRENT_DATE - 7))::float
+          / NULLIF(max(seen_on) FILTER (WHERE seen_on <= CURRENT_DATE - 7) - min(seen_on) FILTER (WHERE seen_on <= CURRENT_DATE - 7), 0) AS before_rate
+      FROM product_volume_snapshots
+      WHERE region = ${region} AND seen_on > CURRENT_DATE - 15
+      GROUP BY product_id
+    )
+    SELECT w.product_id, f.title, w.now_rate, COALESCE(w.before_rate, 0) AS before_rate
+    FROM w JOIN feed_products f ON f.product_id = w.product_id AND f.region = ${region}
+    WHERE w.now_rate IS NOT NULL AND w.now_rate > 0`;
+  return rows.map((r) => ({ region, productId: r.product_id, title: r.title, perDayNow: Number(r.now_rate), perDayBefore: Math.max(0, Number(r.before_rate)) }));
+}
+
+/** Our visitors' buy clicks and orders over 28 days, by product title. Tables that do not exist yet read as empty. */
+export async function readBuyers(sql: any, region: string): Promise<BuyerReading[]> {
+  const out: BuyerReading[] = [];
+  const clicks: Array<any> = await sql`
+    SELECT COALESCE(f.title, '') AS title, count(*)::int AS n
+    FROM affiliate_clicks c LEFT JOIN feed_products f ON f.product_id = c.product_id AND f.region = ${region}
+    WHERE c.clicked_at > now() - interval '28 days' AND c.path LIKE ${`/${region}/%`}
+    GROUP BY 1`.then((r: any) => r, () => []);
+  for (const c of clicks) if (c.title) out.push({ region, title: c.title, clicks: c.n, orders: 0 });
+  // A guide's own clicks count toward its topic, so a topic whose guide sells is written about more.
+  const guideClicks: Array<any> = await sql`
+    SELECT a.topic AS title, count(*)::int AS n
+    FROM affiliate_clicks c JOIN trend_articles a ON c.path LIKE '/' || a.region || '/blog/' || a.slug || '%'
+    WHERE a.region = ${region} AND c.clicked_at > now() - interval '28 days'
+    GROUP BY 1`.then((r: any) => r, () => []);
+  for (const c of guideClicks) out.push({ region, title: c.title, clicks: c.n, orders: 0 });
+  const orders: Array<any> = await sql`
+    SELECT product_title AS title, count(*)::int AS n FROM affiliate_orders
+    WHERE created_at > now() - interval '28 days' AND status <> 'Invalid'
+      AND (click_path LIKE ${`/${region}/%`} OR (click_path IS NULL AND lower(ship_to_country) = ${region === 'uk' ? 'gb' : region}))
+    GROUP BY 1`.then((r: any) => r, () => []);
+  for (const o of orders) out.push({ region, title: o.title, clicks: 0, orders: o.n });
+  return out;
+}
+
+const rowToArticle = (r: any): StoredArticle => ({
+  slug: r.slug,
+  region: r.region,
+  topic: r.topic,
+  status: r.status,
+  post: r.post,
+  problems: r.problems || [],
+  createdAt: new Date(r.created_at).toISOString(),
+  publishedAt: r.published_at ? new Date(r.published_at).toISOString() : null,
+  refreshedAt: r.refreshed_at ? new Date(r.refreshed_at).toISOString() : null,
+});
+
+export async function saveArticle(
+  sql: any,
+  a: { slug: string; region: string; topic: string; status: ArticleStatus; post: BlogPost; facts: ArticleFacts; problems: string[]; refresh?: boolean }
+): Promise<void> {
+  await ensureTrendTables(sql);
+  const published = a.status === 'published';
+  await sql`INSERT INTO trend_articles (slug, region, topic, status, post, facts, problems, published_at)
+    VALUES (${a.slug}, ${a.region}, ${a.topic}, ${a.status}, ${JSON.stringify(a.post)}::jsonb, ${JSON.stringify(a.facts)}::jsonb, ${JSON.stringify(a.problems)}::jsonb, ${published ? new Date().toISOString() : null})
+    ON CONFLICT (slug, region) DO UPDATE SET
+      status = EXCLUDED.status, post = EXCLUDED.post, facts = EXCLUDED.facts, problems = EXCLUDED.problems,
+      published_at = COALESCE(trend_articles.published_at, EXCLUDED.published_at),
+      refreshed_at = ${a.refresh ? new Date().toISOString() : null}`;
+}
+
+export async function setStatus(sql: any, slug: string, region: string, status: ArticleStatus): Promise<boolean> {
+  await ensureTrendTables(sql);
+  const rows = await sql`UPDATE trend_articles SET status = ${status},
+      published_at = CASE WHEN ${status} = 'published' THEN COALESCE(published_at, now()) ELSE published_at END
+    WHERE slug = ${slug} AND region = ${region} RETURNING slug`;
+  return rows.length > 0;
+}
+
+export async function listArticles(sql: any, region?: string): Promise<StoredArticle[]> {
+  await ensureTrendTables(sql);
+  const rows = region
+    ? await sql`SELECT * FROM trend_articles WHERE region = ${region} ORDER BY created_at DESC LIMIT 200`
+    : await sql`SELECT * FROM trend_articles ORDER BY created_at DESC LIMIT 200`;
+  return rows.map(rowToArticle);
+}
+
+/** Topics already drafted, published or turned down in a region, so the cron moves on to the next one. */
+export async function usedTopics(sql: any, region: string): Promise<Set<string>> {
+  // A topic turned down by the checks gets another try after two weeks: the listings will have changed.
+  const rows: Array<{ topic: string }> = await sql`SELECT topic FROM trend_articles WHERE region = ${region}
+    AND (status <> 'rejected' OR created_at > now() - interval '14 days')`;
+  return new Set(rows.map((r) => r.topic));
+}
+
+/** Clicks out of each guide over 28 days: the measure the cron uses to choose what to refresh first. */
+export async function articleClicks(sql: any): Promise<Map<string, number>> {
+  const rows: Array<any> = await sql`
+    SELECT a.region, a.slug, count(c.*)::int AS n
+    FROM trend_articles a LEFT JOIN affiliate_clicks c
+      ON c.path LIKE '/' || a.region || '/blog/' || a.slug || '%' AND c.clicked_at > now() - interval '28 days'
+    WHERE a.status = 'published' GROUP BY 1, 2`.then((r: any) => r, () => []);
+  return new Map(rows.map((r) => [`${r.region}/${r.slug}`, r.n]));
+}
+
+const CACHE_MS = 5 * 60 * 1000;
+let cache: { at: number; posts: BlogPost[] } | null = null;
+
+/**
+ * Published guides, every region. Bounded and cached: a slow or missing
+ * database leaves the blog with its hand-written guides, never an error.
+ */
+export async function publishedTrendPosts(): Promise<BlogPost[]> {
+  if (cache && Date.now() - cache.at < CACHE_MS) return cache.posts;
+  const sql = db();
+  if (!sql) return [];
+  const read = (async () => {
+    const rows: Array<{ post: BlogPost; region: string; published_at: string; refreshed_at: string | null }> = await sql`
+      SELECT post, region, published_at, refreshed_at FROM trend_articles WHERE status = 'published' ORDER BY published_at DESC LIMIT 300`;
+    return rows.map((r) => ({
+      ...r.post,
+      regions: [r.region],
+      publishDate: new Date(r.published_at).toISOString().slice(0, 10),
+      ...(r.refreshed_at ? { updatedDate: new Date(r.refreshed_at).toISOString().slice(0, 10) } : {}),
+    }));
+  })().catch(() => null);
+  const posts = await Promise.race([read, new Promise<null>((r) => setTimeout(() => r(null), 800))]);
+  if (posts) cache = { at: Date.now(), posts };
+  return posts ?? cache?.posts ?? [];
+}
+
+/** A refresh that failed its check still counts as tried, so the same guide is not redrafted every day. */
+export async function markTried(sql: any, slug: string, region: string): Promise<void> {
+  await sql`UPDATE trend_articles SET refreshed_at = now() WHERE slug = ${slug} AND region = ${region}`;
+}

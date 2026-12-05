@@ -4,7 +4,7 @@ import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
-import { blogPostNativeRegions, getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
+import { blogPostNativeRegions, getBlogPost, getBlogPostLive, isBlogPostInRegion } from '../../../lib/blog';
 import { cheapestSeller, pickCandidates, pickPageSize, BlogPick } from '../../../lib/blog-picks';
 import RelatedReads from '../../../components/RelatedReads';
 import BlogComparison from '../../../components/BlogComparison';
@@ -355,8 +355,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
 
   // 404 rather than render: a country-specific post (import tax rules, say) is
   // wrong in the other locales, not merely untranslated.
-  if (!isBlogPostInRegion(slug, region)) return { notFound: true };
-  const post = getBlogPost(slug);
+  const post = await getBlogPostLive(slug, region);
   if (!post) return { notFound: true };
 
   // Resolve each pick to a real listing. Bounded to six: these are six

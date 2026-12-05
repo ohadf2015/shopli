@@ -16,10 +16,10 @@ import { AI_CATALOG_PATH, MCP_CARD_PATH, MCP_PATH } from '../lib/agent-discovery
  * Generated from the same data the sitemap uses rather than checked in as a
  * static file, so adding a collection or guide can't silently leave it stale.
  */
-function buildLlmsTxt(): string {
+function buildLlmsTxt(extra: BlogPost[] = []): string {
   const en = (obj: any) => obj?.en || Object.values(obj || {})[0] || '';
   const collections = getAllCollections();
-  const guides = blogPosts.filter((p) => (p.category as string) !== 'draft');
+  const guides = [...blogPosts.filter((p) => (p.category as string) !== 'draft'), ...extra];
   // A region-restricted post 404s under /eu, so link it where it actually lives.
   const guideUrl = (p: BlogPost) => `${SITE_URL}/${p.regions?.[0] || 'eu'}/blog/${p.slug}`;
   // Israel is the main market and the only one with its own tools, yet every
@@ -95,7 +95,9 @@ function buildLlmsTxt(): string {
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
-  res.write(buildLlmsTxt());
+  const { allBlogPostsLive } = await import('../lib/blog');
+  const live = await allBlogPostsLive();
+  res.write(buildLlmsTxt(live.filter((p) => !blogPosts.includes(p))));
   res.end();
   return { props: {} };
 };

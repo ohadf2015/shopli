@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
-import { fetchTrends } from '../../../lib/google-trends';
-import { SEEDS, startingFrom, type Signal } from '../../../lib/trend-signals';
+import { cookie, fetchRisingQueries, fetchTrends } from '../../../lib/google-trends';
+import { DISCOVERY_TERMS, SEEDS, startingFrom, worthScanning, type Signal } from '../../../lib/trend-signals';
+import { addKeyword, discoveredKeywords, ensureTrendTables } from '../../../lib/trend-store';
 import { searchAliExpress } from '../../../lib/aliexpress';
 import { passesFeaturedGate } from '../../../lib/quality';
 import { saveProductCopy } from '../../../lib/product-copy';
@@ -15,7 +16,9 @@ const DEADLINE_MS = 240_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Google Trends scan, one country per run and three runs a day, because Google throttles one address after about 70 requests. A keyword that
+ * Google Trends scan, one country per run and three runs a day, because Google throttles one address after about 70 requests.
+ * Each run first reads the rising searches under one broad term ("toy", "gift" and so on) and adds the ones AliExpress sells
+ * to the list for 30 days, so a new craze is scanned before anyone names it. A keyword that
  * jumps while it was flat the days before is "starting"; for those the live
  * AliExpress search runs at once and the best sellers get a saved page copy.
  * Stops on the first blocked request rather than hammering Google.
@@ -30,9 +33,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const started = Date.now();
   const dry = req.query.dry === '1';
 
-  await sql`CREATE TABLE IF NOT EXISTS trend_signals (
-    geo TEXT NOT NULL, keyword TEXT NOT NULL, seen_on DATE NOT NULL DEFAULT CURRENT_DATE,
-    level NUMERIC NOT NULL, growth NUMERIC NOT NULL, PRIMARY KEY (geo, keyword, seen_on))`;
+  await ensureTrendTables(sql);
 
   const codes = Object.keys(GEOS);
   const day = Math.floor(Date.now() / 86400000);
@@ -42,11 +43,33 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const read: Signal[] = [];
   let blocked: string | null = null;
 
+  const discovered: Array<{ geo: string; keyword: string; rise: number }> = [];
   for (const geo of today) {
-    for (let i = 0; i < SEEDS.length && !blocked; i += 4) {
+    // One cookie per run: fetching it per request spent a third of Google's ~70-request allowance.
+    const jar = await cookie(geo).catch(() => '');
+    const extra = (await discoveredKeywords(sql, geo).catch(() => [])).filter((k) => !SEEDS.includes(k));
+    const keywords = [...SEEDS, ...extra];
+
+    // New names first: the rising searches under one broad term, kept when AliExpress sells them.
+    const term = DISCOVERY_TERMS[(day * 3 + slot) % DISCOVERY_TERMS.length];
+    try {
+      const known = new Set(keywords);
+      for (const q of await fetchRisingQueries(term, geo, GEOS[geo].hl, jar)) {
+        if (!worthScanning(q.query, q.rise, known) || discovered.length >= 6) continue;
+        const sold = (await searchAliExpress(q.query, GEOS[geo].region, 10).catch(() => [])).filter(passesFeaturedGate);
+        if (sold.length < 3) continue;
+        discovered.push({ geo, keyword: q.query, rise: q.rise });
+        if (!dry) await addKeyword(sql, geo, q.query, term);
+      }
+    } catch (e) {
+      blocked = `${geo} rising: ${String((e as Error).message).slice(0, 80)}`;
+    }
+    await sleep(2000);
+
+    for (let i = 0; i < keywords.length && !blocked; i += 4) {
       if (Date.now() - started > DEADLINE_MS) { blocked = 'deadline'; break; }
       try {
-        for (const r of await fetchTrends(SEEDS.slice(i, i + 4), geo, 'headphones', GEOS[geo].hl)) read.push({ geo, ...r });
+        for (const r of await fetchTrends(keywords.slice(i, i + 4), geo, 'headphones', GEOS[geo].hl, jar)) read.push({ geo, ...r });
       } catch (e) {
         blocked = `${geo}: ${String((e as Error).message).slice(0, 80)}`;
       }
@@ -62,9 +85,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const starting = startingFrom(read, history);
 
   if (!dry && read.length) {
-    await sql`INSERT INTO trend_signals (geo, keyword, level, growth)
-      SELECT * FROM UNNEST(${read.map((r) => r.geo)}::text[], ${read.map((r) => r.keyword)}::text[], ${read.map((r) => r.level)}::numeric[], ${read.map((r) => r.growth)}::numeric[])
-      ON CONFLICT (geo, keyword, seen_on) DO UPDATE SET level = EXCLUDED.level, growth = EXCLUDED.growth`;
+    const isStart = new Set(starting.map((s) => `${s.geo}/${s.keyword}`));
+    await sql`INSERT INTO trend_signals (geo, keyword, level, growth, starting)
+      SELECT * FROM UNNEST(${read.map((r) => r.geo)}::text[], ${read.map((r) => r.keyword)}::text[], ${read.map((r) => r.level)}::numeric[], ${read.map((r) => r.growth)}::numeric[], ${read.map((r) => isStart.has(`${r.geo}/${r.keyword}`))}::boolean[])
+      ON CONFLICT (geo, keyword, seen_on) DO UPDATE SET level = EXCLUDED.level, growth = EXCLUDED.growth, starting = EXCLUDED.starting`;
   }
 
   const pages: Array<{ geo: string; keyword: string; saved: number }> = [];
@@ -75,6 +99,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     pages.push({ geo: s.geo, keyword: s.keyword, saved: found.length });
   }
 
-  console.log('[GOOGLE-TRENDS]', JSON.stringify({ geos: today, read: read.length, starting: starting.map((s) => `${s.geo}:${s.keyword}:${s.growth}`), blocked }));
-  res.status(200).json({ dry, geos: today, read: read.length, blocked, starting, pages, ms: Date.now() - started });
+  console.log('[GOOGLE-TRENDS]', JSON.stringify({ geos: today, read: read.length, discovered: discovered.map((d) => `${d.geo}:${d.keyword}`), starting: starting.map((s) => `${s.geo}:${s.keyword}:${s.growth}`), blocked }));
+  res.status(200).json({ dry, geos: today, read: read.length, blocked, discovered, starting, pages, ms: Date.now() - started });
 }

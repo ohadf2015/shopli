@@ -1,6 +1,6 @@
 import { SITE_URL, SITE_NAME, SITE_TAGLINE } from './seo';
 import { getAllCollections } from './collections';
-import { blogPosts } from './blog';
+import { blogPosts, type BlogPost } from './blog';
 import { comparisons } from './comparisons';
 
 const en = (obj: any): string => obj?.en || Object.values(obj || {})[0] || '';
@@ -10,7 +10,8 @@ const en = (obj: any): string => obj?.en || Object.values(obj || {})[0] || '';
  * Markdown file, built from the same data as /llms.txt and the pages so it
  * cannot drift from them. English only; the other locales are translations.
  */
-export function buildLlmsFullTxt(): string {
+/** `extra`: guides the trend engine published, read by the page before building. */
+export function buildLlmsFullTxt(extra: BlogPost[] = []): string {
   const out: string[] = [
     `# ${SITE_NAME}`,
     '',
@@ -19,7 +20,7 @@ export function buildLlmsFullTxt(): string {
   ];
 
   out.push('## Buying guides', '');
-  for (const p of blogPosts.filter((p) => (p.category as string) !== 'draft')) {
+  for (const p of [...blogPosts.filter((p) => (p.category as string) !== 'draft'), ...extra]) {
     out.push(`### ${en(p.title)}`, '', `URL: ${SITE_URL}/${p.regions?.[0] || 'eu'}/blog/${p.slug}`, '', en(p.intro), '');
     for (const s of p.sections) out.push(`#### ${en(s.heading)}`, '', en(s.body), '');
     if (p.comparison) {

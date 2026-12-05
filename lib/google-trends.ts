@@ -21,15 +21,15 @@ export function readSeries(points: Array<{ value: number[] }>, keywords: string[
   });
 }
 
-async function cookie(geo: string): Promise<string> {
+export async function cookie(geo: string): Promise<string> {
   const r = await fetch(`https://trends.google.com/trends/?geo=${geo}`, { headers: { 'user-agent': UA }, redirect: 'manual' });
   const set: string[] = (r.headers as any).getSetCookie?.() ?? [];
   return set.map((c) => c.split(';')[0]).join('; ');
 }
 
 /** One request for up to 4 keywords plus the anchor; throws on 429 so the caller can pause. */
-export async function fetchTrends(keywords: string[], geo: string, anchor = 'headphones', hl = 'en-US'): Promise<TrendReading[]> {
-  const headers = { 'user-agent': UA, cookie: await cookie(geo) };
+export async function fetchTrends(keywords: string[], geo: string, anchor = 'headphones', hl = 'en-US', jar?: string): Promise<TrendReading[]> {
+  const headers = { 'user-agent': UA, cookie: jar ?? (await cookie(geo)) };
   const items = [...keywords, anchor].map((keyword) => ({ keyword, geo, time: 'today 3-m' }));
   const q = new URLSearchParams({ hl, tz: '0', req: JSON.stringify({ comparisonItem: items, category: 0, property: '' }) });
   const ex = await fetch(`${BASE}/explore?${q}`, { headers });
@@ -40,4 +40,32 @@ export async function fetchTrends(keywords: string[], geo: string, anchor = 'hea
   const ml = await fetch(`${BASE}/widgetdata/multiline?${m}`, { headers });
   if (!ml.ok) throw new Error(`multiline ${ml.status}`);
   return readSeries(parseGuarded(await ml.text()).default.timelineData, keywords, anchor);
+}
+
+export interface RisingQuery { query: string; /** Percent rise, or Infinity for "Breakout". */ rise: number }
+
+/** The "rising" list of a related-queries widget: new searches growing fastest under a broad term. */
+export function readRising(data: any): RisingQuery[] {
+  const lists: any[] = data?.default?.rankedList ?? [];
+  const rising = lists[1]?.rankedKeyword ?? [];
+  return rising
+    .map((k: any) => ({
+      query: String(k?.query ?? '').trim().toLowerCase(),
+      rise: /breakout/i.test(String(k?.formattedValue ?? '')) ? Infinity : Number(k?.value) || 0,
+    }))
+    .filter((k: RisingQuery) => k.query);
+}
+
+/** Searches rising fastest under `term` over the last 7 days: how a new trend shows up before anyone names it. */
+export async function fetchRisingQueries(term: string, geo: string, hl = 'en-US', jar?: string): Promise<RisingQuery[]> {
+  const headers = { 'user-agent': UA, cookie: jar ?? (await cookie(geo)) };
+  const q = new URLSearchParams({ hl, tz: '0', req: JSON.stringify({ comparisonItem: [{ keyword: term, geo, time: 'now 7-d' }], category: 0, property: '' }) });
+  const ex = await fetch(`${BASE}/explore?${q}`, { headers });
+  if (!ex.ok) throw new Error(`explore ${ex.status}`);
+  const widget = parseGuarded(await ex.text()).widgets.find((w: any) => w.id === 'RELATED_QUERIES');
+  if (!widget) return [];
+  const r = new URLSearchParams({ hl, tz: '0', req: JSON.stringify(widget.request), token: widget.token });
+  const rel = await fetch(`${BASE}/widgetdata/relatedsearches?${r}`, { headers });
+  if (!rel.ok) throw new Error(`relatedsearches ${rel.status}`);
+  return readRising(parseGuarded(await rel.text()));
 }
