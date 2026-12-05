@@ -1,3 +1,4 @@
+import { popcornPath } from '../lib/popcorn-path';
 import { GetServerSideProps } from 'next';
 import { REGIONS } from '../lib/regions';
 import { cacheIfNotEmpty } from '../lib/cache';
@@ -137,11 +138,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     });
   }
 
-  urls.push(
-    { loc: `${SITE_URL}/popcorn-pens`, changefreq: 'daily', priority: 0.8, images: [`${SITE_URL}/popcorn/hero.webp`] },
-    { loc: `${SITE_URL}/popcorn-pens/ideas`, changefreq: 'monthly', priority: 0.6 },
-  );
-
   // Regional homepages
   for (const region of regionCodes) {
     urls.push({
@@ -166,6 +162,10 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         lastmod: today,
       });
     }
+    urls.push(
+      { loc: `${SITE_URL}${popcornPath(region)}`, changefreq: 'daily', priority: 0.8, images: [`${SITE_URL}/popcorn/hero.webp`] },
+      { loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 },
+    );
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
     // Collections hub — links every collection page, grouped by theme
     urls.push({

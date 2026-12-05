@@ -1,16 +1,22 @@
 import type { PopcornPick } from '../lib/popcorn';
+import { popcornCopy, TIME_ZONES } from '../lib/popcorn-copy';
+import { getRegion } from '../lib/regions';
 import { outHref } from '../lib/out-link';
 import { productImage, cdnImage } from '../lib/img';
 
-const checked = (iso: string) =>
-  new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(new Date(iso));
-
 /** The single recommended set, with only the things that were actually looked up. */
-export default function PopcornPickCard({ pick, placement }: { pick: PopcornPick | null; placement: string }) {
+export default function PopcornPickCard({ pick, placement, region }: { pick: PopcornPick | null; placement: string; region: string }) {
+  const config = getRegion(region);
+  const t = popcornCopy(config.lang).card;
+  const checked = (iso: string) =>
+    new Intl.DateTimeFormat(config.locale === 'en-EU' ? 'en-GB' : config.locale, {
+      day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONES[region],
+      ...(region === 'il' ? {} : { timeZoneName: 'short' }),
+    }).format(new Date(iso));
   if (!pick) {
     return (
       <p className="rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">
-        אין לנו כרגע סט שאנחנו מוכנים להמליץ עליו. נסו שוב מאוחר יותר.
+        {t.none}
       </p>
     );
   }
@@ -25,24 +31,24 @@ export default function PopcornPickCard({ pick, placement }: { pick: PopcornPick
       data-product-title={set.title}
       data-price={set.price}
       data-currency={set.currency}
-      data-region="il"
+      data-region={region}
       data-category="popcorn-pens"
     >
       <figure className="m-0">
         <img {...productImage(set.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} alt={set.title} className="aspect-square w-full rounded-2xl object-cover" />
-        <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">התמונה של המוכר.</figcaption>
+        <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">{t.sellerPhoto}</figcaption>
       </figure>
       <div className="flex flex-col gap-4">
-        <p className="text-4xl font-extrabold">₪{set.price} <span className="text-sm font-normal text-[color:var(--shopli-warm-gray)]">לפני משלוח</span></p>
+        <p className="text-4xl font-extrabold">{config.currencySymbol}{set.price} <span className="text-sm font-normal text-[color:var(--shopli-warm-gray)]">{t.beforeShipping}</span></p>
         <ul className="space-y-1 font-semibold">
-          <li><Tick />המחיר נבדק ב-{checked(pick.checkedAt)}</li>
-          {set.volume > 0 && <li><Tick />{set.volume.toLocaleString('he-IL')} הזמנות באליאקספרס</li>}
+          <li><Tick />{t.checkedAt(checked(pick.checkedAt))}</li>
+          {set.volume > 0 && <li><Tick />{t.orders(set.volume.toLocaleString(config.locale))}</li>}
           {reviews && reviews.ratingCount > 0 && (
-            <li><Tick />{reviews.averageStars.toFixed(1)} מתוך 5, לפי {reviews.ratingCount} דירוגים של קונים</li>
+            <li><Tick />{t.rating(reviews.averageStars.toFixed(1), reviews.ratingCount)}</li>
           )}
         </ul>
         {reviews && reviews.ratingCount > 0 && (
-          <div aria-label="התפלגות הדירוגים">
+          <div aria-label={t.histogram}>
             {([5, 4, 3, 2, 1] as const).map((s) => (
               <div key={s} className="flex items-center gap-2 text-xs">
                 <span className="w-6">{s}★</span>
@@ -61,17 +67,17 @@ export default function PopcornPickCard({ pick, placement }: { pick: PopcornPick
           data-cta={placement}
           className="pop-cta flex min-h-14 items-center justify-center rounded-2xl bg-[color:var(--shopli-orange)] text-lg font-extrabold text-[color:var(--shopli-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]"
         >
-          לקנייה באליאקספרס
+          {t.buy}
         </a>
-        <p className="text-xs text-[color:var(--shopli-warm-gray)]">קישור שותפים: אם תקנו דרכו, שופלי עשויה לקבל עמלה.</p>
+        <p className="text-xs text-[color:var(--shopli-warm-gray)]">{t.affiliate}</p>
       </div>
       {(photos.length > 0 || good || bad) && (
         <div className="md:col-span-2">
-          <h3 className="mb-2 font-bold">מקונים של הסט הזה</h3>
+          <h3 className="mb-2 font-bold">{t.fromBuyers}</h3>
           {photos.length > 0 && (
             <div className="mb-3 grid grid-cols-4 gap-2">
               {photos.map((src) => (
-                <img key={src} src={cdnImage(src, 220)} alt="תמונה שצירף קונה לביקורת" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                <img key={src} src={cdnImage(src, 220)} alt={t.buyerPhoto} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
               ))}
             </div>
           )}
@@ -83,12 +89,12 @@ export default function PopcornPickCard({ pick, placement }: { pick: PopcornPick
               </blockquote>
             ))}
           </div>
-          <p className="mt-2 text-xs text-[color:var(--shopli-warm-gray)]">ביקורות מאליאקספרס, כולל תרגום אוטומטי שלהם.</p>
+          <p className="mt-2 text-xs text-[color:var(--shopli-warm-gray)]">{t.reviewsSource}</p>
         </div>
       )}
       <p className="text-sm md:col-span-2">
-        <strong>איך בחרנו:</strong> מבין הסטים שמצאנו, זה עם הדירוג הטוב ביותר, מספיק ביקורות ומעט דירוגים נמוכים.{' '}
-        <strong>מה לא בדקנו:</strong> לא החזקנו את העטים בידיים ולא ראינו אישור תקן. חלק מהקונים דירגו לפני שניסו לחמם.
+        <strong>{t.how}</strong> {t.howBody}{' '}
+        <strong>{t.notChecked}</strong> {t.notCheckedBody}
       </p>
     </article>
   );

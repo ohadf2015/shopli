@@ -1,3 +1,5 @@
+import { popcornPath } from '../lib/popcorn-path';
+import { popcornCopy } from '../lib/popcorn-copy';
 import Link from 'next/link';
 import { getRegion, RegionCode } from '../lib/regions';
 import { winterCopy } from '../lib/winter';
@@ -159,7 +161,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
     { href: `${base}/blog`, label: t.guides },
     { href: `/deals?region=${currentRegion}`, label: t.deals },
     { href: `${base}/wishlist`, label: t.wishlist },
-    ...(region.code === 'il' ? [{ href: '/popcorn-pens', label: 'עטי פופקורן' }] : []),
+    { href: popcornPath(region.code), label: popcornCopy(lang).name },
   ];
 
   const legalLinks = [

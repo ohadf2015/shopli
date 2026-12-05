@@ -36,21 +36,23 @@ export interface PopcornPick {
 }
 
 /** One live popcorn pen set with what its buyers said. */
-export async function popcornPick(): Promise<PopcornPick | null> {
+export async function popcornPick(region: string): Promise<PopcornPick | null> {
+  // Translated titles word "popcorn" too many ways to filter on, so match on English ones.
+  const language = region === 'il' ? undefined : 'EN';
   const batches = await Promise.all(
-    ['popcorn pen', 'puffy popcorn pens'].map((q) => searchAliExpress(q, 'il', 20).catch(() => [] as SearchProduct[]))
+    ['popcorn pen', 'puffy popcorn pens'].map((q) => searchAliExpress(q, region, 20, language).catch(() => [] as SearchProduct[]))
   );
   const found = new Map(batches.flat().filter((p) => isPopcornPen(p.title)).map((p) => [p.id, p]));
   const candidates = await Promise.all(
     [...found.values()]
       .sort((a, b) => b.volume - a.volume)
       .slice(0, 8)
-      .map(async (p) => ({ ...p, reviews: await fetchProductReviews(p.id, 'il') }))
+      .map(async (p) => ({ ...p, reviews: await fetchProductReviews(p.id, region) }))
   );
   const best = pickSet(candidates);
   if (!best) return null;
   // The by-id lookup is the price the checkout shows.
-  const [priced] = await getProductsByIds([best.id], 'il').catch(() => [] as SearchProduct[]);
+  const [priced] = await getProductsByIds([best.id], region).catch(() => [] as SearchProduct[]);
   if (!priced) return null;
   const [set] = await withPromotionLinks([priced]);
   return { set, reviews: best.reviews, checkedAt: new Date().toISOString() };
