@@ -1,0 +1,23 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { prewarmPaths, warmPaths } from '../lib/prewarm';
+
+test('every slow price page type is on the warm list, IL in full', () => {
+  const paths = prewarmPaths();
+  for (const re of [/^\/il\/mood\//, /^\/il\/compare\//, /^\/il\/collection\//, /^\/il\/trending$/, /^\/us\/winter$/]) {
+    assert.ok(paths.some((p) => re.test(p)), String(re));
+  }
+  assert.equal(new Set(paths).size, paths.length);
+});
+
+test('warming stops starting pages at the deadline and counts failures', async () => {
+  const seen: string[] = [];
+  const fake = (async (url: string) => {
+    seen.push(url);
+    return { ok: !url.endsWith('bad'), arrayBuffer: async () => new ArrayBuffer(0) };
+  }) as unknown as typeof fetch;
+  const r = await warmPaths('https://x', ['/a', '/bad', '/c'], Date.now() + 10_000, 2, fake);
+  assert.deepEqual({ warmed: r.warmed, failed: r.failed, skipped: r.skipped }, { warmed: 2, failed: 1, skipped: 0 });
+  const late = await warmPaths('https://x', ['/a', '/b'], Date.now() - 1, 2, fake);
+  assert.equal(late.skipped, 2);
+});

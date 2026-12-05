@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { goTarget, goProductId, isBotUserAgent } from '../../lib/out-link';
-import { generatePromotionLinks } from '../../lib/aliexpress';
+import { goTarget, goProductId, isBotUserAgent, isTrackedExit, aliexpressItemId } from '../../lib/out-link';
+import { generatePromotionLinks, ensureAffiliateTracking } from '../../lib/aliexpress';
 import { fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 
@@ -30,9 +30,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ]);
   }
 
-  if (target) return res.redirect(302, target);
-  // A saved item without a promotion link: ask for one, and fall back to the
-  // plain item page so the shopper still lands on the product.
-  const links = await generatePromotionLinks([id as string]).catch(() => new Map<string, string>());
-  res.redirect(302, links.get(id as string) || `https://www.aliexpress.com/item/${id}.html`);
+  if (target && isTrackedExit(target)) return res.redirect(302, target);
+  // Anything else is an item without a promotion link (an old shared link, an
+  // agent buy link, a saved item): ask for one now, so the visit is credited.
+  // Only when the API gives none does the shopper go to the item page itself.
+  const itemId = id || aliexpressItemId(target);
+  if (!itemId) return res.redirect(302, target as string);
+  const links = await generatePromotionLinks([itemId]).catch(() => new Map<string, string>());
+  res.redirect(302, links.get(itemId) || ensureAffiliateTracking(target || '', itemId));
 }

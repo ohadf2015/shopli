@@ -6,6 +6,12 @@ import { recordVolumes } from '../../../lib/trend-velocity';
 import { recordFeedProducts, pruneFeedProducts } from '../../../lib/feed-store';
 import { collectionGoogleCategory, DEFAULT_GOOGLE_CATEGORY, GmcFeedItem } from '../../../lib/gmc-feed';
 import { ALL_REGIONS, getRegion } from '../../../lib/regions';
+import { collectionsForSweep } from '../../../lib/collection-rotation';
+
+/** Collections a non-IL region reads per day; the rest follow on later days. */
+const COLLECTIONS_PER_OTHER_REGION = 10;
+/** Stop starting collection searches this long into the run, so the 300s ceiling is never reached. */
+const COLLECTION_SWEEP_BUDGET_MS = 150_000;
 
 /**
  * Daily order-count snapshot. Velocity is a difference between two readings,
@@ -35,7 +41,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const results: Record<string, number> = {};
   const feedResults: Record<string, number> = {};
   await Promise.all(
-    ALL_REGIONS.map(async ({ code }) => {
+    ALL_REGIONS.map(async ({ code }, regionIndex) => {
       const seen = new Map<string, { id: string; volume?: number; price?: number }>();
       const feedItems = new Map<string, GmcFeedItem>();
       const lang = getRegion(code).lang;
@@ -71,10 +77,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // been snapshotted. So the history we were building described a catalogue
       // no visitor could reach. Sweep both.
       //
-      // ponytail: collections for `il` only — 78 more searches, and this cron
-      // has a 300s ceiling. Widen to every region once one run's duration is
-      // known to have room.
-      const collections = code === 'il' ? getAllCollections() : [];
+      // IL sweeps every collection; other regions take a rotating slice (see
+      // lib/collection-rotation.ts) so each day reads new keywords and the
+      // catalogue grows instead of re-reading the same products.
+      const collections = collectionsForSweep(getAllCollections(), regionIndex, new Date(), code === 'il' ? null : COLLECTIONS_PER_OTHER_REGION);
 
       const trendResults = await Promise.all(
         getTrendCategories(code).map(async (cat) => {
@@ -88,12 +94,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       const collectionResults = await Promise.all(
-        collections
-          .filter((c) => c.keywords && c.keywords.length > 0)
-          .map(async (coll) => {
-            const products = await searchCollection(code, [coll.keywords![0]], 8).catch(() => []);
-            return { coll, products };
-          })
+        collections.map(async ({ coll, keyword }) => {
+          // Past the budget a collection is skipped, not cut off mid-search.
+          if (Date.now() - started > COLLECTION_SWEEP_BUDGET_MS) return { coll, products: [] };
+          const products = await searchCollection(code, [keyword], 8).catch(() => []);
+          return { coll, products };
+        })
       );
       for (const { coll, products } of collectionResults) {
         collect(

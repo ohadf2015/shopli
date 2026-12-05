@@ -10,6 +10,7 @@ import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
 import { listDemandPages } from '../lib/product-copy';
 import { listCataloguePages } from '../lib/feed-store';
+const { ENDED_PRODUCTS } = require('../lib/ended-products') as { ENDED_PRODUCTS: Record<string, unknown> };
 
 function xmlEncode(s: string): string {
   return s
@@ -287,8 +288,12 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   // Product detail pages — static demo catalog + dynamic AliExpress deals.
   // Dynamic product IDs are collected at generation time from all collection
   // keyword searches (see above). 9 locale alternates per product.
-  for (const region of regionCodes) {
-    for (const pid of allProductIds) {
+  // Live-search ids were found by an IL search, so only IL is certain to resolve
+  // them: the other regions' by-id lookups return nothing for some (a 404 URL in
+  // the sitemap, e.g. /uk/product/1005007938028376). Those regions list what
+  // their own sweep stored (the catalogue below). Ended listings never go in.
+  for (const region of regionCodes.filter((r) => r === 'il')) {
+    for (const pid of allProductIds.filter((id) => !ENDED_PRODUCTS[id])) {
       urls.push({
         loc: `${SITE_URL}/${region}/product/${pid}`,
         changefreq: 'weekly',
@@ -306,7 +311,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const [demand, catalogue] = await Promise.all([within(listDemandPages()), within(listCataloguePages())]);
   const addProduct = (region: string, id: string, priority: number, lastmod: string, image: string) => {
     const loc = `${SITE_URL}/${region}/product/${id}`;
-    if (!regionCodes.includes(region) || listed.has(loc)) return;
+    if (!regionCodes.includes(region) || listed.has(loc) || ENDED_PRODUCTS[id]) return;
     listed.add(loc);
     urls.push({ loc, changefreq: 'daily', priority, lastmod, images: image ? [image] : [] });
   };
