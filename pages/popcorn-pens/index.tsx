@@ -2,26 +2,26 @@ import { useState } from 'react';
 import type { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import SeoHead from '../../components/SeoHead';
-import PopcornSets from '../../components/PopcornSets';
-import { PopcornPage, HeroLoop } from '../../components/PopcornPage';
-import { popcornSets } from '../../lib/popcorn';
-import type { SearchProduct } from '../../lib/aliexpress';
+import PopcornPickCard from '../../components/PopcornPick';
+import { PopcornPage, DemoVideo } from '../../components/PopcornPage';
+import { popcornPick, type PopcornPick } from '../../lib/popcorn';
 import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../lib/cache';
 import { SITE_URL, faqJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE } from '../../lib/landed-cost';
 
 const FAQ = [
-  { question: 'מה זה עטי פופקורן?', answer: 'עטים עם צבע שתופח כשמחממים אותו. מציירים כמו בטוש, מחממים, והקו הופך לבליטה רכה. קוראים להם גם טושים פופקורן או Popcorn Pens.' },
-  { question: 'איך משתמשים בעטי פופקורן?', answer: 'מציירים בקו עבה על נייר או קרטון, ומבוגר מחמם עם מייבש שיער. נוגעים רק אחרי שהציור התקרר.' },
+  { question: 'מה זה עטי פופקורן?', answer: 'עטים עם צבע שתופח כשמחממים אותו. מציירים, מייבשים, מחממים, והקו הופך לבליטה רכה. קוראים להם גם טושים פופקורן או Popcorn Pens.' },
+  { question: 'איך משתמשים בעטי פופקורן?', answer: 'מציירים בשכבה עבה על נייר או קרטון, מייבשים כשעה, ומבוגר מחמם עם מייבש שיער. נוגעים רק אחרי שהציור התקרר.' },
   { question: 'אפשר בלי מייבש שיער?', answer: 'בהוראות של המוכרים מחממים במייבש שיער. לא בדקנו מקורות חום אחרים. אל תחממו באש.' },
-  { question: 'זה באמת עובד?', answer: 'לא בדקנו את העטים בעצמנו. לפני שקונים, פתחו את דף המוצר וחפשו ביקורות עם תמונות של קונים.' },
+  { question: 'זה באמת עובד?', answer: 'בסרטון שבראש הדף רואים את זה קורה. אנחנו לא בדקנו את העטים בעצמנו, אז קראו גם את הביקורות הפחות טובות.' },
   { question: 'מאיזה גיל?', answer: 'לא לילדים מתחת לגיל 3. את החימום צריך לעשות מבוגר. בדקו את הגיל שכתוב על האריזה, ואת פרטי הבטיחות אצל המוכר.' },
   { question: 'כמה זמן לוקח המשלוח ומה העלות?', answer: 'זמן ההגעה ודמי המשלוח משתנים בין מוכרים ומופיעים בדף המוצר באליאקספרס. בדקו אותם לפני התשלום, בעיקר אם זו מתנה עם תאריך.' },
   { question: 'משלמים מע״מ על ההזמנה?', answer: `על הזמנה אישית בשווי של עד $${DUTY_FREE_THRESHOLD_USD} אין מע״מ. מעל הסכום הזה משלמים מע״מ של ${Math.round(IL_VAT_RATE * 100)}%.` },
 ];
 
 const STEPS = [
-  ['מציירים', 'קו עבה על נייר או קרטון. בקו דק כמעט לא מרגישים את הבליטה.'],
+  ['מציירים', 'ישר מהשפופרת, על נייר או קרטון. ככל שהשכבה עבה יותר, היא תופחת יותר.'],
+  ['מייבשים', 'נותנים לציור להתייבש כשעה לפני החימום.'],
   ['מחממים', 'מבוגר מעביר מייבש שיער מעל הציור.'],
   ['מחכים', 'נוגעים רק כשזה התקרר.'],
 ];
@@ -47,14 +47,13 @@ function HeatDemo() {
   );
 }
 
-export const getServerSideProps: GetServerSideProps<{ sets: SearchProduct[] }> = async ({ res }) => {
-  const sets = await popcornSets().catch(() => [] as SearchProduct[]);
-  cacheIfNotEmpty(res, sets.length > 0 && offersChecked(sets), PRICE_PAGE_CACHE);
-  return { props: { sets: JSON.parse(JSON.stringify(sets)) } };
+export const getServerSideProps: GetServerSideProps<{ pick: PopcornPick | null }> = async ({ res }) => {
+  const pick = await popcornPick().catch(() => null);
+  cacheIfNotEmpty(res, !!pick?.reviews && offersChecked([pick.set]), PRICE_PAGE_CACHE);
+  return { props: { pick: JSON.parse(JSON.stringify(pick)) } };
 };
 
-export default function PopcornPensPage({ sets }: { sets: SearchProduct[] }) {
-  const from = sets.length ? Math.min(...sets.map((s) => s.price)) : null;
+export default function PopcornPensPage({ pick }: { pick: PopcornPick | null }) {
   return (
     <>
       <SeoHead
@@ -62,27 +61,33 @@ export default function PopcornPensPage({ sets }: { sets: SearchProduct[] }) {
         path="/popcorn-pens"
         canonical={`${SITE_URL}/popcorn-pens`}
         hreflang={false}
-        title="עטי פופקורן: מחירים, איך משתמשים ומה לבדוק | Shopli"
-        description="עטי פופקורן (טושים שתופחים בחום): סטים ומחירים עדכניים מאליאקספרס, הוראות שימוש, בטיחות ושאלות נפוצות."
+        title="עטי פופקורן: סרטון, מחיר ואיך משתמשים | Shopli"
+        description="עטי פופקורן (טושים שתופחים בחום): סרטון אמיתי, מחיר עדכני וביקורות קונים, הוראות שימוש, בטיחות ושאלות נפוצות."
         image={`${SITE_URL}/popcorn/hero.webp`}
         jsonLd={[faqJsonLd(FAQ)!, breadcrumbJsonLd([{ name: 'Shopli', url: `${SITE_URL}/il` }, { name: 'עטי פופקורן', url: `${SITE_URL}/popcorn-pens` }])]}
       />
       <PopcornPage>
-        <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="relative isolate grid items-center gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          {['top-0 left-4 h-6 w-6 bg-pink-400', 'top-1/2 right-0 h-3 w-3 bg-teal-500', 'bottom-4 left-1/2 h-4 w-4 bg-amber-400', 'top-6 left-1/2 h-3 w-3 bg-orange-500'].map((c, i) => (
+            <span key={c} aria-hidden="true" className={`pop-dot pointer-events-none absolute -z-10 rounded-full opacity-60 ${c}`} style={{ animationDelay: `${i * 0.7}s` }} />
+          ))}
           <div>
-            <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">עטי פופקורן: מציירים, מחממים, והצבע תופח</h1>
+            <h1 className="text-4xl font-extrabold leading-tight sm:text-6xl">
+              {'עטי פופקורן: מציירים, מחממים, והצבע תופח'.split(' ').map((w, i) => (
+                <span key={i}><span className="pop-word" style={{ animationDelay: `${i * 90}ms` }}>{w}</span>{' '}</span>
+              ))}
+            </h1>
             <p className="mt-3 text-lg">
-              טושים לכרטיסי ברכה, מחברות ויצירה עם ילדים.{from ? ` סטים באליאקספרס החל מ-₪${from}, לפני משלוח.` : ''}
+              טושים לכרטיסי ברכה, מחברות ויצירה עם ילדים.{pick ? ` הסט שבחרנו עולה כרגע ₪${pick.set.price}, לפני משלוח.` : ''}
             </p>
-            <a href="#sets" className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-[color:var(--shopli-orange)] px-6 text-lg font-bold text-[color:var(--shopli-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]">לסטים ולמחירים</a>
+            <a href="#sets" className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-[color:var(--shopli-orange)] px-6 text-lg font-bold text-[color:var(--shopli-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]">לסט ולמחיר</a>
           </div>
-          <HeroLoop />
+          <DemoVideo />
         </div>
 
         <section id="sets" className="mt-12 scroll-mt-24">
-          <h2 className="mb-1 text-2xl font-bold">סטים של עטי פופקורן, לפי כמות הזמנות</h2>
-          <p className="mb-4 text-sm text-[color:var(--shopli-warm-gray)]">קישורי שותפים: אם תקנו דרכם, שופלי עשויה לקבל עמלה. התמונות של המוכרים. המחיר הסופי והמשלוח מופיעים באליאקספרס.</p>
-          <PopcornSets sets={sets} placement="popcorn_hub" />
+          <h2 className="mb-4 text-2xl font-bold">הסט שבחרנו</h2>
+          <PopcornPickCard pick={pick} placement="popcorn_hub" />
         </section>
 
         <section className="mt-12 grid gap-6 md:grid-cols-2">
@@ -105,7 +110,7 @@ export default function PopcornPensPage({ sets }: { sets: SearchProduct[] }) {
           <Link href="/popcorn-pens/ideas" className="block">
             <span className="grid grid-cols-3 gap-2 sm:grid-cols-6">
               {['card', 'doughnut', 'rainbow', 'notebook', 'bookmark', 'frame'].map((n) => (
-                <img key={n} src={`/popcorn/idea-${n}.webp`} alt="" width={480} height={480} loading="lazy" className="w-full rounded-2xl" />
+                <img key={n} src={`/popcorn/idea-${n}.webp`} alt="" width={480} height={480} loading="lazy" className="pop-wiggle w-full rounded-2xl" />
               ))}
             </span>
             <span className="mt-3 inline-block font-bold underline">6 רעיונות לציור עם עטי פופקורן</span>

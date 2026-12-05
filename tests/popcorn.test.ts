@@ -1,7 +1,7 @@
 import { isHebrewRootPath } from '../lib/regions';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPopcornPen, pickSets } from '../lib/popcorn';
+import { isPopcornPen, pickSet } from '../lib/popcorn';
 
 test('keeps popcorn pen sets and drops other pens and body paint', () => {
   assert.ok(isPopcornPen('עטי פופקורן תלת-ממדיים, 6 צבעים'));
@@ -11,10 +11,13 @@ test('keeps popcorn pen sets and drops other pens and body paint', () => {
   assert.ok(!isPopcornPen('מכונת פופקורן ביתית'));
 });
 
-test('keeps the most ordered twin and drops a price far above the rest', () => {
-  const p = (title: string, volume: number, price = 25) => ({ title, volume, price });
-  const picked = pickSets([p('twin', 10), p('a', 800), p('b', 700), p('c', 600), p('d', 500), p('twin', 2000), p('dear', 5000, 92)]);
-  assert.deepEqual(picked.map((x) => x.volume), [2000, 800, 700, 600]);
+test('picks the best reviewed set, not the dearest or a lone five stars', () => {
+  const p = (id: string, volume: number, averageStars: number, n: number, price = 22) =>
+    ({ id, volume, price, reviews: { averageStars, ratingCount: n, writtenCount: n } });
+  const found = [p('popular', 2000, 3.9, 88), p('good', 1900, 4.8, 24), p('lone', 50, 5, 1), p('dear', 900, 5, 99, 92)];
+  assert.equal(pickSet(found)!.id, 'good');
+  assert.equal(pickSet(found.map((x) => ({ ...x, reviews: null })))!.id, 'popular');
+  assert.equal(pickSet([]), null);
 });
 
 test('only the Hebrew root pages are served right to left', () => {
