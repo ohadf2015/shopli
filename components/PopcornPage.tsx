@@ -38,6 +38,7 @@ export function DemoVideo({ clip }: { clip: keyof typeof VIDEOS }) {
 export function PopcornPage({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <span aria-hidden="true" className="pop-progress" />
       <Header currentRegion="il" dir="rtl" />
       <main dir="rtl" className="min-h-screen overflow-x-clip" style={{ fontFamily: 'var(--font-assistant), system-ui, sans-serif' }}>
         <div className="mx-auto max-w-5xl px-4 pt-5 pb-16 sm:px-6">{children}</div>

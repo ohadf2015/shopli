@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GetServerSideProps } from 'next';
 import Link from 'next/link';
+import Reveal from '../../components/Reveal';
 import SeoHead from '../../components/SeoHead';
 import PopcornPickCard from '../../components/PopcornPick';
 import { PopcornPage, DemoVideo } from '../../components/PopcornPage';
@@ -31,8 +32,30 @@ const HEART = 'M100 132C40 96 20 70 28 46c9-27 50-30 72 2 22-32 63-29 72-2 8 24-
 /** A drawing of the idea: the line thickens as the slider moves. */
 function HeatDemo() {
   const [heat, setHeat] = useState(0);
+  const ref = useRef<HTMLElement>(null);
+  const touched = useRef(false);
+  // Heats itself once when it scrolls into view, until the visitor takes the slider.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const from = performance.now();
+      const step = (now: number) => {
+        if (touched.current) return;
+        const t = Math.min(1, (now - from) / 1800);
+        setHeat(Math.round(100 * t * t * (3 - 2 * t)));
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }, { threshold: 0.6 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
   return (
-    <figure className="m-0 rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white p-4 text-center">
+    <figure ref={ref} className="m-0 rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white p-4 text-center">
       <svg viewBox="0 0 200 160" className="mx-auto w-full max-w-sm" aria-hidden="true">
         {/* Round dots on the same path read as the bumps of puffed paint. */}
         <path d={HEART} fill="none" stroke="oklch(68% 0.2 5)" strokeLinecap="round" strokeWidth={4 + heat * 0.2} strokeDasharray="0.1 9" />
@@ -40,7 +63,7 @@ function HeatDemo() {
       </svg>
       <label className="mt-2 block font-bold">
         גררו כדי &quot;לחמם&quot;
-        <input type="range" min={0} max={100} value={heat} onChange={(e) => setHeat(Number(e.target.value))} className="mt-2 block h-11 w-full accent-[var(--shopli-orange)]" />
+        <input type="range" min={0} max={100} value={heat} onChange={(e) => { touched.current = true; setHeat(Number(e.target.value)); }} className="mt-2 block h-11 w-full accent-[var(--shopli-orange)]" />
       </label>
       <figcaption className="text-xs text-[color:var(--shopli-warm-gray)]">הדמיה. התוצאה האמיתית תלויה בעטים, בנייר ובחום.</figcaption>
     </figure>
@@ -86,18 +109,20 @@ export default function PopcornPensPage({ pick }: { pick: PopcornPick | null }) 
         </div>
 
         <section id="sets" className="mt-12 scroll-mt-24">
-          <h2 className="mb-4 text-2xl font-bold">הסט שבחרנו</h2>
+          <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">הסט שבחרנו</h2></Reveal>
           <PopcornPickCard pick={pick} placement="popcorn_hub" />
         </section>
 
         <section className="mt-12 grid gap-6 md:grid-cols-2">
           <div>
-            <h2 className="mb-4 text-2xl font-bold">איך משתמשים בעטי פופקורן</h2>
+            <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">איך משתמשים בעטי פופקורן</h2></Reveal>
             <ol className="space-y-3">
               {STEPS.map(([title, body], i) => (
-                <li key={title} className="flex gap-3 rounded-2xl bg-white p-4 border border-[color:var(--shopli-line)]">
+                <li key={title}>
+                  <Reveal delay={i * 120} className="pop-reveal pop-side flex gap-3 rounded-2xl bg-white p-4 border border-[color:var(--shopli-line)]">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color:var(--shopli-ink)] font-bold text-white">{i + 1}</span>
                   <span><strong className="block">{title}</strong>{body}</span>
+                  </Reveal>
                 </li>
               ))}
             </ol>
@@ -109,11 +134,11 @@ export default function PopcornPensPage({ pick }: { pick: PopcornPick | null }) 
         </section>
 
         <section className="mt-12">
-          <h2 className="mb-4 text-2xl font-bold">מה מציירים?</h2>
+          <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">מה מציירים?</h2></Reveal>
           <Link href="/popcorn-pens/ideas" className="block">
             <span className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {['card', 'doughnut', 'rainbow', 'notebook', 'bookmark', 'frame'].map((n) => (
-                <img key={n} src={`/popcorn/idea-${n}.webp`} alt="" width={480} height={480} loading="lazy" className="pop-wiggle w-full rounded-2xl" />
+              {['card', 'doughnut', 'rainbow', 'notebook', 'bookmark', 'frame'].map((n, i) => (
+                <Reveal key={n} delay={i * 90} className="pop-reveal pop-spin"><img src={`/popcorn/idea-${n}.webp`} alt="" width={480} height={480} loading="lazy" className="pop-wiggle w-full rounded-2xl" /></Reveal>
               ))}
             </span>
             <span className="mt-3 inline-block font-bold underline">6 רעיונות לציור עם עטי פופקורן</span>
@@ -121,12 +146,12 @@ export default function PopcornPensPage({ pick }: { pick: PopcornPick | null }) 
         </section>
 
         <section className="mt-12 max-w-3xl">
-          <h2 className="mb-4 text-2xl font-bold">שאלות נפוצות</h2>
+          <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">שאלות נפוצות</h2></Reveal>
           {FAQ.map((f) => (
-            <div key={f.question} className="mb-3 rounded-2xl bg-white p-4 border border-[color:var(--shopli-line)]">
+            <Reveal key={f.question} className="pop-reveal mb-3 rounded-2xl bg-white p-4 border border-[color:var(--shopli-line)]">
               <h3 className="font-bold">{f.question}</h3>
               <p className="mt-1">{f.answer}</p>
-            </div>
+            </Reveal>
           ))}
         </section>
       </PopcornPage>
