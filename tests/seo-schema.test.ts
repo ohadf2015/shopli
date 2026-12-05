@@ -16,10 +16,29 @@ test('PDP rule: productJsonLd emits no aggregateRating without rating args', () 
   assert.ok(JSON.stringify(ld).includes('"@type":"Offer"'));
 });
 
-test('productJsonLd still supports aggregateRating when real data exists', () => {
-  const ld = productJsonLd({ ...base, ratingValue: 4.5, reviewCount: 12 }) as any;
-  assert.equal(ld.aggregateRating['@type'], 'AggregateRating');
-  assert.equal(ld.aggregateRating.reviewCount, 12);
+test('no Product schema carries a rating: ratings come from AliExpress buyers, not Shopli', async () => {
+  // Google's review snippet rules forbid marking up ratings gathered from
+  // another site. Shopli has no ratings of its own, so none may appear.
+  const { productGroupJsonLd } = await import('../lib/seo');
+  const sneaky = { ...base, ratingValue: 4.7, reviewCount: 2341 } as any;
+  assert.ok(!JSON.stringify(productJsonLd(sneaky)).includes('Rating'));
+  const group = productGroupJsonLd({ name: 'x', description: 'y', url: base.url, products: [sneaky] });
+  assert.ok(!JSON.stringify(group).includes('Rating'));
+  assert.deepEqual(group.variesBy, ['https://schema.org/price']);
+});
+
+test('pages build Product schema without passing ratings in', async () => {
+  const { readFileSync, readdirSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const walk = (d: string): string[] =>
+    readdirSync(d).flatMap((n) => {
+      const f = join(d, n);
+      return statSync(f).isDirectory() ? walk(f) : f.endsWith('.tsx') ? [f] : [];
+    });
+  const offenders = walk(join(process.cwd(), 'pages')).filter((f) =>
+    /ratingValue\s*:|aggregateRating\s*:/.test(readFileSync(f, 'utf8'))
+  );
+  assert.deepEqual(offenders, []);
 });
 
 test('canonical site url is www.tryshopli.com', () => {

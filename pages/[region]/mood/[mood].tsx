@@ -14,7 +14,6 @@ import { relatedForMood } from '../../../lib/related-content';
 import { collectionLinks } from '../../../lib/related-links';
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { getComparison } from '../../../lib/comparisons';
-import { listingAggregateFields } from '../../../lib/pdp';
 import { articleJsonLd, breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 
@@ -78,7 +77,6 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         seller: p.shopName,
         price: p.price,
         currency: config?.currency,
-        ...listingAggregateFields(p, { ratingValue: p.rating ? p.rating / 20 : undefined, reviewCount: p.reviewCount }),
         sku: p.id,
         region,
       })

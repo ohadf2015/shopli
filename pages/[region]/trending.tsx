@@ -12,7 +12,6 @@ import {
   getCollectionOgImage,
   SITE_URL,
 } from '../../lib/seo';
-import { listingAggregateFields } from '../../lib/pdp';
 import { getTrendCategories } from '../../lib/trend-calendar';
 import { computeVolumeVelocity, getVolumeBaselines } from '../../lib/trend-velocity';
 import { dedupeByTitle } from '../../lib/trending';
@@ -239,10 +238,6 @@ export default function TrendingPage({ region, config, products, rtl, generatedA
           seller: p.shopName,
           price: p.price,
           currency: config.currency,
-          ...listingAggregateFields(p, {
-            ratingValue: p.rating > 0 ? p.rating / 20 : undefined,
-            reviewCount: p.reviewCount || undefined,
-          }),
           sku: p.id,
           region,
         })
