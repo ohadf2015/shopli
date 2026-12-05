@@ -101,10 +101,12 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
       )}
       {/* Company-brain interest rail: delegated submit listener that powers every
           data-interest="shopli" form (deal alerts on mood/collection pages).
-          afterInteractive so the affiliate-click listener in analytics stays first. */}
+          lazyOnload: it only listens for form submits, which cannot happen before the page
+          has loaded, and the affiliate-click listener (installed in an effect above) never
+          waits for it. */}
       <Script
         src="https://company-brain-production-841e.up.railway.app/interest.js"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
       {/* Growth Radar analytics: first-party event tracking. gr.js self-loads
           the extended tracker; a separate gr-extended.js tag here raced with it
@@ -113,7 +115,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
       <Script
         src="https://growthradar.app/gr.js"
         data-key="grw_aad97f8781412c1b33eb0f82b15275cf"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
       {/* One footer for every page: FTC affiliate disclosure (legally required
           on a site where every outbound CTA is sponsored) plus the internal
