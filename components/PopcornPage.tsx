@@ -1,31 +1,35 @@
 import { useEffect, useState } from 'react';
 import Header from './Header';
 
-const VIDEO_ID = '35lWn9Uiebg';
+/** Real clips by other creators. `start` skips ahead on the first play so the puffing arrives sooner. */
+const VIDEOS = {
+  puff: { id: 'IuczsFvY7k0', start: 8, by: '@eyeinspired', title: 'סרטון: צבע תופח מחום על ציור', note: 'עם עטים תופחים, לא בהכרח הסט שבחרנו' },
+  howto: { id: '35lWn9Uiebg', start: 0, by: 'Craft Chutney', title: 'סרטון: ציור בעטי פופקורן וחימום במייבש שיער', note: 'עם אריזה כמו של הסט שבחרנו' },
+};
 
-/** A creator's real demo of the same boxed set. The still shows until it loads, and stays under reduced motion until asked. */
-export function DemoVideo() {
-  const [src, setSrc] = useState('');
-  const embed = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&mute=1&loop=1&playlist=${VIDEO_ID}&playsinline=1&rel=0`;
+/** The still shows until the player loads, and stays under reduced motion until asked. */
+export function DemoVideo({ clip }: { clip: keyof typeof VIDEOS }) {
+  const v = VIDEOS[clip];
+  const [play, setPlay] = useState(false);
   useEffect(() => {
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setSrc(embed);
-  }, [embed]);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlay(true);
+  }, []);
   return (
-    <figure className="m-0 mx-auto w-full max-w-[300px]">
+    <figure className="m-0 mx-auto w-full max-w-[320px]">
       <div className="pop-tilt relative aspect-[9/16] overflow-hidden rounded-[2rem] border-4 border-[color:var(--shopli-ink)] bg-[color:var(--shopli-ink)] shadow-[var(--shopli-shadow-hover)]">
-        {src ? (
-          <iframe src={src} title="סרטון: ציור בעטי פופקורן וחימום במייבש שיער" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full" />
+        {play ? (
+          <iframe src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&mute=1&loop=1&playlist=${v.id}&start=${v.start}&playsinline=1&rel=0`} title={v.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full" />
         ) : (
-          <button type="button" onClick={() => setSrc(embed)} className="absolute inset-0 h-full w-full">
+          <button type="button" onClick={() => setPlay(true)} className="absolute inset-0 h-full w-full">
             <img src="/popcorn/hero.webp" alt="" className="h-full w-full object-cover" />
             <span className="absolute inset-x-6 bottom-6 rounded-xl bg-white py-3 font-bold">לצפייה בסרטון</span>
           </button>
         )}
       </div>
       <figcaption className="mt-2 text-center text-xs text-[color:var(--shopli-warm-gray)]">
-        צילום אמיתי של{' '}
-        <a className="underline" href={`https://www.youtube.com/shorts/${VIDEO_ID}`} target="_blank" rel="noopener">Craft Chutney ביוטיוב</a>
-        , עם אריזה כמו של הסטים האלה. לא אנחנו צילמנו.
+        צילום של{' '}
+        <a className="underline" href={`https://www.youtube.com/shorts/${v.id}`} target="_blank" rel="noopener">{v.by} ביוטיוב</a>
+        , {v.note}.
       </figcaption>
     </figure>
   );
