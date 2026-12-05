@@ -10,7 +10,7 @@ export default function PopcornPickCard({ pick, placement }: { pick: PopcornPick
   if (!pick) {
     return (
       <p className="rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">
-        לא הצלחנו לטעון את הסט כרגע. נסו לרענן בעוד כמה דקות.
+        אין לנו כרגע סט שאנחנו מוכנים להמליץ עליו. נסו שוב מאוחר יותר.
       </p>
     );
   }
@@ -87,8 +87,8 @@ export default function PopcornPickCard({ pick, placement }: { pick: PopcornPick
         </div>
       )}
       <p className="text-sm md:col-span-2">
-        <strong>איך בחרנו:</strong> מבין הסטים שמצאנו, זה שהדירוג שלו הכי טוב ויש לו מספיק ביקורות.{' '}
-        <strong>מה לא בדקנו:</strong> לא החזקנו את העטים בידיים ולא ראינו אישור תקן.
+        <strong>איך בחרנו:</strong> מבין הסטים שמצאנו, זה עם הדירוג הטוב ביותר, מספיק ביקורות ומעט דירוגים נמוכים.{' '}
+        <strong>מה לא בדקנו:</strong> לא החזקנו את העטים בידיים ולא ראינו אישור תקן. חלק מהקונים דירגו לפני שניסו לחמם.
       </p>
     </article>
   );

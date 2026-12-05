@@ -1,7 +1,8 @@
 import { searchAliExpress, getProductsByIds, withPromotionLinks, type SearchProduct } from './aliexpress';
 import { fetchProductReviews, type ProductReviews } from './reviews';
 
-const PUFF = /פופקורן|נפוח|תופח|מתנפח|מתרחב|popcorn|puffy/i;
+// One popcorn set is listed only as a "3D paint marker".
+const PUFF = /פופקורן|נפוח|תופח|מתנפח|מתרחב|טוש צבע תלת-ממדי|popcorn|puffy/i;
 const PEN = /עט|טוש|\bpens?\b|marker/i;
 const NOT_A_PEN_SET = /גוף|body/i;
 
@@ -9,19 +10,23 @@ export const isPopcornPen = (title: string) => PUFF.test(title) && PEN.test(titl
 
 /** Written reviews a set needs before its stars count for anything. */
 const MIN_WRITTEN = 10;
+/** Buyers of the poorer listings report ink that never puffs, so a set above this share of 1 and 2 stars is not linked. */
+const MAX_LOW_SHARE = 0.1;
 
-type Rated = { averageStars: number; ratingCount: number; writtenCount: number } | null;
+type Rated = Pick<ProductReviews, 'averageStars' | 'ratingCount' | 'writtenCount' | 'histogram'> | null;
 
-/** Stars pulled toward 4.0 while there are few of them, so 5.0 from one buyer does not win. */
+/** Stars pulled toward 4.0 while there are few of them. */
 const score = (r: NonNullable<Rated>) => (r.averageStars * r.ratingCount + 4 * 20) / (r.ratingCount + 20);
 
-/** The one set to link: best rated among the reviewed ones, otherwise the most ordered. */
-export function pickSet<T extends { price: number; volume: number; reviews: Rated }>(found: T[]): T | null {
+/** The one set to link: the best rated of those buyers do not complain about, or none. */
+export function pickSet<T extends { price: number; reviews: Rated }>(found: T[]): T | null {
   const prices = found.map((p) => p.price).sort((a, b) => a - b);
   const cap = 2 * prices[Math.floor(prices.length / 2)];
-  const fair = found.filter((p) => p.price <= cap).sort((a, b) => b.volume - a.volume);
-  const reviewed = fair.filter((p) => p.reviews && p.reviews.writtenCount >= MIN_WRITTEN);
-  return reviewed.sort((a, b) => score(b.reviews!) - score(a.reviews!))[0] || fair[0] || null;
+  const good = found.filter(
+    ({ price, reviews: r }) =>
+      price <= cap && r && r.writtenCount >= MIN_WRITTEN && (r.histogram[1] + r.histogram[2]) / r.ratingCount <= MAX_LOW_SHARE
+  );
+  return good.sort((a, b) => score(b.reviews!) - score(a.reviews!))[0] || null;
 }
 
 export interface PopcornPick {
