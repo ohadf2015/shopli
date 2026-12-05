@@ -138,7 +138,7 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
                         style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
                       >
                         {buyCopy(lang).cta}
-                        <Icon name="external" size={14} />
+                        <Icon name="external" size={14} rtl={lang === 'he'} />
                       </a>
                     )}
                   </div>

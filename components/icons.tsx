@@ -107,16 +107,33 @@ const icons: Record<IconName, (p: { size?: number }) => React.ReactNode> = {
   grid: ({ size = 20 }) => <SVG sz={size}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></SVG>,
   list: ({ size = 20 }) => <SVG sz={size}><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></SVG>,
   share: ({ size = 20 }) => <SVG sz={size}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></SVG>,
-  external: ({ size = 16 }) => <SVG sz={size}><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></SVG>,
+  external: ({ size = 16 }) => <SVG sz={size} strokeWidth="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></SVG>,
   camera: ({ size = 20 }) => <SVG sz={size}><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></SVG>,
   info: ({ size = 20 }) => <SVG sz={size}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></SVG>,
   'trending-up': ({ size = 20 }) => <SVG sz={size}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></SVG>,
 };
 
 export type { IconName };
-export default function Icon({ name, size, className }: { name: IconName; size?: number; className?: string }) {
+export default function Icon({ name, size, className, rtl }: { name: IconName; size?: number; className?: string; rtl?: boolean }) {
   const icon = icons[name];
   if (!icon) return null;
-  return <span className={className} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{icon({ size })}</span>;
+  // The lucide external-link points up-right; in Hebrew it must point up-left,
+  // or it reads as a typo the same way a text arrow next to a Hebrew CTA did.
+  const flip = Boolean(rtl && name === 'external');
+  return (
+    <span
+      className={className}
+      aria-hidden="true"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        transform: flip ? 'scaleX(-1)' : undefined,
+      }}
+    >
+      {icon({ size })}
+    </span>
+  );
 }
 export { icons };

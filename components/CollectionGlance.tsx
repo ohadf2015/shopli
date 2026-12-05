@@ -1,6 +1,7 @@
 import { collectionFacts, formatOrders, stars, type FactProduct } from '../lib/collection-facts';
 import { productImage } from '../lib/img';
 import { outHref } from '../lib/out-link';
+import Icon from './icons';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 
@@ -100,7 +101,7 @@ export default function CollectionGlance({
                   className="mt-1 inline-flex items-center gap-1 text-[0.7rem] font-bold hover:underline"
                   style={{ color: 'var(--shopli-orange-text)' }}
                 >
-                  {money(p.price)} · {T.cta[l]} <span aria-hidden="true">↗</span>
+                  {money(p.price)} · {T.cta[l]} <Icon name="external" size={14} rtl={l === 'he'} />
                 </a>
               )}
             </div>

@@ -68,7 +68,7 @@ export default function CheaperListing({ productId, region, lang, currencySymbol
         style={{ color: 'var(--shopli-orange-text)' }}
       >
         {t.buy}
-        <Icon name="external" size={14} />
+        <Icon name="external" size={14} rtl={lang === 'he'} />
       </a>
     </section>
   );
