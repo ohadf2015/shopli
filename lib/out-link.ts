@@ -12,9 +12,34 @@ function aliexpressUrl(raw: string | null | undefined): URL | null {
   }
 }
 
-/** Outbound AliExpress links go through our redirect so crawlers never reach the tracked link. */
+const PROMOTION_RE = /^https:\/\/s\.click\.aliexpress\.com\//i;
+const ITEM_ID_RE = /\/item\/(\d{10,20})\.html/;
+
+/** True only for a link AliExpress credits to our tracking id (an s.click promotion link). */
+export function isTrackedExit(link: string | null | undefined): boolean {
+  return PROMOTION_RE.test(link || '');
+}
+
+/**
+ * Outbound AliExpress links go through our redirect so crawlers never reach the
+ * tracked link. A plain item URL (no promotion link was issued for it when the
+ * page rendered) goes out as `?id=`, so /api/go asks for a promotion link at
+ * click time instead of sending the shopper to an untracked page.
+ */
 export function outHref(link: string): string {
-  return aliexpressUrl(link) ? `${GO_PATH}?u=${encodeURIComponent(link)}` : link;
+  const url = aliexpressUrl(link);
+  if (!url) return link;
+  if (!isTrackedExit(link)) {
+    const id = ITEM_ID_RE.exec(url.pathname)?.[1];
+    if (id) return `${GO_PATH}?id=${id}`;
+  }
+  return `${GO_PATH}?u=${encodeURIComponent(link)}`;
+}
+
+/** Item id of an AliExpress item URL, or null. */
+export function aliexpressItemId(link: string | null | undefined): string | null {
+  const url = aliexpressUrl(link);
+  return url ? ITEM_ID_RE.exec(url.pathname)?.[1] || null : null;
 }
 
 /** The AliExpress URL a /api/go link points at, or null for anything else (no open redirect). */
