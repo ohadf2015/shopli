@@ -8,16 +8,18 @@ test('keeps popcorn pen sets and drops other pens and body paint', () => {
   assert.ok(isPopcornPen('12 צבעים טושים לאפקט פופקורן'));
   assert.ok(!isPopcornPen('24 צבעים עטי נצנצים עם קצה כפול'));
   assert.ok(!isPopcornPen('12 טושים לצביעת גוף, אפקט נפוח'));
+  assert.ok(isPopcornPen('סט של 6/12 צבעים, טוש צבע תלת-ממדי'));
+  assert.ok(!isPopcornPen('עט הדפסה תלת-ממדי'));
   assert.ok(!isPopcornPen('מכונת פופקורן ביתית'));
 });
 
-test('picks the best reviewed set, not the dearest or a lone five stars', () => {
-  const p = (id: string, volume: number, averageStars: number, n: number, price = 22) =>
-    ({ id, volume, price, reviews: { averageStars, ratingCount: n, writtenCount: n } });
-  const found = [p('popular', 2000, 3.9, 88), p('good', 1900, 4.8, 24), p('lone', 50, 5, 1), p('dear', 900, 5, 99, 92)];
+test('links only a set buyers do not complain about', () => {
+  const p = (id: string, averageStars: number, n: number, low: number, price = 22) =>
+    ({ id, price, reviews: { averageStars, ratingCount: n, writtenCount: n, histogram: { 1: low, 2: 0, 3: 0, 4: 0, 5: n - low } } });
+  const found = [p('complaints', 4.9, 92, 15), p('good', 4.8, 24, 1), p('lone', 5, 1, 0), p('dear', 5, 99, 0, 92)];
   assert.equal(pickSet(found)!.id, 'good');
-  assert.equal(pickSet(found.map((x) => ({ ...x, reviews: null })))!.id, 'popular');
-  assert.equal(pickSet([]), null);
+  assert.equal(pickSet([p('complaints', 4.1, 92, 15)]), null);
+  assert.equal(pickSet(found.map((x) => ({ ...x, reviews: null }))), null);
 });
 
 test('only the Hebrew root pages are served right to left', () => {
