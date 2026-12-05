@@ -4,6 +4,7 @@ import { parseProductRef, resolveShortLink } from '../../lib/agent';
 import { watchProduct } from '../../lib/trend-velocity';
 import { useRouter } from 'next/router';
 import { FormEvent, useEffect, useState } from 'react';
+import { trackSearchResultsViewed } from '../../lib/analytics';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
 import ProductCard from '../../components/ProductCard';
@@ -39,6 +40,11 @@ export default function SearchPage({
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
   const lang = config.lang || 'en';
+
+  useEffect(() => {
+    if (!initialQuery) return;
+    trackSearchResultsViewed({ region, results_count: products.length, query_length: initialQuery.length });
+  }, [initialQuery, region, products.length]);
 
   useEffect(() => {
     if (!ended) return;

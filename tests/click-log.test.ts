@@ -22,6 +22,16 @@ test('parseClick keeps a plausible click and drops bots and junk', () => {
   assert.equal(parseClick(body, 'Googlebot/2.1', 'IL'), null);
 });
 
+test('parseClick keeps the PostHog session and visitor ids, and nothing that is not an id', () => {
+  const ids = { product_id: '1005010155060255', path: '/us/product/1005010155060255', session_id: '01a24702-a8e8-7538-8fee-a93f23a0d518', distinct_id: '019fae47-af30-7ac6-bd7a-1cbe0bb76369' };
+  const c = parseClick(ids, UA, 'US')!;
+  assert.equal(c.sessionId, ids.session_id);
+  assert.equal(c.distinctId, ids.distinct_id);
+  const junk = parseClick({ ...ids, session_id: '<script>', distinct_id: 'x'.repeat(200) }, UA, 'US')!;
+  assert.equal('sessionId' in junk, false);
+  assert.equal('distinctId' in junk, false);
+});
+
 test('a failing click write never throws', async () => {
   await recordClick({ productId: '1', path: '', placement: null, country: '' }, async () => { throw new Error('down'); });
 });

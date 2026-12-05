@@ -41,6 +41,7 @@ import { breadcrumbJsonLd, productJsonLd, getProductOgImage, SITE_URL, productPa
 import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
+import { trackProductViewed } from '../../../lib/analytics';
 
 // Worst case of a cold render: two AliExpress attempts, then reviews and history.
 export const config = { maxDuration: 30 };
@@ -103,6 +104,13 @@ export default function ProductPage({
       price: product.price,
       imageUrl: product.imageUrl || '',
       category: product.category || '',
+    });
+    trackProductViewed({
+      product_id: productId,
+      category: product.category || undefined,
+      price: product.price,
+      currency: product.currency || config.currency,
+      region,
     });
   }, [region, productId, product]);
 

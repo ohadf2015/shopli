@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { Assistant, Space_Grotesk } from 'next/font/google';
 import '../styles/globals.css';
 import { organizationJsonLd } from '../lib/seo';
-import { installClickTracking, landingContext } from '../lib/analytics';
+import { installClickTracking, landingContext, pageType } from '../lib/analytics';
 import { revealCards } from '../lib/reveal-cards';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
 import Footer from '../components/Footer';
@@ -55,6 +55,22 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
     landingContext(window);
     return installClickTracking();
   }, []);
+
+  // Every PostHog event (pageviews and recordings included) carries the page type and
+  // where the visit came from, so funnels and replays can be split by both.
+  useEffect(() => {
+    try {
+      const landing = landingContext(window);
+      window.posthog?.register?.({
+        page_type: pageType(window.location.pathname),
+        traffic_source: landing.traffic_source,
+        landing_page: landing.landing_page,
+        ...(navigator.webdriver ? { is_automation: true } : {}),
+      });
+    } catch {
+      /* analytics must never break the page */
+    }
+  }, [router.asPath]);
 
   // Keep the html lang/dir in sync after hydration and on client-side
   // navigations. Derive the region from the URL (not pageProps) so pages that
