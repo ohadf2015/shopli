@@ -18,7 +18,7 @@ export function DemoVideo({ clip }: { clip: keyof typeof VIDEOS }) {
     <figure className="m-0 mx-auto w-full max-w-[320px]">
       <div className="pop-tilt relative aspect-[9/16] overflow-hidden rounded-[2rem] border-4 border-[color:var(--shopli-ink)] bg-[color:var(--shopli-ink)] shadow-[var(--shopli-shadow-hover)]">
         {play ? (
-          <iframe src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&mute=1&loop=1&playlist=${v.id}&start=${v.start}&playsinline=1&rel=0`} title={v.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full" />
+          <iframe src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&mute=1&loop=1&playlist=${v.id}&start=${v.start}&playsinline=1&rel=0&controls=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0`} title={v.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full [@media(hover:hover)]:pointer-events-none" />
         ) : (
           <button type="button" onClick={() => setPlay(true)} className="absolute inset-0 h-full w-full">
             <img src="/popcorn/hero.webp" alt="" className="h-full w-full object-cover" />
