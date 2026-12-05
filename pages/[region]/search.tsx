@@ -8,6 +8,8 @@ import { trackSearchResultsViewed } from '../../lib/analytics';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
 import ProductCard from '../../components/ProductCard';
+import SortBar from '../../components/SortBar';
+import { sortProducts, type SortKey } from '../../lib/sort-products';
 import SeoHead from '../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../lib/regions';
 import { breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../lib/seo';
@@ -39,6 +41,7 @@ export default function SearchPage({
 }: SearchPageProps) {
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
+  const [sort, setSort] = useState<SortKey>('default');
   const lang = config.lang || 'en';
 
   useEffect(() => {
@@ -206,9 +209,11 @@ export default function SearchPage({
           </p>
         )}
 
+        {products.length > 3 && <SortBar value={sort} onChange={setSort} lang={lang} />}
+
         {products.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
-            {products.map((p) => (
+            {sortProducts(products, sort).map((p) => (
               <ProductCard
                 key={p.id}
                 product={p}

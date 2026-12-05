@@ -279,10 +279,11 @@ export default function ProductCard({
             target="_blank"
             rel="noopener noreferrer sponsored"
             data-cta="card_button"
-            className="flex items-center justify-center gap-1 w-full text-[0.7rem] font-bold px-3 py-2 rounded-lg transition-opacity hover:opacity-90"
+            aria-label={buyCopy(locale).cta}
+            className="flex items-center justify-center gap-1 w-full whitespace-nowrap text-[0.75rem] font-bold px-3 py-2.5 rounded-lg transition-opacity hover:opacity-90"
             style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
           >
-            {buyCopy(locale).cta}
+            {buyCopy(locale).ctaShort}
             <span aria-hidden="true">↗</span>
           </a>
         </div>
