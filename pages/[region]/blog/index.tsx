@@ -2,7 +2,7 @@ import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
-import { getBlogPostsForRegion } from '../../../lib/blog';
+import { getBlogPostsForRegionLive } from '../../../lib/blog';
 import Link from 'next/link';
 import { breadcrumbJsonLd, SITE_URL } from '../../../lib/seo';
 import { isWeeklyRegion } from '../../../lib/weekly';
@@ -115,10 +115,10 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
 
-  const posts = getBlogPostsForRegion(region);
+  const posts = await getBlogPostsForRegionLive(region);
 
-  // Editorial content only — it changes when we deploy, not per request.
-  res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+  // Guides change on deploy, and when the trend engine publishes one.
+  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=604800');
 
   return {
     props: { region, config, posts, rtl, hasWeekly: isWeeklyRegion(region) },

@@ -16,7 +16,8 @@
     { "path": "/api/cron/google-trends", "schedule": "0 5 * * *" },
     { "path": "/api/cron/google-trends", "schedule": "0 13 * * *" },
     { "path": "/api/cron/google-trends", "schedule": "0 21 * * *" },
-    { "path": "/api/cron/affiliate-orders", "schedule": "45 4 * * *" }
+    { "path": "/api/cron/affiliate-orders", "schedule": "45 4 * * *" },
+    { "path": "/api/cron/trend-articles", "schedule": "20 6 * * *" }
   ],
   "functions": {
     "pages/api/cron/trend-snapshot.ts": { "maxDuration": 300 },
@@ -27,6 +28,7 @@
     "pages/api/cron/watched-snapshot.ts": { "maxDuration": 300 },
     "pages/api/cron/trending-pages.ts": { "maxDuration": 300 },
     "pages/api/cron/google-trends.ts": { "maxDuration": 300 },
-    "pages/api/cron/affiliate-orders.ts": { "maxDuration": 120 }
+    "pages/api/cron/affiliate-orders.ts": { "maxDuration": 120 },
+    "pages/api/cron/trend-articles.ts": { "maxDuration": 300 }
   }
 }

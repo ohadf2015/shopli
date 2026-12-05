@@ -1590,3 +1590,37 @@ export function getAllBlogSlugs(): string[] {
 export function getBlogPostsByCategory(category: BlogPost['category']): BlogPost[] {
   return blogPosts.filter(p => p.category === category);
 }
+
+/**
+ * Hand-written guides plus the ones the trend engine published
+ * (lib/trend-store.ts). A hand-written guide wins a slug clash. Fails open to
+ * the hand-written list.
+ */
+async function trendPosts(): Promise<BlogPost[]> {
+  try {
+    const { publishedTrendPosts } = await import('./trend-store');
+    const taken = new Set(blogPosts.map((p) => p.slug));
+    return (await publishedTrendPosts()).filter((p) => !taken.has(p.slug));
+  } catch {
+    return [];
+  }
+}
+
+export async function getBlogPostsForRegionLive(region: string): Promise<BlogPost[]> {
+  const extra = (await trendPosts()).filter((p) => !p.regions || p.regions.includes(region));
+  return [...getBlogPostsForRegion(region), ...extra].sort(
+    (a, b) => new Date(b.publishDate).getTime() - new Date(a.publishDate).getTime()
+  );
+}
+
+/** The guide published at `slug` in `region`, hand-written or from the trend engine. */
+export async function getBlogPostLive(slug: string, region: string): Promise<BlogPost | undefined> {
+  if (isBlogPostInRegion(slug, region)) return getBlogPost(slug);
+  if (getBlogPost(slug)) return undefined;
+  return (await trendPosts()).find((p) => p.slug === slug && (!p.regions || p.regions.includes(region)));
+}
+
+/** Every published guide, for the indexes assistants read. */
+export async function allBlogPostsLive(): Promise<BlogPost[]> {
+  return [...blogPosts.filter((p) => (p.category as string) !== 'draft'), ...(await trendPosts())];
+}

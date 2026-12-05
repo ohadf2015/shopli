@@ -26,3 +26,18 @@ export function startingFrom(today: Signal[], history: Signal[]): Signal[] {
   for (const h of history) past.set(`${h.geo}/${h.keyword}`, [...(past.get(`${h.geo}/${h.keyword}`) ?? []), h]);
   return today.filter((t) => isStarting(t, past.get(`${t.geo}/${t.keyword}`) ?? []));
 }
+
+/** Broad terms whose rising searches can name a trend before it is on the list above. One per run, in turn. */
+export const DISCOVERY_TERMS = ['toy', 'gift', 'gadget', 'viral', 'tiktok', 'aesthetic', 'kids'];
+
+/** Rising searches that are about a person, a show, a game or a place rather than a thing to buy. */
+const NOT_A_PRODUCT = /\b(net worth|age|wife|husband|movie|film|episode|season|lyrics|song|game score|vs\.?|stock|price prediction|news|death|died|arrest|weather|near me|login|app|meaning|wiki)\b/i;
+
+/** A rising query worth scanning: short, a shopping phrase, rising at least 3x, not already scanned. */
+export function worthScanning(query: string, rise: number, known: Set<string>): boolean {
+  const q = query.trim().toLowerCase();
+  if (known.has(q) || q.length < 3 || q.length > 40) return false;
+  if (q.split(/\s+/).length > 4) return false;
+  if (NOT_A_PRODUCT.test(q) || /\d{4}/.test(q)) return false;
+  return rise >= 200;
+}
