@@ -2,13 +2,18 @@
 // The snippet itself is injected in pages/_document.tsx; this module provides
 // the typed capture helpers + a delegated click tracker for affiliate CTAs.
 //
-// Conversion events (trackConversion: PostHog, GA4 and the Growth Radar `growth:` twin):
-//   affiliate_click { product, product_id, category, price, currency, region, placement, link_host }
+// Conversion events (trackConversion: PostHog, GA4 and the Growth Radar `growth:` twin), in funnel order:
+//   search_results_viewed { region, results_count, query_length }
+//   product_viewed { product_id, category, price, currency, region }
+//   compare_next_action / share_click / wishlist_add / basket_step_open (see their helpers)
+//   affiliate_click { product, product_id, category, price, currency, region, placement, position, link_host }
+//   affiliate_order_placed (server, from the AliExpress order sync; lib/affiliate-orders.ts)
 //   telegram_click / whatsapp_click { link_host, region }
 //   deal_alerts_signup_completed { form, source }
 //   wishlist_alerts_signup_completed { form, region, items_count }
-// Every one also carries page, page_title, referrer_host, utm_* and the visit's
-// landing_page / landing_referrer_host; utm_* fall back to the landing page's.
+// Every one also carries page, page_type, page_title, referrer_host, utm_*, the visit's
+// landing_page / landing_referrer_host / traffic_source, and the PostHog session
+// (ph_session_id, replay_url) so a conversion in Growth Radar links to its recording.
 
 import { GO_PATH } from './out-link';
 
@@ -20,6 +25,10 @@ declare global {
     posthog?: {
       capture: (event: string, properties?: Record<string, unknown>) => void;
       init?: (key: string, opts: Record<string, unknown>) => void;
+      register?: (props: Record<string, unknown>) => void;
+      get_session_id?: () => string | undefined;
+      get_distinct_id?: () => string | undefined;
+      get_session_replay_url?: (opts?: { withTimestamp?: boolean; timestampLookBack?: number }) => string;
     };
     gr?: { capture: (event: string, properties?: Record<string, unknown>) => void };
     gtag?: (...args: unknown[]) => void;
@@ -32,7 +41,76 @@ type AnalyticsWindow = Pick<Window, 'posthog' | 'gr' | 'gtag'> & {
   location?: { pathname?: string; search?: string; hostname?: string };
   document?: { title?: string; referrer?: string };
   sessionStorage?: Pick<Storage, 'getItem' | 'setItem'>;
+  navigator?: { webdriver?: boolean };
 };
+
+export type PageType =
+  | 'home' | 'product' | 'search' | 'guide' | 'compare' | 'mood' | 'collection' | 'wishlist'
+  | 'trending' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'other';
+
+/** What kind of page a path is, so every event can be split by page type. */
+export function pageType(path: string): PageType {
+  const p = path.split(/[?#]/)[0].replace(/\/+$/, '');
+  if (p === '' || /^\/[a-z]{2}$/.test(p)) return 'home';
+  const rest = p.replace(/^\/[a-z]{2}(?=\/)/, '');
+  if (rest.startsWith('/product/')) return 'product';
+  if (rest === '/search') return 'search';
+  if (rest.startsWith('/blog') || rest.startsWith('/how-to-')) return 'guide';
+  if (rest.startsWith('/compare') || rest.startsWith('/alternative')) return 'compare';
+  if (rest.startsWith('/mood')) return 'mood';
+  if (rest.startsWith('/collection')) return 'collection';
+  if (rest === '/wishlist') return 'wishlist';
+  if (rest === '/trending') return 'trending';
+  if (rest.startsWith('/weekly')) return 'weekly';
+  if (rest === '/deals' || rest === '/sales' || rest === '/winter') return 'deals';
+  if (rest.startsWith('/landed')) return 'landed_cost';
+  if (rest.startsWith('/popcorn')) return 'popcorn';
+  return 'other';
+}
+
+const SOURCE_HOSTS: Array<[RegExp, string]> = [
+  [/(^|\.)(chatgpt\.com|chat\.openai\.com)$/, 'chatgpt'],
+  [/(^|\.)perplexity\.ai$/, 'perplexity'],
+  [/(^|\.)gemini\.google\.com$/, 'gemini'],
+  [/(^|\.)claude\.ai$/, 'claude'],
+  [/(^|\.)copilot\.microsoft\.com$/, 'copilot'],
+  [/(^|\.)google\.[a-z.]+$/, 'google'],
+  [/(^|\.)bing\.com$/, 'bing'],
+  [/(^|\.)(duckduckgo\.com|yahoo\.com|yandex\.[a-z]+|ecosia\.org|brave\.com)$/, 'other_search'],
+  [/(^|\.)(t\.me|telegram\.(me|org))$/, 'telegram'],
+  [/(^|\.)(wa\.me|whatsapp\.com)$/, 'whatsapp'],
+  [/(^|\.)(facebook\.com|instagram\.com|tiktok\.com|x\.com|t\.co|reddit\.com|pinterest\.[a-z.]+|youtube\.com)$/, 'social'],
+  [/(^|\.)(mail\.google\.com|outlook\.(live|office)\.com)$/, 'email'],
+];
+
+/** Where the visit came from, in one word: an AI assistant, a search engine, a chat app, or direct. */
+export function trafficSource(ctx: { landing_referrer_host?: string; utm_source?: string; utm_medium?: string }): string {
+  const utm = (ctx.utm_source || '').toLowerCase();
+  if (utm) {
+    for (const [re, name] of SOURCE_HOSTS) if (re.test(utm) || utm === name) return name;
+    if (utm === 'openai' || utm.includes('chatgpt')) return 'chatgpt';
+    if (utm === 'tg') return 'telegram';
+    if ((ctx.utm_medium || '').toLowerCase() === 'email' || utm === 'newsletter') return 'email';
+  }
+  const host = (ctx.landing_referrer_host || '').toLowerCase();
+  if (!host) return utm ? 'campaign' : 'direct';
+  for (const [re, name] of SOURCE_HOSTS) if (re.test(host)) return name;
+  return 'referral';
+}
+
+/** The PostHog session of this visit, so a conversion opens its recording. Empty when PostHog has not loaded. */
+export function sessionContext(w: Pick<AnalyticsWindow, 'posthog'>): Record<string, string> {
+  const ctx: Record<string, string> = {};
+  try {
+    const id = w.posthog?.get_session_id?.();
+    if (id) ctx.ph_session_id = id;
+    const replay = w.posthog?.get_session_replay_url?.({ withTimestamp: true, timestampLookBack: 30 });
+    if (id && replay) ctx.replay_url = replay;
+  } catch {
+    /* context is best-effort */
+  }
+  return ctx;
+}
 
 export function stripPii(props: Record<string, unknown>): Record<string, unknown> {
   const safe: Record<string, unknown> = {};
@@ -75,6 +153,7 @@ export function landingContext(w: AnalyticsWindow): Record<string, string> {
     const host = externalReferrerHost(w);
     if (host) ctx.landing_referrer_host = host;
     Object.assign(ctx, utmFrom(w.location?.search));
+    ctx.traffic_source = trafficSource(ctx);
     w.sessionStorage?.setItem(LANDING_KEY, JSON.stringify(ctx));
   } catch {
     /* context is best-effort */
@@ -82,11 +161,16 @@ export function landingContext(w: AnalyticsWindow): Record<string, string> {
   return ctx;
 }
 
-export function pageContext(w: AnalyticsWindow): Record<string, string> {
-  const ctx: Record<string, string> = { ...landingContext(w) };
+export function pageContext(w: AnalyticsWindow): Record<string, unknown> {
+  const ctx: Record<string, unknown> = { ...landingContext(w) };
   try {
-    if (w.location?.pathname) ctx.page = w.location.pathname;
+    if (w.location?.pathname) {
+      ctx.page = w.location.pathname;
+      ctx.page_type = pageType(w.location.pathname);
+    }
     if (ctx.page) ctx.landing_page ||= ctx.page;
+    ctx.traffic_source ||= trafficSource(ctx as Record<string, string>);
+    if (w.navigator?.webdriver) ctx.is_automation = true;
     Object.assign(ctx, utmFrom(w.location?.search));
     if (w.document?.title) ctx.page_title = String(w.document.title).slice(0, 120);
     const host = externalReferrerHost(w);
@@ -101,7 +185,7 @@ export function pageContext(w: AnalyticsWindow): Record<string, string> {
 export function trackConversion(event: string, props: Record<string, unknown> = {}, win?: AnalyticsWindow) {
   const w = win ?? (typeof window !== 'undefined' ? window : undefined);
   if (!w) return;
-  const safe = stripPii({ ...pageContext(w), ...props });
+  const safe = stripPii({ ...pageContext(w), ...sessionContext(w), ...props });
   try { w.posthog?.capture?.(event, safe); } catch { /* analytics must never break the page */ }
   try { if (typeof w.gtag === 'function') w.gtag('event', event, safe); } catch { /* analytics must never break the page */ }
   try { w.gr?.capture?.(`growth:${event}`, safe); } catch { /* analytics must never break the page */ }
@@ -217,7 +301,7 @@ export function trackShareClick(props: {
   network: ShareNetwork;
   region?: string;
 }) {
-  capture('share_click', props);
+  trackConversion('share_click', props);
 }
 
 // ------------------------------------------------------------------
@@ -232,7 +316,7 @@ export function trackCompareNextAction(props: {
   target: 'pdp' | 'best_pick' | 'search' | 'trending' | 'deals' | 'article';
   product_id?: string;
 }) {
-  capture('compare_next_action', props);
+  trackConversion('compare_next_action', props);
 }
 
 // ------------------------------------------------------------------
@@ -241,11 +325,39 @@ export function trackCompareNextAction(props: {
 // ------------------------------------------------------------------
 
 export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit'; region?: string }) {
-  capture('wishlist_add', props);
+  trackConversion('wishlist_add', props);
 }
 
 export function trackBasketStep(props: { region: string; step: number; items_count: number; product_id: string }) {
-  capture('basket_step_open', props);
+  trackConversion('basket_step_open', props);
+}
+
+/** A product page was shown: the step between landing and the click out. */
+export function trackProductViewed(props: { product_id: string; category?: string; price?: number; currency?: string; region: string }) {
+  trackConversion('product_viewed', props);
+}
+
+/** A search results page was shown. The query itself is never sent, only its length. */
+export function trackSearchResultsViewed(props: { region: string; results_count: number; query_length: number }) {
+  trackConversion('search_results_viewed', props);
+}
+
+/**
+ * 1-based place of a product card among the cards around it, or of the anchor's own data-position.
+ * Walks up to the nearest ancestor that holds more than one card, so it works for any grid or rail.
+ */
+export function cardPosition(card: Element | null, anchor?: Element | null): number | undefined {
+  const own = Number(anchor?.getAttribute('data-position') || card?.getAttribute('data-position'));
+  if (Number.isInteger(own) && own > 0) return own;
+  if (!card) return undefined;
+  for (let el = card.parentElement; el; el = el.parentElement) {
+    const cards = Array.from(el.querySelectorAll('[data-product-id]'));
+    if (cards.length > 1) {
+      const i = cards.indexOf(card);
+      return i >= 0 ? i + 1 : undefined;
+    }
+  }
+  return undefined;
 }
 
 const AFFILIATE_HOST_RE = /(^|\.)aliexpress\.com$|(^|\.)s\.click\.aliexpress\.com$/;
@@ -308,13 +420,22 @@ export function installClickTracking(): () => void {
         region: attr(card, 'data-region') || regionFromPath(page),
         // Which outbound button was used (e.g. collection_glance), when it says.
         placement: anchor.getAttribute('data-cta') || undefined,
+        position: cardPosition(card, anchor),
         page,
         link_host: url.hostname,
       };
       trackConversion('affiliate_click', baseProps);
-      // Our own copy of the click, which the daily order sync matches purchases against.
+      // Our own copy of the click, which the daily order sync matches purchases against;
+      // the PostHog ids let an order event join the visit and its recording.
       try {
-        navigator.sendBeacon?.('/api/click', JSON.stringify({ product_id: baseProps.product_id, path: page, placement: baseProps.placement }));
+        const ph = window.posthog;
+        navigator.sendBeacon?.('/api/click', JSON.stringify({
+          product_id: baseProps.product_id,
+          path: page,
+          placement: baseProps.placement,
+          session_id: ph?.get_session_id?.(),
+          distinct_id: ph?.get_distinct_id?.(),
+        }));
       } catch { /* analytics must never break the page */ }
       if (card?.getAttribute('data-trending-hub') === 'true') {
         capture('trending_hub_click', baseProps);

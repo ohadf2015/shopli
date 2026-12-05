@@ -31,7 +31,9 @@ test('one conversion goes to PostHog, GA4 and Growth Radar under the same name w
   assert.deepEqual(calls[2][2], {
     landing_page: '/il/mood/cozy',
     landing_referrer_host: 't.me',
+    traffic_source: 'telegram',
     page: '/il/mood/cozy',
+    page_type: 'mood',
     utm_source: 'tg',
     utm_campaign: 'weekly',
     page_title: 'Cozy picks',

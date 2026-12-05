@@ -19,6 +19,8 @@ export interface Learned {
   baseline: { impressions: number; clicks: number; ctr: number };
   categories: Map<string, Posterior>;
   products: Map<string, Posterior>;
+  /** Paid AliExpress orders per product in this region, decayed like the clicks: what people actually bought. */
+  orders?: Map<string, number>;
 }
 
 export const LEARN_WINDOW_DAYS = 28;
@@ -37,6 +39,10 @@ export const LEARN_SURFACES = ['home_drops', 'home_sellers', 'home_finds'];
 
 /** Category as stored by the beacon: GMC product types can be long paths, so both sides cut them the same way. */
 export const categoryKey = (c: string) => c.replace(/[\u0000-\u001f]/g, '').slice(0, 80);
+
+/** Each recent order of a product lifts its score this much more, within the same clamp as clicks. */
+export const ORDER_LIFT = 0.1;
+const COUNTRY_REGION: Record<string, string> = { IL: 'il', US: 'us', GB: 'uk', FR: 'fr', DE: 'de', ES: 'es', IT: 'it' };
 
 const clamp = (x: number) => Math.min(BOOST_MAX, Math.max(BOOST_MIN, x));
 
@@ -124,17 +130,62 @@ export function boostsFor(learned: Learned | null, items: Array<{ productId: str
   const m0 = learned.baseline.ctr;
   for (const it of items) {
     const p = learned.products.get(it.productId);
+    let boost: number | undefined;
     if (p) {
       const own = beta(priorFor(learned, it.category), p.impressions, p.clicks);
       const mean = own.alpha / (own.alpha + own.beta);
       const draw = sampleBeta(own.alpha, own.beta, `${learned.day}:${learned.region}:${it.productId}`);
-      out.set(it.productId, clamp((mean + EXPLORE * (draw - mean)) / m0));
+      boost = clamp((mean + EXPLORE * (draw - mean)) / m0);
     } else {
       const cat = it.category ? learned.categories.get(categoryKey(it.category)) : undefined;
-      if (cat) out.set(it.productId, cat.boost);
+      if (cat) boost = cat.boost;
     }
+    const bought = learned.orders?.get(it.productId) ?? 0;
+    if (bought > 0) boost = clamp((boost ?? 1) * (1 + ORDER_LIFT * bought));
+    if (boost !== undefined) out.set(it.productId, boost);
   }
   return out;
+}
+
+/**
+ * Decayed order counts per product for a region: the region of the page the order was clicked from,
+ * else the ship-to country's region. Invalid (cancelled or refunded) orders do not count.
+ */
+export function ordersByProduct(
+  rows: Array<{ product_id: string; ship_to_country: string; click_path: string | null; age_days: number }>,
+  region: string,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of rows) {
+    const fromPage = r.click_path ? /^\/([a-z]{2})\//.exec(r.click_path)?.[1] : undefined;
+    if ((fromPage || COUNTRY_REGION[r.ship_to_country]) !== region) continue;
+    const w = Math.pow(0.5, Math.max(0, r.age_days) / HALF_LIFE_DAYS);
+    out.set(r.product_id, (out.get(r.product_id) ?? 0) + w);
+  }
+  return out;
+}
+
+export async function loadOrderRows(sql: Sql) {
+  const rows = await sql`
+    SELECT product_id, ship_to_country, click_path,
+           EXTRACT(EPOCH FROM (now() - created_at)) / 86400 AS age_days
+    FROM affiliate_orders
+    WHERE status <> 'Invalid' AND created_at > now() - make_interval(days => ${LEARN_WINDOW_DAYS})`;
+  return rows.map((r) => ({
+    product_id: String(r.product_id),
+    ship_to_country: String(r.ship_to_country || ''),
+    click_path: r.click_path ? String(r.click_path) : null,
+    age_days: Number(r.age_days),
+  }));
+}
+
+/** Adds what was bought to what was clicked; a region with orders but no click data still learns from the orders. */
+export function withOrders(learned: Learned | null, orders: Map<string, number>, region: string, day: string): Learned | null {
+  if (!orders.size) return learned;
+  const base = learned ?? {
+    region, day, baseline: { impressions: 0, clicks: 0, ctr: PRIOR_CTR }, categories: new Map(), products: new Map(),
+  };
+  return { ...base, orders };
 }
 
 type Sql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Array<Record<string, any>>>;
@@ -158,9 +209,15 @@ export function today(): string {
 }
 
 function readLearned(sql: Sql, region: string): Promise<Learned | null> {
-  return loadStatRows(sql, region)
-    .then((rows) => learnFromRows(rows, region, today()))
+  const day = today();
+  const clicks = loadStatRows(sql, region)
+    .then((rows) => learnFromRows(rows, region, day))
     .catch(() => null);
+  // The orders table appears with the first order sync; until then this is simply empty.
+  const orders = loadOrderRows(sql)
+    .then((rows) => ordersByProduct(rows, region))
+    .catch(() => new Map<string, number>());
+  return Promise.all([clicks, orders]).then(([l, o]) => withOrders(l, o, region, day));
 }
 
 function capped<T>(p: Promise<T | null>, ms: number): Promise<T | null> {
