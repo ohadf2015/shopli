@@ -1,5 +1,6 @@
 import type { GetServerSideProps } from 'next';
 import Link from 'next/link';
+import Reveal from '../../components/Reveal';
 import SeoHead from '../../components/SeoHead';
 import PopcornPickCard from '../../components/PopcornPick';
 import { PopcornPage } from '../../components/PopcornPage';
@@ -43,12 +44,14 @@ export default function PopcornIdeasPage({ pick }: { pick: PopcornPick | null })
         <p className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">הציורים כאן הם איורים להמחשה, לא צילומים של תוצאות.</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {IDEAS.map(([img, title, body], i) => (
-            <li key={img} className="pop-rise overflow-hidden rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white">
+            <li key={img}>
+              <Reveal delay={(i % 3) * 110} className="pop-reveal h-full overflow-hidden rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white">
               <img src={`/popcorn/idea-${img}.webp`} alt={`איור: ${title}`} width={480} height={480} loading={i < 2 ? 'eager' : 'lazy'} className="w-full" />
               <div className="p-4">
                 <h2 className="text-xl font-bold">{title}</h2>
                 <p className="mt-1">{body}</p>
               </div>
+              </Reveal>
             </li>
           ))}
         </ul>

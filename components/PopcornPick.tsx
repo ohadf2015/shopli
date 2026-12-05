@@ -20,7 +20,7 @@ export default function PopcornPickCard({ pick, placement }: { pick: PopcornPick
   const bad = reviews?.reviews.find((r) => r.stars <= 3 && r.text.length > 15);
   return (
     <article
-      className="product-card pop-rise grid gap-5 rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white p-4 shadow-[var(--shopli-shadow)] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+      className="product-card grid gap-5 rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white p-4 shadow-[var(--shopli-shadow)] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
       data-product-id={set.id}
       data-product-title={set.title}
       data-price={set.price}
