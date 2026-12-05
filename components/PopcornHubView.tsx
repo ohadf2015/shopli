@@ -68,7 +68,7 @@ export default function PopcornHubView({ region, pick }: { region: string; pick:
               ))}
             </ol>
           </div>
-          <DemoVideo clip="howto" lang={config.lang} />
+          <DemoVideo clip="howto" lang={config.lang} setId={pick?.set.id} />
         </section>
 
         <section className="mt-12">

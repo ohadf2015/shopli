@@ -9,8 +9,11 @@ const VIDEOS = {
   howto: { id: '35lWn9Uiebg', start: 0, by: 'Craft Chutney' },
 };
 
+/** Listings whose seller photo shows the same box as the how-to clip, checked by eye. */
+const SAME_BOX = ['1005013386506029', '3256813200191277'];
+
 /** The still shows until the player loads, and stays under reduced motion until asked. */
-export function DemoVideo({ clip, lang }: { clip: keyof typeof VIDEOS; lang: string }) {
+export function DemoVideo({ clip, lang, setId }: { clip: keyof typeof VIDEOS; lang: string; setId?: string }) {
   const v = VIDEOS[clip];
   const t = popcornCopy(lang).video;
   const [play, setPlay] = useState(false);
@@ -32,7 +35,7 @@ export function DemoVideo({ clip, lang }: { clip: keyof typeof VIDEOS; lang: str
       <figcaption className="mt-2 text-center text-xs text-[color:var(--shopli-warm-gray)]">
         {t.by}{' '}
         <a className="underline" href={`https://www.youtube.com/shorts/${v.id}`} target="_blank" rel="noopener">{v.by} {t.onYouTube}</a>
-        , {t[clip].note}.
+        , {clip === 'howto' && !SAME_BOX.includes(setId || '') ? t.howto.otherNote : t[clip].note}.
       </figcaption>
     </figure>
   );
