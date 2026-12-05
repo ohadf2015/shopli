@@ -4,7 +4,8 @@ import { fetchProductReviews, type ProductReviews } from './reviews';
 // One popcorn set is listed only as a "3D paint marker".
 const PUFF = /פופקורן|נפוח|תופח|מתנפח|מתרחב|טוש צבע תלת-ממדי|popcorn|puffy/i;
 const PEN = /עט|טוש|\bpens?\b|marker/i;
-const NOT_A_PEN_SET = /גוף|body/i;
+// Sponge-canvas kits swell in water, not heat.
+const NOT_A_PEN_SET = /גוף|body|sponge|ספוג/i;
 
 export const isPopcornPen = (title: string) => PUFF.test(title) && PEN.test(title) && !NOT_A_PEN_SET.test(title);
 
