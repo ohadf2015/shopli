@@ -14,6 +14,8 @@ test('keeps popcorn pen sets and drops other pens and body paint', () => {
   assert.ok(isPopcornPen('סט של 6/12 צבעים, טוש צבע תלת-ממדי'));
   assert.ok(!isPopcornPen('עט הדפסה תלת-ממדי'));
   assert.ok(!isPopcornPen('מכונת פופקורן ביתית'));
+  assert.ok(!isPopcornPen('Magic Puffy Paint 3D Drawing Magic Canvas Sponge Foam Texture Magic Puffy Pens'));
+  assert.ok(isPopcornPen('Set of 6/12 Colors Puffy Popcorn Pen 3D Art Marker'));
 });
 
 test('links only a set buyers do not complain about', () => {
