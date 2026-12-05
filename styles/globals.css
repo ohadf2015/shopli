@@ -785,6 +785,7 @@ html:not([dir="rtl"]) .section-title {
   .pop-reveal.reveal { transition: opacity 0.45s ease, transform 0.7s var(--ease-spring); }
   .pop-reveal.reveal-hidden { transform: translateY(36px) scale(0.94); }
   .pop-side.reveal-hidden { transform: translateX(48px); }
+  [dir='ltr'] .pop-side.reveal-hidden { transform: translateX(-48px); }
   .pop-spin.reveal-hidden { transform: scale(0.4) rotate(-14deg); }
   @supports (animation-timeline: scroll()) {
     .pop-progress { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 4px; background: var(--shopli-orange); transform-origin: right; animation: pop-grow linear both; animation-timeline: scroll(); }
@@ -793,6 +794,7 @@ html:not([dir="rtl"]) .section-title {
     .pop-bar { transform-origin: right; animation: pop-grow both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
   }
 }
+[dir='ltr'] .pop-progress, [dir='ltr'] .pop-bar { transform-origin: left; }
 @keyframes pop-in { from { opacity: 0; transform: translateY(18px) scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes pop-float { from { transform: translateY(-8px) scale(0.9); } to { transform: translateY(14px) scale(1.15); } }
 @keyframes pop-pulse { 0%, 85%, 100% { transform: scale(1); } 92% { transform: scale(1.04); } }

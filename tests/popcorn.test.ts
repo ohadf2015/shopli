@@ -2,6 +2,9 @@ import { isHebrewRootPath } from '../lib/regions';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isPopcornPen, pickSet } from '../lib/popcorn';
+import { popcornPath } from '../lib/popcorn-path';
+import { popcornCopy, TIME_ZONES } from '../lib/popcorn-copy';
+import { REGIONS } from '../lib/regions';
 
 test('keeps popcorn pen sets and drops other pens and body paint', () => {
   assert.ok(isPopcornPen('עטי פופקורן תלת-ממדיים, 6 צבעים'));
@@ -25,4 +28,16 @@ test('links only a set buyers do not complain about', () => {
 test('only the Hebrew root pages are served right to left', () => {
   assert.ok(isHebrewRootPath('/popcorn-pens/ideas') && isHebrewRootPath('/landed'));
   assert.ok(!isHebrewRootPath('/how-to-temu-israel'));
+});
+
+test('every region has a path and complete copy, with VAT only for Israel shipping', () => {
+  assert.equal(popcornPath('il', '/ideas'), '/popcorn-pens/ideas');
+  assert.equal(popcornPath('us'), '/us/popcorn-pens');
+  for (const r of Object.values(REGIONS)) {
+    const t = popcornCopy(r.lang);
+    assert.ok(r.lang === 'en' || t !== popcornCopy('en'), r.lang);
+    assert.equal(t.ideas.length, 6);
+    assert.ok(r.defaultShipTo !== 'IL' || t.vatFaq, r.code);
+    assert.ok(TIME_ZONES[r.code], r.code);
+  }
 });
