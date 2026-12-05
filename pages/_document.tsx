@@ -46,7 +46,6 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
           {/* Performance: preconnect to external origins.
               Fonts are self-hosted via next/font (see _app.tsx), so no
               fonts.googleapis.com / fonts.gstatic.com hop to warm up. */}
-          <link rel="preconnect" href="https://www.googletagmanager.com" />
           {/* Every product photo is served from here — this is the LCP origin.
               (It used to preconnect ae01.alicdn.com, which the site never hits.) */}
           <link rel="preconnect" href="https://ae-pic-a1.aliexpress-media.com" />
@@ -75,10 +74,12 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
             }}
           />
 
-          {/* PostHog analytics (EU project 151059, shared across products, split by $host) */}
+          {/* PostHog analytics (EU project 151059, shared across products, split by $host).
+              The stub queues events at once; array.js (and the recorder it pulls in) loads when the
+              browser is idle after the page has loaded, so it never competes with the first paint. */}
           <script
             dangerouslySetInnerHTML={{
-              __html: `!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",r=function(){var f=t.getElementsByTagName("script")[0];f.parentNode.insertBefore(p,f)},"complete"===t.readyState?r():window.addEventListener("load",r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group identify setPersonProperties resetPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+              __html: `!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",r=function(){var f=t.getElementsByTagName("script")[0];f.parentNode.insertBefore(p,f)},var d=function(){window.requestIdleCallback?requestIdleCallback(r,{timeout:4e3}):setTimeout(r,2e3)};"complete"===t.readyState?d():window.addEventListener("load",d);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group identify setPersonProperties resetPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 posthog.init("phc_m3X2YeaZ89r7m8yQYXfc6afyrygXmJG7TegJco5H9skD",{api_host:"/ingest",ui_host:"https://eu.posthog.com",person_profiles:"identified_only",disable_surveys:true});`,
             }}
           />
