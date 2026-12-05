@@ -360,7 +360,7 @@ export default function ProductPage({
                 data-region={region}
               >
                 {copy.cta}
-                <Icon name="external" size={16} />
+                <Icon name="external" size={16} rtl={rtl} />
               </a>
               {trust.length > 0 && (
                 <p className="mt-3 text-sm font-medium flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--shopli-navy)' }}>
@@ -578,7 +578,7 @@ export default function ProductPage({
             target="_blank"
             rel="nofollow sponsored noopener noreferrer"
             data-cta="pdp_sticky"
-            className="flex-1 text-center font-bold rounded-xl py-3"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-bold rounded-xl py-3 whitespace-nowrap"
             style={{ background: 'var(--shopli-orange)', boxShadow: '0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1)', color: '#141414' }}
             data-product-id={product.id}
             data-product-title={product.title}
@@ -588,6 +588,7 @@ export default function ProductPage({
             data-region={region}
           >
             {copy.cta}
+            <Icon name="external" size={16} rtl={rtl} />
           </a>
         </div>
       </main>

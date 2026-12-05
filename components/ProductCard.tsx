@@ -284,7 +284,7 @@ export default function ProductCard({
             style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
           >
             {buyCopy(locale).ctaShort}
-            <span aria-hidden="true">↗</span>
+            <Icon name="external" size={16} rtl={rtl} />
           </a>
         </div>
       )}

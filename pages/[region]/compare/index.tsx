@@ -354,7 +354,7 @@ export default function ProductComparePage({
                   data-currency={config.currencySymbol}
                   data-category={bestPick.product.category || ''}
                 >
-                  <Icon name="external" size={14} />
+                  <Icon name="external" size={14} rtl={rtl} />
                   {tr('Buy now', 'קנו עכשיו')}
                 </a>
               )}
@@ -518,7 +518,7 @@ export default function ProductComparePage({
                           data-currency={config.currencySymbol}
                           data-category={p.category || ''}
                         >
-                          <Icon name="external" size={12} />
+                          <Icon name="external" size={12} rtl={rtl} />
                           {tr('Buy now', 'קנו עכשיו')}
                         </a>
                         <a
