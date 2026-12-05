@@ -13,7 +13,7 @@ const FAQ = [
   { question: 'מה זה עטי פופקורן?', answer: 'עטים עם צבע שתופח כשמחממים אותו. מציירים, מייבשים, מחממים, והקו הופך לבליטה רכה. קוראים להם גם טושים פופקורן או Popcorn Pens.' },
   { question: 'איך משתמשים בעטי פופקורן?', answer: 'מציירים בשכבה עבה על נייר או קרטון, מייבשים כשעה, ומבוגר מחמם עם מייבש שיער. נוגעים רק אחרי שהציור התקרר.' },
   { question: 'אפשר בלי מייבש שיער?', answer: 'בהוראות של המוכרים מחממים במייבש שיער. לא בדקנו מקורות חום אחרים. אל תחממו באש.' },
-  { question: 'זה באמת עובד?', answer: 'בסרטון שבראש הדף רואים את זה קורה. אנחנו לא בדקנו את העטים בעצמנו, אז קראו גם את הביקורות הפחות טובות.' },
+  { question: 'זה באמת עובד?', answer: 'בסרטונים בדף רואים את זה קורה. אנחנו לא בדקנו את העטים בעצמנו, אז קראו גם את הביקורות הפחות טובות.' },
   { question: 'מאיזה גיל?', answer: 'לא לילדים מתחת לגיל 3. את החימום צריך לעשות מבוגר. בדקו את הגיל שכתוב על האריזה, ואת פרטי הבטיחות אצל המוכר.' },
   { question: 'כמה זמן לוקח המשלוח ומה העלות?', answer: 'זמן ההגעה ודמי המשלוח משתנים בין מוכרים ומופיעים בדף המוצר באליאקספרס. בדקו אותם לפני התשלום, בעיקר אם זו מתנה עם תאריך.' },
   { question: 'משלמים מע״מ על ההזמנה?', answer: `על הזמנה אישית בשווי של עד $${DUTY_FREE_THRESHOLD_USD} אין מע״מ. מעל הסכום הזה משלמים מע״מ של ${Math.round(IL_VAT_RATE * 100)}%.` },
@@ -82,7 +82,7 @@ export default function PopcornPensPage({ pick }: { pick: PopcornPick | null }) 
             </p>
             <a href="#sets" className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-[color:var(--shopli-orange)] px-6 text-lg font-bold text-[color:var(--shopli-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]">לסט ולמחיר</a>
           </div>
-          <DemoVideo />
+          <DemoVideo clip="puff" />
         </div>
 
         <section id="sets" className="mt-12 scroll-mt-24">
@@ -102,7 +102,10 @@ export default function PopcornPensPage({ pick }: { pick: PopcornPick | null }) 
               ))}
             </ol>
           </div>
-          <HeatDemo />
+          <div className="space-y-6">
+            <DemoVideo clip="howto" />
+            <HeatDemo />
+          </div>
         </section>
 
         <section className="mt-12">
