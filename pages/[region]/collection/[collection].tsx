@@ -251,7 +251,7 @@ export default function CollectionPage({ region, config, collection, content, se
                   )}
                 </div>
                 <div className={content ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}>
-                  {section.products.slice(0, content ? 4 : 8).map((p: any) => (
+                  {section.products.slice(0, content ? 4 : 12).map((p: any) => (
                     <ProductCard
                       key={p.id}
                       product={p}
@@ -391,7 +391,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     } else if (coll.keywords?.length) {
       // Collections without editorial content still show products
       const { searchCollection: sc } = await import('../../../lib/aliexpress');
-      const products = await sc(region, coll.keywords, 8);
+      const products = await sc(region, coll.keywords, 12);
       if (products.length > 0) {
         // The H1 and intro above already carry the name and description;
         // repeating both as this section's H2 was the whole page twice.
