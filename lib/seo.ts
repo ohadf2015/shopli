@@ -360,8 +360,6 @@ export function productJsonLd({
   price,
   currency,
   availability = 'https://schema.org/InStock',
-  ratingValue,
-  reviewCount,
   sku,
   region,
   priceValidUntil,
@@ -376,8 +374,6 @@ export function productJsonLd({
   price?: number;
   currency?: string;
   availability?: string;
-  ratingValue?: number;
-  reviewCount?: number;
   sku?: string;
   /** Region code for localized shipping/seller hints (e.g. 'il') */
   region?: string;
@@ -418,20 +414,6 @@ export function productJsonLd({
         }
       : undefined;
 
-  const aggregateRating =
-    ratingValue !== undefined &&
-    reviewCount !== undefined &&
-    reviewCount > 0 &&
-    ratingValue > 0
-      ? {
-          '@type': 'AggregateRating',
-          ratingValue: Number(ratingValue).toFixed(1),
-          reviewCount,
-          bestRating: '5',
-          worstRating: '1',
-        }
-      : undefined;
-
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -441,7 +423,6 @@ export function productJsonLd({
     brand: brand ? { '@type': 'Brand', name: brand } : undefined,
     sku: sku ? String(sku) : undefined,
     offers: offer,
-    aggregateRating,
     url,
   };
 }
@@ -471,8 +452,6 @@ export function productGroupJsonLd({
     brand?: string;
     price?: number;
     currency?: string;
-    ratingValue?: number;
-    reviewCount?: number;
   }>;
 }) {
   const validUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
@@ -494,20 +473,6 @@ export function productGroupJsonLd({
           }
         : undefined;
 
-    const aggregateRating =
-      p.ratingValue !== undefined &&
-      p.reviewCount !== undefined &&
-      p.reviewCount > 0 &&
-      p.ratingValue > 0
-        ? {
-            '@type': 'AggregateRating',
-            ratingValue: Number(p.ratingValue).toFixed(1),
-            reviewCount: p.reviewCount,
-            bestRating: '5',
-            worstRating: '1',
-          }
-        : undefined;
-
     return {
       '@type': 'Product',
       name: p.title,
@@ -515,7 +480,6 @@ export function productGroupJsonLd({
       image: p.image || OG_IMAGE_URL,
       brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
       offers: offer,
-      aggregateRating,
       url: p.url,
     };
   });
@@ -527,7 +491,7 @@ export function productGroupJsonLd({
     description,
     url,
     productGroupID: `compare-${products.length}`,
-    variesBy: ['https://schema.org/price', 'https://schema.org/aggregateRating'],
+    variesBy: ['https://schema.org/price'],
     hasVariant,
   };
 }

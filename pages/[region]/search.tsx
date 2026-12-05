@@ -98,8 +98,6 @@ export default function SearchPage({
           seller: p.shopName,
           price: p.price,
           currency: p.currency || config.currency,
-          ratingValue: p.rating > 0 ? p.rating / 20 : undefined,
-          reviewCount: p.reviewCount || undefined,
           sku: p.id,
           region,
         })

@@ -171,21 +171,6 @@ export function relatedCollections(p: SearchProduct, limit = 4): CollectionDef[]
 }
 
 /**
- * v1 schema rule (spec finding #3): listing schemas (collection/compare) whose
- * product URL is an on-site PDP must NOT emit AggregateRating — Shopli has no
- * on-site ratings yet, and AliExpress-scale ratings must not be attributed to
- * our PDP URLs. When the URL is not a PDP (no product id), existing behavior
- * is preserved by passing the page's own values in `whenNotPdp`.
- */
-export function listingAggregateFields(
-  p: { id?: string },
-  whenNotPdp: { ratingValue?: number; reviewCount?: number }
-): { ratingValue?: number; reviewCount?: number } {
-  if (p.id) return { ratingValue: undefined, reviewCount: undefined };
-  return whenNotPdp;
-}
-
-/**
  * Product resolution for PDP GSSP (docs/specs/pdp-hard-404.md).
  * Order: AliExpress by-id fetch, then our own daily-sweep store (when wired),
  * then the local demo catalog. Returns null only when all miss — GSSP must map

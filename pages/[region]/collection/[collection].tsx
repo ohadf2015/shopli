@@ -16,7 +16,6 @@ import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
 import { winterCopy } from '../../../lib/winter';
-import { listingAggregateFields } from '../../../lib/pdp';
 import { COLLECTION_CONTENT, collectionByline } from '../../../lib/collection-content';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 import {
@@ -143,11 +142,6 @@ export default function CollectionPage({ region, config, collection, content, se
           seller: p.shopName,
           price: p.price,
           currency: config?.currency,
-          // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)
-          ...listingAggregateFields(p, {
-            ratingValue: p.rating > 0 ? p.rating / 20 : undefined,
-            reviewCount: p.reviewCount || undefined,
-          }),
           sku: p.id,
           region,
         })

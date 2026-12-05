@@ -14,7 +14,6 @@ import { compareT, makeTr } from '../../../lib/compare-i18n';
 import { COMPARISON_PUBLISHED, getComparison } from '../../../lib/comparisons';
 import { collectionByline } from '../../../lib/collection-content';
 import { productImage } from '../../../lib/img';
-import { listingAggregateFields } from '../../../lib/pdp';
 import { articleJsonLd, breadcrumbJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 import { outHref } from '../../../lib/out-link';
@@ -72,11 +71,6 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
           seller: item.shopName,
           price: typeof item.price === 'number' ? item.price : parseFloat(item.price) || undefined,
           currency: item.currency || config?.currency,
-          // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)
-          ...listingAggregateFields(item, {
-            ratingValue: item.rating > 0 ? item.rating / 20 : undefined,
-            reviewCount: item.reviewCount || undefined,
-          }),
           sku: item.id,
           region,
         })

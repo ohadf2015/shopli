@@ -7,7 +7,6 @@ import {
   buildPdpProsCons,
   buildPdpFaq,
   relatedCollections,
-  listingAggregateFields,
 } from '../lib/pdp';
 import { getDemoProductById } from '../lib/demo-products';
 import { COLLECTIONS } from '../lib/collections';
@@ -74,22 +73,6 @@ test('related collections match whole words and stay empty without a match', () 
   assert.ok(!names.some((s) => s.includes('hair')), `chair matched ${names.join(',')}`);
   const nothing = { ...product, title: 'Zqxv', category: '', categoryPath: '' };
   assert.deepEqual(relatedCollections(nothing), []);
-});
-
-test('listingAggregateFields strips ratings when the schema URL is an on-site PDP', () => {
-  const stripped = listingAggregateFields(
-    { id: '1005007001' },
-    { ratingValue: 4.7, reviewCount: 2341 }
-  );
-  assert.equal(stripped.ratingValue, undefined);
-  assert.equal(stripped.reviewCount, undefined);
-
-  const kept = listingAggregateFields(
-    { id: '' },
-    { ratingValue: 4.7, reviewCount: 2341 }
-  );
-  assert.equal(kept.ratingValue, 4.7);
-  assert.equal(kept.reviewCount, 2341);
 });
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;

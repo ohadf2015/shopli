@@ -14,7 +14,6 @@ import { trackCompareNextAction } from '../../../lib/analytics';
 import { comparisons as COMPARISON_ARTICLES } from '../../../lib/comparisons';
 import type { SearchProduct } from '../../../lib/aliexpress';
 import { productImage } from '../../../lib/img';
-import { listingAggregateFields } from '../../../lib/pdp';
 import {
   buildCompareRows,
   buildCompareShareUrl,
@@ -125,11 +124,6 @@ export default function ProductComparePage({
           seller: p.shopName,
           price: p.price,
           currency: p.currency || config.currency,
-          // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)
-          ...listingAggregateFields(p, {
-            ratingValue: p.rating > 0 ? p.rating / 20 : undefined,
-            reviewCount: p.reviewCount || p.volume || undefined,
-          }),
         })),
       })
     );
@@ -144,11 +138,6 @@ export default function ProductComparePage({
           seller: p.shopName,
           price: p.price,
           currency: p.currency || config.currency,
-          // v1: no AggregateRating on on-site PDP URLs (docs/PDP-V1-SPEC.md)
-          ...listingAggregateFields(p, {
-            ratingValue: p.rating > 0 ? p.rating / 20 : undefined,
-            reviewCount: p.reviewCount || undefined,
-          }),
         })
       );
     }
