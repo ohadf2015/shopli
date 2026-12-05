@@ -47,7 +47,8 @@ export async function popcornPick(region: string): Promise<PopcornPick | null> {
   const candidates = await Promise.all(
     [...found.values()]
       .sort((a, b) => b.volume - a.volume)
-      .slice(0, 8)
+      // Outside Israel the well reviewed sets sit lower in the order ranking.
+      .slice(0, region === 'il' ? 8 : 12)
       .map(async (p) => ({ ...p, reviews: await fetchProductReviews(p.id, region) }))
   );
   const best = pickSet(candidates);
