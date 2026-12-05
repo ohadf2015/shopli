@@ -17,7 +17,7 @@ export interface PopcornCopy {
   illustrations: string; illustration: string; drawWith: string;
   /** Same order as the drawings: card, doughnut, rainbow, notebook, bookmark, frame. */
   ideas: Pair[];
-  video: { watch: string; by: string; onYouTube: string; puff: { title: string; note: string }; howto: { title: string; note: string } };
+  video: { watch: string; by: string; onYouTube: string; puff: { title: string; note: string }; howto: { title: string; note: string; otherNote: string } };
   card: {
     none: string; sellerPhoto: string; beforeShipping: string; checkedAt: (when: string) => string; orders: (n: string) => string;
     rating: (stars: string, n: number) => string; histogram: string; buy: string; affiliate: string; fromBuyers: string;
@@ -65,7 +65,7 @@ const COPY: Record<string, PopcornCopy> = {
     video: {
       watch: 'לצפייה בסרטון', by: 'צילום של', onYouTube: 'ביוטיוב',
       puff: { title: 'סרטון: צבע תופח מחום על ציור', note: 'עם עטים תופחים, לא בהכרח הסט שבחרנו' },
-      howto: { title: 'סרטון: ציור בעטי פופקורן וחימום במייבש שיער', note: 'עם אריזה כמו של הסט שבחרנו' },
+      howto: { title: 'סרטון: ציור בעטי פופקורן וחימום במייבש שיער', note: 'עם אריזה כמו של הסט שבחרנו', otherNote: 'לא בהכרח עם הסט שבחרנו' },
     },
     card: {
       none: 'אין לנו כרגע סט שאנחנו מוכנים להמליץ עליו. נסו שוב מאוחר יותר.',
@@ -116,7 +116,7 @@ const COPY: Record<string, PopcornCopy> = {
     video: {
       watch: 'Watch the video', by: 'Filmed by', onYouTube: 'on YouTube',
       puff: { title: 'Video: ink puffing up on a drawing under heat', note: 'using puffy pens, not necessarily the set we picked' },
-      howto: { title: 'Video: drawing with popcorn pens and heating with a hair dryer', note: 'with packaging like the set we picked' },
+      howto: { title: 'Video: drawing with popcorn pens and heating with a hair dryer', note: 'with packaging like the set we picked', otherNote: 'not necessarily the set we picked' },
     },
     card: {
       none: 'There is no set we are willing to recommend right now. Please try again later.',
@@ -167,7 +167,7 @@ const COPY: Record<string, PopcornCopy> = {
     video: {
       watch: 'Voir la vidéo', by: 'Vidéo de', onYouTube: 'sur YouTube',
       puff: { title: 'Vidéo : l’encre gonfle sur un dessin chauffé', note: 'avec des stylos gonflants, pas forcément le set choisi' },
-      howto: { title: 'Vidéo : dessiner avec des stylos popcorn et chauffer au sèche-cheveux', note: 'avec un emballage comme celui du set choisi' },
+      howto: { title: 'Vidéo : dessiner avec des stylos popcorn et chauffer au sèche-cheveux', note: 'avec un emballage comme celui du set choisi', otherNote: 'pas forcément avec le set choisi' },
     },
     card: {
       none: 'Nous n’avons aucun set à recommander pour le moment. Réessayez plus tard.',
@@ -218,7 +218,7 @@ const COPY: Record<string, PopcornCopy> = {
     video: {
       watch: 'Video ansehen', by: 'Aufnahme von', onYouTube: 'auf YouTube',
       puff: { title: 'Video: Farbe geht durch Hitze auf einem Bild auf', note: 'mit Puffstiften, nicht unbedingt mit unserem Set' },
-      howto: { title: 'Video: Malen mit Popcorn-Stiften und Erhitzen mit dem Föhn', note: 'mit einer Verpackung wie bei unserem Set' },
+      howto: { title: 'Video: Malen mit Popcorn-Stiften und Erhitzen mit dem Föhn', note: 'mit einer Verpackung wie bei unserem Set', otherNote: 'nicht unbedingt mit unserem Set' },
     },
     card: {
       none: 'Im Moment gibt es kein Set, das wir empfehlen möchten. Bitte später erneut versuchen.',
@@ -269,7 +269,7 @@ const COPY: Record<string, PopcornCopy> = {
     video: {
       watch: 'Ver el vídeo', by: 'Vídeo de', onYouTube: 'en YouTube',
       puff: { title: 'Vídeo: la tinta se hincha con el calor', note: 'con rotuladores de relieve, no necesariamente el set elegido' },
-      howto: { title: 'Vídeo: dibujar con rotuladores popcorn y calentar con secador', note: 'con un envase como el del set elegido' },
+      howto: { title: 'Vídeo: dibujar con rotuladores popcorn y calentar con secador', note: 'con un envase como el del set elegido', otherNote: 'no necesariamente con el set elegido' },
     },
     card: {
       none: 'Ahora mismo no hay ningún set que queramos recomendar. Vuelve a probar más tarde.',
@@ -320,7 +320,7 @@ const COPY: Record<string, PopcornCopy> = {
     video: {
       watch: 'Guarda il video', by: 'Video di', onYouTube: 'su YouTube',
       puff: { title: 'Video: l’inchiostro si gonfia con il calore', note: 'con penne a rilievo, non per forza il set scelto' },
-      howto: { title: 'Video: disegnare con le penne popcorn e scaldare col phon', note: 'con una confezione come quella del set scelto' },
+      howto: { title: 'Video: disegnare con le penne popcorn e scaldare col phon', note: 'con una confezione come quella del set scelto', otherNote: 'non per forza con il set scelto' },
     },
     card: {
       none: 'Al momento non c’è un set che ci sentiamo di consigliare. Riprova più tardi.',
@@ -372,7 +372,7 @@ const COPY: Record<string, PopcornCopy> = {
     video: {
       watch: 'Смотреть видео', by: 'Снял(а)', onYouTube: 'на YouTube',
       puff: { title: 'Видео: краска вздувается на рисунке от тепла', note: 'объёмными ручками, не обязательно из выбранного набора' },
-      howto: { title: 'Видео: рисуем ручками-попкорн и греем феном', note: 'с упаковкой, как у выбранного набора' },
+      howto: { title: 'Видео: рисуем ручками-попкорн и греем феном', note: 'с упаковкой, как у выбранного набора', otherNote: 'не обязательно из выбранного набора' },
     },
     card: {
       none: 'Сейчас нет набора, который мы готовы советовать. Загляните позже.',
