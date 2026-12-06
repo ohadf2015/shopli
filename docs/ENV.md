@@ -14,7 +14,9 @@ NEXT_PUBLIC_ALIEXPRESS_TRACKING_ID=
 DATABASE_URL=
 NEON_DATABASE_URL=
 
-# Vercel cron auth, and the /admin page (import + Earnings panel)
+# Vercel cron auth, the /admin page (import + Earnings panel), and the key the
+# email confirm and unsubscribe links are signed with: rotating it breaks the
+# links in mail already sent.
 CRON_SECRET=
 ADMIN_TOKEN=
 
@@ -23,6 +25,10 @@ TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHANNEL_ID=
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
+# Optional. Postal address printed in marketing email footers. While it is unset,
+# lib/mail.ts refuses every marketing send (Israel s.30A, CAN-SPAM and German law
+# require one). Confirmation and price-alert mail do not need it.
+MAIL_POSTAL_ADDRESS=
 
 # AI helpers
 AI_GATEWAY_API_KEY=

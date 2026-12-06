@@ -11,6 +11,9 @@
 // runs against an in-memory store in tests.
 
 import { neon } from '@neondatabase/serverless';
+import type { MailResult, Recipient } from './mail';
+import { mailCopy } from './mail-copy';
+import { getRegion } from './regions';
 
 /** A drop is last_price strictly under 90% of baseline — matches the
  *  movers-rail convention "no price_drop copy under a 10% drop" (PR #31). */
@@ -30,9 +33,7 @@ export interface WatchRow {
   alerted_at: string | Date | null;
 }
 
-export interface Subscriber {
-  email: string;
-  region: string;
+export interface Subscriber extends Recipient {
   wishlistIds: string[];
 }
 
@@ -107,45 +108,34 @@ function fmtPrice(currency: string, price: number): string {
 }
 
 /** ONE digest per subscriber: every dropped item in a single email, each
- *  linking back to its PDP. Never one email per item. */
+ *  linking back to its PDP. Never one email per item. The "was" price is one
+ *  we recorded, never the seller's list price. */
 export function buildDigestEmail(
   region: string,
   items: DroppedItem[],
 ): { subject: string; html: string; text: string } {
-  const n = items.length;
-  const subject = `Price drop alert: ${n} saved item${n === 1 ? '' : 's'} just got cheaper`;
-  const lines = items.map((it) => {
-    const pct = dropPercent(it.baselinePrice, it.lastPrice);
-    return { ...it, pct, safeTitle: escapeHtml(it.title) };
-  });
+  const copy = mailCopy(region);
+  const subject = copy.digestSubject(items.length);
+  const lines = items.map((it) => ({
+    ...it,
+    line: copy.digestLine(fmtPrice(it.currency, it.baselinePrice), fmtPrice(it.currency, it.lastPrice), dropPercent(it.baselinePrice, it.lastPrice)),
+  }));
   const html = [
-    '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">',
-    `<h2 style="margin:0 0 12px">Prices dropped on ${n} item${n === 1 ? '' : 's'} you saved</h2>`,
+    `<div dir="${getRegion(region).direction}" style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">`,
+    `<h2 style="margin:0 0 12px">${escapeHtml(subject)}</h2>`,
     '<ul style="padding:0;list-style:none">',
     ...lines.map(
       (it) =>
         `<li style="margin:0 0 16px;padding:12px;border:1px solid #e5e5e5;border-radius:8px">` +
-        `<div style="font-weight:600;margin-bottom:4px">${it.safeTitle}</div>` +
-        `<div style="margin-bottom:8px"><s style="color:#888">${fmtPrice(it.currency, it.baselinePrice)}</s>` +
-        ` &rarr; <b style="color:#0a7f3f">${fmtPrice(it.currency, it.lastPrice)}</b>` +
-        ` <span style="color:#0a7f3f">(-${it.pct}%)</span></div>` +
-        `<a href="${it.url}" style="color:#fff;background:#111;padding:8px 14px;border-radius:6px;text-decoration:none">View deal</a>` +
+        `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(it.title)}</div>` +
+        `<div style="margin-bottom:8px">${escapeHtml(it.line)}</div>` +
+        `<a href="${it.url}" style="color:#fff;background:#111;padding:8px 14px;border-radius:6px;text-decoration:none">${escapeHtml(copy.digestButton)}</a>` +
         `</li>`,
     ),
     '</ul>',
-    '<p style="color:#888;font-size:12px">You are getting this because you saved items to your wishlist on tryshopli.com and asked for price-drop alerts.</p>',
     '</div>',
   ].join('');
-  const text = [
-    `Prices dropped on ${n} item${n === 1 ? '' : 's'} you saved:`,
-    '',
-    ...lines.map(
-      (it) =>
-        `- ${it.title}: ${fmtPrice(it.currency, it.baselinePrice)} -> ${fmtPrice(it.currency, it.lastPrice)} (-${it.pct}%)\n  ${it.url}`,
-    ),
-    '',
-    'You are getting this because you saved items to your wishlist on tryshopli.com and asked for price-drop alerts.',
-  ].join('\n');
+  const text = [subject, '', ...lines.map((it) => `- ${it.title}: ${it.line}\n  ${it.url}`)].join('\n');
   return { subject, html, text };
 }
 
@@ -159,7 +149,7 @@ export interface WatchStore {
 
 export interface PriceDropDeps {
   fetchPrices: (ids: string[], region: string) => Promise<FetchedPrice[]>;
-  sendEmail: (to: string, subject: string, html: string, text: string) => Promise<boolean>;
+  sendEmail: (to: Subscriber, subject: string, html: string, text: string) => Promise<MailResult>;
   /** Dry run: detect and count, but never send and never touch alerted_at. */
   dryRun?: boolean;
   /** Max subscribers processed this run (default 200). */
@@ -179,6 +169,8 @@ export interface PriceDropResult {
   emailsSent: number;
   emailsWouldSend: number;
   sendFailures: number;
+  /** Not sent because a mail rule refused it (see lib/mail.ts); not a failure. */
+  refused: number;
   skippedDeadline: boolean;
   ms: number;
 }
@@ -202,6 +194,7 @@ export async function runPriceDropAlerts(
     emailsSent: 0,
     emailsWouldSend: 0,
     sendFailures: 0,
+    refused: 0,
     skippedDeadline: false,
     ms: 0,
   };
@@ -271,10 +264,8 @@ export async function runPriceDropAlerts(
       continue;
     }
     const digest = buildDigestEmail(region, drops);
-    const sent = await deps
-      .sendEmail(sub.email, digest.subject, digest.html, digest.text)
-      .catch(() => false);
-    if (sent) {
+    const sent = await deps.sendEmail(sub, digest.subject, digest.html, digest.text);
+    if (sent.ok === true) {
       result.emailsSent++;
       // Mark alerted AND re-anchor the baseline at the alert price: a product
       // that stays cheap must not re-alert every 7 days forever — the next
@@ -290,11 +281,14 @@ export async function runPriceDropAlerts(
           alerted_at: now,
         });
       }
-    } else {
+    } else if (sent.reason === 'send_failed') {
       result.sendFailures++;
+    } else {
+      result.refused++;
     }
   }
 
+  result.ok = result.sendFailures === 0;
   result.ms = Date.now() - started;
   return result;
 }
@@ -328,9 +322,9 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
   return {
     async loadSubscribers(limit: number): Promise<Subscriber[]> {
       const rows = await sql`
-        SELECT email, region, wishlist_ids
+        SELECT id, email, region, country, subscribed_at, consent_at, confirmed_at, unsubscribed_at, confirm_sent_at, wishlist_ids
         FROM shopli_newsletter
-        WHERE wishlist_ids IS NOT NULL
+        WHERE wishlist_ids IS NOT NULL AND unsubscribed_at IS NULL AND confirmed_at IS NOT NULL
         ORDER BY id
         LIMIT ${limit}
       `;
@@ -338,7 +332,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
       for (const r of rows as any[]) {
         const raw = r.wishlist_ids;
         const ids = Array.isArray(raw) ? raw.map((x: unknown) => String(x)) : [];
-        if (ids.length) out.push({ email: String(r.email), region: String(r.region), wishlistIds: ids });
+        if (ids.length) out.push({ ...r, email: String(r.email), region: String(r.region), wishlistIds: ids });
       }
       return out;
     },

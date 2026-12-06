@@ -87,8 +87,10 @@ test('buildDigestEmail: one email carries every dropped item with PDP links', ()
     { productId: '111', title: 'A <script>', baselinePrice: 100, lastPrice: 80, currency: 'USD', url: pdpUrl('il', '111') },
     { productId: '222', title: 'B', baselinePrice: 50, lastPrice: 40, currency: 'ILS', url: pdpUrl('il', '222') },
   ];
-  const digest = buildDigestEmail('il', items);
-  assert.match(digest.subject, /2 saved items/);
+  const digest = buildDigestEmail('us', items);
+  assert.equal(digest.subject, '2 saved items are cheaper');
+  assert.match(buildDigestEmail('il', items).subject, /^2 מוצרים ששמרתם ירדו במחיר$/);
+  assert.match(buildDigestEmail('de', items.slice(0, 1)).text, /Von uns erfasst: USD 100\.00\. Jetzt USD 80\.00, 20 % weniger\./);
   for (const it of items) {
     assert.ok(digest.html.includes(it.url), `html missing ${it.url}`);
     assert.ok(digest.text.includes(it.url), `text missing ${it.url}`);
@@ -144,9 +146,9 @@ function makeDeps(prices: PriceBook, overrides: Partial<Parameters<typeof runPri
       ids
         .filter((id) => prices[id])
         .map((id) => ({ id, title: prices[id].title, price: prices[id].price, currency: prices[id].currency })),
-    sendEmail: async (to: string, subject: string, html: string, text: string) => {
-      sent.push({ to, subject, html, text });
-      return true;
+    sendEmail: async (to: Subscriber, subject: string, html: string, text: string) => {
+      sent.push({ to: to.email, subject, html, text });
+      return { ok: true as const, id: null };
     },
     ...overrides,
   };
@@ -155,7 +157,7 @@ function makeDeps(prices: PriceBook, overrides: Partial<Parameters<typeof runPri
 
 test('first sight snapshots a baseline and never alerts', async () => {
   const prices = freshPrices();
-  const store = new MemStore([{ email: 'a@x.com', region: 'il', wishlistIds: ['1000001'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'il', wishlistIds: ['1000001'] }]);
   const { deps, sent } = makeDeps(prices);
   const r = await runPriceDropAlerts(store, deps);
   assert.equal(r.baselinesSnapshotted, 1);
@@ -169,7 +171,7 @@ test('first sight snapshots a baseline and never alerts', async () => {
 
 test('a >=10% drop on a later run sends ONE digest with all dropped items', async () => {
   const prices = freshPrices();
-  const store = new MemStore([{ email: 'a@x.com', region: 'il', wishlistIds: ['1000001', '1000002'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'il', wishlistIds: ['1000001', '1000002'] }]);
   const { deps, sent } = makeDeps(prices);
   await runPriceDropAlerts(store, deps); // baselines
   prices['1000001'].price = 85; // -15%
@@ -188,7 +190,7 @@ test('a >=10% drop on a later run sends ONE digest with all dropped items', asyn
 
 test('alerted items stay quiet while the price holds (no weekly spam)', async () => {
   const prices = freshPrices();
-  const store = new MemStore([{ email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
   const { deps, sent } = makeDeps(prices);
   await runPriceDropAlerts(store, deps);
   prices['1000001'].price = 80;
@@ -200,7 +202,7 @@ test('alerted items stay quiet while the price holds (no weekly spam)', async ()
 
 test('a FURTHER >=10% drop after the cooldown alerts again', async () => {
   const prices = freshPrices();
-  const store = new MemStore([{ email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
   const t0 = new Date('2026-09-01T00:00:00Z');
   const { deps, sent } = makeDeps(prices, { now: t0 });
   await runPriceDropAlerts(store, deps);
@@ -215,7 +217,7 @@ test('a FURTHER >=10% drop after the cooldown alerts again', async () => {
 
 test('a further drop INSIDE the cooldown window is suppressed', async () => {
   const prices = freshPrices();
-  const store = new MemStore([{ email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
   const t0 = new Date('2026-09-01T00:00:00Z');
   const { deps, sent } = makeDeps(prices, { now: t0 });
   await runPriceDropAlerts(store, deps);
@@ -230,7 +232,7 @@ test('a further drop INSIDE the cooldown window is suppressed', async () => {
 
 test('dry run counts without sending or touching alerted_at', async () => {
   const prices = freshPrices();
-  const store = new MemStore([{ email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
   const { deps, sent } = makeDeps(prices);
   await runPriceDropAlerts(store, deps);
   prices['1000001'].price = 50;
@@ -245,19 +247,23 @@ test('dry run counts without sending or touching alerted_at', async () => {
 
 test('a failed send does not mark alerted_at (retry next run)', async () => {
   const prices = freshPrices();
-  const store = new MemStore([{ email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
   const { deps } = makeDeps(prices);
   await runPriceDropAlerts(store, deps);
   prices['1000001'].price = 50;
-  const r = await runPriceDropAlerts(store, { ...deps, sendEmail: async () => false });
+  const r = await runPriceDropAlerts(store, {
+    ...deps,
+    sendEmail: async () => ({ ok: false as const, reason: 'send_failed' as const, status: 500, body: '' }),
+  });
   assert.equal(r.sendFailures, 1);
+  assert.equal(r.ok, false);
   assert.equal(r.emailsSent, 0);
   assert.equal(store.get('a@x.com', 'eu', '1000001')!.alerted_at, null);
 });
 
 test('malformed wishlist ids are ignored, unknown products skipped', async () => {
   const store = new MemStore([
-    { email: 'a@x.com', region: 'eu', wishlistIds: ['abc', '123', '9999999'] },
+    { id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['abc', '123', '9999999'] },
   ]);
   const { deps } = makeDeps(freshPrices());
   const r = await runPriceDropAlerts(store, deps);
@@ -267,7 +273,7 @@ test('malformed wishlist ids are ignored, unknown products skipped', async () =>
 });
 
 test('a product vanishing from the API leaves its watch row untouched', async () => {
-  const store = new MemStore([{ email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
   const { deps } = makeDeps(freshPrices());
   await runPriceDropAlerts(store, deps);
   const before = { ...store.get('a@x.com', 'eu', '1000001')! };

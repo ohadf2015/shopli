@@ -1,0 +1,206 @@
+import { createHmac, timingSafeEqual } from 'crypto';
+import { SITE_URL } from './seo';
+import { getRegion, isValidRegion } from './regions';
+import { mailCopy } from './mail-copy';
+import { escapeHtml } from './price-watch';
+
+/** The contact address the privacy page publishes. */
+export const CONTACT_EMAIL = 'ohadf2015@gmail.com';
+const IL_AD_WORD = 'פרסומת';
+
+export type MailKind = 'confirm' | 'alert' | 'marketing';
+export type MailRefusal =
+  | 'invalid_email'
+  | 'unsubscribed'
+  | 'already_confirmed'
+  | 'confirm_already_sent'
+  | 'no_consent'
+  | 'not_confirmed'
+  | 'no_postal_address'
+  | 'not_configured';
+export type MailResult =
+  | { ok: true; id: string | null }
+  | { ok: false; reason: MailRefusal }
+  | { ok: false; reason: 'send_failed'; status: number; body: string };
+
+type When = Date | string | null | undefined;
+
+/** A shopli_newsletter row, as far as sending needs it. */
+export interface Recipient {
+  id: number | string;
+  email: string;
+  region: string;
+  country?: string | null;
+  subscribed_at?: When;
+  consent_at?: When;
+  confirmed_at?: When;
+  unsubscribed_at?: When;
+  confirm_sent_at?: When;
+}
+
+export interface MailInput {
+  to: Recipient;
+  kind: MailKind;
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export interface MailEnv {
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+  CRON_SECRET?: string;
+  MAIL_POSTAL_ADDRESS?: string;
+}
+
+export type MailFetch = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
+) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+
+const EMAIL_RE = /^[^\s@<>,;:"'()[\]\\]+@[^\s@<>,;:"'()[\]\\]+\.[a-z]{2,}$/i;
+
+export function isValidEmail(s: unknown): s is string {
+  return typeof s === 'string' && s.length <= 254 && EMAIL_RE.test(s);
+}
+
+export type TokenPurpose = 'confirm' | 'unsubscribe';
+
+function signature(id: string, purpose: TokenPurpose, secret: string): string {
+  const key = createHmac('sha256', secret).update('shopli mail link').digest();
+  return createHmac('sha256', key).update(`${purpose}:${id}`).digest('base64url');
+}
+
+export function signToken(id: number | string, purpose: TokenPurpose, secret: string): string {
+  return `${id}.${signature(String(id), purpose, secret)}`;
+}
+
+/** The subscriber id a token was signed for, or null. */
+export function verifyToken(token: unknown, purpose: TokenPurpose, secret: string | undefined): string | null {
+  if (typeof token !== 'string' || !secret) return null;
+  const m = /^(\d{1,18})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!m) return null;
+  const want = Buffer.from(signature(m[1], purpose, secret));
+  const got = Buffer.from(m[2]);
+  return want.length === got.length && timingSafeEqual(want, got) ? m[1] : null;
+}
+
+const time = (w: When) => (w ? new Date(w).getTime() : 0);
+
+export function isIsraeli(to: Recipient): boolean {
+  return to.country ? to.country.toUpperCase() === 'IL' : to.region === 'il';
+}
+
+function refusal(to: Recipient, kind: MailKind, env: MailEnv): MailRefusal | null {
+  if (!isValidEmail(to.email)) return 'invalid_email';
+  // A confirmation may reach an unsubscribed row only when the address signed up again afterwards.
+  const resubscribed = time(to.subscribed_at) > time(to.unsubscribed_at);
+  if (to.unsubscribed_at && !(kind === 'confirm' && resubscribed)) return 'unsubscribed';
+  if (kind === 'confirm') {
+    if (to.confirmed_at) return 'already_confirmed';
+    if (to.confirm_sent_at) return 'confirm_already_sent';
+  }
+  if (kind === 'marketing' && !to.consent_at) return 'no_consent';
+  if (kind !== 'confirm' && !to.confirmed_at) return 'not_confirmed';
+  if (kind === 'marketing' && !env.MAIL_POSTAL_ADDRESS?.trim()) return 'no_postal_address';
+  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL || !env.CRON_SECRET) return 'not_configured';
+  return null;
+}
+
+export function unsubscribeUrl(to: Recipient, secret: string): string {
+  return `${SITE_URL}/api/newsletter/unsubscribe?t=${signToken(to.id, 'unsubscribe', secret)}`;
+}
+
+/** The Resend payload: subject rule, footer and unsubscribe headers applied. */
+export function buildMessage(input: MailInput, env: MailEnv) {
+  const { to, kind } = input;
+  const copy = mailCopy(to.region);
+  const unsub = unsubscribeUrl(to, env.CRON_SECRET || '');
+  const subject =
+    kind === 'marketing' && isIsraeli(to) && !input.subject.startsWith(IL_AD_WORD)
+      ? `${IL_AD_WORD}: ${input.subject}`
+      : input.subject;
+  const sender = kind === 'marketing' ? copy.footerSender(String(env.MAIL_POSTAL_ADDRESS).trim(), CONTACT_EMAIL) : '';
+  const dir = getRegion(to.region).direction;
+  const html =
+    input.html +
+    `<p dir="${dir}" style="font-family:Arial,sans-serif;color:#888;font-size:12px;max-width:560px;margin:24px auto 0">` +
+    `${escapeHtml(copy.footerWhy)} <a href="${unsub}" style="color:#888">${escapeHtml(copy.footerUnsubscribe)}</a>` +
+    (sender ? `<br>${escapeHtml(sender)}` : '') +
+    '</p>';
+  const text = `${input.text}\n\n${copy.footerWhy}\n${copy.footerUnsubscribe}: ${unsub}${sender ? `\n${sender}` : ''}`;
+  return {
+    from: env.RESEND_FROM_EMAIL || '',
+    to: [to.email],
+    subject,
+    html,
+    text,
+    headers: {
+      'List-Unsubscribe': `<${unsub}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+  };
+}
+
+/** The only way the site sends email. Refuses, with a reason, whenever a rule is not met. */
+export async function sendMail(
+  input: MailInput,
+  deps: { fetch?: MailFetch; env?: MailEnv } = {},
+): Promise<MailResult> {
+  const env: MailEnv = deps.env ?? (process.env as MailEnv);
+  const reason = refusal(input.to, input.kind, env);
+  if (reason) {
+    console.warn(`[MAIL] ${input.kind} to subscriber ${input.to.id} refused: ${reason}`);
+    return { ok: false, reason };
+  }
+  const doFetch: MailFetch = deps.fetch ?? fetch;
+  try {
+    const res = await doFetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildMessage(input, env)),
+      signal: AbortSignal.timeout(30_000),
+    });
+    const body = await res.text().catch(() => '');
+    if (!res.ok) {
+      console.error(`[MAIL] ${input.kind} to subscriber ${input.to.id}: resend ${res.status} ${body.slice(0, 300)}`);
+      return { ok: false, reason: 'send_failed', status: res.status, body };
+    }
+    let id: string | null = null;
+    try { id = JSON.parse(body).id ?? null; } catch { /* Resend answered ok without JSON */ }
+    return { ok: true, id };
+  } catch (err) {
+    const body = err instanceof Error ? err.message : String(err);
+    console.error(`[MAIL] ${input.kind} to subscriber ${input.to.id}: ${body}`);
+    return { ok: false, reason: 'send_failed', status: 0, body };
+  }
+}
+
+export function confirmMail(to: Recipient, secret: string): { subject: string; html: string; text: string } {
+  const copy = mailCopy(to.region);
+  const url = `${SITE_URL}/api/newsletter/confirm?t=${signToken(to.id, 'confirm', secret)}`;
+  const dir = getRegion(to.region).direction;
+  return {
+    subject: copy.confirmSubject,
+    html:
+      `<div dir="${dir}" style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">` +
+      `<p>${escapeHtml(copy.confirmIntro)}</p>` +
+      `<p><a href="${url}" style="display:inline-block;color:#fff;background:#111;padding:10px 16px;border-radius:6px;text-decoration:none">${escapeHtml(copy.confirmButton)}</a></p>` +
+      `<p style="color:#555">${escapeHtml(copy.confirmIgnore)}</p>` +
+      '</div>',
+    text: `${copy.confirmIntro}\n${url}\n\n${copy.confirmIgnore}`,
+  };
+}
+
+/** The small HTML page the confirm and unsubscribe links land on. */
+export function mailPage(region: string, title: string, body: string, extra = ''): string {
+  const { lang, direction } = getRegion(region);
+  const copy = mailCopy(region);
+  return `<!DOCTYPE html><html lang="${lang}" dir="${direction}"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">` +
+    `<title>${escapeHtml(title)} | Shopli</title></head>` +
+    '<body style="font-family:system-ui,Arial,sans-serif;max-width:480px;margin:64px auto;padding:0 16px;color:#111">' +
+    `<h1 style="font-size:22px">${escapeHtml(title)}</h1><p>${escapeHtml(body)}</p>${extra}` +
+    `<p style="margin-top:32px"><a href="${SITE_URL}/${isValidRegion(region) ? region : 'eu'}" style="color:#555">${escapeHtml(copy.backToSite)}</a></p>` +
+    '</body></html>';
+}

@@ -115,15 +115,6 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
       {GA_ID && (
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />
       )}
-      {/* Company-brain interest rail: delegated submit listener that powers every
-          data-interest="shopli" form (deal alerts on mood/collection pages).
-          lazyOnload: it only listens for form submits, which cannot happen before the page
-          has loaded, and the affiliate-click listener (installed in an effect above) never
-          waits for it. */}
-      <Script
-        src="https://company-brain-production-841e.up.railway.app/interest.js"
-        strategy="lazyOnload"
-      />
       {/* Growth Radar analytics: first-party event tracking. gr.js self-loads
           the extended tracker; a separate gr-extended.js tag here raced with it
           and silently disabled capture on tryshopli.com (traffic cliff after

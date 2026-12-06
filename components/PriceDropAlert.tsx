@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { trackConversion } from '../lib/analytics';
+import { posthogDistinctId, trackConversion } from '../lib/analytics';
+import { mailCopy, signupMessage } from '../lib/mail-copy';
 
 const EMAIL_KEY = 'shopli_alert_email';
 
@@ -17,16 +18,30 @@ export default function PriceDropAlert({ productId, region, rtl, placement }: {
   const [state, setState] = useState<'idle' | 'asking' | 'saving' | 'done' | 'error'>('idle');
   const [email, setEmail] = useState('');
 
-  const save = async (address: string) => {
+  const copy = mailCopy(region);
+  const consent = copy.consentAlerts;
+  const [doneText, setDoneText] = useState('');
+
+  // A remembered address saves in one tap without showing the sentence, so it sends none.
+  const save = async (address: string, consentText: string | null) => {
     setState('saving');
     try {
       const res = await fetch('/api/newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: address, region, wishlist: true, items: [productId], source: 'shopli_price_alert' }),
+        body: JSON.stringify({
+          email: address,
+          region,
+          wishlist: true,
+          items: [productId],
+          source: 'shopli_price_alert',
+          consent_text: consentText,
+          distinct_id: posthogDistinctId(),
+        }),
       });
       if (!res.ok) throw new Error(String(res.status));
       try { localStorage.setItem(EMAIL_KEY, address); } catch { /* alert is saved server-side either way */ }
+      setDoneText(signupMessage(copy, (await res.json()).confirmation, 'alerts'));
       setState('done');
       trackConversion('price_alert_signup_completed', { form: 'price_alert', placement, product_id: productId, region });
     } catch {
@@ -39,7 +54,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement }: {
   if (state === 'done') {
     return (
       <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--shopli-navy)' }}>
-        {rtl ? 'נשלח לך מייל כשהמחיר ירד' : "We'll email you when it drops"}
+        {doneText}
       </p>
     );
   }
@@ -52,7 +67,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement }: {
         style={linkStyle}
         onClick={() => {
           const known = savedEmail();
-          if (known) { setEmail(known); save(known); } else setState('asking');
+          if (known) { setEmail(known); save(known, null); } else setState('asking');
         }}
       >
         {rtl ? 'התראה כשהמחיר יורד' : 'Alert me if the price drops'}
@@ -61,9 +76,10 @@ export default function PriceDropAlert({ productId, region, rtl, placement }: {
   }
 
   return (
+    <>
     <form
       className="mt-1.5 flex gap-1"
-      onSubmit={(e) => { e.preventDefault(); if (email.includes('@')) save(email.trim()); }}
+      onSubmit={(e) => { e.preventDefault(); if (email.includes('@')) save(email.trim(), consent); }}
     >
       <input
         type="email"
@@ -84,5 +100,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement }: {
         {state === 'error' ? (rtl ? 'שוב' : 'Retry') : 'OK'}
       </button>
     </form>
+    <p className="mt-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{consent}</p>
+    </>
   );
 }

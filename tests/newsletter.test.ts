@@ -1,0 +1,207 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {
+  CONFIRMS_PER_HOUR,
+  NewsletterStore,
+  planSignup,
+  SignupInput,
+  SignupRow,
+  StoredRow,
+  signup,
+} from '../lib/newsletter';
+import { MAIL_COPY } from '../lib/mail-copy';
+import { MailInput, MailResult, signToken } from '../lib/mail';
+
+const NOW = new Date('2026-12-06T12:00:00Z');
+const DEALS: SignupInput = {
+  email: 'a@example.com',
+  region: 'us',
+  source: 'home',
+  consentText: MAIL_COPY.en.consentDeals,
+  marketing: true,
+  wishlistIds: [],
+  country: 'US',
+  distinctId: null,
+};
+const ALERT: SignupInput = { ...DEALS, source: 'shopli_price_alert', consentText: MAIL_COPY.en.consentAlerts, marketing: false, wishlistIds: ['1000001'] };
+const stored = (over: Partial<StoredRow>): StoredRow => ({
+  id: 1,
+  ...planSignup(null, ALERT, new Date('2026-12-01T00:00:00Z')),
+  unsubscribed_at: null,
+  ...over,
+});
+
+test('a deal sign-up on an address confirmed only for alerts needs a fresh confirmation', () => {
+  const row = planSignup(stored({ confirmed_at: '2026-12-01T01:00:00Z', confirm_sent_at: '2026-12-01T00:00:00Z' }), DEALS, NOW);
+  assert.equal(row.consent_at, NOW);
+  assert.equal(row.consent_text, MAIL_COPY.en.consentDeals);
+  assert.equal(row.confirmed_at, null);
+  assert.equal(row.confirm_sent_at, null);
+});
+
+test('an alert sign-up never grants or wipes marketing consent', () => {
+  assert.equal(planSignup(null, ALERT, NOW).consent_at, null);
+  const marketed = stored({ consent_at: '2026-12-01T00:00:00Z', consent_text: MAIL_COPY.en.consentDeals, confirmed_at: '2026-12-01T01:00:00Z' });
+  const row = planSignup(marketed, { ...ALERT, wishlistIds: ['1000002'] }, NOW);
+  assert.equal(row.consent_at, '2026-12-01T00:00:00Z');
+  assert.equal(row.consent_text, MAIL_COPY.en.consentDeals);
+  assert.equal(row.confirmed_at, '2026-12-01T01:00:00Z');
+  assert.deepEqual(row.wishlist_ids, ['1000001', '1000002']);
+});
+
+test('the first sign-up after unsubscribing starts over; later ones keep the pending confirmation', () => {
+  const gone = stored({ consent_at: '2026-12-01T00:00:00Z', confirmed_at: '2026-12-01T01:00:00Z', unsubscribed_at: '2026-12-02T00:00:00Z' });
+  const first = planSignup(gone, ALERT, NOW);
+  assert.equal(first.subscribed_at, NOW);
+  assert.equal(first.consent_at, null, 'old marketing consent was withdrawn');
+  assert.equal(first.confirmed_at, null);
+  const pending = { ...gone, ...first, confirm_sent_at: NOW };
+  const second = planSignup(pending, DEALS, new Date(NOW.getTime() + 60_000));
+  assert.equal(second.subscribed_at, NOW);
+  assert.ok(second.consent_at, 'consent recorded');
+  assert.equal(second.confirmed_at, null);
+});
+
+test('emails are stored lowercase', () => {
+  assert.equal(planSignup(null, { ...DEALS, email: 'A@Example.COM' }, NOW).email, 'a@example.com');
+});
+
+/** In-memory store with exactly the methods the real code calls. */
+class MemStore implements NewsletterStore {
+  rows: StoredRow[] = [];
+  lastHour = 0;
+  confirmed: string[] = [];
+  async find(email: string, region: string) {
+    return this.rows.find((r) => r.email.toLowerCase() === email.toLowerCase() && r.region === region) ?? null;
+  }
+  async findById(id: string) {
+    return this.rows.find((r) => String(r.id) === id) ?? null;
+  }
+  async save(row: SignupRow, id?: number | string) {
+    const existing = this.rows.find((r) => r.id === id);
+    if (existing) return Object.assign(existing, row);
+    const created: StoredRow = { ...row, id: this.rows.length + 1, unsubscribed_at: null };
+    this.rows.push(created);
+    return created;
+  }
+  async confirmCounts(email: string) {
+    const day = NOW.getTime() - 86_400_000;
+    const email24h = this.rows.filter((r) => r.email === email && r.confirm_sent_at && new Date(r.confirm_sent_at).getTime() > day).length;
+    return { email24h, lastHour: this.lastHour };
+  }
+  async claimConfirm(id: number | string) {
+    const r = this.rows.find((x) => x.id === id);
+    if (!r || r.confirm_sent_at) return false;
+    r.confirm_sent_at = NOW;
+    return true;
+  }
+  async releaseConfirm(id: number | string) {
+    this.rows.find((x) => x.id === id)!.confirm_sent_at = null;
+  }
+  async confirm(id: string) {
+    this.confirmed.push(id);
+    return (await this.findById(id))?.region ?? null;
+  }
+  async unsubscribe(id: string) {
+    return (await this.findById(id))?.region ?? null;
+  }
+}
+
+function sender(result: MailResult = { ok: true, id: 'x' }) {
+  const sent: MailInput[] = [];
+  return { sent, send: async (m: MailInput) => { sent.push(m); return result; } };
+}
+
+test('one confirmation per address per day across regions', async () => {
+  const store = new MemStore();
+  const { sent, send } = sender();
+  assert.equal(await signup(store, DEALS, { send, secret: 's', now: NOW }), 'sent');
+  assert.equal(await signup(store, DEALS, { send, secret: 's', now: NOW }), 'pending');
+  assert.equal(await signup(store, { ...DEALS, region: 'uk' }, { send, secret: 's', now: NOW }), 'not_sent');
+  assert.equal(sent.length, 1);
+  assert.equal(store.rows.length, 2, 'the capped sign-up is still stored');
+});
+
+test(`no more than ${CONFIRMS_PER_HOUR} confirmations an hour overall`, async () => {
+  const store = new MemStore();
+  store.lastHour = CONFIRMS_PER_HOUR;
+  const { sent, send } = sender();
+  assert.equal(await signup(store, DEALS, { send, secret: 's', now: NOW }), 'not_sent');
+  assert.equal(sent.length, 0);
+  store.lastHour = CONFIRMS_PER_HOUR - 1;
+  assert.equal(await signup(store, DEALS, { send, secret: 's', now: NOW }), 'sent');
+});
+
+test('a failed or throwing confirmation still leaves the sign-up saved', async () => {
+  const store = new MemStore();
+  const failed = sender({ ok: false, reason: 'send_failed', status: 500, body: '' });
+  assert.equal(await signup(store, DEALS, { send: failed.send, secret: 's', now: NOW }), 'not_sent');
+  assert.equal(store.rows[0].confirm_sent_at, null, 'the claim is released so a later try can send');
+  const throwing = async () => { throw new Error('boom'); };
+  assert.equal(await signup(store, ALERT, { send: throwing, secret: 's', now: NOW }), 'not_sent');
+  assert.equal(store.rows.length, 1);
+});
+
+function fakeRes() {
+  const out = { status: 0, body: '' as any };
+  const res = {
+    setHeader() {},
+    status(c: number) { out.status = c; return res; },
+    send(b: unknown) { out.body = b; return res; },
+    json(b: unknown) { out.body = b; return res; },
+    end() { return res; },
+  };
+  return { out, res };
+}
+
+async function withSecret<T>(f: () => Promise<T>): Promise<T> {
+  const saved = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = 's';
+  try { return await f(); } finally { if (saved === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = saved; }
+}
+
+test('the confirm link: GET only asks, POST with a good token confirms, a bad token is 400', async () => {
+  const { createConfirmHandler } = require(path.join(process.cwd(), '.test-build/pages/api/newsletter/confirm.js'));
+  const store = new MemStore();
+  await store.save(planSignup(null, DEALS, NOW));
+  const handler = createConfirmHandler({ openStore: async () => store });
+  const t = signToken(1, 'confirm', 's');
+  await withSecret(async () => {
+    const get = fakeRes();
+    await handler({ method: 'GET', query: { t } }, get.res);
+    assert.equal(get.out.status, 200);
+    assert.match(String(get.out.body), /<form method="post"/);
+    assert.deepEqual(store.confirmed, [], 'GET does not confirm');
+
+    const post = fakeRes();
+    await handler({ method: 'POST', query: { t } }, post.res);
+    assert.equal(post.out.status, 200);
+    assert.deepEqual(store.confirmed, ['1']);
+
+    for (const bad of [undefined, signToken(1, 'unsubscribe', 's'), `${t}x`]) {
+      const r = fakeRes();
+      await handler({ method: 'POST', query: { t: bad } }, r.res);
+      assert.equal(r.out.status, 400);
+    }
+    assert.deepEqual(store.confirmed, ['1']);
+  });
+});
+
+test('the sign-up API tells the form whether a confirmation went out', async () => {
+  const { createSignupHandler } = require(path.join(process.cwd(), '.test-build/pages/api/newsletter.js'));
+  const store = new MemStore();
+  const { send } = sender();
+  const handler = createSignupHandler({ openStore: async () => store, send });
+  const post = async (body: object) => {
+    const r = fakeRes();
+    await withSecret(() => handler({ method: 'POST', body, headers: { 'x-vercel-ip-country': 'il' } }, r.res));
+    return r.out;
+  };
+  const deal = { email: 'B@Example.com', region: 'us', source: 'home', consent_text: MAIL_COPY.en.consentDeals };
+  assert.deepEqual((await post(deal)).body, { ok: true, message: 'Subscribed!', confirmation: 'sent' });
+  assert.equal(store.rows[0].email, 'b@example.com');
+  assert.equal(store.rows[0].country, 'IL');
+  assert.equal((await post({ ...deal, region: 'uk' })).body.confirmation, 'not_sent');
+  assert.equal((await post({ ...deal, consent_text: 'I agree' })).status, 400);
+});
