@@ -1,6 +1,7 @@
 import type { GmcFeedItem } from './gmc-feed';
 import { getHebrewTitles } from './hebrew-titles';
-import type { CatalogueRow } from './recommend';
+import { mergeCatalogue, type CatalogueRow } from './recommend';
+import { COPY_MAX_AGE_DAYS } from './product-copy';
 import { isValidRegion } from './regions';
 
 /**
@@ -220,33 +221,44 @@ const CATALOGUE_MS = 10 * 60 * 1000;
 const catalogues = new Map<string, { at: number; rows: Promise<CatalogueRow[]> }>();
 
 /**
- * A region's recent rows for lib/recommend.ts, kept per instance for ten minutes.
+ * A region's product pages (the feed plus stored copies) for lib/recommend.ts, kept per instance for ten minutes.
  * The query keeps running past the cap so a slow first read still fills the cache.
  */
-export function getRecommendationCatalogue(region: string, capMs = 400, sql: any = db()): Promise<CatalogueRow[]> {
+export function getRecommendationCatalogue(region: string, capMs = 800, sql: any = db()): Promise<CatalogueRow[]> {
   if (!sql || !isValidRegion(region)) return Promise.resolve([]);
   const hit = catalogues.get(region);
   if (!hit || Date.now() - hit.at > CATALOGUE_MS) {
+    const toRow = (r: Record<string, any>): CatalogueRow => ({
+      product_id: String(r.product_id),
+      title: String(r.title || ''),
+      price: Number(r.price) || 0,
+      currency: String(r.currency || ''),
+      image_url: String(r.image_url || ''),
+      product_type: String(r.product_type || ''),
+      category_path: String(r.category_path || ''),
+      volume: Number(r.volume) || 0,
+      rating: Number(r.rating) || 0,
+      updated_at: new Date(r.updated_at).toISOString(),
+    });
     const rows: Promise<CatalogueRow[]> = Promise.resolve()
-      .then(() => sql`
-        SELECT product_id, title, price, currency, image_url, product_type, google_category, volume, rating, updated_at
-        FROM feed_products
-        WHERE region = ${region}
-          AND updated_at > now() - interval '14 days'`)
-      .then(
-        (rs: Array<Record<string, any>>) =>
-          rs.map((r) => ({
-            product_id: String(r.product_id),
-            title: String(r.title),
-            price: Number(r.price),
-            currency: String(r.currency),
-            image_url: String(r.image_url || ''),
-            product_type: String(r.product_type || ''),
-            google_category: String(r.google_category || ''),
-            volume: Number(r.volume || 0),
-            rating: Number(r.rating || 0),
-            updated_at: new Date(r.updated_at).toISOString(),
-          }))
+      .then(() =>
+        Promise.all([
+          sql`
+            SELECT product_id, title, price, currency, image_url, product_type, volume, rating, updated_at
+            FROM feed_products
+            WHERE region = ${region}
+              AND updated_at > now() - interval '14 days'`,
+          sql`
+            SELECT product_id, body->>'title' AS title, body->>'price' AS price, body->>'currency' AS currency,
+                   body->>'imageUrl' AS image_url, body->>'categoryPath' AS category_path,
+                   body->>'volume' AS volume, body->>'rating' AS rating, saved_at AS updated_at
+            FROM product_copies
+            WHERE region = ${region}
+              AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`,
+        ])
+      )
+      .then(([feed, copies]: Array<Array<Record<string, any>>>) =>
+        mergeCatalogue(feed.map(toRow), copies.map(toRow).filter((r) => r.title))
       )
       .catch((e: unknown) => {
         console.warn('recommendation catalogue read failed', region, String(e).slice(0, 300));

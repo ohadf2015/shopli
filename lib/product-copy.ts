@@ -30,6 +30,7 @@ export async function ensureCopiesTable(sql: any): Promise<void> {
       saved_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (product_id, region)
     )`;
+  await sql`CREATE INDEX IF NOT EXISTS product_copies_region_saved_at ON product_copies (region, saved_at)`;
   ensured = true;
 }
 

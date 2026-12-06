@@ -137,7 +137,12 @@ export interface RankItem {
  */
 export function dedupePicks<T extends { title: string; category?: string }>(
   ranked: T[],
-  { maxPerCategory = MAX_PER_CATEGORY, seed = [] as T[] }: { maxPerCategory?: number; seed?: T[] } = {}
+  {
+    maxPerCategory = MAX_PER_CATEGORY,
+    seed = [] as T[],
+    limit = Infinity,
+    overlap = DUPLICATE_OVERLAP,
+  }: { maxPerCategory?: number; seed?: T[]; limit?: number; overlap?: number } = {}
 ): T[] {
   const out: T[] = [...seed];
   const perCategory = new Map<string, number>();
@@ -145,8 +150,9 @@ export function dedupePicks<T extends { title: string; category?: string }>(
     if (p.category) perCategory.set(p.category, (perCategory.get(p.category) || 0) + 1);
   }
   for (const p of ranked) {
+    if (out.length >= limit) break;
     if (out.includes(p)) continue;
-    if (out.some((k) => titleTokenOverlap(k.title, p.title) >= DUPLICATE_OVERLAP)) continue;
+    if (out.some((k) => titleTokenOverlap(k.title, p.title) >= overlap)) continue;
     const cat = p.category || '';
     if (cat) {
       const n = perCategory.get(cat) || 0;

@@ -1,17 +1,19 @@
-import { similarityScore, titleTokenOverlap, type SimilarCandidate } from './similar';
-import { DUPLICATE_OVERLAP, dedupePicks } from './ranking';
-import { passesFeaturedGate } from './quality';
+import { tokenizeTitle, tokenOverlap } from './similar';
+import { dedupePicks } from './ranking';
+import { passesFeaturedGate, passesQualityGate } from './quality';
 import { ENDED_PRODUCTS } from './ended-products';
 
-/** One feed_products row, as lib/feed-store.ts reads it. */
+/** A product with a Shopli page: a feed_products row, a product_copies row, or both merged. */
 export interface CatalogueRow {
   product_id: string;
   title: string;
   price: number;
   currency: string;
   image_url: string;
+  /** Shopli collection name; '' for a product only stored as a copy. */
   product_type: string;
-  google_category: string;
+  /** AliExpress's "Top > Second" category; '' for a feed-only row. */
+  category_path: string;
   volume: number;
   rating: number;
   /** ISO timestamp. */
@@ -23,7 +25,10 @@ export interface Seed {
   title: string;
   price: number;
   currency: string;
-  category?: string;
+  /** AliExpress category path, as the live product carries it. */
+  categoryPath?: string;
+  /** Shopli collection name. */
+  collection?: string;
 }
 
 export type RecommendTier = 'similar' | 'popular';
@@ -40,11 +45,23 @@ export interface Recommendation {
   category: string;
 }
 
-/** Same collection, or a close title at a similar price (see similarityScore weights). */
-export const SIMILAR_MIN_SCORE = 40;
+/** Title overlap that makes two products the same kind even across categories. */
+export const STRONG_OVERLAP = 0.3;
+/** Same listing from another seller; looser than the picks' cutoff because buyers do buy the same spec from another brand. */
+export const CLONE_OVERLAP = 0.6;
 export const MIN_SIMILAR = 3;
 export const POPULAR_POOL = 60;
 export const PRICE_FRESH_MS = 36 * 3600 * 1000;
+
+const level2 = (path?: string) => (path || '').split('>').slice(0, 2).map((s) => s.trim()).filter(Boolean).join(' > ');
+
+// Rows are cached for ten minutes, so their tokens are worth keeping with them.
+const rowTokens = new WeakMap<CatalogueRow, Set<string>>();
+function tokensOf(r: CatalogueRow): Set<string> {
+  let t = rowTokens.get(r);
+  if (!t) rowTokens.set(r, (t = new Set(tokenizeTitle(r.title))));
+  return t;
+}
 
 function spread(key: string, n: number): number {
   let h = 0;
@@ -53,17 +70,19 @@ function spread(key: string, n: number): number {
   return n ? (h ^ (h >>> 16)) % n : 0;
 }
 
-const asCandidate = (r: CatalogueRow): SimilarCandidate => ({
-  id: r.product_id,
-  title: r.title,
-  price: r.price,
-  rating: r.rating,
-  volume: r.volume,
-  category: r.product_type,
-  imageUrl: r.image_url,
-  affiliateLink: '',
-  currency: r.currency,
-});
+/** One row per product: the copy's category path, the fresher price, the feed's collection. */
+export function mergeCatalogue(feed: CatalogueRow[], copies: CatalogueRow[]): CatalogueRow[] {
+  const byId = new Map(feed.map((r) => [r.product_id, r]));
+  for (const c of copies) {
+    const f = byId.get(c.product_id);
+    if (!f) byId.set(c.product_id, c);
+    else {
+      const fresher = Date.parse(c.updated_at) > Date.parse(f.updated_at) ? c : f;
+      byId.set(c.product_id, { ...fresher, product_type: f.product_type, category_path: c.category_path || f.category_path });
+    }
+  }
+  return [...byId.values()];
+}
 
 export function recommendFromCatalogue(
   seeds: Seed[],
@@ -71,15 +90,17 @@ export function recommendFromCatalogue(
   { exclude = [], limit = 8, spreadKey = '', now = Date.now() }: { exclude?: string[]; limit?: number; spreadKey?: string; now?: number } = {}
 ): { tier: RecommendTier; items: Recommendation[] } {
   const byId = new Map(catalogue.map((r) => [r.product_id, r]));
-  // A seed we stored speaks the catalogue's vocabulary: its collection and its untranslated title.
+  // A seed we stored speaks the catalogue's vocabulary: its untranslated title, path and collection.
   const sources = seeds.map((s) => {
     const row = s.id ? byId.get(s.id) : undefined;
     return {
       id: s.id || '',
       title: row?.title || s.title,
+      tokens: new Set(tokenizeTitle(row?.title || s.title)),
       price: s.price,
       currency: s.currency,
-      category: row?.product_type || s.category || '',
+      path: level2(row?.category_path || s.categoryPath),
+      collection: row?.product_type || s.collection || '',
     };
   });
   const skip = new Set([...exclude, ...sources.map((s) => s.id), ...Object.keys(ENDED_PRODUCTS)]);
@@ -88,43 +109,49 @@ export function recommendFromCatalogue(
     (r) =>
       !skip.has(r.product_id) &&
       r.price > 0 &&
-      passesFeaturedGate(r) &&
-      !sources.some((s) => titleTokenOverlap(s.title, r.title) >= DUPLICATE_OVERLAP)
+      passesQualityGate(r) &&
+      !sources.some((s) => tokenOverlap(s.tokens, tokensOf(r)) >= CLONE_OVERLAP)
   );
 
-  const scored = eligible
-    .map((r) => {
-      const c = asCandidate(r);
-      const score = Math.max(
-        0,
-        ...sources.map((s) =>
-          similarityScore(
-            { ...c, ...s, price: s.currency === r.currency ? s.price : 0, rating: 0, volume: 0 },
-            c
-          ).score
-        )
-      );
-      return { row: r, title: r.title, score };
-    })
-    .filter((x) => x.score >= SIMILAR_MIN_SCORE)
-    .sort((a, b) => b.score - a.score || b.row.volume - a.row.volume || a.row.product_id.localeCompare(b.row.product_id));
-  const similar = dedupePicks(scored, { maxPerCategory: Infinity });
+  const scored = [];
+  for (const r of eligible) {
+    const path = level2(r.category_path);
+    let best: { overlap: number; distance: number } | null = null;
+    for (const s of sources) {
+      const overlap = tokenOverlap(s.tokens, tokensOf(r));
+      // A collection name alone can be seasonal ("Black Friday"), so it needs a shared word too.
+      const sameKind = path ? path === s.path : !!s.collection && r.product_type === s.collection && overlap > 0;
+      if (!sameKind && overlap < STRONG_OVERLAP) continue;
+      const distance = s.currency === r.currency && s.price > 0 ? Math.abs(Math.log(r.price / s.price)) : Infinity;
+      if (!best || overlap > best.overlap || (overlap === best.overlap && distance < best.distance)) best = { overlap, distance };
+    }
+    if (best) scored.push({ row: r, title: r.title, ...best });
+  }
+  scored.sort(
+    (a, b) =>
+      b.overlap - a.overlap ||
+      a.distance - b.distance ||
+      b.row.volume - a.row.volume ||
+      a.row.product_id.localeCompare(b.row.product_id)
+  );
 
   let tier: RecommendTier = 'similar';
-  let picked = similar.map((x) => x.row);
+  let picked = dedupePicks(scored, { maxPerCategory: Infinity, limit, overlap: CLONE_OVERLAP }).map((x) => x.row);
   if (picked.length < MIN_SIMILAR) {
     tier = 'popular';
-    const top = [...eligible]
+    // A match earns its place by being alike; an unrelated pick has to be one of the best.
+    const top = eligible
+      .filter(passesFeaturedGate)
       .sort((a, b) => b.volume - a.volume || a.product_id.localeCompare(b.product_id))
       .slice(0, POPULAR_POOL);
     const at = spread(spreadKey, top.length);
     const rotated = [...top.slice(at), ...top.slice(0, at)].map((row) => ({ row, title: row.title }));
-    picked = dedupePicks(rotated, { maxPerCategory: Infinity }).map((x) => x.row);
+    picked = dedupePicks(rotated, { maxPerCategory: Infinity, limit }).map((x) => x.row);
   }
 
   return {
     tier,
-    items: picked.slice(0, limit).map((r) => ({
+    items: picked.map((r) => ({
       productId: r.product_id,
       title: r.title,
       imageUrl: r.image_url,
@@ -132,7 +159,7 @@ export function recommendFromCatalogue(
       price: now - Date.parse(r.updated_at) < PRICE_FRESH_MS ? r.price : null,
       rating: r.rating,
       volume: r.volume,
-      category: r.product_type,
+      category: r.product_type || level2(r.category_path),
     })),
   };
 }

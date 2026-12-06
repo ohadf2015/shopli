@@ -698,8 +698,9 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
             title: product.title,
             price: product.price,
             currency: product.currency || config.currency,
+            categoryPath: product.categoryPath,
             // The feed names a product's collection the way the daily sweep does.
-            category: related[0] ? related[0].name?.[lang] || related[0].name?.en || related[0].slug : '',
+            collection: related[0] ? related[0].name?.[lang] || related[0].name?.en || related[0].slug : '',
           }],
           catalogue,
           { spreadKey: productId }
