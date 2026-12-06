@@ -145,8 +145,14 @@ export function recommendFromCatalogue(
       .sort((a, b) => b.volume - a.volume || a.product_id.localeCompare(b.product_id))
       .slice(0, POPULAR_POOL);
     const at = spread(spreadKey, top.length);
-    const rotated = [...top.slice(at), ...top.slice(0, at)].map((row) => ({ row, title: row.title }));
-    picked = dedupePicks(rotated, { maxPerCategory: Infinity, limit }).map((x) => x.row);
+    const rotated = [...top.slice(at), ...top.slice(0, at)].map((row) => ({
+      row,
+      title: row.title,
+      category: row.category_path || row.product_type,
+    }));
+    // Best sellers cluster in one category (phone cables); two per category keeps the list varied.
+    const varied = dedupePicks(rotated, { maxPerCategory: 2, limit });
+    picked = (varied.length < limit ? dedupePicks(rotated, { seed: varied, maxPerCategory: Infinity, limit }) : varied).map((x) => x.row);
   }
 
   return {
