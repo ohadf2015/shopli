@@ -211,7 +211,7 @@ function capture(event: string, properties: Record<string, unknown>) {
 }
 
 // ------------------------------------------------------------------
-// Discovery surfaces (trending rail/page, PDP find-similar) — spec: t_a5202144
+// Discovery surfaces (trending rail/page) — spec: t_a5202144
 // Never send PII, affiliate tokens, or full outbound URLs.
 // ------------------------------------------------------------------
 
@@ -250,50 +250,6 @@ export function trackTrendingClick(props: {
   score_version: string;
 }) {
   capture('trending_click', props);
-}
-
-export function trackFindSimilarClick(props: {
-  region: string;
-  surface: 'pdp';
-  source_product_id: string;
-  source_category: string;
-  source_price: number;
-  currency: string;
-  result_count: number;
-  algorithm_version: string;
-}) {
-  capture('find_similar_click', props);
-}
-
-export function trackFindSimilarView(props: {
-  region: string;
-  surface: 'pdp';
-  source_product_id: string;
-  product_ids: string[];
-  result_count: number;
-  algorithm_version: string;
-}) {
-  capture('find_similar_view', props);
-}
-
-export function trackSimilarProductClick(props: {
-  region: string;
-  surface: 'pdp';
-  source_product_id: string;
-  product_id: string;
-  rank: number;
-  similarity_score: number;
-  algorithm_version: string;
-}) {
-  capture('similar_product_click', props);
-}
-
-export function trackFindSimilarError(props: {
-  region: string;
-  source_product_id: string;
-  error: string;
-}) {
-  capture('find_similar_error', props);
 }
 
 // ------------------------------------------------------------------

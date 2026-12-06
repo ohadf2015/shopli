@@ -91,11 +91,13 @@ function WishlistItemCard({
           {item.title}
         </h3>
 
-        <div className="flex items-baseline gap-1.5 flex-wrap mb-1">
-          <span className="font-bold text-sm sm:text-base tabular-nums" style={{ color: 'var(--shopli-teal)' }} dir="ltr">
-            {currencySymbol}{price.toFixed(2)}
-          </span>
-        </div>
+        {price > 0 && (
+          <div className="flex items-baseline gap-1.5 flex-wrap mb-1">
+            <span className="font-bold text-sm sm:text-base tabular-nums" style={{ color: 'var(--shopli-teal)' }} dir="ltr">
+              {currencySymbol}{price.toFixed(2)}
+            </span>
+          </div>
+        )}
 
         <div className="flex items-center gap-1 flex-wrap mt-auto" style={{ color: 'var(--shopli-warm-gray)' }}>
           {(item.rating || 0) > 0 && (

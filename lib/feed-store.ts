@@ -1,5 +1,6 @@
 import type { GmcFeedItem } from './gmc-feed';
 import { getHebrewTitles } from './hebrew-titles';
+import type { CatalogueRow } from './recommend';
 
 /**
  * First-party product cache behind the Google Merchant Center feed.
@@ -212,6 +213,57 @@ export async function getFeedProduct(
   } catch {
     return null;
   }
+}
+
+const CATALOGUE_MS = 10 * 60 * 1000;
+const catalogues = new Map<string, { at: number; rows: Promise<CatalogueRow[]> }>();
+
+/**
+ * A region's recent rows for lib/recommend.ts, kept per instance for ten minutes.
+ * The query keeps running past the cap so a slow first read still fills the cache.
+ */
+export function getRecommendationCatalogue(region: string, capMs = 400, sql: any = db()): Promise<CatalogueRow[]> {
+  if (!sql) return Promise.resolve([]);
+  const hit = catalogues.get(region);
+  if (!hit || Date.now() - hit.at > CATALOGUE_MS) {
+    const rows: Promise<CatalogueRow[]> = Promise.resolve()
+      .then(() => sql`
+        SELECT product_id, title, price, currency, image_url, product_type, google_category, volume, rating, updated_at
+        FROM feed_products
+        WHERE region = ${region}
+          AND updated_at > now() - interval '14 days'`)
+      .then(
+        (rs: Array<Record<string, any>>) =>
+          rs.map((r) => ({
+            product_id: String(r.product_id),
+            title: String(r.title),
+            price: Number(r.price),
+            currency: String(r.currency),
+            image_url: String(r.image_url || ''),
+            product_type: String(r.product_type || ''),
+            google_category: String(r.google_category || ''),
+            volume: Number(r.volume || 0),
+            rating: Number(r.rating || 0),
+            updated_at: new Date(r.updated_at).toISOString(),
+          }))
+      )
+      .catch((e: unknown) => {
+        console.warn('recommendation catalogue read failed', region, String(e).slice(0, 300));
+        catalogues.delete(region);
+        return [];
+      });
+    catalogues.set(region, { at: Date.now(), rows });
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    catalogues.get(region)!.rows,
+    new Promise<CatalogueRow[]>((resolve) => {
+      timer = setTimeout(() => {
+        console.warn('recommendation catalogue read over cap', region, capMs);
+        resolve([]);
+      }, capMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 export interface CataloguePage { region: string; productId: string; imageUrl: string; seenOn: string }
