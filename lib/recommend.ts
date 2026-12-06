@@ -148,10 +148,10 @@ export function recommendFromCatalogue(
     const rotated = [...top.slice(at), ...top.slice(0, at)].map((row) => ({
       row,
       title: row.title,
-      category: row.category_path || row.product_type,
+      category: row.category_path.split('>')[0].trim() || row.product_type,
     }));
-    // Best sellers cluster in one category (phone cables); two per category keeps the list varied.
-    const varied = dedupePicks(rotated, { maxPerCategory: 2, limit });
+    // Best sellers are nearly all phone accessories; one per top-level category keeps the list varied.
+    const varied = dedupePicks(rotated, { maxPerCategory: 1, limit });
     picked = (varied.length < limit ? dedupePicks(rotated, { seed: varied, maxPerCategory: Infinity, limit }) : varied).map((x) => x.row);
   }
 
