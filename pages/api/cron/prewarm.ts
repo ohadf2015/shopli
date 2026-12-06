@@ -5,7 +5,7 @@ import { prewarmPaths, warmPaths } from '../../../lib/prewarm';
 /**
  * Keeps the slow price pages (mood, winter, trending, collection, compare)
  * inside the CDN's cache window; see lib/prewarm.ts. Same CRON_SECRET bearer
- * contract as the other crons. Runs every 30 minutes by day (vercel.json),
+ * contract as the other crons. Runs every 30 minutes, day and night (vercel.json; evening in the US is night in UTC),
  * against a ~10 minute fresh window plus 30 minutes of stale-while-revalidate.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
