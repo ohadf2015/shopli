@@ -6,15 +6,30 @@
 - Probe questions: not cited yet. Traffic is far too small for A/B tests.
 
 ## Biggest gap: product pages are barely linked
-The live audit followed 68 hub pages (region homes, trending, weekly, blog, compare, deals, linked collections): they link 644 product URLs, the sitemap lists 6,428. Trending now links its cards to our pages (PR #213). Server-rendered related links on product pages wait for 2026-12-20.
+The live audit followed 68 hub pages (region homes, trending, weekly, blog, compare, deals, linked collections): they link 644 product URLs, the sitemap lists 6,428. Trending now links its cards to our pages (PR #213). Since 2026-12-06 every product page links to eight similar product pages, drawn from the roughly 5,000 pages per region we hold a fresh copy of.
 
 The sitemap also stamps about 4,500 of those product URLs with today's date, which makes lastmod easy for Google to ignore.
 
 ## Getting products picked up by ChatGPT and other assistants
-- OpenAI ranks shopping offers on availability, price, quality and whether the merchant is maker or primary seller (https://help.openai.com/en/articles/11128490-shopping-in-chatgpt). We are not the seller, so keep price and availability markup current.
-- OAI-SearchBot must not be blocked (https://developers.openai.com/api/docs/bots). Checked: 7 crawlers get 200 on 8 product pages.
-- The merchant feed (https://chatgpt.com/merchants) is written for merchants; affiliates are not mentioned either way.
-- Not open to affiliates or unlikely: Google Merchant Center, Perplexity merchant program, Copilot merchant feeds.
+How visitors reach us today (Growth Radar, 28 days to 2026-12-06): 213 visitors arrived with ChatGPT's tag, almost all on a product page. Bing reports 17 grounded answers, on two guides. Our own probe questions found no citation, so the visits come from shopping cards and product lookups, not from quoted answers.
+
+What the 2026 studies say about how a card gets its page (all vendor research, sample sizes in the sources):
+- Most cards still come from crawled product pages, not merchant feeds: 87% crawl against 13% feed in June 2026, with the feed share rising each month (Profound, 812,190 cards, https://tryprofound.com/blog/chatgpt-shopping-end-to-end-breakdown). Feeds are closed to us (see below), so crawled pages are our only route and it is shrinking.
+- The crawl route reads ChatGPT's own search index and Google's commercial index, not Bing (same source). 83% of carousel products were also in Google's top 40 product results (Peec AI, March 2026, via Search Engine Land).
+- Position in those results decides most of it: a page ranked first is cited 58% of the time, a page ranked tenth 14% (AirOps, 16,851 queries, https://www.airops.com/research/the-fan-out-effect-what-happens-between-a-query-and-a-citation).
+- A cited title is closer in wording to the question than an uncited one, and readable URL slugs are cited more often (Ahrefs, 1.4M prompts, https://ahrefs.com/blog/why-chatgpt-cites-pages/).
+- Top cards have more reviews: a median of 787 against 352 for cards ranked fourth or lower (Profound).
+- Structured data helps a little (38.5% cited with JSON-LD, 32.0% without). On product pages, fewer headings and a list or table do better than many headings (AirOps).
+- Freshness barely matters for product pages (AirOps). It matters for guides.
+- Reddit is about a third of the pages cited next to shopping cards (Profound).
+
+What that means here:
+1. Be findable in the index. A product page linked from nowhere ranks for nothing, and before 2026-12-06 a product page linked to one other product. Each product page now links to eight others.
+2. Keep the page fast for the tagged link ChatGPT sends. Those links missed the page cache until 2026-12-06 (3.1 s to first byte, now about 0.3 s).
+3. Titles are the seller's keyword strings. Shorter titles that name the product type first would match questions better. This waits for the title work already planned for after 2026-12-20.
+4. We do not mark up AliExpress ratings as our own, and should not start. The buyer-review digest on the page is the honest version of that signal.
+5. OAI-SearchBot must not be blocked (https://developers.openai.com/api/docs/bots). Checked 2026-12-05: 7 crawlers get 200 on 8 product pages.
+6. Not open to affiliates or unlikely: the OpenAI merchant feed, Google Merchant Center, Perplexity merchant program, Copilot merchant feeds.
 
 ## Other channels, ranked
 1. Our own price history first on every product page. Google treats copied merchant text with nothing added as thin affiliation, and translated feeds as scaled content (https://developers.google.com/search/docs/essentials/spam-policies).
@@ -26,10 +41,9 @@ The sitemap also stamps about 4,500 of those product URLs with today's date, whi
 7. Skip for now: TikTok off-platform links, browser extension (large, risky), ChatGPT app (ad-like apps are rejected), Discover.
 
 ## Engagement and virality
-At 3 to 13 visitors a day, voting, referral games, web push and live counters will not work. Worth doing: price verdict and price alert near the buy button (both exist), cheaper or similar items on the product page, verified drops only on Telegram.
+At 3 to 13 visitors a day, voting, referral games, web push and live counters will not work. Worth doing: price verdict and price alert near the buy button (both exist), cheaper and similar items on the product page (both exist since 2026-12-06), verified drops only on Telegram.
 
 ## Held until the product page grading ends (2026-12-20)
-- Server-rendered related products on product pages (they link to nothing today).
 - Translate verdict, alerts and labels for de, fr, ru, es, it.
 - The "bigger discount" chip in Find similar still ranks on the seller's discount.
 - Hreflang only to regions the sitemap lists.
