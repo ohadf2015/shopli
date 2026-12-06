@@ -145,9 +145,9 @@ export function picksUrl(region: string, productId: string): string {
 
 /** Line breaks or control characters in a title must never reach a header. */
 export const oneLine = (t: string) => String(t).replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim();
-const short = (t: string) => {
+const short = (t: string, max = 50) => {
   const s = oneLine(t);
-  return s.length <= 50 ? s : `${s.slice(0, 50).replace(/\s+\S*$/, '')}...`;
+  return s.length <= max ? s : `${s.slice(0, max).replace(/\s+\S*$/, '')}...`;
 };
 const IMAGE_HOST = /(^|\.)(aliexpress-media\.com|alicdn\.com)$/;
 /** Only https images on the hosts the site already loads. */
@@ -169,17 +169,23 @@ export function buildPicksEmail(region: string, plan: PicksPlan): { subject: str
   const price = (i: Recommendation) => (i.price != null ? fmtPrice(i.currency, i.price) : '');
   const html = [
     `<div dir="${getRegion(region).direction}" style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">`,
-    `<h2 style="margin:0 0 8px">${escapeHtml(heading)}</h2>`,
+    `<h2 style="margin:0 0 12px;font-size:22px;line-height:28px">${escapeHtml(heading)}</h2>`,
     because ? `<p style="margin:0 0 16px;color:#555">${escapeHtml(because)}</p>` : '',
-    ...plan.items.map(
-      (i) =>
-        '<div style="margin:0 0 16px;padding:12px;border:1px solid #e5e5e5;border-radius:8px">' +
-        (safeImage(i.imageUrl) ? `<img src="${escapeHtml(safeImage(i.imageUrl)!)}" alt="" width="160" style="display:block;max-width:160px;margin-bottom:8px">` : '') +
-        `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(oneLine(i.title))}</div>` +
-        (price(i) ? `<div style="margin-bottom:8px">${escapeHtml(price(i))}</div>` : '') +
-        `<a href="${picksUrl(region, i.productId)}" style="color:#fff;background:#111;padding:8px 14px;border-radius:6px;text-decoration:none">${escapeHtml(copy.picksButton)}</a>` +
-        '</div>',
-    ),
+    ...plan.items.map((i) => {
+      const url = picksUrl(region, i.productId);
+      const img = safeImage(i.imageUrl);
+      return (
+        '<div style="margin:0 0 12px;border:1px solid #e5e5e5;border-radius:10px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+        (img
+          ? `<td width="112" valign="top" style="padding:12px"><a href="${url}"><img src="${escapeHtml(img)}" alt="" width="112" height="112" style="display:block;border-radius:8px;object-fit:cover"></a></td>`
+          : '') +
+        '<td valign="top" style="padding:12px">' +
+        `<a href="${url}" style="display:block;color:#141414;font-weight:600;font-size:15px;line-height:21px;text-decoration:none">${escapeHtml(short(i.title, 80))}</a>` +
+        (price(i) ? `<div style="margin-top:6px;font-size:15px;line-height:21px">${escapeHtml(price(i))}</div>` : '') +
+        `<div style="margin-top:12px"><a href="${url}" style="display:inline-block;color:#141414;background:#f58a1f;padding:9px 16px;border-radius:8px;font-weight:600;font-size:14px;line-height:18px;text-decoration:none">${escapeHtml(copy.picksButton)}</a></div>` +
+        '</td></tr></table></div>'
+      );
+    }),
     '</div>',
   ].join('');
   const text = [
