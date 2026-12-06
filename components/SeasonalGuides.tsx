@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { SeasonalGuide } from '../lib/home-markdown';
 
 export default function SeasonalGuides({ guides, region, rtl }: { guides?: SeasonalGuide[]; region: string; rtl: boolean }) {
@@ -17,7 +18,7 @@ export default function SeasonalGuides({ guides, region, rtl }: { guides?: Seaso
             style={{ border: '1px solid var(--shopli-line)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
           >
             {g.image && (
-              <img src={g.image} alt="" width={1600} height={900} loading="lazy" decoding="async" className="w-full h-auto block" style={{ aspectRatio: '16 / 9', objectFit: 'cover' }} />
+              <Image src={g.image} alt="" width={1600} height={900} sizes="(min-width: 640px) 33vw, 100vw" className="w-full h-auto block" style={{ aspectRatio: '16 / 9', objectFit: 'cover' }} />
             )}
             <span className="px-4 py-3 text-sm sm:text-base font-semibold leading-snug">{g.title}</span>
           </a>
