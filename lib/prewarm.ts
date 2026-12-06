@@ -9,13 +9,15 @@ import { ALL_REGIONS } from './regions';
  * cold). Prices stay cached for ~40 minutes (PRICE_PAGE_CACHE), so a cron that
  * re-requests them more often than that keeps visitors on the cached path
  * without lengthening the window. IL is the market that earns, so it gets
- * every page; the other regions get their trending and winter hubs.
+ * every page; the other regions get their home page, trending and winter hubs.
+ * Home and /deals come first: they are where most visits start, and a cold one took 3-4s.
  */
 export function prewarmPaths(): string[] {
   const paths: string[] = [];
   for (const { code } of ALL_REGIONS) {
-    paths.push(`/${code}/trending`, `/${code}/winter`);
+    paths.push(`/${code}`, `/${code}/trending`, `/${code}/winter`);
   }
+  paths.push('/deals');
   paths.push(
     ...getAllMoodboardSlugs().map((s) => `/il/mood/${s}`),
     ...getAllComparisonSlugs().map((s) => `/il/compare/${s}`),

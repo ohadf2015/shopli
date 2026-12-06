@@ -8,6 +8,7 @@ import '../styles/globals.css';
 import { organizationJsonLd } from '../lib/seo';
 import { installClickTracking, landingContext, pageType } from '../lib/analytics';
 import { revealCards } from '../lib/reveal-cards';
+import { warmProductLinks } from '../lib/warm-links';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
 import Footer from '../components/Footer';
 import RouteProgress from '../components/RouteProgress';
@@ -89,6 +90,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
   }, [router.asPath, router.query]);
 
   useEffect(() => revealCards(), [router.asPath]);
+  useEffect(() => warmProductLinks(), [router.asPath]);
 
   const orgLd = organizationJsonLd();
 

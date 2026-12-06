@@ -4,7 +4,7 @@ import { prewarmPaths, warmPaths } from '../lib/prewarm';
 
 test('every slow price page type is on the warm list, IL in full', () => {
   const paths = prewarmPaths();
-  for (const re of [/^\/il\/mood\//, /^\/il\/compare\//, /^\/il\/collection\//, /^\/il\/trending$/, /^\/us\/winter$/]) {
+  for (const re of [/^\/il\/mood\//, /^\/il\/compare\//, /^\/il\/collection\//, /^\/il\/trending$/, /^\/us\/winter$/, /^\/il$/, /^\/us$/, /^\/deals$/]) {
     assert.ok(paths.some((p) => re.test(p)), String(re));
   }
   assert.equal(new Set(paths).size, paths.length);
