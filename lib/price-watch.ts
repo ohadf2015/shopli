@@ -102,7 +102,7 @@ export function dropPercent(baselinePrice: number, lastPrice: number): number {
   return Math.round((1 - lastPrice / baselinePrice) * 100);
 }
 
-function fmtPrice(currency: string, price: number): string {
+export function fmtPrice(currency: string, price: number): string {
   const c = /^[A-Z]{3}$/.test(currency) ? currency : 'USD';
   return `${c} ${price.toFixed(2)}`;
 }

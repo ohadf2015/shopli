@@ -38,6 +38,12 @@ export interface MailCopy {
   digestSubject: (n: number) => string;
   digestLine: (was: string, now: string, pct: number) => string;
   digestButton: string;
+  picksSubject: (seed: string) => string;
+  popularSubject: string;
+  picksHeading: string;
+  popularHeading: string;
+  because: (kind: 'bought' | 'clicked' | 'saved', title: string) => string;
+  picksButton: string;
 }
 
 export const MAIL_COPY: Record<MailLang, MailCopy> = {
@@ -75,6 +81,12 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestSubject: (n) => (n === 1 ? 'A saved item is cheaper' : `${n} saved items are cheaper`),
     digestLine: (was, now, pct) => `We recorded ${was}. Now ${now}, ${pct}% less.`,
     digestButton: 'See the item',
+    picksSubject: (t) => `More like ${t}`,
+    popularSubject: 'Popular on Shopli this week',
+    picksHeading: 'Picked for you',
+    popularHeading: 'Popular this week on Shopli',
+    because: (k, t) => (k === 'bought' ? `Because you bought ${t}.` : k === 'clicked' ? `Because you looked at ${t}.` : `Because you saved ${t}.`),
+    picksButton: 'See it on Shopli',
   },
   he: {
     consentDeals: 'נשלח לכם במייל דילים חדשים וירידות מחיר, ואפשר להסיר את עצמכם בלחיצה אחת.',
@@ -110,6 +122,12 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestSubject: (n) => (n === 1 ? 'מוצר ששמרתם ירד במחיר' : `${n} מוצרים ששמרתם ירדו במחיר`),
     digestLine: (was, now, pct) => `נרשם אצלנו ${was}. עכשיו ${now}, ${pct}% פחות.`,
     digestButton: 'לצפייה במוצר',
+    picksSubject: (t) => `עוד מוצרים כמו ${t}`,
+    popularSubject: 'מה פופולרי בשופלי השבוע',
+    picksHeading: 'בחרנו בשבילכם',
+    popularHeading: 'פופולרי בשופלי השבוע',
+    because: (k, t) => (k === 'bought' ? `כי קניתם ${t}.` : k === 'clicked' ? `כי הסתכלתם על ${t}.` : `כי שמרתם את ${t}.`),
+    picksButton: 'לצפייה בשופלי',
   },
   de: {
     consentDeals: 'Wir schicken Ihnen neue Angebote und Preissenkungen per E-Mail, und Sie können sich mit einem Klick abmelden.',
@@ -145,6 +163,12 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestSubject: (n) => (n === 1 ? 'Ein gespeicherter Artikel ist günstiger' : `${n} gespeicherte Artikel sind günstiger`),
     digestLine: (was, now, pct) => `Von uns erfasst: ${was}. Jetzt ${now}, ${pct} % weniger.`,
     digestButton: 'Artikel ansehen',
+    picksSubject: (t) => `Mehr wie ${t}`,
+    popularSubject: 'Diese Woche beliebt bei Shopli',
+    picksHeading: 'Für Sie ausgewählt',
+    popularHeading: 'Diese Woche beliebt bei Shopli',
+    because: (k, t) => (k === 'bought' ? `Weil Sie ${t} gekauft haben.` : k === 'clicked' ? `Weil Sie sich ${t} angesehen haben.` : `Weil Sie ${t} gespeichert haben.`),
+    picksButton: 'Bei Shopli ansehen',
   },
   fr: {
     consentDeals: 'Nous vous enverrons par e-mail les nouvelles offres et les baisses de prix, et vous pourrez vous désabonner en un clic.',
@@ -180,6 +204,12 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestSubject: (n) => (n === 1 ? 'Un article enregistré a baissé' : `${n} articles enregistrés ont baissé`),
     digestLine: (was, now, pct) => `Nous avons relevé ${was}. Maintenant ${now}, soit ${pct} % de moins.`,
     digestButton: "Voir l'article",
+    picksSubject: (t) => `D'autres produits comme ${t}`,
+    popularSubject: 'Populaire sur Shopli cette semaine',
+    picksHeading: 'Choisis pour vous',
+    popularHeading: 'Populaire sur Shopli cette semaine',
+    because: (k, t) => (k === 'bought' ? `Parce que vous avez acheté ${t}.` : k === 'clicked' ? `Parce que vous avez regardé ${t}.` : `Parce que vous avez enregistré ${t}.`),
+    picksButton: 'Voir sur Shopli',
   },
   es: {
     consentDeals: 'Te enviaremos por email nuevas ofertas y bajadas de precio, y puedes darte de baja con un clic.',
@@ -215,6 +245,12 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestSubject: (n) => (n === 1 ? 'Un artículo guardado ha bajado de precio' : `${n} artículos guardados han bajado de precio`),
     digestLine: (was, now, pct) => `Lo registramos a ${was}. Ahora ${now}, un ${pct}% menos.`,
     digestButton: 'Ver el artículo',
+    picksSubject: (t) => `Más como ${t}`,
+    popularSubject: 'Popular en Shopli esta semana',
+    picksHeading: 'Elegidos para ti',
+    popularHeading: 'Popular en Shopli esta semana',
+    because: (k, t) => (k === 'bought' ? `Porque compraste ${t}.` : k === 'clicked' ? `Porque viste ${t}.` : `Porque guardaste ${t}.`),
+    picksButton: 'Verlo en Shopli',
   },
   it: {
     consentDeals: 'Ti invieremo via email nuove offerte e ribassi di prezzo, e puoi disiscriverti con un clic.',
@@ -250,6 +286,12 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestSubject: (n) => (n === 1 ? 'Un articolo salvato costa meno' : `${n} articoli salvati costano meno`),
     digestLine: (was, now, pct) => `L'abbiamo registrato a ${was}. Ora ${now}, il ${pct}% in meno.`,
     digestButton: "Vedi l'articolo",
+    picksSubject: (t) => `Altri come ${t}`,
+    popularSubject: 'Popolari su Shopli questa settimana',
+    picksHeading: 'Scelti per te',
+    popularHeading: 'Popolari su Shopli questa settimana',
+    because: (k, t) => (k === 'bought' ? `Perché hai comprato ${t}.` : k === 'clicked' ? `Perché hai guardato ${t}.` : `Perché hai salvato ${t}.`),
+    picksButton: 'Vedi su Shopli',
   },
   ru: {
     consentDeals: 'Мы будем присылать вам на почту новые скидки и снижения цен, а отписаться можно в один клик.',
@@ -285,6 +327,12 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestSubject: (n) => (n === 1 ? 'Сохранённый товар подешевел' : `Подешевели сохранённые товары: ${n}`),
     digestLine: (was, now, pct) => `Мы записали цену ${was}. Сейчас ${now}, на ${pct}% меньше.`,
     digestButton: 'Посмотреть товар',
+    picksSubject: (t) => `Похожее на ${t}`,
+    popularSubject: 'Популярное на Shopli на этой неделе',
+    picksHeading: 'Подобрали для вас',
+    popularHeading: 'Популярное на Shopli на этой неделе',
+    because: (k, t) => (k === 'bought' ? `Потому что вы купили ${t}.` : k === 'clicked' ? `Потому что вы смотрели ${t}.` : `Потому что вы сохранили ${t}.`),
+    picksButton: 'Смотреть на Shopli',
   },
 };
 
