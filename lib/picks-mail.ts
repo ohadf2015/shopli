@@ -22,34 +22,54 @@ export interface SentPicks { at: string; ids: string[] }
 
 export interface PicksSubscriber extends Recipient {
   distinct_id: string | null;
-  wishlist_ids: string[] | null;
+  wishlist_ids: unknown;
   picks_sent_at: Date | string | null;
-  picks_sent_ids: SentPicks[] | null;
+  picks_checked_at?: Date | string | null;
+  picks_sent_ids: unknown;
+  /** Active addresses sharing this distinct_id; its signals are used only when this is 1. */
+  distinct_owners?: number | string;
 }
 
 export interface RawSignals {
   orders: Array<{ distinct_id: string; product_id: string; created_at: string; click_path: string | null; click_placement: string | null }>;
   clicks: Array<{ distinct_id: string; product_id: string; at: string }>;
-  watch: Array<{ email: string; product_id: string }>;
+  watch: Array<{ email: string; region: string; product_id: string }>;
 }
 
 export interface Signal { productId: string; kind: SignalKind }
 
+/** Old rows may hold null, a non-array or numbers. */
+export const idList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)) : []);
+
+function sentHistory(v: unknown): SentPicks[] {
+  return Array.isArray(v) ? v.filter((h) => h && Array.isArray(h.ids)).map((h) => ({ at: String(h.at), ids: idList(h.ids) })) : [];
+}
+
+/** True only when the stored click was on this product's own page, the one thing the order row can prove. */
+export function provenPurchase(o: RawSignals['orders'][number]): boolean {
+  if (attributionOf(o) !== 'click' || !o.click_path) return false;
+  const m = /\/product\/(\d+)(?:[/?#]|$)/.exec(o.click_path);
+  return m?.[1] === String(o.product_id);
+}
+
 /**
- * Strongest first: bought, then clicked, then saved, each newest first. A purchase counts only when
- * the order matched a click on that same product; other matches are kept out of the picks but never claimed.
+ * Strongest first: bought, then clicked, then saved, each newest first. "Bought" needs a proven
+ * purchase; an order matched another way is kept out of the picks, and only a same-product click
+ * counts as having looked at it.
  */
 export function signalsFor(sub: PicksSubscriber, raw: RawSignals): { signals: Signal[]; exclude: string[] } {
   const exclude = new Set<string>();
   const bought: Array<{ id: string; at: string }> = [];
   const clicked: Array<{ id: string; at: string }> = [];
-  if (sub.distinct_id) {
+  // A distinct_id shared by several subscribers (one browser, two people) says nothing about either.
+  if (sub.distinct_id && Number(sub.distinct_owners ?? 1) === 1) {
     for (const o of raw.orders) {
       if (o.distinct_id !== sub.distinct_id) continue;
       const how = attributionOf(o);
       if (how === 'same_country') continue;
       exclude.add(o.product_id);
-      if (how === 'click') bought.push({ id: o.product_id, at: String(o.created_at) });
+      if (provenPurchase(o)) bought.push({ id: o.product_id, at: String(o.created_at) });
+      else if (how === 'click') clicked.push({ id: o.product_id, at: String(o.created_at) });
     }
     for (const c of raw.clicks) {
       if (c.distinct_id !== sub.distinct_id) continue;
@@ -58,7 +78,10 @@ export function signalsFor(sub: PicksSubscriber, raw: RawSignals): { signals: Si
     }
   }
   const email = sub.email.toLowerCase();
-  const saved = [...(sub.wishlist_ids ?? []), ...raw.watch.filter((w) => w.email === email).map((w) => w.product_id)];
+  const saved = [
+    ...idList(sub.wishlist_ids),
+    ...raw.watch.filter((w) => w.email === email && w.region === sub.region).map((w) => String(w.product_id)),
+  ];
   saved.forEach((id) => exclude.add(id));
 
   const newest = (a: { at: string }, b: { at: string }) => Date.parse(b.at) - Date.parse(a.at);
@@ -76,12 +99,12 @@ export function signalsFor(sub: PicksSubscriber, raw: RawSignals): { signals: Si
 }
 
 /** Product ids mailed in the last eight weeks. */
-export function recentlySent(history: SentPicks[] | null, now: Date): string[] {
-  return (history ?? []).filter((h) => now.getTime() - Date.parse(h.at) < SENT_WINDOW_MS).flatMap((h) => h.ids);
+export function recentlySent(history: unknown, now: Date): string[] {
+  return sentHistory(history).filter((h) => now.getTime() - Date.parse(h.at) < SENT_WINDOW_MS).flatMap((h) => h.ids);
 }
 
-export function nextHistory(history: SentPicks[] | null, ids: string[], now: Date): SentPicks[] {
-  return [...(history ?? []), { at: now.toISOString(), ids }].slice(-SENT_KEEP);
+export function nextHistory(history: unknown, ids: string[], now: Date): SentPicks[] {
+  return [...sentHistory(history), { at: now.toISOString(), ids }].slice(-SENT_KEEP);
 }
 
 export interface PicksPlan {
@@ -120,7 +143,22 @@ export function picksUrl(region: string, productId: string): string {
   return `${SITE_URL}/${region}/product/${encodeURIComponent(productId)}?utm_source=shopli-email&utm_medium=email&utm_campaign=picks`;
 }
 
-const short = (t: string) => (t.length <= 50 ? t : `${t.slice(0, 50).replace(/\s+\S*$/, '')}...`);
+/** Line breaks or control characters in a title must never reach a header. */
+export const oneLine = (t: string) => String(t).replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim();
+const short = (t: string) => {
+  const s = oneLine(t);
+  return s.length <= 50 ? s : `${s.slice(0, 50).replace(/\s+\S*$/, '')}...`;
+};
+const IMAGE_HOST = /(^|\.)(aliexpress-media\.com|alicdn\.com)$/;
+/** Only https images on the hosts the site already loads. */
+export function safeImage(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && IMAGE_HOST.test(u.hostname) ? u.href : null;
+  } catch {
+    return null;
+  }
+}
 
 export function buildPicksEmail(region: string, plan: PicksPlan): { subject: string; html: string; text: string } {
   const copy = mailCopy(region);
@@ -136,8 +174,8 @@ export function buildPicksEmail(region: string, plan: PicksPlan): { subject: str
     ...plan.items.map(
       (i) =>
         '<div style="margin:0 0 16px;padding:12px;border:1px solid #e5e5e5;border-radius:8px">' +
-        (i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" width="160" style="display:block;max-width:160px;margin-bottom:8px">` : '') +
-        `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(i.title)}</div>` +
+        (safeImage(i.imageUrl) ? `<img src="${escapeHtml(safeImage(i.imageUrl)!)}" alt="" width="160" style="display:block;max-width:160px;margin-bottom:8px">` : '') +
+        `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(oneLine(i.title))}</div>` +
         (price(i) ? `<div style="margin-bottom:8px">${escapeHtml(price(i))}</div>` : '') +
         `<a href="${picksUrl(region, i.productId)}" style="color:#fff;background:#111;padding:8px 14px;border-radius:6px;text-decoration:none">${escapeHtml(copy.picksButton)}</a>` +
         '</div>',
@@ -148,7 +186,7 @@ export function buildPicksEmail(region: string, plan: PicksPlan): { subject: str
     heading,
     ...(because ? [because] : []),
     '',
-    ...plan.items.map((i) => `- ${i.title}${price(i) ? `, ${price(i)}` : ''}\n  ${picksUrl(region, i.productId)}`),
+    ...plan.items.map((i) => `- ${oneLine(i.title)}${price(i) ? `, ${price(i)}` : ''}\n  ${picksUrl(region, i.productId)}`),
   ].join('\n');
   return { subject, html, text };
 }

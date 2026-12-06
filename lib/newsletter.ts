@@ -157,7 +157,8 @@ async function createTable(sql: Sql) {
       ADD COLUMN IF NOT EXISTS unsubscribed_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS distinct_id TEXT,
       ADD COLUMN IF NOT EXISTS picks_sent_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS picks_sent_ids JSONB
+      ADD COLUMN IF NOT EXISTS picks_sent_ids JSONB,
+      ADD COLUMN IF NOT EXISTS picks_checked_at TIMESTAMPTZ
   `;
 }
 

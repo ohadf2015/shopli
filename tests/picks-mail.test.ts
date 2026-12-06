@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {
   buildPicksEmail,
+  RESEND_GAP_MS,
   maskEmail,
   nextHistory,
   PicksSubscriber,
@@ -57,7 +58,7 @@ const order = (product_id: string, over: Partial<RawSignals['orders'][number]> =
 const RAW: RawSignals = {
   orders: [order('1001')],
   clicks: [{ distinct_id: 'ph_ann_123', product_id: '1002', at: ago(1) }, { distinct_id: 'someone_else', product_id: '1009', at: ago(1) }],
-  watch: [{ email: 'ann@example.com', product_id: '1004' }],
+  watch: [{ email: 'ann@example.com', region: 'us', product_id: '1004' }, { email: 'ann@example.com', region: 'de', product_id: '1011' }],
 };
 
 test('seeds go bought, then clicked, then saved', () => {
@@ -144,65 +145,194 @@ test('sent history keeps the last eight sends; emails are masked in previews', (
   assert.equal(maskEmail('ann@example.com'), 'a***@example.com');
 });
 
+test('a purchase is claimed only when the click was on that product page', () => {
+  const via = (click_path: string | null, click_placement: string | null) =>
+    signalsFor(SUB, { ...RAW, orders: [order('1001', { click_path, click_placement })], clicks: [] }).signals[0];
+  assert.deepEqual(via('/us/product/1001', 'pdp_main'), { productId: '1001', kind: 'bought' });
+  assert.deepEqual(via('/us', 'home_rail'), { productId: '1001', kind: 'clicked' }, 'a card click proves a look, not a purchase');
+  assert.deepEqual(via('/us/product/1001999', 'pdp_main'), { productId: '1001', kind: 'clicked' });
+});
+
+test('a shared distinct_id gives neither subscriber the other one\'s purchase', () => {
+  const { signals } = signalsFor({ ...SUB, distinct_owners: 2 }, RAW);
+  assert.ok(signals.every((s) => s.kind === 'saved'));
+});
+
+test('saved items count only in the subscriber\'s own region', () => {
+  const ids = signalsFor(SUB, RAW).signals.map((s) => s.productId);
+  assert.ok(!ids.includes('1011'));
+});
+
+test('old row shapes do not throw', () => {
+  for (const bad of [null, '1003', 1003, { a: 1 }, [1003, '1004']]) {
+    signalsFor({ ...SUB, wishlist_ids: bad }, { orders: [], clicks: [], watch: [] });
+    recentlySent(bad, NOW);
+    nextHistory(bad, ['1'], NOW);
+  }
+  assert.deepEqual(signalsFor({ ...SUB, wishlist_ids: [1003] }, { orders: [], clicks: [], watch: [] }).signals, [{ productId: '1003', kind: 'saved' }]);
+  assert.deepEqual(recentlySent([{ at: ago(1), ids: [5] }, { at: ago(1) }], NOW), ['5']);
+});
+
+test('a line break in a title cannot reach the subject; images only from the allowed hosts', () => {
+  const cat = CATALOGUE.map((r) => (r.product_id === '1001' ? { ...r, title: 'power bank\r\nBcc: x@evil.test model1' } : r));
+  const plan = planPicks([{ productId: '1001', kind: 'clicked' }], cat, new Map(), { exclude: [], spreadKey: 'k', now: NOW })!;
+  const mail = buildPicksEmail('us', plan);
+  assert.doesNotMatch(mail.subject, /[\r\n]/);
+  assert.match(mail.subject, /^More like power bank Bcc: x@evil\.test/);
+  const imgs = (rows: CatalogueRow[]) => {
+    const p = planPicks([{ productId: '1000', kind: 'clicked' }], rows, new Map(), { exclude: [], spreadKey: 'k', now: NOW })!;
+    return [...buildPicksEmail('us', p).html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
+  };
+  assert.deepEqual(imgs(CATALOGUE), [], 'unknown hosts are dropped');
+  const good = CATALOGUE.map((r) => ({ ...r, image_url: `https://ae01.alicdn.com/kf/${r.product_id}.jpg` }));
+  assert.ok(imgs(good).length >= 3);
+  assert.deepEqual(imgs(CATALOGUE.map((r) => ({ ...r, image_url: 'http://ae01.alicdn.com/x.jpg' }))), []);
+});
+
 // --- cron handler -----------------------------------------------------------
 
-function harness(result: MailResult, subs: PicksSubscriber[] = [SUB]) {
-  const marked: unknown[] = [];
+/** Keeps rows and applies the claim the way the SQL does. */
+class FakeStore {
+  rows: PicksSubscriber[];
+  sentIds: unknown[] = [];
+  checked: unknown[] = [];
+  constructor(rows: PicksSubscriber[]) { this.rows = rows.map((r) => ({ ...r })); }
+  private due(r: PicksSubscriber, now: Date) {
+    return !r.picks_sent_at || now.getTime() - new Date(r.picks_sent_at).getTime() > RESEND_GAP_MS;
+  }
+  async dueSubscribers(limit: number, now: Date) {
+    return this.rows.filter((r) => this.due(r, now)).slice(0, limit).map((r) => ({ ...r }));
+  }
+  async signals() { return RAW; }
+  async markChecked(id: number | string, now: Date) { this.checked.push([id, now]); }
+  async claim(id: number | string, now: Date) {
+    const r = this.rows.find((x) => x.id === id)!;
+    if (!this.due(r, now)) return false;
+    r.picks_sent_at = now;
+    return true;
+  }
+  async release(id: number | string, previous: Date | string | null) { this.rows.find((x) => x.id === id)!.picks_sent_at = previous; }
+  async recordSent(id: number | string, history: unknown) { this.sentIds.push([id, history]); }
+}
+
+function harness(result: MailResult | ((m: MailInput) => Promise<MailResult>), subs: PicksSubscriber[] = [SUB], catalogue = async (_r: string): Promise<CatalogueRow[] | null> => CATALOGUE) {
+  const store = new FakeStore(subs);
   const sent: MailInput[] = [];
-  const store = {
-    dueSubscribers: async () => subs,
-    signals: async () => RAW,
-    markSent: async (...args: unknown[]) => { marked.push(args); },
-  };
   const { createPicksHandler } = require(path.join(process.cwd(), '.test-build/pages/api/cron/personal-picks.js'));
   const handler = createPicksHandler({
     openStore: async () => store,
-    catalogue: async () => CATALOGUE,
+    catalogue,
     copy: async () => null,
     hebrewTitles: async (_r: string, items: unknown[]) => items,
-    send: async (m: MailInput) => { sent.push(m); return result; },
+    send: async (m: MailInput) => { sent.push(m); return typeof result === 'function' ? result(m) : result; },
   });
-  const run = async (query: Record<string, string> = {}, headers: Record<string, string> = { authorization: 'Bearer s' }) => {
+  const run = async (query: Record<string, string> = {}, headers: Record<string, string> = { authorization: 'Bearer s' }, env: Record<string, string> = { CRON_SECRET: 's', ADMIN_TOKEN: 'admin' }) => {
     const saved = { ...process.env };
-    Object.assign(process.env, { CRON_SECRET: 's', ADMIN_TOKEN: 'admin' });
+    delete process.env.CRON_SECRET;
+    delete process.env.ADMIN_TOKEN;
+    Object.assign(process.env, env);
     let status = 0;
     let body: any;
     const res = { setHeader() {}, status(c: number) { status = c; return res; }, json(b: unknown) { body = b; return res; } };
     try { await handler({ query, headers }, res); } finally { process.env = saved; }
     return { status, body };
   };
-  return { run, marked, sent };
+  return { run, store, sent };
 }
 
-test('a successful send records picks_sent_at and the sent ids', async () => {
+test('a successful send claims the week and records the sent ids', async () => {
   const h = harness({ ok: true, id: 'x' });
   const { status, body } = await h.run();
   assert.equal(status, 200);
   assert.equal(body.sent, 1);
   assert.equal(h.sent[0].kind, 'marketing');
-  assert.equal(h.marked.length, 1);
-  const [, history] = h.marked[0] as [unknown, Array<{ ids: string[] }>];
+  assert.ok(h.store.rows[0].picks_sent_at);
+  const [, history] = h.store.sentIds[0] as [unknown, Array<{ ids: string[] }>];
   assert.ok(history[0].ids.length >= 3);
+  assert.equal((await h.run()).body.subscribers, 0, 'not due again this week');
 });
 
-test('a refused or failed send writes nothing, and failures make the run a 500', async () => {
-  const refused = harness({ ok: false, reason: 'no_postal_address' });
-  const r = await refused.run();
+test('overlapping runs mail a subscriber once', async () => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  const h = harness(async () => { await gate; return { ok: true, id: 'x' }; });
+  // Both runs read the due list before either has claimed anyone.
+  h.store.dueSubscribers = async () => [{ ...SUB }];
+  const first = h.run();
+  await new Promise((r) => setTimeout(r, 20));
+  const second = await h.run();
+  release();
+  await first;
+  assert.equal(h.sent.length, 1);
+  assert.deepEqual(second.body.skipped, { sent_by_another_run: 1 });
+});
+
+test('one address in two regions gets one mail a run', async () => {
+  const h = harness({ ok: true, id: 'x' }, [SUB, { ...SUB, id: 9, email: 'ann@example.com', region: 'uk' }]);
+  await h.run();
+  assert.equal(h.sent.length, 1);
+});
+
+test('a run-wide refusal answers 503 and marks nobody sent', async () => {
+  const h = harness({ ok: false, reason: 'no_postal_address' }, [SUB, { ...SUB, id: 8, email: 'bo@example.com' }]);
+  const r = await h.run();
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, 'no_postal_address');
+  assert.equal(h.sent.length, 1, 'stops at the first run-wide refusal');
+  assert.ok(h.store.rows.every((x) => !x.picks_sent_at), 'claims are given back');
+  assert.equal(h.store.sentIds.length, 0);
+});
+
+test('a per-person refusal is a skip; failures make the run a 500 and give the claim back', async () => {
+  const one = harness({ ok: false, reason: 'unsubscribed' });
+  const r = await one.run();
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.refused, { no_postal_address: 1 });
-  assert.equal(refused.marked.length, 0);
+  assert.deepEqual(r.body.skipped, { unsubscribed: 1 });
 
   const failing = harness({ ok: false, reason: 'send_failed', status: 500, body: '' }, [SUB, { ...SUB, id: 8, email: 'bo@example.com' }]);
   const f = await failing.run();
   assert.equal(f.status, 500);
   assert.equal(f.body.failed, 2);
-  assert.equal(failing.marked.length, 0);
+  assert.ok(failing.store.rows.every((x) => !x.picks_sent_at));
+  assert.equal(failing.store.sentIds.length, 0);
 });
 
-test('subscribers mailed in the last six days are skipped', async () => {
-  const h = harness({ ok: true, id: 'x' }, [{ ...SUB, picks_sent_at: ago(2) }]);
-  const { body } = await h.run();
-  assert.deepEqual(body.skipped, { sent_this_week: 1 });
+test('one region\'s throwing catalogue does not stop the others', async () => {
+  const h = harness({ ok: true, id: 'x' }, [{ ...SUB, region: 'de', email: 'de@example.com', id: 2 }, SUB], async (r) => {
+    if (r === 'de') throw new Error('catalogue down');
+    return CATALOGUE;
+  });
+  const { status, body } = await h.run();
+  assert.equal(status, 500);
+  assert.equal(body.failed, 1);
+  assert.equal(body.sent, 1);
+  assert.equal(h.sent[0].to.region, 'us');
+});
+
+test('the run stops taking subscribers at the deadline and says how many were left', async () => {
+  const store = new FakeStore([SUB, { ...SUB, id: 8, email: 'bo@example.com' }]);
+  const { createPicksHandler } = require(path.join(process.cwd(), '.test-build/pages/api/cron/personal-picks.js'));
+  const handler = createPicksHandler({
+    openStore: async () => store, catalogue: async () => CATALOGUE, copy: async () => null,
+    hebrewTitles: async (_r: string, items: unknown[]) => items,
+    send: async () => { await new Promise((r) => setTimeout(r, 30)); return { ok: true, id: 'x' }; },
+    deadlineMs: 10,
+  });
+  let body: any;
+  const res = { setHeader() {}, status() { return res; }, json(b: unknown) { body = b; return res; } };
+  const saved = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = 's';
+  try { await handler({ query: {}, headers: { authorization: 'Bearer s' } }, res); } finally { process.env.CRON_SECRET = saved; }
+  assert.equal(body.sent, 1);
+  assert.equal(body.left, 1);
+});
+
+test('without CRON_SECRET or ADMIN_TOKEN nothing gets in', async () => {
+  const h = harness({ ok: true, id: 'x' });
+  assert.equal((await h.run({}, { authorization: 'Bearer ' }, {})).status, 401);
+  assert.equal((await h.run({}, { authorization: 'Bearer undefined' }, {})).status, 401);
+  assert.equal((await h.run({ dry: '1' }, { 'x-admin-token': '' }, {})).status, 401);
+  assert.equal((await h.run({ dry: '1' }, { 'x-admin-token': 'undefined' }, {})).status, 401);
   assert.equal(h.sent.length, 0);
 });
 
@@ -213,7 +343,9 @@ test('the admin dry run previews with masked emails and sends or writes nothing'
   const { status, body } = await h.run({ dry: '1' }, { 'x-admin-token': 'admin' });
   assert.equal(status, 200);
   assert.equal(h.sent.length, 0);
-  assert.equal(h.marked.length, 0);
+  assert.equal(h.store.sentIds.length, 0);
+  assert.equal(h.store.checked.length, 0);
+  assert.ok(!h.store.rows[0].picks_sent_at);
   const p = body.previews[0];
   assert.equal(p.email, 'A***@Example.com');
   assert.equal(p.tier, 'similar');
