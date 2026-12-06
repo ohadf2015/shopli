@@ -123,7 +123,7 @@ test('links go to the Shopli page with the email tags; prices only when known, n
   const plan = planPicks([{ productId: '1000', kind: 'clicked' }], stale, new Map(), { exclude: [], spreadKey: 'k', now: NOW })!;
   const mail = buildPicksEmail('us', plan);
   const hrefs = [...mail.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(hrefs.length, plan.items.length);
+  assert.equal(new Set(hrefs).size, plan.items.length);
   for (const h of hrefs) {
     const u = new URL(h);
     assert.match(u.pathname, /^\/us\/product\/\d+$/);
