@@ -214,3 +214,19 @@ test('a product in both tables appears once, with the copy path and the fresher 
   const one = merged.find((r) => r.product_id === '1001')!;
   assert.deepEqual([one.price, one.category_path, one.product_type], [12, 'A > B', 'Power banks']);
 });
+
+test('the popular tier takes at most two per category while others remain', () => {
+  const now = Date.parse('2026-12-06T00:00:00Z');
+  const row = (id: string, category_path: string, volume: number): CatalogueRow => ({
+    product_id: id, title: `Item ${id} unique${id}`, price: 5, currency: 'USD', image_url: 'https://x/i.jpg',
+    product_type: '', category_path, google_category: '', volume, rating: 98, updated_at: new Date(now).toISOString(),
+  } as CatalogueRow);
+  const catalogue = [
+    ...Array.from({ length: 6 }, (_, i) => row(`10${i}`, 'Phones > Cables', 9000 - i)),
+    ...Array.from({ length: 4 }, (_, i) => row(`20${i}`, `Home > Kind ${i}`, 5000 - i)),
+  ];
+  const { tier, items } = recommendFromCatalogue([{ title: 'Nothing alike zzz', price: 5, currency: 'USD' }], catalogue, { limit: 6, now });
+  assert.equal(tier, 'popular');
+  assert.equal(items.filter((i) => i.productId.startsWith('10')).length, 2);
+  assert.equal(items.length, 6);
+});
