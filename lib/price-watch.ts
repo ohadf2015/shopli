@@ -11,6 +11,7 @@
 // runs against an in-memory store in tests.
 
 import { neon } from '@neondatabase/serverless';
+import type { MailResult, Recipient } from './mail';
 
 /** A drop is last_price strictly under 90% of baseline — matches the
  *  movers-rail convention "no price_drop copy under a 10% drop" (PR #31). */
@@ -30,9 +31,7 @@ export interface WatchRow {
   alerted_at: string | Date | null;
 }
 
-export interface Subscriber {
-  email: string;
-  region: string;
+export interface Subscriber extends Recipient {
   wishlistIds: string[];
 }
 
@@ -133,7 +132,6 @@ export function buildDigestEmail(
         `</li>`,
     ),
     '</ul>',
-    '<p style="color:#888;font-size:12px">You are getting this because you saved items to your wishlist on tryshopli.com and asked for price-drop alerts.</p>',
     '</div>',
   ].join('');
   const text = [
@@ -143,8 +141,6 @@ export function buildDigestEmail(
       (it) =>
         `- ${it.title}: ${fmtPrice(it.currency, it.baselinePrice)} -> ${fmtPrice(it.currency, it.lastPrice)} (-${it.pct}%)\n  ${it.url}`,
     ),
-    '',
-    'You are getting this because you saved items to your wishlist on tryshopli.com and asked for price-drop alerts.',
   ].join('\n');
   return { subject, html, text };
 }
@@ -159,7 +155,7 @@ export interface WatchStore {
 
 export interface PriceDropDeps {
   fetchPrices: (ids: string[], region: string) => Promise<FetchedPrice[]>;
-  sendEmail: (to: string, subject: string, html: string, text: string) => Promise<boolean>;
+  sendEmail: (to: Subscriber, subject: string, html: string, text: string) => Promise<MailResult>;
   /** Dry run: detect and count, but never send and never touch alerted_at. */
   dryRun?: boolean;
   /** Max subscribers processed this run (default 200). */
@@ -179,6 +175,8 @@ export interface PriceDropResult {
   emailsSent: number;
   emailsWouldSend: number;
   sendFailures: number;
+  /** Not sent because a mail rule refused it (see lib/mail.ts); not a failure. */
+  refused: number;
   skippedDeadline: boolean;
   ms: number;
 }
@@ -202,6 +200,7 @@ export async function runPriceDropAlerts(
     emailsSent: 0,
     emailsWouldSend: 0,
     sendFailures: 0,
+    refused: 0,
     skippedDeadline: false,
     ms: 0,
   };
@@ -271,10 +270,8 @@ export async function runPriceDropAlerts(
       continue;
     }
     const digest = buildDigestEmail(region, drops);
-    const sent = await deps
-      .sendEmail(sub.email, digest.subject, digest.html, digest.text)
-      .catch(() => false);
-    if (sent) {
+    const sent = await deps.sendEmail(sub, digest.subject, digest.html, digest.text);
+    if (sent.ok === true) {
       result.emailsSent++;
       // Mark alerted AND re-anchor the baseline at the alert price: a product
       // that stays cheap must not re-alert every 7 days forever — the next
@@ -290,11 +287,14 @@ export async function runPriceDropAlerts(
           alerted_at: now,
         });
       }
-    } else {
+    } else if (sent.reason === 'send_failed') {
       result.sendFailures++;
+    } else {
+      result.refused++;
     }
   }
 
+  result.ok = result.sendFailures === 0;
   result.ms = Date.now() - started;
   return result;
 }
@@ -328,9 +328,9 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
   return {
     async loadSubscribers(limit: number): Promise<Subscriber[]> {
       const rows = await sql`
-        SELECT email, region, wishlist_ids
+        SELECT id, email, region, country, subscribed_at, consent_at, confirmed_at, unsubscribed_at, confirm_sent_at, wishlist_ids
         FROM shopli_newsletter
-        WHERE wishlist_ids IS NOT NULL
+        WHERE wishlist_ids IS NOT NULL AND unsubscribed_at IS NULL
         ORDER BY id
         LIMIT ${limit}
       `;
@@ -338,7 +338,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
       for (const r of rows as any[]) {
         const raw = r.wishlist_ids;
         const ids = Array.isArray(raw) ? raw.map((x: unknown) => String(x)) : [];
-        if (ids.length) out.push({ email: String(r.email), region: String(r.region), wishlistIds: ids });
+        if (ids.length) out.push({ ...r, email: String(r.email), region: String(r.region), wishlistIds: ids });
       }
       return out;
     },

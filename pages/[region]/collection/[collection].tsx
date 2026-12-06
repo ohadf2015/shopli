@@ -347,7 +347,6 @@ export default function CollectionPage({ region, config, collection, content, se
           </div>
         </section>
 
-        {/* Deal alerts — company-brain interest rail capture (data-interest="shopli") */}
         <DealAlertsForm source="collection" rtl={rtl} />
       </main>
     </>

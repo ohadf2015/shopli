@@ -19,13 +19,12 @@ async function sitewideCsp(): Promise<Record<string, string[]>> {
   return directives;
 }
 
-test('the CSP allows the analytics, affiliate images and lead scripts the site loads', async () => {
+test('the CSP allows the analytics and affiliate images the site loads', async () => {
   const csp = await sitewideCsp();
   for (const origin of [
     'https://www.googletagmanager.com',
     'https://*.posthog.com',
     'https://growthradar.app',
-    'https://company-brain-production-841e.up.railway.app',
   ]) {
     assert.ok(csp['script-src'].includes(origin), `script-src allows ${origin}`);
   }

@@ -98,6 +98,15 @@ export function trafficSource(ctx: { landing_referrer_host?: string; utm_source?
   return 'referral';
 }
 
+/** The browser's PostHog id, stored with an email sign-up so mail can be joined to visits. */
+export function posthogDistinctId(): string | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : window.posthog?.get_distinct_id?.();
+  } catch {
+    return undefined;
+  }
+}
+
 /** The PostHog session of this visit, so a conversion opens its recording. Empty when PostHog has not loaded. */
 export function sessionContext(w: Pick<AnalyticsWindow, 'posthog'>): Record<string, string> {
   const ctx: Record<string, string> = {};
