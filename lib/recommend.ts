@@ -49,7 +49,8 @@ export const PRICE_FRESH_MS = 36 * 3600 * 1000;
 function spread(key: string, n: number): number {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return n ? h % n : 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  return n ? (h ^ (h >>> 16)) % n : 0;
 }
 
 const asCandidate = (r: CatalogueRow): SimilarCandidate => ({

@@ -22,7 +22,7 @@ export default function PdpRail({ region, tier, items, heading, currencySymbol, 
       <h2 id="pdp-rail" className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
         {heading}
       </h2>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div className="relative grid grid-flow-col auto-cols-[10rem] sm:auto-cols-[12rem] gap-3 sm:gap-4 overflow-x-auto pb-1">
         {items.map((p) => (
           <ProductCard
             key={p.productId}

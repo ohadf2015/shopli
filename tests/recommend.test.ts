@@ -33,6 +33,16 @@ test('similar tier: same collection, seed and its near-duplicates left out', () 
   assert.deepEqual(items.map((i) => i.productId), ['1001', '1002', '1003']);
 });
 
+test('a seed missing from the catalogue matches on the collection it was given', () => {
+  const { tier, items } = recommendFromCatalogue(
+    [{ id: '999', title: 'other thing', price: 20, currency: 'USD', category: 'Power banks' }],
+    [row(1), row(2), row(3)],
+    { now: NOW }
+  );
+  assert.equal(tier, 'similar');
+  assert.equal(items.length, 3);
+});
+
 test('ended listings, rows under the featured gate and excluded ids are left out', () => {
   const catalogue = [
     row(0),
@@ -55,7 +65,9 @@ test('too few alike: popular tier, spread by key, deterministic', () => {
   const b = recommendFromCatalogue([seed], catalogue, { spreadKey: '1005002', now: NOW });
   assert.equal(a.tier, 'popular');
   assert.equal(a.items.length, 8);
-  assert.notDeepEqual(a.items.map((i) => i.productId), b.items.map((i) => i.productId));
+  const ids = (x: typeof a) => x.items.map((i) => i.productId);
+  assert.notDeepEqual(ids(a), ids(b));
+  assert.notDeepEqual(ids(a).slice(1), ids(b).slice(0, 7), 'adjacent keys must not shift the window by one');
   assert.deepEqual(recommendFromCatalogue([seed], catalogue, { spreadKey: '1005001', now: NOW }), a);
   const topSixty = new Set(catalogue.slice(0, 60).map((r) => r.product_id));
   assert.ok(a.items.every((i) => topSixty.has(i.productId)));
@@ -84,7 +96,7 @@ test('the catalogue read fails open: errors and slow reads give an empty list, a
   console.warn = () => {};
   try {
     const failing = () => Promise.reject(new Error('down'));
-    assert.deepEqual(await getRecommendationCatalogue('t1', 50, failing), []);
+    assert.deepEqual(await getRecommendationCatalogue('de', 50, failing), []);
 
     let calls = 0;
     const slow = () => {
@@ -93,9 +105,10 @@ test('the catalogue read fails open: errors and slow reads give an empty list, a
         setTimeout(() => resolve([{ product_id: 1, title: 't', price: '2.50', currency: 'USD', volume: '3', rating: '95.5', updated_at: new Date(NOW) }]), 80)
       );
     };
-    assert.deepEqual(await getRecommendationCatalogue('t2', 20, slow), []);
+    assert.deepEqual(await getRecommendationCatalogue('fr', 20, slow), []);
     await new Promise((r) => setTimeout(r, 100));
-    const rows = await getRecommendationCatalogue('t2', 20, slow);
+    const rows = await getRecommendationCatalogue('fr', 20, slow);
+    assert.deepEqual(await getRecommendationCatalogue('nowhere', 20, slow), []);
     assert.equal(calls, 1);
     assert.equal(rows[0].price, 2.5);
     assert.equal(rows[0].updated_at, new Date(NOW).toISOString());

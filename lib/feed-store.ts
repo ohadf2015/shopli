@@ -1,6 +1,7 @@
 import type { GmcFeedItem } from './gmc-feed';
 import { getHebrewTitles } from './hebrew-titles';
 import type { CatalogueRow } from './recommend';
+import { isValidRegion } from './regions';
 
 /**
  * First-party product cache behind the Google Merchant Center feed.
@@ -223,7 +224,7 @@ const catalogues = new Map<string, { at: number; rows: Promise<CatalogueRow[]> }
  * The query keeps running past the cap so a slow first read still fills the cache.
  */
 export function getRecommendationCatalogue(region: string, capMs = 400, sql: any = db()): Promise<CatalogueRow[]> {
-  if (!sql) return Promise.resolve([]);
+  if (!sql || !isValidRegion(region)) return Promise.resolve([]);
   const hit = catalogues.get(region);
   if (!hit || Date.now() - hit.at > CATALOGUE_MS) {
     const rows: Promise<CatalogueRow[]> = Promise.resolve()

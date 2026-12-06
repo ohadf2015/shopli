@@ -164,7 +164,7 @@ export default function ProductCard({
         data-pid={rail ? product.id : undefined}
       />
 
-      <div className={`aspect-square bg-[#FFF4E4] overflow-hidden relative ${compact ? '' : ''}`}>
+      <div className="aspect-square bg-[#FFF4E4] overflow-hidden relative pointer-events-none">
         {product.imageUrl ? (
           <img
             {...productImage(product.imageUrl, compact ? 200 : 400, '(max-width: 640px) 50vw, 400px')}
@@ -194,7 +194,7 @@ export default function ProductCard({
         <button
           type="button"
           onClick={toggleWishlist}
-          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 transition-all duration-200 ${
+          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-all duration-200 ${
             saved
               ? 'bg-white shadow-md scale-110'
               : 'bg-white/80 hover:bg-white hover:shadow-sm'

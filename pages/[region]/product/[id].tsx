@@ -681,6 +681,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // row costs one cheap query, and only a product nobody has opened in a week
   // pays a live fetch. Bounded tightly and null on any failure — this section
   // enriches the page, it must never be why the page is slow or blank.
+  const related = relatedCollections(product);
   const [reviews, history, rail] = await Promise.all([
     getProductReviews(productId, region, { timeoutMs: 2500 }),
     // Time-boxed: a cold database must not hold the page; no history just
@@ -692,7 +693,14 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     getRecommendationCatalogue(region)
       .then(async (catalogue) => {
         const { tier, items } = recommendFromCatalogue(
-          [{ id: productId, title: product.title, price: product.price, currency: product.currency || config.currency, category: product.category }],
+          [{
+            id: productId,
+            title: product.title,
+            price: product.price,
+            currency: product.currency || config.currency,
+            // The feed names a product's collection the way the daily sweep does.
+            category: related[0] ? related[0].name?.[lang] || related[0].name?.en || related[0].slug : '',
+          }],
           catalogue,
           { spreadKey: productId }
         );
@@ -724,9 +732,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       pros,
       cons,
       faq: product ? buildPdpFaq(product, rtl) : [],
-      related: product
-        ? relatedCollections(product).map((c) => ({ slug: c.slug, name: collName(c) }))
-        : [],
+      related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
       rail,
       reviews,
       verdict,
