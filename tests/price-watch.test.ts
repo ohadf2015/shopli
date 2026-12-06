@@ -87,8 +87,10 @@ test('buildDigestEmail: one email carries every dropped item with PDP links', ()
     { productId: '111', title: 'A <script>', baselinePrice: 100, lastPrice: 80, currency: 'USD', url: pdpUrl('il', '111') },
     { productId: '222', title: 'B', baselinePrice: 50, lastPrice: 40, currency: 'ILS', url: pdpUrl('il', '222') },
   ];
-  const digest = buildDigestEmail('il', items);
-  assert.match(digest.subject, /2 saved items/);
+  const digest = buildDigestEmail('us', items);
+  assert.equal(digest.subject, '2 saved items are cheaper');
+  assert.match(buildDigestEmail('il', items).subject, /^2 מוצרים ששמרתם ירדו במחיר$/);
+  assert.match(buildDigestEmail('de', items.slice(0, 1)).text, /Von uns erfasst: USD 100\.00\. Jetzt USD 80\.00, 20 % weniger\./);
   for (const it of items) {
     assert.ok(digest.html.includes(it.url), `html missing ${it.url}`);
     assert.ok(digest.text.includes(it.url), `text missing ${it.url}`);

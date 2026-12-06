@@ -100,11 +100,9 @@ function refusal(to: Recipient, kind: MailKind, env: MailEnv): MailRefusal | nul
     if (to.confirmed_at) return 'already_confirmed';
     if (to.confirm_sent_at) return 'confirm_already_sent';
   }
-  if (kind === 'marketing') {
-    if (!to.consent_at) return 'no_consent';
-    if (!to.confirmed_at) return 'not_confirmed';
-    if (!env.MAIL_POSTAL_ADDRESS?.trim()) return 'no_postal_address';
-  }
+  if (kind === 'marketing' && !to.consent_at) return 'no_consent';
+  if (kind !== 'confirm' && !to.confirmed_at) return 'not_confirmed';
+  if (kind === 'marketing' && !env.MAIL_POSTAL_ADDRESS?.trim()) return 'no_postal_address';
   if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL || !env.CRON_SECRET) return 'not_configured';
   return null;
 }

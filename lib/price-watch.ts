@@ -12,6 +12,8 @@
 
 import { neon } from '@neondatabase/serverless';
 import type { MailResult, Recipient } from './mail';
+import { mailCopy } from './mail-copy';
+import { getRegion } from './regions';
 
 /** A drop is last_price strictly under 90% of baseline — matches the
  *  movers-rail convention "no price_drop copy under a 10% drop" (PR #31). */
@@ -106,42 +108,34 @@ function fmtPrice(currency: string, price: number): string {
 }
 
 /** ONE digest per subscriber: every dropped item in a single email, each
- *  linking back to its PDP. Never one email per item. */
+ *  linking back to its PDP. Never one email per item. The "was" price is one
+ *  we recorded, never the seller's list price. */
 export function buildDigestEmail(
   region: string,
   items: DroppedItem[],
 ): { subject: string; html: string; text: string } {
-  const n = items.length;
-  const subject = `Price drop alert: ${n} saved item${n === 1 ? '' : 's'} just got cheaper`;
-  const lines = items.map((it) => {
-    const pct = dropPercent(it.baselinePrice, it.lastPrice);
-    return { ...it, pct, safeTitle: escapeHtml(it.title) };
-  });
+  const copy = mailCopy(region);
+  const subject = copy.digestSubject(items.length);
+  const lines = items.map((it) => ({
+    ...it,
+    line: copy.digestLine(fmtPrice(it.currency, it.baselinePrice), fmtPrice(it.currency, it.lastPrice), dropPercent(it.baselinePrice, it.lastPrice)),
+  }));
   const html = [
-    '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">',
-    `<h2 style="margin:0 0 12px">Prices dropped on ${n} item${n === 1 ? '' : 's'} you saved</h2>`,
+    `<div dir="${getRegion(region).direction}" style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">`,
+    `<h2 style="margin:0 0 12px">${escapeHtml(subject)}</h2>`,
     '<ul style="padding:0;list-style:none">',
     ...lines.map(
       (it) =>
         `<li style="margin:0 0 16px;padding:12px;border:1px solid #e5e5e5;border-radius:8px">` +
-        `<div style="font-weight:600;margin-bottom:4px">${it.safeTitle}</div>` +
-        `<div style="margin-bottom:8px"><s style="color:#888">${fmtPrice(it.currency, it.baselinePrice)}</s>` +
-        ` &rarr; <b style="color:#0a7f3f">${fmtPrice(it.currency, it.lastPrice)}</b>` +
-        ` <span style="color:#0a7f3f">(-${it.pct}%)</span></div>` +
-        `<a href="${it.url}" style="color:#fff;background:#111;padding:8px 14px;border-radius:6px;text-decoration:none">View deal</a>` +
+        `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(it.title)}</div>` +
+        `<div style="margin-bottom:8px">${escapeHtml(it.line)}</div>` +
+        `<a href="${it.url}" style="color:#fff;background:#111;padding:8px 14px;border-radius:6px;text-decoration:none">${escapeHtml(copy.digestButton)}</a>` +
         `</li>`,
     ),
     '</ul>',
     '</div>',
   ].join('');
-  const text = [
-    `Prices dropped on ${n} item${n === 1 ? '' : 's'} you saved:`,
-    '',
-    ...lines.map(
-      (it) =>
-        `- ${it.title}: ${fmtPrice(it.currency, it.baselinePrice)} -> ${fmtPrice(it.currency, it.lastPrice)} (-${it.pct}%)\n  ${it.url}`,
-    ),
-  ].join('\n');
+  const text = [subject, '', ...lines.map((it) => `- ${it.title}: ${it.line}\n  ${it.url}`)].join('\n');
   return { subject, html, text };
 }
 
@@ -330,7 +324,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
       const rows = await sql`
         SELECT id, email, region, country, subscribed_at, consent_at, confirmed_at, unsubscribed_at, confirm_sent_at, wishlist_ids
         FROM shopli_newsletter
-        WHERE wishlist_ids IS NOT NULL AND unsubscribed_at IS NULL
+        WHERE wishlist_ids IS NOT NULL AND unsubscribed_at IS NULL AND confirmed_at IS NOT NULL
         ORDER BY id
         LIMIT ${limit}
       `;

@@ -59,6 +59,7 @@ test('every refusal reason, and nothing reaches Resend when refused', async () =
     [{ ...CONFIRMED, confirmed_at: null }, 'confirm', ENV, 'confirm_already_sent'],
     [{ ...CONFIRMED, consent_at: null }, 'marketing', ENV, 'no_consent'],
     [{ ...CONFIRMED, confirmed_at: null }, 'marketing', ENV, 'not_confirmed'],
+    [{ ...CONFIRMED, confirmed_at: null }, 'alert', ENV, 'not_confirmed'],
     [CONFIRMED, 'marketing', { ...ENV, MAIL_POSTAL_ADDRESS: '' }, 'no_postal_address'],
     [CONFIRMED, 'alert', { ...ENV, RESEND_API_KEY: undefined }, 'not_configured'],
     [CONFIRMED, 'alert', { ...ENV, CRON_SECRET: undefined }, 'not_configured'],

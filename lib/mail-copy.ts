@@ -7,7 +7,17 @@ export interface MailCopy {
   consentDeals: string;
   /** Shown next to price-alert and wishlist buttons: alerts on saved items, nothing else. */
   consentAlerts: string;
-  form: { heading: string; sub: string; placeholder: string; button: string; done: string; error: string };
+  form: {
+    heading: string;
+    sub: string;
+    placeholder: string;
+    button: string;
+    done: string;
+    error: string;
+    notSent: string;
+    already: string;
+    alertSaved: string;
+  };
   confirmSubject: string;
   confirmIntro: string;
   confirmButton: string;
@@ -25,6 +35,9 @@ export interface MailCopy {
   unsubDoneTitle: string;
   unsubDoneBody: string;
   backToSite: string;
+  digestSubject: (n: number) => string;
+  digestLine: (was: string, now: string, pct: number) => string;
+  digestButton: string;
 }
 
 export const MAIL_COPY: Record<MailLang, MailCopy> = {
@@ -38,6 +51,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       button: 'Notify me',
       done: 'Almost done. Check your inbox and confirm your address.',
       error: 'Could not save that. Try again?',
+      notSent: 'Saved. We could not send the confirmation email, try again later.',
+      already: 'This address is already signed up.',
+      alertSaved: "Saved. We'll email you when the price drops.",
     },
     confirmSubject: 'Confirm your email for Shopli',
     confirmIntro: 'Tap the button to confirm this is your address.',
@@ -56,6 +72,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     unsubDoneTitle: "You're unsubscribed",
     unsubDoneBody: "We won't email this address again unless you sign up again.",
     backToSite: 'Back to Shopli',
+    digestSubject: (n) => (n === 1 ? 'A saved item is cheaper' : `${n} saved items are cheaper`),
+    digestLine: (was, now, pct) => `We recorded ${was}. Now ${now}, ${pct}% less.`,
+    digestButton: 'See the item',
   },
   he: {
     consentDeals: 'נשלח לכם במייל דילים חדשים וירידות מחיר, ואפשר להסיר את עצמכם בלחיצה אחת.',
@@ -67,6 +86,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       button: 'עדכנו אותי',
       done: 'כמעט סיימנו. שלחנו לכם מייל, אשרו בו את הכתובת.',
       error: 'לא הצלחנו לשמור, נסו שוב.',
+      notSent: 'נשמר. לא הצלחנו לשלוח את מייל האישור, נסו שוב מאוחר יותר.',
+      already: 'הכתובת הזו כבר רשומה.',
+      alertSaved: 'נשמר. נשלח לכם מייל כשהמחיר יורד.',
     },
     confirmSubject: 'אישור כתובת המייל שלכם בשופלי',
     confirmIntro: 'לחצו על הכפתור כדי לאשר שזו הכתובת שלכם.',
@@ -85,6 +107,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     unsubDoneTitle: 'הוסרתם מהרשימה',
     unsubDoneBody: 'לא נשלח יותר מיילים לכתובת הזו, אלא אם תירשמו שוב.',
     backToSite: 'חזרה לשופלי',
+    digestSubject: (n) => (n === 1 ? 'מוצר ששמרתם ירד במחיר' : `${n} מוצרים ששמרתם ירדו במחיר`),
+    digestLine: (was, now, pct) => `נרשם אצלנו ${was}. עכשיו ${now}, ${pct}% פחות.`,
+    digestButton: 'לצפייה במוצר',
   },
   de: {
     consentDeals: 'Wir schicken Ihnen neue Angebote und Preissenkungen per E-Mail, und Sie können sich mit einem Klick abmelden.',
@@ -96,6 +121,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       button: 'Benachrichtigen',
       done: 'Fast geschafft. Bitte bestätigen Sie Ihre Adresse in der E-Mail, die wir gerade geschickt haben.',
       error: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
+      notSent: 'Gespeichert. Die Bestätigungs-E-Mail konnte nicht verschickt werden, bitte versuchen Sie es später noch einmal.',
+      already: 'Diese Adresse ist bereits angemeldet.',
+      alertSaved: 'Gespeichert. Wir schreiben Ihnen, wenn der Preis sinkt.',
     },
     confirmSubject: 'Bitte bestätigen Sie Ihre E-Mail-Adresse für Shopli',
     confirmIntro: 'Klicken Sie auf den Button, um zu bestätigen, dass dies Ihre Adresse ist.',
@@ -114,6 +142,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     unsubDoneTitle: 'Sie sind abgemeldet',
     unsubDoneBody: 'Wir schreiben dieser Adresse nicht mehr, außer Sie melden sich erneut an.',
     backToSite: 'Zurück zu Shopli',
+    digestSubject: (n) => (n === 1 ? 'Ein gespeicherter Artikel ist günstiger' : `${n} gespeicherte Artikel sind günstiger`),
+    digestLine: (was, now, pct) => `Von uns erfasst: ${was}. Jetzt ${now}, ${pct} % weniger.`,
+    digestButton: 'Artikel ansehen',
   },
   fr: {
     consentDeals: 'Nous vous enverrons par e-mail les nouvelles offres et les baisses de prix, et vous pourrez vous désabonner en un clic.',
@@ -125,6 +156,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       button: 'Me prévenir',
       done: "Presque fini. Confirmez votre adresse dans l'e-mail que nous venons d'envoyer.",
       error: "L'enregistrement a échoué. Vous pouvez réessayer.",
+      notSent: "Enregistré. Nous n'avons pas pu envoyer l'e-mail de confirmation, réessayez plus tard.",
+      already: 'Cette adresse est déjà inscrite.',
+      alertSaved: 'Enregistré. Nous vous écrirons quand le prix baissera.',
     },
     confirmSubject: 'Confirmez votre adresse e-mail pour Shopli',
     confirmIntro: 'Cliquez sur le bouton pour confirmer que cette adresse est la vôtre.',
@@ -143,6 +177,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     unsubDoneTitle: 'Désabonnement effectué',
     unsubDoneBody: "Nous n'écrirons plus à cette adresse, sauf si vous vous réinscrivez.",
     backToSite: 'Retour sur Shopli',
+    digestSubject: (n) => (n === 1 ? 'Un article enregistré a baissé' : `${n} articles enregistrés ont baissé`),
+    digestLine: (was, now, pct) => `Nous avons relevé ${was}. Maintenant ${now}, soit ${pct} % de moins.`,
+    digestButton: "Voir l'article",
   },
   es: {
     consentDeals: 'Te enviaremos por email nuevas ofertas y bajadas de precio, y puedes darte de baja con un clic.',
@@ -154,6 +191,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       button: 'Avísame',
       done: 'Casi listo. Confirma tu dirección en el email que te acabamos de enviar.',
       error: 'No se pudo guardar. Inténtalo de nuevo.',
+      notSent: 'Guardado. No pudimos enviar el email de confirmación, inténtalo más tarde.',
+      already: 'Esta dirección ya está registrada.',
+      alertSaved: 'Guardado. Te escribiremos cuando baje el precio.',
     },
     confirmSubject: 'Confirma tu email en Shopli',
     confirmIntro: 'Pulsa el botón para confirmar que esta dirección es tuya.',
@@ -172,6 +212,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     unsubDoneTitle: 'Te has dado de baja',
     unsubDoneBody: 'No volveremos a escribir a esta dirección salvo que te registres de nuevo.',
     backToSite: 'Volver a Shopli',
+    digestSubject: (n) => (n === 1 ? 'Un artículo guardado ha bajado de precio' : `${n} artículos guardados han bajado de precio`),
+    digestLine: (was, now, pct) => `Lo registramos a ${was}. Ahora ${now}, un ${pct}% menos.`,
+    digestButton: 'Ver el artículo',
   },
   it: {
     consentDeals: 'Ti invieremo via email nuove offerte e ribassi di prezzo, e puoi disiscriverti con un clic.',
@@ -183,6 +226,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       button: 'Avvisami',
       done: "Quasi fatto. Conferma il tuo indirizzo nell'email che ti abbiamo appena inviato.",
       error: 'Non siamo riusciti a salvare. Riprova.',
+      notSent: "Salvato. Non siamo riusciti a inviare l'email di conferma, riprova più tardi.",
+      already: 'Questo indirizzo è già iscritto.',
+      alertSaved: 'Salvato. Ti scriveremo quando il prezzo scende.',
     },
     confirmSubject: 'Conferma la tua email su Shopli',
     confirmIntro: 'Premi il pulsante per confermare che questo indirizzo è tuo.',
@@ -201,6 +247,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     unsubDoneTitle: 'Disiscrizione completata',
     unsubDoneBody: 'Non scriveremo più a questo indirizzo, a meno che tu non ti iscriva di nuovo.',
     backToSite: 'Torna su Shopli',
+    digestSubject: (n) => (n === 1 ? 'Un articolo salvato costa meno' : `${n} articoli salvati costano meno`),
+    digestLine: (was, now, pct) => `L'abbiamo registrato a ${was}. Ora ${now}, il ${pct}% in meno.`,
+    digestButton: "Vedi l'articolo",
   },
   ru: {
     consentDeals: 'Мы будем присылать вам на почту новые скидки и снижения цен, а отписаться можно в один клик.',
@@ -212,6 +261,9 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       button: 'Подписаться',
       done: 'Почти готово. Подтвердите адрес в письме, которое мы только что отправили.',
       error: 'Не получилось сохранить. Попробуйте ещё раз.',
+      notSent: 'Сохранено. Не удалось отправить письмо для подтверждения, попробуйте позже.',
+      already: 'Этот адрес уже подписан.',
+      alertSaved: 'Сохранено. Напишем, когда цена снизится.',
     },
     confirmSubject: 'Подтвердите почту для Shopli',
     confirmIntro: 'Нажмите кнопку, чтобы подтвердить, что это ваш адрес.',
@@ -230,11 +282,23 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     unsubDoneTitle: 'Вы отписались',
     unsubDoneBody: 'Мы больше не напишем на этот адрес, если вы не подпишетесь снова.',
     backToSite: 'Вернуться на Shopli',
+    digestSubject: (n) => (n === 1 ? 'Сохранённый товар подешевел' : `Подешевели сохранённые товары: ${n}`),
+    digestLine: (was, now, pct) => `Мы записали цену ${was}. Сейчас ${now}, на ${pct}% меньше.`,
+    digestButton: 'Посмотреть товар',
   },
 };
 
 export function mailCopy(region: string): MailCopy {
   return MAIL_COPY[getRegion(region).lang];
+}
+
+export type Confirmation = 'sent' | 'pending' | 'confirmed' | 'not_sent';
+
+/** What a sign-up form tells the visitor, given whether a confirmation email went out. */
+export function signupMessage(copy: MailCopy, confirmation: Confirmation, scope: 'deals' | 'alerts'): string {
+  if (confirmation === 'not_sent') return copy.form.notSent;
+  if (confirmation === 'confirmed') return scope === 'alerts' ? copy.form.alertSaved : copy.form.already;
+  return copy.form.done;
 }
 
 /** Which consent a sentence grants, or null when it is not one the site shows. */

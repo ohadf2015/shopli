@@ -8,7 +8,7 @@ import { getRegion, RegionCode } from '../../lib/regions';
 import { useWishlist, WishlistItem } from '../../lib/useWishlist';
 import { productImage } from '../../lib/img';
 import { posthogDistinctId, trackConversion } from '../../lib/analytics';
-import { mailCopy } from '../../lib/mail-copy';
+import { mailCopy, signupMessage } from '../../lib/mail-copy';
 import WishlistBasket, { useBasketOpened } from '../../components/WishlistBasket';
 import { basketCopy, basketHref } from '../../lib/basket';
 
@@ -179,17 +179,18 @@ export default function WishlistPage() {
           }),
         });
         const data = await res.json();
-        setEmailStatus(data);
+        const copy = mailCopy(region);
+        setEmailStatus({ ok: !!data.ok, message: data.ok ? signupMessage(copy, data.confirmation, 'alerts') : copy.form.error });
         if (data.ok) {
           setEmail('');
           trackConversion('wishlist_alerts_signup_completed', { form: 'wishlist_alerts', region, items_count: sorted.length });
         }
       } catch {
-        setEmailStatus({ ok: false, message: rtl ? 'שגיאה, נסו שוב' : 'Error, try again' });
+        setEmailStatus({ ok: false, message: mailCopy(region).form.error });
       }
       setSubmitting(false);
     },
-    [email, region, rtl, sorted],
+    [email, region, sorted],
   );
 
   return (

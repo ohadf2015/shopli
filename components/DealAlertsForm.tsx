@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { posthogDistinctId, trackConversion } from '../lib/analytics';
-import { mailCopy } from '../lib/mail-copy';
+import { mailCopy, signupMessage } from '../lib/mail-copy';
 
 interface DealAlertsFormProps {
   source: 'home' | 'collection' | 'mood' | 'weekly';
@@ -27,6 +27,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
   const region = String(useRouter().query.region || 'eu');
   const copy = mailCopy(region);
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
+  const [doneText, setDoneText] = useState('');
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -47,6 +48,8 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
         }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      setDoneText(signupMessage(copy, data.confirmation, 'deals'));
       setState('done');
       trackConversion('deal_alerts_signup_completed', { form: 'deal_alerts', source });
     } catch {
@@ -67,7 +70,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
         </p>
         <div className="max-w-sm mx-auto">
           {state === 'done' ? (
-            <p className="text-sm font-semibold">{copy.form.done}</p>
+            <p className="text-sm font-semibold">{doneText}</p>
           ) : (
             <form
               onSubmit={onSubmit}
