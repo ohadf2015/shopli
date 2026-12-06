@@ -1,4 +1,5 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
+import { stripTrackingParams } from './lib/tracking-params';
 
 const GROWTH_RADAR_KEY = 'grw_aad97f8781412c1b33eb0f82b15275cf';
 // Broad on purpose: Growth Radar keeps only known crawlers and agents.
@@ -39,7 +40,9 @@ export function middleware(req: NextRequest, ev: NextFetchEvent) {
       fetch(url, { method: 'POST', headers: { authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(10_000) }).catch(() => {})
     );
   }
-  return NextResponse.next();
+  // A tagged link (?utm_source=chatgpt.com) would otherwise miss the page cache on every visit.
+  const bare = req.nextUrl.clone();
+  return stripTrackingParams(bare) ? NextResponse.rewrite(bare) : NextResponse.next();
 }
 
 export const config = {
