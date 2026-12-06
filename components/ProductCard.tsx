@@ -55,6 +55,8 @@ interface ProductCardProps {
   trendingHub?: boolean;
   /** When true, link the whole card directly to the affiliate URL (outbound) instead of the on-site PDP */
   directAffiliate?: boolean;
+  /** Rail name for the discovery beacon (lib/rail-beacon.ts). */
+  rail?: string;
 }
 
 function formatSold(n: number, rtl: boolean): string {
@@ -89,6 +91,7 @@ export default function ProductCard({
   className = '',
   trendingHub = false,
   directAffiliate = false,
+  rail,
 }: ProductCardProps) {
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -144,7 +147,7 @@ export default function ProductCard({
       className={`product-card group overflow-hidden flex flex-col h-full relative ${className}`}
       data-product-id={product.id}
       data-product-title={product.title}
-      data-price={price.toFixed(2)}
+      data-price={price > 0 ? price.toFixed(2) : undefined}
       data-currency={currencySymbol}
       data-category={category}
       data-region={region}
@@ -157,9 +160,11 @@ export default function ProductCard({
         rel={isExternal ? 'noopener noreferrer sponsored' : undefined}
         className="absolute inset-0 z-0"
         aria-label={product.title}
+        data-rail={rail}
+        data-pid={rail ? product.id : undefined}
       />
 
-      <div className={`aspect-square bg-[#FFF4E4] overflow-hidden relative ${compact ? '' : ''}`}>
+      <div className="aspect-square bg-[#FFF4E4] overflow-hidden relative pointer-events-none">
         {product.imageUrl ? (
           <img
             {...productImage(product.imageUrl, compact ? 200 : 400, '(max-width: 640px) 50vw, 400px')}
@@ -189,7 +194,7 @@ export default function ProductCard({
         <button
           type="button"
           onClick={toggleWishlist}
-          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 transition-all duration-200 ${
+          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-all duration-200 ${
             saved
               ? 'bg-white shadow-md scale-110'
               : 'bg-white/80 hover:bg-white hover:shadow-sm'
@@ -219,19 +224,21 @@ export default function ProductCard({
           {product.title}
         </h3>
 
-        <div className="flex items-baseline gap-1.5 flex-wrap mb-1">
-          <span
-            className={`font-bold tabular-nums ${compact ? 'text-xs' : 'text-sm sm:text-base'}`}
-            style={{ color: 'var(--shopli-teal)' }}
-            dir="ltr"
-          >
-            {currencySymbol}
-            {price.toFixed(2)}
-          </span>
-        </div>
+        {price > 0 && (
+          <div className="flex items-baseline gap-1.5 flex-wrap mb-1">
+            <span
+              className={`font-bold tabular-nums ${compact ? 'text-xs' : 'text-sm sm:text-base'}`}
+              style={{ color: 'var(--shopli-teal)' }}
+              dir="ltr"
+            >
+              {currencySymbol}
+              {price.toFixed(2)}
+            </span>
+          </div>
+        )}
 
         {/* IL landed-cost chip: duty-free under $75 vs +18% VAT, est. total */}
-        {region === 'il' && (
+        {region === 'il' && price > 0 && (
           <LandedCostBadge
             variant="chip"
             price={price}

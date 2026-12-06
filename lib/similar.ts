@@ -49,15 +49,17 @@ const STOPWORDS = new Set([
 export function tokenizeTitle(title: string): string[] {
   const tokens = String(title || '')
     .toLowerCase()
-    .replace(/[^a-z0-9א-ת\s]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
     .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+(\.\d+)?$/.test(t));
   return [...new Set(tokens)];
 }
 
 export function titleTokenOverlap(a: string, b: string): number {
-  const ta = new Set(tokenizeTitle(a));
-  const tb = new Set(tokenizeTitle(b));
+  return tokenOverlap(new Set(tokenizeTitle(a)), new Set(tokenizeTitle(b)));
+}
+
+export function tokenOverlap(ta: Set<string>, tb: Set<string>): number {
   if (ta.size === 0 || tb.size === 0) return 0;
   let intersection = 0;
   for (const t of ta) if (tb.has(t)) intersection++;
@@ -139,10 +141,3 @@ export function findSimilar(
 
   return results;
 }
-
-export const SIMILAR_CHIP_LABELS: Record<SimilarChip, { en: string; he: string }> = {
-  same_category: { en: 'Same category', he: 'אותה קטגוריה' },
-  similar_price: { en: 'Similar price', he: 'מחיר דומה' },
-  higher_rated: { en: 'Higher rated', he: 'דירוג גבוה יותר' },
-  bigger_discount: { en: 'Bigger discount', he: 'הנחה גדולה יותר' },
-};

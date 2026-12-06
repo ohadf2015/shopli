@@ -9,6 +9,7 @@ test('card surfaces never present the seller list price as a discount', () => {
     'components/ProductCard.tsx',
     'components/TrendingRail.tsx',
     'components/PersonalRails.tsx',
+    'components/PdpRail.tsx',
     'pages/[region]/wishlist.tsx',
     'pages/[region]/compare/index.tsx',
   ]) {

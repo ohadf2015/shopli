@@ -1,5 +1,8 @@
 import type { GmcFeedItem } from './gmc-feed';
 import { getHebrewTitles } from './hebrew-titles';
+import { mergeCatalogue, type CatalogueRow } from './recommend';
+import { COPY_MAX_AGE_DAYS } from './product-copy';
+import { isValidRegion } from './regions';
 
 /**
  * First-party product cache behind the Google Merchant Center feed.
@@ -212,6 +215,96 @@ export async function getFeedProduct(
   } catch {
     return null;
   }
+}
+
+const CATALOGUE_MS = 10 * 60 * 1000;
+const CATALOGUE_RETRY_MS = 60 * 1000;
+interface CatalogueEntry {
+  at: number;
+  /** null after a failed read with nothing older to fall back on. */
+  rows?: CatalogueRow[] | null;
+  pending?: Promise<void>;
+}
+const catalogues = new Map<string, CatalogueEntry>();
+
+function toCatalogueRows(rs: Array<Record<string, any>>): CatalogueRow[] {
+  const out: CatalogueRow[] = [];
+  for (const r of rs) {
+    const at = new Date(r.updated_at ?? NaN);
+    if (Number.isNaN(at.getTime())) continue;
+    out.push({
+      product_id: String(r.product_id),
+      title: String(r.title || ''),
+      price: Number(r.price) || 0,
+      currency: String(r.currency || ''),
+      image_url: String(r.image_url || ''),
+      product_type: String(r.product_type || ''),
+      category_path: String(r.category_path || ''),
+      volume: Number(r.volume) || 0,
+      rating: Number(r.rating) || 0,
+      updated_at: at.toISOString(),
+    });
+  }
+  return out;
+}
+
+/**
+ * A region's product pages (the feed plus stored copies) for lib/recommend.ts, kept per instance.
+ * Resolves null when the rows could not be read in time, so the page can tell "unavailable" from "none".
+ * Old rows are served while one refresh runs; a failed read is retried after a minute, not per request.
+ */
+export function getRecommendationCatalogue(
+  region: string,
+  { capMs = 800, sql = db(), now = Date.now }: { capMs?: number; sql?: any; now?: () => number } = {}
+): Promise<CatalogueRow[] | null> {
+  if (!sql || !isValidRegion(region)) return Promise.resolve([]);
+  let entry = catalogues.get(region);
+  if (!entry) catalogues.set(region, (entry = { at: 0 }));
+  const e = entry;
+  const fresh = e.rows !== undefined && now() - e.at < (e.rows === null ? CATALOGUE_RETRY_MS : CATALOGUE_MS);
+  if (!fresh && !e.pending) {
+    e.pending = Promise.resolve()
+      .then(() =>
+        Promise.all([
+          sql`
+            SELECT product_id, title, price, currency, image_url, product_type, volume, rating, updated_at
+            FROM feed_products
+            WHERE region = ${region}
+              AND updated_at > now() - interval '14 days'`,
+          sql`
+            SELECT product_id, body->>'title' AS title, body->>'price' AS price, body->>'currency' AS currency,
+                   body->>'imageUrl' AS image_url, body->>'categoryPath' AS category_path,
+                   body->>'volume' AS volume, body->>'rating' AS rating, saved_at AS updated_at
+            FROM product_copies
+            WHERE region = ${region}
+              AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`,
+        ])
+      )
+      .then(([feed, copies]: Array<Array<Record<string, any>>>) => {
+        e.rows = mergeCatalogue(toCatalogueRows(feed), toCatalogueRows(copies).filter((r) => r.title));
+        e.at = now();
+      })
+      .catch((err: unknown) => {
+        console.warn('recommendation catalogue read failed', region, String(err).slice(0, 300));
+        if (!e.rows) e.rows = null;
+        e.at = now() - (e.rows === null ? 0 : CATALOGUE_MS - CATALOGUE_RETRY_MS);
+      })
+      .finally(() => {
+        e.pending = undefined;
+      });
+  }
+  if (e.rows) return Promise.resolve(e.rows);
+  if (!e.pending) return Promise.resolve(null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    e.pending.then(() => e.rows ?? null),
+    new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        console.warn('recommendation catalogue read over cap', region, capMs);
+        resolve(null);
+      }, capMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 export interface CataloguePage { region: string; productId: string; imageUrl: string; seenOn: string }

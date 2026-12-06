@@ -4,7 +4,7 @@ import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
-import FindSimilar from '../../../components/FindSimilar';
+import PdpRail from '../../../components/PdpRail';
 import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import PriceDropAlert from '../../../components/PriceDropAlert';
@@ -15,11 +15,13 @@ import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory } from '../../../lib/trend-velocity';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
-import { trendingEnabled } from '../../../lib/flags';
+import { capped } from '../../../lib/api-cache';
 import { productImage } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
-import { getFeedProduct } from '../../../lib/feed-store';
+import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
+import { recommendFromCatalogue, type Recommendation, type RecommendTier } from '../../../lib/recommend';
+import { withHebrewTitles } from '../../../lib/hebrew-titles';
 import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
 import { waitUntil } from '@vercel/functions';
@@ -58,7 +60,7 @@ interface ProductPageProps {
   cons: string[];
   faq: FaqItem[];
   related: Array<{ slug: string; name: string }>;
-  similarEnabled: boolean;
+  rail: { tier: RecommendTier; items: Recommendation[] };
   reviews: ProductReviews | null;
   verdict: Verdict;
   drop: DropProof | null;
@@ -87,7 +89,7 @@ export default function ProductPage({
   cons,
   faq,
   related,
-  similarEnabled,
+  rail,
   reviews,
   verdict,
   drop,
@@ -429,23 +431,6 @@ export default function ProductPage({
                 size="md"
               />
             </div>
-
-            {similarEnabled && (
-              <div className="mt-3">
-                <FindSimilar
-                  region={region}
-                  rtl={rtl}
-                  currencySymbol={config.currencySymbol}
-                  source={{
-                    id: product.id,
-                    title: product.title,
-                    price: product.price,
-                    currency: product.currency,
-                    category: product.category || 'general',
-                  }}
-                />
-              </div>
-            )}
           </div>
         </div>
 
@@ -502,6 +487,16 @@ export default function ProductPage({
             </ul>
           </div>
         </section>
+
+        <PdpRail
+          region={region}
+          tier={rail.tier}
+          items={rail.items}
+          heading={rail.tier === 'similar' ? copy.similar : copy.popular}
+          currencySymbol={config.currencySymbol}
+          rtl={rtl}
+          lang={lang}
+        />
 
         {/* FAQ */}
         <section className="mt-8 fade-in" aria-label="FAQ">
@@ -657,6 +652,50 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     return pdpGsspWhenMissing();
   }
 
+  const lang = config.lang || 'en';
+  const collName = (c: CollectionDef) =>
+    c.name?.[lang] || c.name?.en || c.tag?.[lang] || c.tag?.en || c.slug;
+
+  // Buyer reviews, from the read-through store (lib/review-store.ts): a cached
+  // row costs one cheap query, and only a product nobody has opened in a week
+  // pays a live fetch. Bounded tightly and null on any failure — this section
+  // enriches the page, it must never be why the page is slow or blank.
+  const related = relatedCollections(product);
+  const [reviews, history, rail] = await Promise.all([
+    getProductReviews(productId, region, { timeoutMs: 2500 }),
+    // Time-boxed: a cold database must not hold the page; no history just
+    // means "new to our tracking".
+    Promise.race([
+      getPriceHistory(productId, region),
+      new Promise<Awaited<ReturnType<typeof getPriceHistory>>>((resolve) => setTimeout(() => resolve([]), 1500)),
+    ]),
+    // On il the stored titles need the Hebrew overrides to read well, so a rail that runs out of time is left out.
+    capped(
+      getRecommendationCatalogue(region).then(async (catalogue) => {
+        if (!catalogue) return null;
+        const { tier, items } = recommendFromCatalogue(
+          [{
+            id: productId,
+            title: product.title,
+            price: product.price,
+            currency: product.currency || config.currency,
+            categoryPath: product.categoryPath,
+            // The feed names a product's collection the way the daily sweep does.
+            collection: related[0] ? related[0].name?.[lang] || related[0].name?.en || related[0].slug : '',
+          }],
+          catalogue,
+          { spreadKey: productId }
+        );
+        const titled = await withHebrewTitles(region, items, (i) => i.productId);
+        return { tier, items: titled.map((i) => (i.currency === config.currency ? i : { ...i, price: null })) };
+      }).catch((e) => {
+        console.warn('pdp rail failed', region, String(e).slice(0, 300));
+        return null;
+      }),
+      null,
+      1000
+    ),
+  ]);
   // Cache at the edge so repeat views don't re-hit the AliExpress API — but
   // only once we actually have a product. This header used to be set before
   // the fetch, so a rate-limited call pinned "Product not found" over a live
@@ -669,33 +708,16 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // background, so the following view gets fresh price data. 6 h, not a day:
   // the page emits offers.price in its Product markup.
   //
-  // A stored or demo copy keeps a short fresh period, so the background
-  // re-render swaps in the live product on the next view.
+  // A stored or demo copy, or a page whose rail could not be read, keeps a
+  // short fresh period so the background re-render fills it in on the next view.
   cacheIfNotEmpty(
     context.res,
     !!product,
-    product === live && isPromotionLink(product.affiliateLink)
+    product === live && isPromotionLink(product.affiliateLink) && rail
       ? PRICE_PAGE_CACHE
       : 'public, s-maxage=60, stale-while-revalidate=1800'
   );
 
-  const lang = config.lang || 'en';
-  const collName = (c: CollectionDef) =>
-    c.name?.[lang] || c.name?.en || c.tag?.[lang] || c.tag?.en || c.slug;
-
-  // Buyer reviews, from the read-through store (lib/review-store.ts): a cached
-  // row costs one cheap query, and only a product nobody has opened in a week
-  // pays a live fetch. Bounded tightly and null on any failure — this section
-  // enriches the page, it must never be why the page is slow or blank.
-  const [reviews, history] = await Promise.all([
-    getProductReviews(productId, region, { timeoutMs: 2500 }),
-    // Time-boxed: a cold database must not hold the page; no history just
-    // means "new to our tracking".
-    Promise.race([
-      getPriceHistory(productId, region),
-      new Promise<Awaited<ReturnType<typeof getPriceHistory>>>((resolve) => setTimeout(() => resolve([]), 1500)),
-    ]),
-  ]);
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
   const drop = priceDropProof({ priceNow: product.price, history });
 
@@ -716,10 +738,8 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       pros,
       cons,
       faq: product ? buildPdpFaq(product, rtl) : [],
-      related: product
-        ? relatedCollections(product).map((c) => ({ slug: c.slug, name: collName(c) }))
-        : [],
-      similarEnabled: trendingEnabled(),
+      related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
+      rail: rail ?? { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
       reviews,
       verdict,
       drop,
