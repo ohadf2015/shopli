@@ -15,6 +15,7 @@ import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory } from '../../../lib/trend-velocity';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
+import { capped } from '../../../lib/api-cache';
 import { productImage } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
@@ -651,28 +652,6 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     return pdpGsspWhenMissing();
   }
 
-  // Cache at the edge so repeat views don't re-hit the AliExpress API — but
-  // only once we actually have a product. This header used to be set before
-  // the fetch, so a rate-limited call pinned "Product not found" over a live
-  // product for ten minutes.
-  //
-  // The stale window is what keeps long-tail pages fast: a cold render costs
-  // ~3.2 s (two AliExpress calls, then the stored-copy fallback), and with a
-  // 1 h window almost every crawler and AI-bot visit to a product page landed
-  // cold. Inside the window the edge answers at once and re-renders in the
-  // background, so the following view gets fresh price data. 6 h, not a day:
-  // the page emits offers.price in its Product markup.
-  //
-  // A stored or demo copy keeps a short fresh period, so the background
-  // re-render swaps in the live product on the next view.
-  cacheIfNotEmpty(
-    context.res,
-    !!product,
-    product === live && isPromotionLink(product.affiliateLink)
-      ? PRICE_PAGE_CACHE
-      : 'public, s-maxage=60, stale-while-revalidate=1800'
-  );
-
   const lang = config.lang || 'en';
   const collName = (c: CollectionDef) =>
     c.name?.[lang] || c.name?.en || c.tag?.[lang] || c.tag?.en || c.slug;
@@ -690,8 +669,10 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       getPriceHistory(productId, region),
       new Promise<Awaited<ReturnType<typeof getPriceHistory>>>((resolve) => setTimeout(() => resolve([]), 1500)),
     ]),
-    getRecommendationCatalogue(region)
-      .then(async (catalogue) => {
+    // On il the stored titles need the Hebrew overrides to read well, so a rail that runs out of time is left out.
+    capped(
+      getRecommendationCatalogue(region).then(async (catalogue) => {
+        if (!catalogue) return null;
         const { tier, items } = recommendFromCatalogue(
           [{
             id: productId,
@@ -707,12 +688,36 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
         );
         const titled = await withHebrewTitles(region, items, (i) => i.productId);
         return { tier, items: titled.map((i) => (i.currency === config.currency ? i : { ...i, price: null })) };
-      })
-      .catch((e) => {
+      }).catch((e) => {
         console.warn('pdp rail failed', region, String(e).slice(0, 300));
-        return { tier: 'similar' as RecommendTier, items: [] as Recommendation[] };
+        return null;
       }),
+      null,
+      1000
+    ),
   ]);
+  // Cache at the edge so repeat views don't re-hit the AliExpress API — but
+  // only once we actually have a product. This header used to be set before
+  // the fetch, so a rate-limited call pinned "Product not found" over a live
+  // product for ten minutes.
+  //
+  // The stale window is what keeps long-tail pages fast: a cold render costs
+  // ~3.2 s (two AliExpress calls, then the stored-copy fallback), and with a
+  // 1 h window almost every crawler and AI-bot visit to a product page landed
+  // cold. Inside the window the edge answers at once and re-renders in the
+  // background, so the following view gets fresh price data. 6 h, not a day:
+  // the page emits offers.price in its Product markup.
+  //
+  // A stored or demo copy, or a page whose rail could not be read, keeps a
+  // short fresh period so the background re-render fills it in on the next view.
+  cacheIfNotEmpty(
+    context.res,
+    !!product,
+    product === live && isPromotionLink(product.affiliateLink) && rail
+      ? PRICE_PAGE_CACHE
+      : 'public, s-maxage=60, stale-while-revalidate=1800'
+  );
+
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
   const drop = priceDropProof({ priceNow: product.price, history });
 
@@ -734,7 +739,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       cons,
       faq: product ? buildPdpFaq(product, rtl) : [],
       related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
-      rail,
+      rail: rail ?? { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
       reviews,
       verdict,
       drop,

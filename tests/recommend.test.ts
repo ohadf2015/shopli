@@ -93,30 +93,89 @@ test('Hebrew titles replace the stored titles on il', async () => {
   assert.deepEqual(titled.map((i) => i.title), ['kab widget', 'סוללה ניידת', 'kad widget']);
 });
 
-test('the catalogue read fails open: errors and slow reads give an empty list, a slow read still fills the cache', async () => {
+const quiet = async (fn: () => Promise<void>) => {
   const warn = console.warn;
   console.warn = () => {};
   try {
-    const failing = () => Promise.reject(new Error('down'));
-    assert.deepEqual(await getRecommendationCatalogue('de', 50, failing), []);
-
-    let calls = 0;
-    const slow = () => {
-      calls++;
-      return new Promise((resolve) =>
-        setTimeout(() => resolve([{ product_id: 1, title: 't', price: '2.50', currency: 'USD', volume: '3', rating: '95.5', updated_at: new Date(NOW) }]), 80)
-      );
-    };
-    assert.deepEqual(await getRecommendationCatalogue('fr', 20, slow), []);
-    await new Promise((r) => setTimeout(r, 100));
-    const rows = await getRecommendationCatalogue('fr', 20, slow);
-    assert.deepEqual(await getRecommendationCatalogue('nowhere', 20, slow), []);
-    assert.equal(calls, 2, 'one feed read and one copies read');
-    assert.equal(rows[0].price, 2.5);
-    assert.equal(rows[0].updated_at, new Date(NOW).toISOString());
+    await fn();
   } finally {
     console.warn = warn;
   }
+};
+const dbRow = (title: string) => ({ product_id: '1', title, price: '2.50', currency: 'USD', volume: '300', rating: '95.5', updated_at: new Date(NOW) });
+
+test('the catalogue read fails open: a slow read gives null but still fills the cache; bad rows are skipped', () =>
+  quiet(async () => {
+    let calls = 0;
+    const slow = (strings: TemplateStringsArray) => {
+      calls++;
+      const rows = strings.join('').includes('feed_products') ? [dbRow('t'), { ...dbRow('bad'), product_id: '2', updated_at: null }] : [];
+      return new Promise((resolve) => setTimeout(() => resolve(rows), 80));
+    };
+    assert.equal(await getRecommendationCatalogue('fr', { capMs: 20, sql: slow }), null);
+    await new Promise((r) => setTimeout(r, 100));
+    const rows = (await getRecommendationCatalogue('fr', { capMs: 20, sql: slow }))!;
+    assert.equal(calls, 2, 'one feed read and one copies read');
+    assert.deepEqual(rows.map((r) => [r.product_id, r.price, r.updated_at]), [['1', 2.5, new Date(NOW).toISOString()]]);
+    assert.deepEqual(await getRecommendationCatalogue('nowhere', { sql: slow }), []);
+  }));
+
+test('a failed read is kept empty for 60 s, then retried', () =>
+  quiet(async () => {
+    let clock = NOW;
+    let calls = 0;
+    let fail = true;
+    const sql = () => {
+      calls++;
+      return fail ? Promise.reject(new Error('down')) : Promise.resolve([dbRow('back')]);
+    };
+    const read = () => getRecommendationCatalogue('de', { capMs: 50, sql, now: () => clock });
+    assert.equal(await read(), null);
+    clock += 59_000;
+    assert.equal(await read(), null);
+    assert.equal(calls, 2, 'no second read inside the minute');
+    fail = false;
+    clock += 2_000;
+    assert.equal((await read())![0].title, 'back');
+  }));
+
+test('stale rows are served while one refresh runs', () =>
+  quiet(async () => {
+    let clock = NOW;
+    let title = 'old';
+    let calls = 0;
+    const release: Array<() => void> = [];
+    const sql = () => {
+      calls++;
+      const rows = [dbRow(title)];
+      return calls <= 2 ? Promise.resolve(rows) : new Promise((resolve) => release.push(() => resolve(rows)));
+    };
+    const read = () => getRecommendationCatalogue('es', { capMs: 50, sql, now: () => clock });
+    assert.equal((await read())![0].title, 'old');
+    clock += 11 * 60_000;
+    title = 'new';
+    assert.equal((await read())![0].title, 'old', 'stale rows answer at once');
+    assert.equal((await read())![0].title, 'old');
+    assert.equal(calls, 4, 'concurrent requests share one refresh');
+    release.forEach((go) => go());
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal((await read())![0].title, 'new');
+  }));
+
+test('within the similar tier, title overlap beats orders and price closeness breaks ties', () => {
+  const s = { id: '1', title: 'mini projector android wifi', price: 50, currency: 'USD', categoryPath: 'Electronics > Video' };
+  const path = { product_type: '', category_path: 'Electronics > Video' };
+  const { items } = recommendFromCatalogue(
+    [s],
+    [
+      row(1, { ...path, title: 'ceiling speaker', volume: 90000 }),
+      row(2, { ...path, title: 'mini projector android portable cheap', volume: 1500 }),
+      row(3, { ...path, title: 'android projector budget', price: 49, volume: 1200 }),
+      row(4, { ...path, title: 'android projector deluxe', price: 120, volume: 80000 }),
+    ],
+    { now: NOW }
+  );
+  assert.deepEqual(items.map((i) => i.productId), ['1002', '1003', '1004', '1001']);
 });
 
 test('a seasonal collection alone is not "similar": no shared word, no shared path', () => {

@@ -141,10 +141,3 @@ export function findSimilar(
 
   return results;
 }
-
-export const SIMILAR_CHIP_LABELS: Record<SimilarChip, { en: string; he: string }> = {
-  same_category: { en: 'Same category', he: 'אותה קטגוריה' },
-  similar_price: { en: 'Similar price', he: 'מחיר דומה' },
-  higher_rated: { en: 'Higher rated', he: 'דירוג גבוה יותר' },
-  bigger_discount: { en: 'Bigger discount', he: 'הנחה גדולה יותר' },
-};

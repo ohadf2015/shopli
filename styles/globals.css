@@ -322,7 +322,7 @@ html:not([dir="rtl"]) .section-title {
 }
 
 /* ------------------------------------------------------------------
- * Discovery surfaces: trending rail/page + find-similar drawer.
+ * Discovery surfaces: trending rail/page.
  * Dark theme per design mock (t_a5202144), CSS keyframes only,
  * logical properties for RTL, prefers-reduced-motion respected.
  * ------------------------------------------------------------------ */

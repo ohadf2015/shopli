@@ -218,17 +218,21 @@ export async function getFeedProduct(
 }
 
 const CATALOGUE_MS = 10 * 60 * 1000;
-const catalogues = new Map<string, { at: number; rows: Promise<CatalogueRow[]> }>();
+const CATALOGUE_RETRY_MS = 60 * 1000;
+interface CatalogueEntry {
+  at: number;
+  /** null after a failed read with nothing older to fall back on. */
+  rows?: CatalogueRow[] | null;
+  pending?: Promise<void>;
+}
+const catalogues = new Map<string, CatalogueEntry>();
 
-/**
- * A region's product pages (the feed plus stored copies) for lib/recommend.ts, kept per instance for ten minutes.
- * The query keeps running past the cap so a slow first read still fills the cache.
- */
-export function getRecommendationCatalogue(region: string, capMs = 800, sql: any = db()): Promise<CatalogueRow[]> {
-  if (!sql || !isValidRegion(region)) return Promise.resolve([]);
-  const hit = catalogues.get(region);
-  if (!hit || Date.now() - hit.at > CATALOGUE_MS) {
-    const toRow = (r: Record<string, any>): CatalogueRow => ({
+function toCatalogueRows(rs: Array<Record<string, any>>): CatalogueRow[] {
+  const out: CatalogueRow[] = [];
+  for (const r of rs) {
+    const at = new Date(r.updated_at ?? NaN);
+    if (Number.isNaN(at.getTime())) continue;
+    out.push({
       product_id: String(r.product_id),
       title: String(r.title || ''),
       price: Number(r.price) || 0,
@@ -238,9 +242,28 @@ export function getRecommendationCatalogue(region: string, capMs = 800, sql: any
       category_path: String(r.category_path || ''),
       volume: Number(r.volume) || 0,
       rating: Number(r.rating) || 0,
-      updated_at: new Date(r.updated_at).toISOString(),
+      updated_at: at.toISOString(),
     });
-    const rows: Promise<CatalogueRow[]> = Promise.resolve()
+  }
+  return out;
+}
+
+/**
+ * A region's product pages (the feed plus stored copies) for lib/recommend.ts, kept per instance.
+ * Resolves null when the rows could not be read in time, so the page can tell "unavailable" from "none".
+ * Old rows are served while one refresh runs; a failed read is retried after a minute, not per request.
+ */
+export function getRecommendationCatalogue(
+  region: string,
+  { capMs = 800, sql = db(), now = Date.now }: { capMs?: number; sql?: any; now?: () => number } = {}
+): Promise<CatalogueRow[] | null> {
+  if (!sql || !isValidRegion(region)) return Promise.resolve([]);
+  let entry = catalogues.get(region);
+  if (!entry) catalogues.set(region, (entry = { at: 0 }));
+  const e = entry;
+  const fresh = e.rows !== undefined && now() - e.at < (e.rows === null ? CATALOGUE_RETRY_MS : CATALOGUE_MS);
+  if (!fresh && !e.pending) {
+    e.pending = Promise.resolve()
       .then(() =>
         Promise.all([
           sql`
@@ -257,23 +280,28 @@ export function getRecommendationCatalogue(region: string, capMs = 800, sql: any
               AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`,
         ])
       )
-      .then(([feed, copies]: Array<Array<Record<string, any>>>) =>
-        mergeCatalogue(feed.map(toRow), copies.map(toRow).filter((r) => r.title))
-      )
-      .catch((e: unknown) => {
-        console.warn('recommendation catalogue read failed', region, String(e).slice(0, 300));
-        catalogues.delete(region);
-        return [];
+      .then(([feed, copies]: Array<Array<Record<string, any>>>) => {
+        e.rows = mergeCatalogue(toCatalogueRows(feed), toCatalogueRows(copies).filter((r) => r.title));
+        e.at = now();
+      })
+      .catch((err: unknown) => {
+        console.warn('recommendation catalogue read failed', region, String(err).slice(0, 300));
+        if (!e.rows) e.rows = null;
+        e.at = now() - (e.rows === null ? 0 : CATALOGUE_MS - CATALOGUE_RETRY_MS);
+      })
+      .finally(() => {
+        e.pending = undefined;
       });
-    catalogues.set(region, { at: Date.now(), rows });
   }
+  if (e.rows) return Promise.resolve(e.rows);
+  if (!e.pending) return Promise.resolve(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
-    catalogues.get(region)!.rows,
-    new Promise<CatalogueRow[]>((resolve) => {
+    e.pending.then(() => e.rows ?? null),
+    new Promise<null>((resolve) => {
       timer = setTimeout(() => {
         console.warn('recommendation catalogue read over cap', region, capMs);
-        resolve([]);
+        resolve(null);
       }, capMs);
     }),
   ]).finally(() => clearTimeout(timer));
