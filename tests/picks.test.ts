@@ -6,17 +6,28 @@ function snaps(rows: Array<[string, number, number | null]>): PickSnapshot[] {
   return rows.map(([seenOn, volume, price]) => ({ productId: 'p1', seenOn, volume, price }));
 }
 
+function daily(start: string, volumes: number[], price: number | null = 10): PickSnapshot[] {
+  return snaps(volumes.map((v, i) => [new Date(Date.parse(start) + i * 86400000).toISOString().slice(0, 10), v, price]));
+}
+
 test('one reading is not a trend', () => {
   assert.equal(aggregateSnapshots(snaps([['2026-08-14', 100, 10]])), null);
 });
 
-test('units per day comes from the observed span', () => {
-  const m = aggregateSnapshots(snaps([
-    ['2026-08-08', 1000, 10],
-    ['2026-08-15', 1070, 10],
-  ]))!;
+test('units per day is the median one-day change over the observed span', () => {
+  const m = aggregateSnapshots(daily('2026-08-08', [1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070]))!;
   assert.equal(m.spanDays, 7);
   assert.equal(m.perDay, 10);
+});
+
+test('a reading from the other order-count API does not read as thousands sold', () => {
+  const m = aggregateSnapshots(daily('2026-08-08', [5841, 5861, 5897, 5927, 5979, 6082, 6014, 6022, 48418, 48399]))!;
+  assert.ok(m.perDay < 40, String(m.perDay));
+  assert.notEqual(pickReason(m), 'surging');
+});
+
+test('three readings or fewer are not a rate', () => {
+  assert.equal(aggregateSnapshots(daily('2026-08-08', [1000, 1100, 1200])), null);
 });
 
 test('a counter reset is a broken reading, not a decline', () => {
@@ -24,30 +35,21 @@ test('a counter reset is a broken reading, not a decline', () => {
 });
 
 test('surge compares the latest day against the products own rate', () => {
-  const m = aggregateSnapshots(snaps([
-    ['2026-08-11', 1000, 10],
-    ['2026-08-12', 1010, 10],
-    ['2026-08-13', 1020, 10],
-    ['2026-08-14', 1100, 10], // 80 in a day against a ~27/day average
-  ]))!;
+  // 80 a day for the last three days against a usual 10
+  const m = aggregateSnapshots(daily('2026-08-07', [1000, 1010, 1020, 1030, 1040, 1050, 1060, 1140, 1220, 1300]))!;
+  assert.equal(m.perDay, 10);
+  assert.equal(m.recentPerDay, 80);
   assert.ok(m.surge > 2);
   assert.equal(pickReason(m), 'surging');
 });
 
 test('the freshness date is the latest reading behind the numbers', () => {
-  const m = aggregateSnapshots(snaps([
-    ['2026-08-10', 100, 10],
-    ['2026-08-15', 150, 10],
-  ]))!;
+  const m = aggregateSnapshots(daily('2026-08-12', [100, 110, 120, 150]))!;
   assert.equal(m.asOf, '2026-08-15');
 });
 
 test('a slow product selling one extra unit is not surging', () => {
-  const m = aggregateSnapshots(snaps([
-    ['2026-08-12', 100, 10],
-    ['2026-08-13', 100, 10],
-    ['2026-08-14', 101, 10],
-  ]))!;
+  const m = aggregateSnapshots(daily('2026-08-08', [100, 100, 100, 100, 100, 101, 102, 103]))!;
   // The ratio is infinite-ish but the volume is noise. Needs real units too.
   assert.notEqual(pickReason(m), 'surging');
 });
@@ -68,34 +70,32 @@ test('a discount is measured against the products OWN median price', () => {
 
 test('a price rise is not a drop', () => {
   const m = aggregateSnapshots(snaps([
-    ['2026-08-13', 500, 100],
-    ['2026-08-14', 560, 130],
+    ['2026-08-11', 500, 100],
+    ['2026-08-12', 560, 100],
+    ['2026-08-13', 620, 100],
+    ['2026-08-14', 680, 130],
   ]))!;
   assert.ok(m.dropPct < 0);
   assert.equal(pickReason(m), 'bestseller');
 });
 
 test('a product that sold nothing is not a pick at all', () => {
-  const m = aggregateSnapshots(snaps([['2026-08-13', 500, 10], ['2026-08-14', 500, 10]]))!;
+  const m = aggregateSnapshots(daily('2026-08-11', [500, 500, 500, 500]))!;
   assert.equal(pickReason(m), null);
 });
 
 test('missing prices do not fake a discount', () => {
-  const m = aggregateSnapshots(snaps([['2026-08-13', 500, null], ['2026-08-14', 520, null]]))!;
+  const m = aggregateSnapshots(daily('2026-08-11', [500, 520, 540, 560], null))!;
   assert.equal(m.dropPct, 0);
   assert.equal(m.priceMedian, null);
 });
 
 test('scoring is deterministic and rewards momentum over popularity', () => {
-  const surging = aggregateSnapshots(snaps([
-    ['2026-08-12', 1000, 10], ['2026-08-13', 1010, 10], ['2026-08-14', 1120, 10],
-  ]))!;
-  const steady = aggregateSnapshots(snaps([
-    ['2026-08-12', 90000, 10], ['2026-08-13', 90010, 10], ['2026-08-14', 90020, 10],
-  ]))!;
-  const a = scorePick(surging, 95, 1120);
-  assert.equal(a, scorePick(surging, 95, 1120)); // same in, same out
-  assert.ok(a > scorePick(steady, 95, 90020));
+  const surging = aggregateSnapshots(daily('2026-08-07', [1000, 1010, 1020, 1030, 1040, 1150, 1260, 1370]))!;
+  const steady = aggregateSnapshots(daily('2026-08-07', [90000, 90010, 90020, 90030, 90040, 90050, 90060, 90070]))!;
+  const a = scorePick(surging, 95, 1370);
+  assert.equal(a, scorePick(surging, 95, 1370)); // same in, same out
+  assert.ok(a > scorePick(steady, 95, 90070));
 });
 
 function pick(id: string, reason: PickReason, score: number): Pick {
@@ -193,9 +193,9 @@ test('a single-digit wobble is not a price drop', () => {
 });
 
 test('a best seller has to actually sell', () => {
-  const trickle = aggregateSnapshots(snaps([['2026-08-08', 500, 10], ['2026-08-15', 505, 10]]))!;
+  const trickle = aggregateSnapshots(daily('2026-08-08', [500, 501, 502, 503, 504, 505]))!;
   assert.equal(pickReason(trickle), null);
-  const real = aggregateSnapshots(snaps([['2026-08-08', 500, 10], ['2026-08-15', 1200, 10]]))!;
+  const real = aggregateSnapshots(daily('2026-08-08', [500, 600, 700, 800, 900, 1000, 1100, 1200]))!;
   assert.equal(pickReason(real), 'bestseller');
 });
 

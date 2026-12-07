@@ -1,37 +1,29 @@
+import { medianDailyRate } from './daily-rate';
+
 /** Products whose AliExpress order count is rising fastest, per region, from our own daily snapshots. */
 export interface Riser { id: string; region: string; perDay: number }
 
-/**
- * Units sold per day as the median of the one-day changes in the window (at least 3).
- * A first-to-last difference turned one switched reading into thousands a day.
- */
+/** Units sold per day by medianDailyRate over the window, for products read in the last 2 days. */
 export async function medianDailyRates(
   sql: any,
   region: string,
   opts: { ids?: string[]; inFeed?: boolean; limit?: number; windowDays?: number } = {}
 ): Promise<Riser[]> {
   const { ids = null, inFeed = false, limit = 1000, windowDays = 7 } = opts;
-  const rows: Array<{ product_id: string; per_day: number }> = await sql`
-    WITH d AS (
-      SELECT product_id,
-             (volume - lag(volume) OVER w)::float / (seen_on - lag(seen_on) OVER w) AS rate,
-             seen_on
-      FROM product_volume_snapshots
-      WHERE region = ${region} AND seen_on >= CURRENT_DATE - ${windowDays}::int
-        AND (${ids}::text[] IS NULL OR product_id = ANY(${ids}::text[]))
-      WINDOW w AS (PARTITION BY product_id ORDER BY seen_on)
-    ), r AS (
-      SELECT product_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY rate) AS per_day
-      FROM d WHERE rate IS NOT NULL
-      GROUP BY product_id
-      HAVING count(*) >= 3 AND max(seen_on) >= CURRENT_DATE - 2
-    )
-    SELECT r.product_id, r.per_day FROM r
-    WHERE r.per_day > 0
-      AND (NOT ${inFeed} OR EXISTS (SELECT 1 FROM feed_products f WHERE f.product_id = r.product_id AND f.region = ${region}))
-    ORDER BY r.per_day DESC
-    LIMIT ${limit}`;
-  return rows.map((r) => ({ id: r.product_id, region, perDay: Number(r.per_day) }));
+  const rows: Array<{ product_id: string; s: Array<[string, number]> }> = await sql`
+    SELECT s.product_id, json_agg(json_build_array(to_char(s.seen_on, 'YYYY-MM-DD'), s.volume) ORDER BY s.seen_on) AS s
+    FROM product_volume_snapshots s
+    WHERE s.region = ${region} AND s.seen_on >= CURRENT_DATE - ${windowDays}::int
+      AND (${ids}::text[] IS NULL OR s.product_id = ANY(${ids}::text[]))
+      AND (NOT ${inFeed} OR EXISTS (SELECT 1 FROM feed_products f WHERE f.product_id = s.product_id AND f.region = ${region}))
+    GROUP BY s.product_id
+    HAVING max(s.seen_on) >= CURRENT_DATE - 2`;
+  const out: Riser[] = [];
+  for (const r of rows) {
+    const perDay = medianDailyRate((r.s || []).map(([day, volume]) => ({ day, volume: Number(volume) })));
+    if (perDay != null && perDay > 0) out.push({ id: r.product_id, region, perDay });
+  }
+  return out.sort((a, b) => b.perDay - a.perDay || a.id.localeCompare(b.id)).slice(0, limit);
 }
 
 export function fastestRisers(sql: any, region: string, limit = 40): Promise<Riser[]> {

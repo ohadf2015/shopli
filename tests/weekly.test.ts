@@ -62,12 +62,19 @@ test('sellers rank by orders per day over the week and respect the quality bar',
   assert.equal(issue.asOf, END);
 });
 
-test('a missing baseline day falls back to an earlier reading, never a later one', () => {
-  // No reading 7 days back; the one 9 days back is used, so per-day stays honest.
-  const rs = daily(20, 100, () => 10).filter((r) => r.day !== addDays(END, -7) && r.day !== addDays(END, -8));
+test('a missing day spreads its change over the gap', () => {
+  const rs = daily(20, 100, () => 10).filter((r) => r.day !== addDays(END, -7) && r.day !== addDays(END, -3));
   const issue = buildWeeklyIssue('il', END, new Map([['a', rs]]), new Map([['a', meta('Thing')]]));
-  assert.equal(issue.sellers[0].spanDays, 9);
+  assert.equal(issue.sellers[0].spanDays, 6);
   assert.equal(issue.sellers[0].perDay, 100);
+});
+
+test('a reading from the other order-count API does not become the week\'s top seller', () => {
+  const switched = daily(20, 30, () => 10).map((r) => (r.day >= addDays(END, -1) ? { ...r, volume: r.volume + 42000 } : r));
+  const series = new Map([['switched', switched], ['real', daily(20, 300, () => 10)]]);
+  const m = new Map([['switched', meta('Magnetic cable organiser')], ['real', meta('Lip balm moisturising', { category: 'Beauty' })]]);
+  const issue = buildWeeklyIssue('il', END, series, m);
+  assert.deepEqual(issue.sellers.map((x) => [x.id, x.perDay]), [['real', 300], ['switched', 30]]);
 });
 
 test('real drops are measured against the product\'s own median, not a list price', () => {

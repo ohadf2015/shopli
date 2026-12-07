@@ -20,6 +20,7 @@
  */
 
 import { titleTokenOverlap } from './similar';
+import { medianDailyRate } from './daily-rate';
 
 /** Regions the weekly is written for: the two languages it has copy in. */
 export const WEEKLY_REGIONS = ['il', 'eu', 'us', 'uk'] as const;
@@ -170,16 +171,6 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** The reading on `day`, or the nearest one before it within `slack` days. */
-function readingAtOrBefore(sorted: Reading[], day: string, slack: number): Reading | null {
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const r = sorted[i];
-    if (r.day > day) continue;
-    return daysBetween(r.day, day) <= slack ? r : null;
-  }
-  return null;
-}
-
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -260,30 +251,20 @@ export function buildWeeklyIssue(
     if (!now || now.day !== asOf) continue;
 
     // --- this week's orders -------------------------------------------------
-    // Baseline: the reading 7 days back, or up to 2 days earlier if that day
-    // is missing. Never later — a shorter span would inflate "per day" less
-    // honestly than a slightly longer one deflates it.
-    const base = readingAtOrBefore(sorted, weekTarget, 2);
-    let perDay = 0;
-    let weekOrders = 0;
-    let spanDays = 0;
-    if (base && now.volume >= base.volume) {
-      spanDays = daysBetween(base.day, now.day);
-      weekOrders = now.volume - base.volume;
-      perDay = spanDays > 0 ? weekOrders / spanDays : 0;
-      if (!weekFrom || base.day < weekFrom) weekFrom = base.day;
-
-      const prev = readingAtOrBefore(sorted, prevTarget, 2);
-      if (m && m.category && prev && base.volume >= prev.volume) {
-        const prevSpan = daysBetween(prev.day, base.day);
-        if (prevSpan > 0) {
-          const c = cats.get(m.category) || { products: 0, week: 0, prev: 0 };
-          c.products++;
-          // Normalised to 7 days so a 9-day baseline does not read as growth.
-          c.week += (weekOrders / spanDays) * 7;
-          c.prev += ((base.volume - prev.volume) / prevSpan) * 7;
-          cats.set(m.category, c);
-        }
+    const week = sorted.filter((r) => r.day >= weekTarget);
+    const weekRate = medianDailyRate(week);
+    const perDay = weekRate != null && weekRate > 0 ? weekRate : 0;
+    const spanDays = weekRate != null ? daysBetween(week[0].day, now.day) : 0;
+    const weekOrders = Math.round(perDay * spanDays);
+    if (weekRate != null) {
+      if (!weekFrom || week[0].day < weekFrom) weekFrom = week[0].day;
+      const prevRate = medianDailyRate(sorted.filter((r) => r.day >= prevTarget && r.day <= weekTarget));
+      if (m && m.category && prevRate != null) {
+        const c = cats.get(m.category) || { products: 0, week: 0, prev: 0 };
+        c.products++;
+        c.week += perDay * 7;
+        c.prev += Math.max(0, prevRate) * 7;
+        cats.set(m.category, c);
       }
     }
 
