@@ -7,7 +7,7 @@ import { watchProduct } from '../../../lib/trend-velocity';
 import { GEO_REGION } from '../../../lib/trend-radar';
 import { SEEDS } from '../../../lib/trend-signals';
 import { addKeyword, discoveredKeywords, ensureTrendTables, landedProducts } from '../../../lib/trend-store';
-import { landingPhrases, listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS, parseTrendingRss } from '../../../lib/trending-now';
+import { landingPhrases, listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS, parseTrendingRss, trendingTerm } from '../../../lib/trending-now';
 
 const DEADLINE_MS = 200_000;
 const SEARCHES_PER_GEO = 6;
@@ -34,6 +34,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const phrases = landingPhrases(landed).filter((p) => looksLikeProduct(p, new Set()));
   if (!dry) for (const geo of Object.keys(GEO_REGION)) for (const p of phrases) await addKeyword(sql, geo, p, 'landings', 'assistant-landing');
 
+  const stale = ((await sql`SELECT keyword FROM trend_keywords WHERE source = 'trending-now'`) as Array<{ keyword: string }>)
+    .map((r) => r.keyword)
+    .filter((k) => !trendingTerm(k, new Set()));
+  if (!dry && stale.length) await sql`DELETE FROM trend_keywords WHERE source = 'trending-now' AND keyword = ANY(${stale})`;
+
   const geos: Record<string, { items: number; productShaped: number; searched: number; kept: string[]; error?: string }> = {};
   for (const [geo, region] of Object.entries(GEO_REGION)) {
     const g: (typeof geos)[string] = (geos[geo] = { items: 0, productShaped: 0, searched: 0, kept: [] });
@@ -42,7 +47,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!r.ok) throw new Error(`rss ${r.status}`);
       const items = parseTrendingRss(await r.text());
       const known = new Set([...SEEDS, ...phrases, ...(await discoveredKeywords(sql, geo, 200).catch(() => []))]);
-      const terms = [...new Set(items.map((i) => i.term.toLowerCase()))].filter((t) => looksLikeProduct(t, known));
+      const terms = [...new Set(items.map((i) => i.term.toLowerCase()))].filter((t) => trendingTerm(t, known));
       Object.assign(g, { items: items.length, productShaped: terms.length });
       for (const term of terms.slice(0, SEARCHES_PER_GEO)) {
         if (Date.now() - started > DEADLINE_MS) { g.error = 'deadline'; break; }
@@ -63,6 +68,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
 
-  console.log('[TREND-SOURCES]', JSON.stringify({ dry, landed: landed.length, phrases, geos }));
-  res.status(200).json({ dry, landed: landed.length, phrases, geos, ms: Date.now() - started });
+  console.log('[TREND-SOURCES]', JSON.stringify({ dry, landed: landed.length, phrases, stale, geos }));
+  res.status(200).json({ dry, landed: landed.length, phrases, stale, geos, ms: Date.now() - started });
 }

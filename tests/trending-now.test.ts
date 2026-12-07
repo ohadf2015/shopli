@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { landingPhrases, listingsNaming, looksLikeProduct, parseTrendingRss } from '../lib/trending-now';
+import { landingPhrases, listingsNaming, looksLikeProduct, parseTrendingRss, trendingTerm } from '../lib/trending-now';
 
 const RSS = `<rss><channel><title>Daily Search Trends</title>
 <item><title>i&apos;m a celeb</title><ht:approx_traffic>2,000+</ht:approx_traffic></item>
@@ -20,6 +20,11 @@ test('news and people need listings that name them, which fuzzy search does not 
   const named = [{ title: 'Labubu Plush Keychain' }, { title: 'Original LABUBU blind box' }, { title: 'Labubu Macaron Doll' }, { title: 'Pop Mart figure' }];
   assert.equal(listingsNaming('labubu', named), 3);
   assert.equal(looksLikeProduct('labubu', new Set(['labubu'])), false);
+});
+
+test('one-word feed entries are dropped: listings carry names like g20 and meta', () => {
+  for (const term of ['g20', 'meta', 'nvda', 'senegal']) assert.equal(trendingTerm(term, new Set()), false, term);
+  assert.equal(trendingTerm('gta6 pc', new Set()), true);
 });
 
 test('landing phrases need two products and cover each cluster once', () => {
