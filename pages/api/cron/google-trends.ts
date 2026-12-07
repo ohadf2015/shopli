@@ -95,7 +95,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   for (const s of starting.slice(0, 12)) {
     const region = GEOS[s.geo].region;
     const found = (await searchAliExpress(s.keyword, region, 10).catch(() => [])).filter(passesFeaturedGate).slice(0, 6);
-    if (!dry) for (const p of found) { await saveProductCopy(region, p); await watchProduct(region, { id: p.id, volume: p.volume, price: p.price }); }
+    if (!dry) for (const p of found) { await saveProductCopy(region, p); await watchProduct(region, { id: p.id, volume: p.volume, price: p.price }, 'search'); }
     pages.push({ geo: s.geo, keyword: s.keyword, saved: found.length });
   }
 

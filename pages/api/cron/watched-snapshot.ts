@@ -30,7 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const { region, ids } = batches[next++];
         const products = await getProductsByIds(ids, region).catch(() => []);
         await Promise.all(products.map((p) => saveProductCopy(region, p)));
-        recorded += await recordVolumes(region, products.map((p) => ({ id: p.id, volume: p.volume, price: p.price })));
+        recorded += await recordVolumes(region, products.map((p) => ({ id: p.id, volume: p.volume, price: p.price })), 'id');
       }
     })
   );

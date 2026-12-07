@@ -16,22 +16,6 @@ import { PRICE_SERIES_START } from './verdict';
  * callers get an empty map and ranking behaves exactly as it did before.
  */
 
-export interface VolumeVelocity {
-  /** Units sold per day, averaged over the observed window. */
-  perDay: number;
-  /** Days between the oldest snapshot used and now. */
-  spanDays: number;
-}
-
-export type VolumeVelocityMap = Record<string, VolumeVelocity | undefined>;
-
-/** The oldest reading in the window, before it is compared with live volume. */
-export interface VolumeBaseline {
-  volume: number;
-  spanDays: number;
-}
-
-export type VolumeBaselineMap = Record<string, VolumeBaseline | undefined>;
 
 function db() {
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
@@ -62,6 +46,8 @@ async function ensureTable(sql: any): Promise<boolean> {
     // a column in the CREATE — existing rows keep a NULL price, which reads
     // correctly as "no reading that day".
     await sql`ALTER TABLE product_volume_snapshots ADD COLUMN IF NOT EXISTS price NUMERIC(12,2)`;
+    // 'search' or 'id': the two APIs report different order counts for one listing, so a day's search reading never replaces a by-id one.
+    await sql`ALTER TABLE product_volume_snapshots ADD COLUMN IF NOT EXISTS src TEXT`;
     ensured = true;
     return true;
   } catch (e) {
@@ -76,7 +62,8 @@ async function ensureTable(sql: any): Promise<boolean> {
  */
 export async function recordVolumes(
   region: string,
-  products: Array<{ id?: string; volume?: number; price?: number }>
+  products: Array<{ id?: string; volume?: number; price?: number }>,
+  src: 'search' | 'id' = 'search'
 ): Promise<number> {
   const sql = db();
   if (!sql) return 0;
@@ -98,81 +85,17 @@ export async function recordVolumes(
     // anything — but a day not collected is a day that cannot be backfilled.
     const prices = rows.map((p) => (typeof p.price === 'number' && p.price > 0 ? String(p.price) : null));
     await sql`
-      INSERT INTO product_volume_snapshots (product_id, region, volume, price)
-      SELECT id, ${region}, vol, pr
+      INSERT INTO product_volume_snapshots (product_id, region, volume, price, src)
+      SELECT id, ${region}, vol, pr, ${src}
       FROM UNNEST(${ids}::text[], ${volumes}::bigint[], ${prices}::numeric[]) AS t(id, vol, pr)
       ON CONFLICT (product_id, region, seen_on)
-      DO UPDATE SET volume = EXCLUDED.volume, price = COALESCE(EXCLUDED.price, product_volume_snapshots.price)`;
+      DO UPDATE SET volume = EXCLUDED.volume, price = COALESCE(EXCLUDED.price, product_volume_snapshots.price), src = EXCLUDED.src
+      WHERE product_volume_snapshots.src IS DISTINCT FROM 'id' OR EXCLUDED.src = 'id'`;
     return rows.length;
   } catch (e) {
     console.warn('recordVolumes failed', region, String(e).slice(0, 300));
     return 0;
   }
-}
-
-/**
- * Units sold per day for each id, from the oldest snapshot within `windowDays`.
- *
- * Products with only today's snapshot are absent from the map rather than
- * present with perDay 0 — "no reading yet" and "sold nothing" must not rank
- * the same.
- */
-export async function getVolumeBaselines(
-  region: string,
-  ids: string[],
-  windowDays = 7
-): Promise<VolumeBaselineMap> {
-  const sql = db();
-  if (!sql || !ids.length) return {};
-  if (!(await ensureTable(sql))) return {};
-
-  try {
-    const rows: Array<{ product_id: string; volume: string | number; seen_on: string | Date }> = await sql`
-      SELECT DISTINCT ON (product_id) product_id, volume, seen_on
-      FROM product_volume_snapshots
-      WHERE region = ${region}
-        AND product_id = ANY(${ids})
-        AND seen_on >= CURRENT_DATE - ${windowDays}::int
-      ORDER BY product_id, seen_on ASC`;
-
-    const now = Date.now();
-    const out: VolumeBaselineMap = {};
-    for (const r of rows) {
-      const spanDays = Math.round((now - new Date(r.seen_on).getTime()) / 86400000);
-      // A same-day baseline gives no elapsed time to divide by.
-      if (spanDays < 1) continue;
-      out[r.product_id] = { volume: Number(r.volume), spanDays };
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-/**
- * Units sold per day = (live volume - baseline volume) / days elapsed.
- *
- * Kept separate from the query so the caller can apply it to whatever live
- * product list it just fetched. Products without a usable baseline are absent
- * from the result rather than present with perDay 0 — "no reading yet" and
- * "sold nothing" must not rank the same.
- */
-export function computeVolumeVelocity(
-  baselines: VolumeBaselineMap,
-  products: Array<{ id?: string; volume?: number }>
-): VolumeVelocityMap {
-  const out: VolumeVelocityMap = {};
-  for (const p of products) {
-    if (!p.id) continue;
-    const base = baselines[p.id];
-    if (!base || base.spanDays < 1) continue;
-    const sold = (p.volume ?? 0) - base.volume;
-    // Negative means AliExpress reset the counter or the item was re-listed;
-    // that is a broken reading, not a decline.
-    if (sold < 0) continue;
-    out[p.id] = { perDay: sold / base.spanDays, spanDays: base.spanDays };
-  }
-  return out;
 }
 
 /**
@@ -237,7 +160,8 @@ async function ensureWatchedTable(sql: any): Promise<boolean> {
  */
 export async function watchProduct(
   region: string,
-  product: { id: string; volume?: number; price?: number }
+  product: { id: string; volume?: number; price?: number },
+  src: 'search' | 'id' = 'id'
 ): Promise<boolean> {
   const sql = db();
   if (!sql || !(await ensureWatchedTable(sql))) return false;
@@ -250,7 +174,7 @@ export async function watchProduct(
       ON CONFLICT (product_id, region) DO UPDATE SET checks = watched_products.checks + 1
       RETURNING product_id`;
     if (!rows.length) return false;
-    await recordVolumes(region, [product]);
+    await recordVolumes(region, [product], src);
     return true;
   } catch {
     return false;
@@ -267,7 +191,7 @@ export async function watchedDueToday(limit: number): Promise<Array<{ id: string
       FROM watched_products w
       WHERE NOT EXISTS (
         SELECT 1 FROM product_volume_snapshots s
-        WHERE s.product_id = w.product_id AND s.region = w.region AND s.seen_on = CURRENT_DATE AND s.price IS NOT NULL)
+        WHERE s.product_id = w.product_id AND s.region = w.region AND s.seen_on = CURRENT_DATE AND s.price IS NOT NULL AND s.src = 'id')
       ORDER BY w.checks DESC, w.added_on ASC
       LIMIT ${limit}`;
     return rows.map((r) => ({ id: r.product_id, region: r.region }));

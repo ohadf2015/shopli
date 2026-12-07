@@ -13,11 +13,10 @@ import {
   SITE_URL,
 } from '../../lib/seo';
 import { getTrendCategories } from '../../lib/trend-calendar';
-import { computeVolumeVelocity, getVolumeBaselines } from '../../lib/trend-velocity';
 import { dedupeByTitle } from '../../lib/trending';
 import type { RegionConfig } from '../../lib/regions';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../lib/cache';
-import { readRisers, ShownRiser } from '../../lib/trending-pages';
+import { ratesFor, readRisers, ShownRiser } from '../../lib/trending-pages';
 import { productImage } from '../../lib/img';
 
 interface TrendingProduct extends SearchProduct {
@@ -125,18 +124,10 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
     })
   );
 
-  // Real momentum: how many units each item has sold since we first saw it.
-  // Fails open to an empty map with no DB, in which case scoring is unchanged.
-  // Time-boxed because Neon compute auto-suspends and a cold wake would land
-  // on the TTFB of the page this whole change set exists to make fast.
-  const baselines = await Promise.race([
-    getVolumeBaselines(region, all.map((p) => p.id!).filter(Boolean)),
-    new Promise<{}>((resolve) => setTimeout(() => resolve({}), 2000)),
-  ]);
-  const velocity = computeVolumeVelocity(baselines, all);
+  const velocity = await ratesFor(region, all.map((p) => p.id!).filter(Boolean));
 
   for (const p of all) {
-    const perDay = p.id ? velocity[p.id]?.perDay : undefined;
+    const perDay = p.id ? velocity.get(p.id) : undefined;
     p.trendScore = scoreTrending(p, perDay);
     p.soldPerDay = perDay;
     if (perDay && perDay >= 1) p.trendReason = risingReason(perDay, lang);
