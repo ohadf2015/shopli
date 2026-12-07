@@ -38,6 +38,7 @@ export const BLOG_COLLECTIONS: Record<string, string[]> = {
   'best-power-bank-guide-2026': ['phone-accessories', 'travel'],
   'mini-projector-buying-guide-hy300': ['dorm-room', 'smart-home'],
   'best-dash-cam-70mai-guide': ['car'],
+  'cleansing-face-masks-guide': ['face-masks', 'facial-cleansing'],
 };
 
 /** Comparison article slug -> collection slugs that stock both sides. */
