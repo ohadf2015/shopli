@@ -19,7 +19,7 @@ export const post: BlogPost = {
     {
       heading: { en: 'When to order for Christmas' },
       body: {
-        en: "AliExpress doesn't publish a Christmas cut-off. Items marked Choice usually take one to two weeks to reach the US, the UK and most of the EU, and other sellers can take longer. Ordering in the first week of December leaves some slack. Whatever you pick, look at the delivery date AliExpress shows at checkout before you pay, because it depends on your address and the shipping option, and it's the only date that counts.",
+        en: "AliExpress doesn't publish a Christmas cut-off. Items marked Choice usually take one to two weeks to reach the US, the UK and most of the EU, and other sellers can take longer. The sooner you order in December, the more slack you have, and after the middle of the month it's worth choosing only options that show a delivery date before the 25th. Whatever you pick, look at the delivery date AliExpress shows at checkout before you pay, because it depends on your address and the shipping option, and it's the only date that counts.",
       },
     },
     {
@@ -69,7 +69,7 @@ export const post: BlogPost = {
     {
       q: { en: 'Will AliExpress stocking stuffers arrive before Christmas?' },
       a: {
-        en: "Usually, if you order early in December and choose an option with a delivery date before the 25th. Choice items tend to take one to two weeks to the US, the UK and the EU, but the date shown at checkout is the one to trust.",
+        en: "Usually, if you order by the middle of December and choose an option with a delivery date before the 25th. Choice items tend to take one to two weeks to the US, the UK and the EU, but the date shown at checkout is the one to trust.",
       },
     },
     {
