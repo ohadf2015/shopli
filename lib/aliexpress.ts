@@ -329,7 +329,29 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
     sort: 'LAST_VOLUME_DESC',
   });
   const result = data?.aliexpress_affiliate_product_query_response?.resp_result?.result;
-  const products = result?.products?.product || [];
+  return mapApiProducts(result?.products?.product || [], cfg);
+}
+
+/**
+ * AliExpress's own list of products selling well for affiliates in a country,
+ * across every category. Finds rising products our keyword sweeps never search for.
+ */
+export async function hotProducts(region: string, pageNo = 1, pageSize = 50): Promise<SearchProduct[]> {
+  const cfg = REGION_MAP[region] || REGION_MAP.eu;
+  const data = await callAffiliateApi('aliexpress.affiliate.hotproduct.query', {
+    tracking_id: TRACKING_ID,
+    target_language: cfg.language,
+    target_currency: cfg.currency,
+    ship_to_country: cfg.shipToCountry,
+    page_no: String(pageNo),
+    page_size: String(pageSize),
+    sort: 'LAST_VOLUME_DESC',
+  });
+  const result = data?.aliexpress_affiliate_hotproduct_query_response?.resp_result?.result;
+  return mapApiProducts(result?.products?.product || [], cfg);
+}
+
+async function mapApiProducts(products: any[], cfg: { language: string; currency: string }): Promise<SearchProduct[]> {
   const mapped = products.map((p: any) => {
     const rawTitle: string = p.product_title || 'Product';
     return {
