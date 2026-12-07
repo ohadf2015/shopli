@@ -27,6 +27,9 @@ export function parseTrendingRss(xml: string): TrendingNowItem[] {
 /** Shaped like a product search: the same rules as a rising query, minus the rise. */
 export const looksLikeProduct = (term: string, known: Set<string>) => worthScanning(term, Infinity, known);
 
+/** One-word feed entries are nearly always a name or an event (g20, meta, nvda) that some listing happens to carry. */
+export const trendingTerm = (term: string, known: Set<string>) => looksLikeProduct(term, known) && term.trim().split(/\s+/).length >= 2;
+
 /** Listings that name every word of the term. Fuzzy search returns something for "seahawks schedule"; this does not. */
 export function listingsNaming(term: string, listings: Array<{ title: string; originalTitle?: string }>): number {
   return listings.filter((p) => topicOf(p.originalTitle || p.title, [term]) === term || topicOf(p.title, [term]) === term).length;
