@@ -9,7 +9,7 @@ export default function RootRedirect() {
   return null; // server-side redirects
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
+export const getServerSideProps: GetServerSideProps = async ({ req, res, resolvedUrl }) => {
   // Simple geo-detection by Accept-Language
   const acceptLang = req.headers['accept-language'] || '';
   let region = 'eu';
@@ -36,9 +36,10 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
     return { props: {} };
   }
 
+  const query = resolvedUrl.split('?')[1];
   return {
     redirect: {
-      destination: `/${region}`,
+      destination: `/${region}${query ? `?${query}` : ''}`,
       permanent: false,
     },
   };
