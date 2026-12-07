@@ -3,6 +3,7 @@ import { post as aliexpressStockingStuffersUnder20 } from './aliexpress-stocking
 import { post as aliexpressValentinesGifts2027 } from './aliexpress-valentines-gifts-2027';
 import { post as bestUsbPodcastMicrophoneAliexpress } from './best-usb-podcast-microphone-aliexpress';
 import { post as camaraVigilanciaWifiComparativa } from './camara-vigilancia-wifi-comparativa';
+import { post as cleansingFaceMasksGuide } from './cleansing-face-masks-guide';
 import { post as chauffeMainsRechargeableComparatif } from './chauffe-mains-rechargeable-comparatif';
 import { post as christmasFairyLightsAliexpressCompared } from './christmas-fairy-lights-aliexpress-compared';
 import { post as guaShaFaceSculptingToolsCompared } from './gua-sha-face-sculpting-tools-compared';
@@ -18,6 +19,7 @@ export const regionalPosts: BlogPost[] = [
   bestUsbPodcastMicrophoneAliexpress,
   camaraVigilanciaWifiComparativa,
   chauffeMainsRechargeableComparatif,
+  cleansingFaceMasksGuide,
   christmasFairyLightsAliexpressCompared,
   guaShaFaceSculptingToolsCompared,
   mechonatGiluAliexpressHashvaa,
