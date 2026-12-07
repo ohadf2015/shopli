@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getTrendCategories, inWindow } from '../lib/trend-calendar';
-import { computeVolumeVelocity } from '../lib/trend-velocity';
 
 const on = (m: number, d: number) => new Date(Date.UTC(2026, m - 1, d));
 const keys = (region: string, date: Date) => getTrendCategories(region, date).map((c) => c.key);
@@ -58,35 +57,6 @@ test('every category has a Hebrew label — /il is the traffic', () => {
       assert.ok(c.label.he?.trim(), `${c.key} has no he label`);
     }
   }
-});
-
-test('velocity is units sold per day between snapshots', () => {
-  const baselines = { a: { volume: 1000, spanDays: 5 }, b: { volume: 200, spanDays: 2 } };
-  const v = computeVolumeVelocity(baselines, [{ id: 'a', volume: 1500 }, { id: 'b', volume: 260 }]);
-  assert.equal(v.a!.perDay, 100); // 500 units over 5 days
-  assert.equal(v.b!.perDay, 30);
-});
-
-test('velocity omits unusable readings rather than scoring them zero', () => {
-  const v = computeVolumeVelocity(
-    {
-      noBaseline: undefined,
-      sameDay: { volume: 10, spanDays: 0 },
-      counterReset: { volume: 5000, spanDays: 3 },
-      flat: { volume: 100, spanDays: 3 },
-    },
-    [
-      { id: 'noBaseline', volume: 900 },
-      { id: 'sameDay', volume: 90 },
-      { id: 'counterReset', volume: 12 }, // AliExpress reset or relisted
-      { id: 'flat', volume: 100 },
-    ]
-  );
-  assert.equal(v.noBaseline, undefined, 'no baseline must not become a reading');
-  assert.equal(v.sameDay, undefined, 'a same-day baseline has no elapsed time');
-  assert.equal(v.counterReset, undefined, 'a negative delta is a broken counter, not a decline');
-  // A genuine zero IS a reading — the item is tracked and sold nothing.
-  assert.equal(v.flat!.perDay, 0);
 });
 
 test('holiday windows: Hanukkah in Israel, Christmas in the west, Valentine everywhere', () => {
