@@ -60,9 +60,27 @@ export async function discoveredKeywords(sql: any, geo: string, limit = 16): Pro
   return rows.map((r) => r.keyword);
 }
 
-export async function addKeyword(sql: any, geo: string, keyword: string, parent: string): Promise<void> {
-  await sql`INSERT INTO trend_keywords (geo, keyword, source, parent) VALUES (${geo}, ${keyword}, 'rising-query', ${parent})
-    ON CONFLICT (geo, keyword) DO NOTHING`;
+export async function addKeyword(sql: any, geo: string, keyword: string, parent: string, source = 'rising-query'): Promise<void> {
+  await sql`INSERT INTO trend_keywords (geo, keyword, source, parent) VALUES (${geo}, ${keyword}, ${source}, ${parent})
+    ON CONFLICT (geo, keyword) DO UPDATE SET added_on = CURRENT_DATE`;
+}
+
+/** One row per product page, region, day and assistant that sent a visitor there. */
+export async function recordLanding(sql: any, region: string, productId: string, source: string): Promise<void> {
+  await sql`CREATE TABLE IF NOT EXISTS assistant_landings (
+    product_id TEXT NOT NULL, region TEXT NOT NULL, source TEXT NOT NULL, landed_on DATE NOT NULL DEFAULT CURRENT_DATE,
+    n INT NOT NULL DEFAULT 1, PRIMARY KEY (product_id, region, source, landed_on))`;
+  await sql`INSERT INTO assistant_landings (product_id, region, source) VALUES (${productId}, ${region}, ${source})
+    ON CONFLICT (product_id, region, source, landed_on) DO UPDATE SET n = assistant_landings.n + 1`;
+}
+
+/** Products assistants sent visitors to in the last two weeks, with a saved title. Empty until the first landing. */
+export async function landedProducts(sql: any, days = 14): Promise<Array<{ id: string; title: string }>> {
+  const rows: Array<{ product_id: string; title: string }> = await sql`
+    SELECT DISTINCT ON (l.product_id) l.product_id, c.body->>'title' AS title
+    FROM assistant_landings l JOIN product_copies c ON c.product_id = l.product_id AND c.region = l.region
+    WHERE l.landed_on > CURRENT_DATE - ${days}::int`.then((r: any) => r, () => []);
+  return rows.filter((r) => r.title).map((r) => ({ id: r.product_id, title: r.title }));
 }
 
 export async function allKeywords(sql: any): Promise<string[]> {
