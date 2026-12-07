@@ -32,10 +32,12 @@ export function middleware(req: NextRequest, ev: NextFetchEvent) {
   const product = PRODUCT_PAGE.exec(req.nextUrl.pathname);
   const secret = process.env.CRON_SECRET;
   const source = `${req.nextUrl.searchParams.get('utm_source') ?? ''} ${req.headers.get('referer') ?? ''}`;
-  if (product && secret && ASSISTANT.test(source)) {
+  const assistant = ASSISTANT.exec(source)?.[0].toLowerCase();
+  if (product && secret && assistant) {
     const url = new URL('/api/products/watch', req.nextUrl.origin);
     url.searchParams.set('region', product[1]);
     url.searchParams.set('id', product[2]);
+    url.searchParams.set('src', assistant === 'openai' ? 'chatgpt' : assistant);
     ev.waitUntil(
       fetch(url, { method: 'POST', headers: { authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(10_000) }).catch(() => {})
     );
