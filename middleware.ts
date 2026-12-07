@@ -41,8 +41,9 @@ export function middleware(req: NextRequest, ev: NextFetchEvent) {
     );
   }
   // A tagged link (?utm_source=chatgpt.com) would otherwise miss the page cache on every visit.
+  // The root redirects to a region, so it needs the tags to pass them on.
   const bare = req.nextUrl.clone();
-  return stripTrackingParams(bare) ? NextResponse.rewrite(bare) : NextResponse.next();
+  return bare.pathname !== '/' && stripTrackingParams(bare) ? NextResponse.rewrite(bare) : NextResponse.next();
 }
 
 export const config = {
