@@ -4,7 +4,7 @@ import { authorized } from '../../../lib/admin-auth';
 import { passesFeaturedGate } from '../../../lib/quality';
 import { saveProductCopy } from '../../../lib/product-copy';
 import { watchProduct } from '../../../lib/trend-velocity';
-import { fastestRisers } from '../../../lib/trending-pages';
+import { fastestRisers, saveRisers, ShownRiser } from '../../../lib/trending-pages';
 import { ALL_REGIONS } from '../../../lib/regions';
 
 const PER_REGION = 40;
@@ -29,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ALL_REGIONS.map(async ({ code }) => {
       const risers = await fastestRisers(sql, code, PER_REGION).catch(() => []);
       const kept: Array<Record<string, unknown>> = [];
+      const shown: ShownRiser[] = [];
       for (let i = 0; i < risers.length; i += 4) {
         const batch = risers.slice(i, i + 4);
         const live = await getProductsByIds(batch.map((r) => r.id), code).catch(() => []);
@@ -39,9 +40,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             await saveProductCopy(code, p);
             await watchProduct(code, { id: p.id, volume: p.volume, price: p.price });
           }
+          if (r.perDay >= 1) shown.push({ id: p.id, perDay: r.perDay, title: p.title, imageUrl: p.imageUrl });
           kept.push({ id: p.id, title: p.title.slice(0, 70), perDay: Math.round(r.perDay * 10) / 10, rating: p.rating, price: p.price });
         }
       }
+      if (!dry) await saveRisers(sql, code, shown).catch((e) => console.warn('saveRisers', code, String(e).slice(0, 200)));
       out[code] = kept;
     })
   );

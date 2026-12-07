@@ -17,6 +17,8 @@ import { computeVolumeVelocity, getVolumeBaselines } from '../../lib/trend-veloc
 import { dedupeByTitle } from '../../lib/trending';
 import type { RegionConfig } from '../../lib/regions';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../lib/cache';
+import { readRisers, ShownRiser } from '../../lib/trending-pages';
+import { productImage } from '../../lib/img';
 
 interface TrendingProduct extends SearchProduct {
   trendReason: string;
@@ -30,6 +32,7 @@ interface TrendingPageProps {
   region: RegionCode;
   config: RegionConfig;
   products: TrendingProduct[];
+  risers: ShownRiser[];
   rtl: boolean;
   generatedAt: string;
 }
@@ -151,7 +154,7 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
   return (await withProductPageOffers(shortlist, region)).slice(0, limit);
 }
 
-export default function TrendingPage({ region, config, products, rtl, generatedAt }: TrendingPageProps) {
+export default function TrendingPage({ region, config, products, risers, rtl, generatedAt }: TrendingPageProps) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/trending`;
   const ogImage = getCollectionOgImage('trending', rtl ? 'מוצרים טרנדיים 2026' : 'Trending Products 2026', lang);
@@ -193,6 +196,24 @@ export default function TrendingPage({ region, config, products, rtl, generatedA
       it: 'Scopri i prodotti trend AliExpress 2026: gadget, casa, smart home, accessori telefono con link affiliati e aggiornamenti giornalieri.',
       ru: 'Откройте трендовые товары AliExpress 2026: гаджеты, товары для дома, умный дом, аксессуары для телефона с партнёрскими ссылками и ежедневными обновлениями.',
     },
+    risersTitle: {
+      en: 'Selling fastest this week',
+      he: 'הנמכרים הכי מהר השבוע',
+      fr: 'Les ventes qui montent le plus vite cette semaine',
+      de: 'Diese Woche am schnellsten verkauft',
+      es: 'Lo que más rápido se vende esta semana',
+      it: 'Le vendite più rapide di questa settimana',
+      ru: 'Быстрее всего продаются на этой неделе',
+    },
+    risersNote: {
+      en: "Units sold per day, from our own daily count of each listing's AliExpress orders.",
+      he: 'יחידות ליום, לפי ספירה יומית שלנו של ההזמנות של כל מוצר באליאקספרס.',
+      fr: "Unités vendues par jour, d'après notre relevé quotidien des commandes AliExpress de chaque annonce.",
+      de: 'Verkäufe pro Tag, aus unserer täglichen Zählung der AliExpress-Bestellungen je Angebot.',
+      es: 'Unidades vendidas al día, según nuestro recuento diario de pedidos de AliExpress de cada anuncio.',
+      it: 'Unità vendute al giorno, dal nostro conteggio quotidiano degli ordini AliExpress di ogni inserzione.',
+      ru: 'Продаж в день, по нашему ежедневному подсчёту заказов каждого товара на AliExpress.',
+    },
     updated: {
       en: 'Updated daily ·',
       he: 'מתעדכן יומיומית ·',
@@ -213,6 +234,16 @@ export default function TrendingPage({ region, config, products, rtl, generatedA
       { name: rtl ? 'מוצרים טרנדיים' : 'Trending', url: pageUrl },
     ])
   );
+
+  if (risers.length > 0) {
+    structuredData.push(
+      itemListJsonLd(
+        t(copy.risersTitle),
+        pageUrl,
+        risers.map((r, i) => ({ name: r.title, url: `${SITE_URL}/${region}/product/${encodeURIComponent(r.id)}`, image: r.imageUrl, position: i + 1 }))
+      )
+    );
+  }
 
   if (products.length > 0) {
     structuredData.push(
@@ -296,6 +327,42 @@ export default function TrendingPage({ region, config, products, rtl, generatedA
           </p>
         </div>
 
+        {risers.length > 0 && (
+          <section className="mb-10" aria-labelledby="risers-title">
+            <h2 id="risers-title" className="text-lg md:text-xl font-bold" style={{ color: 'var(--shopli-navy)' }}>
+              {t(copy.risersTitle)}
+            </h2>
+            <p className="text-xs mt-1 mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
+              {t(copy.risersNote)}
+            </p>
+            <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {risers.map((r, i) => (
+                <li key={r.id}>
+                  <a
+                    href={`/${region}/product/${encodeURIComponent(r.id)}`}
+                    className="flex items-center gap-3 p-2 rounded-xl border border-[#141414]/10 hover:border-[#141414]/40 transition-colors"
+                  >
+                    <span className="w-5 text-sm font-bold tabular-nums text-center" style={{ color: 'var(--shopli-warm-gray)' }}>
+                      {i + 1}
+                    </span>
+                    {r.imageUrl && (
+                      <img {...productImage(r.imageUrl, 64)} alt="" className="w-14 h-14 rounded-lg object-cover bg-[#FFF4E4] shrink-0" />
+                    )}
+                    <span className="min-w-0">
+                      <span className="block text-sm leading-snug line-clamp-2" style={{ color: 'var(--shopli-navy)' }}>
+                        {r.title}
+                      </span>
+                      <span className="block text-xs font-semibold mt-0.5" style={{ color: 'var(--shopli-orange-text)' }}>
+                        {risingReason(r.perDay, lang)}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {products.length === 0 ? (
           <div className="py-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>
             {rtl ? 'לא נמצאו מוצרים טרנדיים כרגע — נסו שוב בעוד כמה דקות.' : 'No trending products found right now — please check back in a few minutes.'}
@@ -352,7 +419,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
 
-  const products = await fetchTrendingProducts(region, 30);
+  const [products, risers] = await Promise.all([fetchTrendingProducts(region, 30), readRisers(region)]);
   const generatedAt = new Date().toISOString().split('T')[0];
 
   // SEO landing page updated daily — let the edge cache absorb renders.
@@ -366,6 +433,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       region,
       config,
       products: JSON.parse(JSON.stringify(products)),
+      risers,
       rtl,
       generatedAt,
     },
