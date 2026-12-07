@@ -6,6 +6,7 @@
 import type { BlogPost } from './blog';
 import type { ArticleFacts } from './trend-article';
 import { GEO_REGION, type BuyerReading, type SalesReading, type SearchReading } from './trend-radar';
+import { medianDailyRate } from './daily-rate';
 
 export type ArticleStatus = 'published' | 'draft' | 'rejected' | 'retired';
 
@@ -97,23 +98,24 @@ export async function readSearch(sql: any, region: string): Promise<SearchReadin
   return rows.map((r) => ({ geo: r.geo, keyword: r.keyword, level: r.level, growth: r.growth, starting: !!r.starting, seenOn: r.seen_on }));
 }
 
-/** Units sold per day this week and the week before, for products with readings in both. */
+/** Units sold per day this week and the week before (0 when unknown), by medianDailyRate. */
 export async function readSales(sql: any, region: string): Promise<SalesReading[]> {
-  const rows: Array<any> = await sql`
-    WITH w AS (
-      SELECT product_id,
-        (max(volume) FILTER (WHERE seen_on > CURRENT_DATE - 7) - min(volume) FILTER (WHERE seen_on > CURRENT_DATE - 7))::float
-          / NULLIF(max(seen_on) FILTER (WHERE seen_on > CURRENT_DATE - 7) - min(seen_on) FILTER (WHERE seen_on > CURRENT_DATE - 7), 0) AS now_rate,
-        (max(volume) FILTER (WHERE seen_on <= CURRENT_DATE - 7) - min(volume) FILTER (WHERE seen_on <= CURRENT_DATE - 7))::float
-          / NULLIF(max(seen_on) FILTER (WHERE seen_on <= CURRENT_DATE - 7) - min(seen_on) FILTER (WHERE seen_on <= CURRENT_DATE - 7), 0) AS before_rate
-      FROM product_volume_snapshots
-      WHERE region = ${region} AND seen_on > CURRENT_DATE - 15
-      GROUP BY product_id
-    )
-    SELECT w.product_id, f.title, w.now_rate, COALESCE(w.before_rate, 0) AS before_rate
-    FROM w JOIN feed_products f ON f.product_id = w.product_id AND f.region = ${region}
-    WHERE w.now_rate IS NOT NULL AND w.now_rate > 0`;
-  return rows.map((r) => ({ region, productId: r.product_id, title: r.title, perDayNow: Number(r.now_rate), perDayBefore: Math.max(0, Number(r.before_rate)) }));
+  const rows: Array<{ product_id: string; title: string; s: Array<[string, number, boolean]> }> = await sql`
+    SELECT s.product_id, min(f.title) AS title,
+           json_agg(json_build_array(to_char(s.seen_on, 'YYYY-MM-DD'), s.volume, s.seen_on > CURRENT_DATE - 7) ORDER BY s.seen_on) AS s
+    FROM product_volume_snapshots s
+    JOIN feed_products f ON f.product_id = s.product_id AND f.region = ${region}
+    WHERE s.region = ${region} AND s.seen_on > CURRENT_DATE - 15
+    GROUP BY s.product_id`;
+  const out: SalesReading[] = [];
+  for (const r of rows) {
+    const readings = (r.s || []).map(([day, volume, recent]) => ({ day, volume: Number(volume), recent }));
+    const now = medianDailyRate(readings.filter((x) => x.recent));
+    if (now == null || now <= 0) continue;
+    const before = medianDailyRate(readings.filter((x) => !x.recent));
+    out.push({ region, productId: r.product_id, title: r.title, perDayNow: now, perDayBefore: Math.max(0, before ?? 0) });
+  }
+  return out;
 }
 
 /** Our visitors' buy clicks and orders over 28 days, by product title. Tables that do not exist yet read as empty. */
