@@ -4,6 +4,7 @@ import { ensureFeedProductsTable } from './feed-store';
 import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
 import { boostsFor, type Learned } from './discovery-learn';
 import { withHebrewTitles } from './hebrew-titles';
+import { recentAndUsualRate } from './daily-rate';
 
 /**
  * "What's actually interesting today", computed from our own history.
@@ -52,9 +53,9 @@ export interface PickSnapshot {
 
 export interface PickMetrics {
   productId: string;
-  /** Units sold per day across the whole observed window. */
+  /** Median one-day change in order count across the window. */
   perDay: number;
-  /** Units sold per day between the two most recent readings. */
+  /** Median of the last 3 one-day changes. */
   recentPerDay: number;
   /** recentPerDay / perDay. 1 means steady; 3 means selling triple its usual rate. */
   surge: number;
@@ -116,22 +117,15 @@ const PICK_MIN_RATE = 94;
  * Pure, so the thresholds are testable without a database.
  */
 export function aggregateSnapshots(snaps: PickSnapshot[]): PickMetrics | null {
-  if (snaps.length < 2) return null; // one reading is not a trend
   const sorted = [...snaps].sort((a, b) => a.seenOn.localeCompare(b.seenOn));
   const first = sorted[0];
   const last = sorted[sorted.length - 1];
   const days = Math.max(1, Math.round((Date.parse(last.seenOn) - Date.parse(first.seenOn)) / 86400000));
 
-  const sold = last.volume - first.volume;
-  // A negative difference means AliExpress reset the counter or the item was
-  // relisted. That is a broken reading, not a decline.
-  if (sold < 0) return null;
-  const perDay = sold / days;
-
-  const prev = sorted[sorted.length - 2];
-  const recentDays = Math.max(1, Math.round((Date.parse(last.seenOn) - Date.parse(prev.seenOn)) / 86400000));
-  const recentSold = Math.max(0, last.volume - prev.volume);
-  const recentPerDay = recentSold / recentDays;
+  const rates = recentAndUsualRate(sorted.map((s) => ({ day: s.seenOn, volume: s.volume })));
+  if (!rates) return null;
+  const perDay = Math.max(0, rates.usual);
+  const recentPerDay = Math.max(0, rates.recent);
 
   const prices = sorted.map((s) => s.price).filter((p): p is number => typeof p === 'number' && p > 0).sort((a, b) => a - b);
   // True median, averaging the middle pair on an even count. With only two
