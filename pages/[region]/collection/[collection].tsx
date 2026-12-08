@@ -10,6 +10,7 @@ import DealAlertsForm from '../../../components/DealAlertsForm';
 import CollectionGlance from '../../../components/CollectionGlance';
 import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads';
 import { collectionFacts } from '../../../lib/collection-facts';
+import { focusDescription, focusIntro, focusTitle } from '../../../lib/collection-focus';
 import { moodsForCollection, relatedForCollection } from '../../../lib/related-content';
 import { getMoodBoard } from '../../../lib/moodboards';
 import { themeForCollection, themeName as themeLabel } from '../../../lib/collection-themes';
@@ -81,14 +82,16 @@ export default function CollectionPage({ region, config, collection, content, se
     facts && !collection.metaTitle
       ? (PICKS_TITLE[lang] || PICKS_TITLE.en)(collection.name, facts.count, `${sym}${facts.minPrice.toFixed(2)}`)
       : null;
-  const title = `${factsTitle || metaTitleBase} | ${rtl ? 'שופלי' : 'Shopli'}`;
-  const description = content
+  // Collections that already get impressions carry titles and intros built from what their listings show.
+  const focusIntroText = content ? null : focusIntro(collection.slug, lang, allProducts, sym);
+  const title = `${(!content && focusTitle(collection.slug, lang)) || factsTitle || metaTitleBase} | ${rtl ? 'שופלי' : 'Shopli'}`;
+  const description = (!content && focusDescription(collection.slug, lang, allProducts, sym)) || (content
     ? get(content.metaDesc)
     : collection.metaDesc
       ? get(collection.metaDesc)
       : facts
         ? `${collection.desc}. ${sym}${facts.minPrice.toFixed(2)}–${sym}${facts.maxPrice.toFixed(2)}, ${facts.count} picks.`.replace('..', '.')
-        : collection.desc;
+        : collection.desc);
   const headline = content ? get(content.h1) : collection.name;
   const ogImage = getCollectionOgImage(collection.slug, metaTitleBase, lang);
 
@@ -210,7 +213,7 @@ export default function CollectionPage({ region, config, collection, content, se
             className="max-w-2xl text-base leading-relaxed mb-8"
             style={{ color: 'var(--shopli-warm-gray)' }}
           >
-            {collection.desc}
+            {focusIntroText || collection.desc}
           </p>
         )}
 

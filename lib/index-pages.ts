@@ -1,0 +1,226 @@
+import { ensureFeedProductsTable } from './feed-store';
+import { COPY_MAX_AGE_DAYS, ensureCopiesTable } from './product-copy';
+import { PRICE_SERIES_START } from './verdict';
+import {
+  LISTED_WITHIN_DAYS,
+  READINGS_WINDOW_DAYS,
+  selectSitemapProducts,
+  type Family,
+  type IndexRow,
+} from './index-policy';
+
+/**
+ * Database reads behind lib/index-policy.ts: the product pages the sitemap lists,
+ * and the other listings of the same item that a product page checks before it
+ * decides whether to point at a better page.
+ *
+ * Everything fails open. A read that fails returns nothing, so the sitemap comes
+ * out short (the route does not cache that) and a product page keeps its default
+ * robots and canonical instead of guessing.
+ */
+
+function db() {
+  const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+  if (!url) return null;
+  try {
+    const { neon } = require('@neondatabase/serverless');
+    return neon(url);
+  } catch {
+    return null;
+  }
+}
+
+let indexed = false;
+/**
+ * Lookups by photo and by title run on every uncached product render. Failing to
+ * create them only makes those reads slower, never wrong, so errors are ignored.
+ * The title key is the same normalisation as normalizeTitle in index-policy.ts.
+ */
+async function ensureLookupIndexes(sql: any): Promise<void> {
+  if (indexed) return;
+  indexed = true;
+  try {
+    await sql`CREATE INDEX IF NOT EXISTS feed_products_region_image ON feed_products (region, image_url)`;
+    await sql`CREATE INDEX IF NOT EXISTS feed_products_region_title_key
+      ON feed_products (region, (btrim(regexp_replace(lower(title), '[^[:alnum:]]+', ' ', 'g'))))`;
+  } catch (e) {
+    indexed = false;
+    console.warn('feed_products lookup indexes not created', String(e).slice(0, 200));
+  }
+}
+
+const num = (v: unknown) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+export interface IndexablePage {
+  region: string;
+  productId: string;
+  imageUrl: string;
+  seenOn: string;
+  /** Someone asked for this page (a ChatGPT visit, a buy click, a price check). */
+  demand: boolean;
+}
+
+/**
+ * Product pages with real data that are the canonical page of their family, in
+ * every region: the only product URLs the sitemap lists. Two sources, the swept
+ * catalogue and the pages visitors asked for, both judged by the same rules.
+ */
+export async function listIndexableProductPages(
+  maxAgeDays = LISTED_WITHIN_DAYS,
+  limit = 20000,
+  sql: any = db()
+): Promise<IndexablePage[]> {
+  if (!sql || !(await ensureFeedProductsTable(sql))) return [];
+  try {
+    await ensureCopiesTable(sql);
+    const [catalogue, demand]: Array<Array<Record<string, any>>> = await Promise.all([
+      sql`
+        SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url, f.updated_at,
+               COALESCE(h.readings, 0)::int AS readings
+        FROM feed_products f
+        LEFT JOIN (
+          SELECT product_id, region, COUNT(*) AS readings
+          FROM product_volume_snapshots
+          WHERE price IS NOT NULL
+            AND seen_on >= ${PRICE_SERIES_START}::date
+            AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+          GROUP BY product_id, region
+        ) h ON h.product_id = f.product_id AND h.region = f.region
+        WHERE f.updated_at > now() - make_interval(days => ${maxAgeDays})
+        ORDER BY f.volume DESC
+        LIMIT ${limit}`,
+      sql`
+        SELECT c.product_id, c.region, c.body, c.saved_at, COALESCE(h.readings, 0)::int AS readings
+        FROM product_copies c
+        JOIN watched_products w ON w.product_id = c.product_id AND w.region = c.region
+        LEFT JOIN (
+          SELECT product_id, region, COUNT(*) AS readings
+          FROM product_volume_snapshots
+          WHERE price IS NOT NULL
+            AND seen_on >= ${PRICE_SERIES_START}::date
+            AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+          GROUP BY product_id, region
+        ) h ON h.product_id = c.product_id AND h.region = c.region
+        WHERE c.saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
+        ORDER BY w.checks DESC, c.saved_at DESC
+        LIMIT 2000`,
+    ]);
+
+    type Row = IndexRow & { seenOn: string; demand: boolean };
+    const rows = new Map<string, Row>();
+    for (const r of catalogue) {
+      const id = String(r.product_id);
+      rows.set(`${r.region}|${id}`, {
+        id,
+        region: String(r.region),
+        title: String(r.title || ''),
+        price: num(r.price),
+        rating: num(r.rating),
+        volume: num(r.volume),
+        imageUrl: String(r.image_url || ''),
+        readings: num(r.readings),
+        seenOn: new Date(r.updated_at).toISOString().slice(0, 10),
+        demand: false,
+      });
+    }
+    for (const r of demand) {
+      const key = `${r.region}|${r.product_id}`;
+      const known = rows.get(key);
+      if (known) {
+        known.demand = true;
+        continue;
+      }
+      const b = r.body || {};
+      rows.set(key, {
+        id: String(r.product_id),
+        region: String(r.region),
+        title: String(b.originalTitle || b.title || ''),
+        price: num(b.price),
+        rating: num(b.rating),
+        volume: num(b.volume),
+        imageUrl: String(b.imageUrl || ''),
+        readings: num(r.readings),
+        seenOn: new Date(r.saved_at).toISOString().slice(0, 10),
+        demand: true,
+      });
+    }
+    return selectSitemapProducts([...rows.values()]).map((r) => ({
+      region: r.region,
+      productId: r.id,
+      imageUrl: r.imageUrl,
+      seenOn: r.seenOn,
+      demand: r.demand,
+    }));
+  } catch (e) {
+    console.warn('indexable product pages not listed', String(e).slice(0, 300));
+    return [];
+  }
+}
+
+const toRow = (r: Record<string, any>): IndexRow => ({
+  id: String(r.product_id),
+  region: String(r.region),
+  title: String(r.title || ''),
+  price: num(r.price),
+  rating: num(r.rating),
+  volume: num(r.volume),
+  imageUrl: String(r.image_url || ''),
+  readings: num(r.readings),
+});
+
+/** Families are expanded at most this many hops; a hop is one shared photo or title. */
+export const FAMILY_MAX_HOPS = 6;
+
+/**
+ * This product's stored row and every other listing in its near-duplicate
+ * family: same region, joined by a shared photo or a shared normalised title,
+ * directly or through other listings (up to FAMILY_MAX_HOPS hops). The whole
+ * family is returned so the page picks the same canonical one that the sitemap
+ * and every sibling pick. Null when the lookup fails, so the page can tell
+ * "no twins" from "could not check".
+ */
+export async function getFamily(
+  productId: string,
+  region: string,
+  maxAgeDays = LISTED_WITHIN_DAYS,
+  sql: any = db()
+): Promise<Family | null> {
+  if (!sql || !productId || !(await ensureFeedProductsTable(sql))) return null;
+  try {
+    await ensureLookupIndexes(sql);
+    const rows: Array<Record<string, any>> = await sql`
+      WITH RECURSIVE recent AS (
+        SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url,
+               btrim(regexp_replace(lower(f.title), '[^[:alnum:]]+', ' ', 'g')) AS title_key
+        FROM feed_products f
+        WHERE f.region = ${region}
+          AND f.updated_at > now() - make_interval(days => ${maxAgeDays})
+      ),
+      fam AS (
+        SELECT r.*, 0 AS depth FROM recent r WHERE r.product_id = ${productId}
+        UNION
+        SELECT n.*, fam.depth + 1
+        FROM recent n
+        JOIN fam ON n.product_id <> fam.product_id
+         AND ((fam.image_url <> '' AND n.image_url = fam.image_url)
+           OR (fam.title_key <> '' AND n.title_key = fam.title_key))
+        WHERE fam.depth < ${FAMILY_MAX_HOPS}
+      )
+      SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url,
+             (f.product_id = ${productId}) AS is_self,
+             (SELECT COUNT(*) FROM product_volume_snapshots s
+               WHERE s.product_id = f.product_id AND s.region = f.region AND s.price IS NOT NULL
+                 AND s.seen_on >= ${PRICE_SERIES_START}::date
+                 AND s.seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int)::int AS readings
+      FROM (SELECT DISTINCT product_id, region, title, price, rating, volume, image_url FROM fam) f
+      LIMIT 200`;
+    const self = rows.find((r) => r.is_self);
+    return { self: self ? toRow(self) : null, siblings: rows.filter((r) => !r.is_self).map(toRow) };
+  } catch (e) {
+    console.warn('product family not read', region, String(e).slice(0, 300));
+    return null;
+  }
+}

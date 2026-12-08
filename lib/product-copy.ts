@@ -71,32 +71,6 @@ export async function getProductCopy(productId: string, region: string, sql: any
   return p ? { ...p, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) } : null;
 }
 
-export interface DemandPage { region: string; productId: string; savedOn: string; imageUrl: string }
-
-/** Product pages someone asked for (a ChatGPT visit, a buy click, a price check) that resolve right now. */
-export async function listDemandPages(limit = 2000, sql: any = db()): Promise<DemandPage[]> {
-  if (!sql) return [];
-  try {
-    await ensureCopiesTable(sql);
-    const rows = await sql`
-      SELECT c.region, c.product_id, c.saved_at, c.body->>'imageUrl' AS image_url
-      FROM product_copies c
-      JOIN watched_products w ON w.product_id = c.product_id AND w.region = c.region
-      WHERE c.saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
-      ORDER BY w.checks DESC, c.saved_at DESC
-      LIMIT ${limit}`;
-    return rows.map((r: any) => ({
-      region: r.region,
-      productId: r.product_id,
-      savedOn: new Date(r.saved_at).toISOString().slice(0, 10),
-      imageUrl: r.image_url || '',
-    }));
-  } catch (e) {
-    console.warn('demand pages not listed', String(e).slice(0, 300));
-    return [];
-  }
-}
-
 /** Watched products whose copy is missing or a week old, for the daily refresh. */
 export async function watchedWithoutCopy(limit: number, sql: any = db()): Promise<Array<{ id: string; region: string }>> {
   if (!sql) return [];
