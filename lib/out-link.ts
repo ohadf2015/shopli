@@ -36,6 +36,10 @@ export function outHref(link: string): string {
   return `${GO_PATH}?u=${encodeURIComponent(link)}`;
 }
 
+/** A deal card's direct buy exit: our redirect, which issues a promotion link at click time. */
+export const railBuyHref = (productId: string, region: string) =>
+  `${GO_PATH}?id=${encodeURIComponent(productId)}&region=${encodeURIComponent(region)}`;
+
 /** Item id of an AliExpress item URL, or null. */
 export function aliexpressItemId(link: string | null | undefined): string | null {
   const url = aliexpressUrl(link);

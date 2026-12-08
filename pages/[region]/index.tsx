@@ -117,7 +117,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
           {cards.map((c, i) => (
-            <RailCard key={c.productId} c={c} region={region} sym={sym} rtl={rtl} rail={`home_${id}`} lead={lead && i < 2} />
+            <RailCard key={c.productId} c={c} region={region} sym={sym} rtl={rtl} rail={`home_${id}`} lead={lead && i < 2} buy />
           ))}
         </div>
       </section>
