@@ -3,6 +3,7 @@ import { getPickCandidates, type PickReason } from '../../../lib/picks';
 import { RANKING_SPEC, rankPicks, scoreTerms } from '../../../lib/ranking';
 import { getRegion, ALL_REGIONS } from '../../../lib/regions';
 import { SITE_URL } from '../../../lib/seo';
+import { agentBuyUrlById } from '../../../lib/agent';
 
 /**
  * Today's picks, computed from our own price/volume history (lib/picks.ts).
@@ -52,6 +53,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         ...p,
         terms: scoreTerms(p),
         url: `${SITE_URL}/${region}/product/${p.productId}`,
+        // The affiliate buy link, for clients that act on a pick rather than link to its page.
+        buyUrl: agentBuyUrlById(p.productId, region),
       })),
       // Only on request: the candidate list is every qualifying product, which
       // is an order of magnitude more rows than the dozen we publish.

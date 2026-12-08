@@ -3,11 +3,19 @@ import { handleMcp } from '../../../lib/mcp';
 import { SHOPLI_MCP_INFO, SHOPLI_MCP_TOOLS } from '../../../lib/shopli-mcp-tools';
 import { MCP_CARD_PATH } from '../../../lib/agent-discovery';
 import { SITE_URL } from '../../../lib/seo';
+import { mcpOriginAllowed } from '../../../lib/mcp-origin';
 
 export const config = { maxDuration: 30 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // Clients outside a browser send no Origin and pass. A browser page must be on the allowlist
+  // (lib/mcp-origin.ts); it is answered with its own origin, never a wildcard.
+  const origin = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+  if (!mcpOriginAllowed(origin)) {
+    return res.status(403).json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Origin not allowed' } });
+  }
+  res.setHeader('Access-Control-Allow-Origin', typeof origin === 'string' && origin ? origin : '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Authorization');
   res.setHeader('Cache-Control', 'no-store');

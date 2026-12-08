@@ -12,6 +12,7 @@ import { warmProductLinks } from '../lib/warm-links';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
 import Footer from '../components/Footer';
 import RouteProgress from '../components/RouteProgress';
+import WebMcp from '../components/WebMcp';
 import FeedbackWidget from '../components/FeedbackWidget';
 
 // Self-hosted so there is no render-blocking round trip to fonts.googleapis.com,
@@ -112,6 +113,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
         }
       `}</style>
       <RouteProgress />
+      <WebMcp region={regionFromPath(router.asPath, router.query?.region)} />
       <FeedbackWidget />
       <Component {...pageProps} />
       {GA_ID && (
