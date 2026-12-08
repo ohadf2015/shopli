@@ -170,7 +170,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       { loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 },
     );
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
-    // Gift edits have English and Hebrew copy only, so only those regions list them.
+    // Gift edits are written in every site language, so every region lists them.
     if ((GIFT_REGIONS as readonly string[]).includes(region)) {
       urls.push({ loc: `${SITE_URL}/${region}/gifts`, changefreq: 'weekly', priority: 0.8, lastmod: today });
       for (const theme of GIFT_THEMES) {

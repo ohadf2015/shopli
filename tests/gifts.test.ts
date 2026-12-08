@@ -12,7 +12,7 @@ test('eight themes with unique slugs and three slots each', () => {
   for (const t of GIFT_THEMES) assert.equal(t.slots.length, 3, t.slug);
 });
 
-test('every string exists in English and Hebrew and carries no stray Latin-Hebrew gluing', () => {
+test('every string exists in all seven languages and carries no stray Latin-Hebrew gluing', () => {
   const strings: [string, Record<string, string>][] = [];
   for (const t of GIFT_THEMES) {
     for (const k of ['title', 'metaTitle', 'metaDesc', 'hub', 'h1', 'intro'] as const) strings.push([`${t.slug}.${k}`, t[k]]);
@@ -39,10 +39,49 @@ test('meta descriptions stay in a search-result length', () => {
   }
 });
 
-test('gift pages exist only for regions whose language has copy', () => {
+test('every region has gift pages, and every site language is a gift language', () => {
+  assert.deepEqual([...GIFT_REGIONS].sort(), Object.keys(REGIONS).sort());
   for (const code of GIFT_REGIONS) assert.ok(isGiftLang(REGIONS[code].lang), code);
-  const without = Object.values(REGIONS).filter((r) => !(GIFT_REGIONS as readonly string[]).includes(r.code));
-  for (const r of without) assert.ok(!isGiftLang(r.lang), r.code);
+  assert.deepEqual([...GIFT_LANGS].sort(), [...new Set(Object.values(REGIONS).map((r) => r.lang))].sort());
+});
+
+const SCRIPT: Record<string, RegExp> = {
+  he: /[\u05D0-\u05EA]/,
+  ru: /[\u0400-\u04FF]/,
+};
+
+test('each language is written in its own script: Hebrew and Russian in theirs, the rest in Latin', () => {
+  const all: [string, string][] = [];
+  for (const t of GIFT_THEMES) {
+    for (const k of ['title', 'metaTitle', 'metaDesc', 'hub', 'h1', 'intro'] as const) for (const l of GIFT_LANGS) all.push([`${t.slug}.${k}.${l}#${l}`, t[k][l]]);
+    for (const sl of t.slots) for (const k of ['caption', 'line', 'tip'] as const) for (const l of GIFT_LANGS) all.push([`${t.slug}.${sl.key}.${k}#${l}`, sl[k][l]]);
+  }
+  for (const l of GIFT_LANGS) for (const [k, v] of Object.entries(GIFT_COPY[l])) if (typeof v === 'string') all.push([`common.${k}#${l}`, v]);
+  for (const [name, text] of all) {
+    const lang = name.split('#')[1];
+    const want = SCRIPT[lang];
+    if (want) assert.ok(want.test(text), `${name} should be in its script: ${text}`);
+    else assert.ok(!/[\u0400-\u04FF\u05D0-\u05EA]/.test(text), `${name} has a non-Latin script: ${text}`);
+  }
+});
+
+test('the shared copy has every key in every language, and the price-cap line states the amount', () => {
+  const keys = Object.keys(GIFT_COPY.en).sort();
+  for (const l of GIFT_LANGS) {
+    assert.deepEqual(Object.keys(GIFT_COPY[l]).sort(), keys, l);
+    const cap = GIFT_COPY[l].capNote('€9');
+    assert.ok(cap.includes('€9'), `${l} ${cap}`);
+    assert.ok(GIFT_COPY[l].mostOrdered('300').includes('300'), l);
+  }
+});
+
+test('no copy promises delivery, and none names another shop', () => {
+  const banned = /arriv\w* (by|before)|guaranteed delivery|delivered by|by christmas|livr\w* avant|geliefert bis|entrega antes|consegn\w* entro|доставк\w* до|aliexpress\.com|amazon|temu|shein/i;
+  for (const t of GIFT_THEMES) {
+    for (const k of ['title', 'metaTitle', 'metaDesc', 'hub', 'h1', 'intro'] as const) for (const l of GIFT_LANGS) assert.ok(!banned.test(t[k][l]), `${t.slug}.${k} ${l}`);
+    for (const sl of t.slots) for (const k of ['caption', 'line', 'tip'] as const) for (const l of GIFT_LANGS) assert.ok(!banned.test(sl[k][l]), `${t.slug}.${sl.key}.${k} ${l}`);
+  }
+  for (const l of GIFT_LANGS) for (const [k, v] of Object.entries(GIFT_COPY[l])) if (typeof v === 'string') assert.ok(!banned.test(v), `common.${k} ${l}`);
 });
 
 test('slot rules keep the product and reject look-alikes', () => {

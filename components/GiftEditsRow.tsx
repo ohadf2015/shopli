@@ -1,6 +1,6 @@
 import { GIFT_THEMES, giftCopy, gt, isGiftLang } from '../lib/gifts';
 
-/** Entry point to the gift edit pages. Shown only where those pages have copy (English and Hebrew). */
+/** Entry point to the gift edit pages. Shown in every region, since the copy exists in all seven site languages. */
 export default function GiftEditsRow({ region, lang, rtl }: { region: string; lang: string; rtl: boolean }) {
   if (!isGiftLang(lang)) return null;
   const t = giftCopy(lang);
