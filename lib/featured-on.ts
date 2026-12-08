@@ -16,16 +16,6 @@ export const FEATURED_ON: FeaturedBadge[] = [
     img: { src: 'https://launchbuff.com/badge-featured-light.svg', width: 256, height: 80 },
   },
   {
-    name: 'The Launch Directory',
-    href: 'https://thelaunchdirectory.com/launch/shopli',
-    rel: 'nofollow',
-    img: {
-      src: 'https://thelaunchdirectory.com/badge/shopli.svg?kind=listed&shape=standard&mode=light&size=m&v=2',
-      width: 250,
-      height: 54,
-    },
-  },
-  {
     name: 'NewTool',
     href: 'https://newtool.site/item/shopli?utm_source=tryshopli.com',
     rel: 'noopener',
