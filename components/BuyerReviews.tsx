@@ -28,6 +28,7 @@ const COPY = {
     ratings: (n: string) => `${n} ratings`,
     written: (n: string) => `${n} written reviews`,
     photos: 'Buyer photos',
+    photoAlt: (i: number) => `Photo ${i} from a buyer`,
     bought: 'Bought',
     from: 'from',
     more: 'Show more reviews',
@@ -40,6 +41,7 @@ const COPY = {
     ratings: (n: string) => `${n} דירוגים`,
     written: (n: string) => `${n} ביקורות כתובות`,
     photos: 'תמונות מקונים',
+    photoAlt: (i: number) => `תמונה ${i} מקונה או קונה`,
     bought: 'נרכש',
     from: 'מ',
     more: 'עוד ביקורות',
@@ -146,7 +148,7 @@ export default function BuyerReviews({ reviews, rtl, lang }: Props) {
             {c.photos}
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {photos.map((src) => (
+            {photos.map((src, i) => (
               // Buyer photos come straight from AliExpress' CDN; next/image would
               // need every one of their hosts allowlisted for no benefit here.
               // eslint-disable-next-line @next/next/no-img-element
@@ -155,7 +157,7 @@ export default function BuyerReviews({ reviews, rtl, lang }: Props) {
                 // 96px slot: the 200px CDN variant covers 2x screens. The raw
                 // URL is the full upload (540px+, up to 40 KB per thumb).
                 src={cdnImage(src, 200)}
-                alt=""
+                alt={c.photoAlt(i + 1)}
                 loading="lazy"
                 decoding="async"
                 width={96}
@@ -185,12 +187,12 @@ export default function BuyerReviews({ reviews, rtl, lang }: Props) {
             )}
             {r.photos.length > 0 && (
               <div className="mt-2 flex gap-2">
-                {r.photos.map((src) => (
+                {r.photos.map((src, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={src}
                     src={cdnImage(src, 140)}
-                    alt=""
+                    alt={c.photoAlt(i + 1)}
                     loading="lazy"
                     decoding="async"
                     width={64}

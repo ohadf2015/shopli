@@ -114,3 +114,18 @@ test('what people bought lifts those products on the region they bought from', (
   assert.equal(many.get('p1'), BOOST_MAX);
   assert.equal(withOrders(null, new Map(), 'us', 'd'), null);
 });
+
+test('a Growth Radar event fired before gr.js loads is sent once it does', async () => {
+  const sent: string[] = [];
+  const win: any = { location: { pathname: '/us/product/1005007001', search: '', hostname: 'x' }, document: { title: '', referrer: '' } };
+  (globalThis as any).window = win;
+  try {
+    trackConversion('product_viewed', { product_id: '1005007001' }, win);
+    assert.deepEqual(sent, []);
+    win.gr = { capture: (e: string) => { sent.push(e); } };
+    await new Promise((r) => setTimeout(r, 400));
+    assert.deepEqual(sent, ['growth:product_viewed']);
+  } finally {
+    delete (globalThis as any).window;
+  }
+});

@@ -263,6 +263,25 @@ export function dedupeAcrossSections<T>(
   });
 }
 
+/**
+ * One product per page: drops a repeat of the same item id, then a relisting
+ * with the same title under another id (the first, best-ranked one stays),
+ * across every section of a page in order.
+ */
+export function dedupePageSections<T>(sections: T[][], getId: (item: T) => string, getTitle: (item: T) => string): T[][] {
+  const ids = new Set<string>();
+  const byId = sections.map((products) =>
+    products.filter((p) => {
+      const id = getId(p);
+      if (!id) return true;
+      if (ids.has(id)) return false;
+      ids.add(id);
+      return true;
+    })
+  );
+  return dedupeAcrossSections([], byId, getTitle);
+}
+
 export function rankTrending(
   pool: TrendCandidate[],
   opts: { limit: number; velocity?: VelocityMap }
