@@ -334,12 +334,14 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
 
 /**
  * AliExpress's own list of products selling well for affiliates in a country,
- * across every category. Finds rising products our keyword sweeps never search for.
+ * across every category, or within `categoryIds` (comma-separated). Finds rising
+ * products our keyword sweeps never search for.
  */
-export async function hotProducts(region: string, pageNo = 1, pageSize = 50): Promise<SearchProduct[]> {
+export async function hotProducts(region: string, pageNo = 1, pageSize = 50, categoryIds?: string): Promise<SearchProduct[]> {
   const cfg = REGION_MAP[region] || REGION_MAP.eu;
   const data = await callAffiliateApi('aliexpress.affiliate.hotproduct.query', {
     tracking_id: TRACKING_ID,
+    ...(categoryIds ? { category_ids: categoryIds } : {}),
     target_language: cfg.language,
     target_currency: cfg.currency,
     ship_to_country: cfg.shipToCountry,

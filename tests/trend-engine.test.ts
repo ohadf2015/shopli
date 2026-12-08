@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buyerBoost, coveredBy, rankTopics, topicOf } from '../lib/trend-radar';
 import { checkDraft, countedThemes, parseDraft, toBlogPost, unknownNumbers, allowedNumbers, chooseListings, type ArticleDraft, type ArticleFacts } from '../lib/trend-article';
-import { readRising } from '../lib/google-trends';
 import { worthScanning } from '../lib/trend-signals';
 
 const TOPICS = ['squishy', 'mochi squishy', 'fidget toy', 'heated vest'];
@@ -172,11 +171,6 @@ test('listings: most ordered first, one per near-identical title', () => {
     { id: '3', title: 'Dumpling squishy', volume: 30, rating: 95, price: 2 },
   ]);
   assert.deepEqual(l.map((x) => x.id), ['2', '3']);
-});
-
-test('rising queries: the second list, breakout as infinite', () => {
-  const r = readRising({ default: { rankedList: [{ rankedKeyword: [{ query: 'toy', value: 100 }] }, { rankedKeyword: [{ query: 'Dumpling Squishy', value: 5000, formattedValue: 'Breakout' }, { query: 'needoh', value: 350, formattedValue: '+350%' }] }] } });
-  assert.deepEqual(r, [{ query: 'dumpling squishy', rise: Infinity }, { query: 'needoh', rise: 350 }]);
 });
 
 test('only shopping phrases rising 3x or more are added to the scan', () => {

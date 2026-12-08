@@ -7,7 +7,9 @@ import { watchProduct } from '../../../lib/trend-velocity';
 import { GEO_REGION } from '../../../lib/trend-radar';
 import { SEEDS } from '../../../lib/trend-signals';
 import { addKeyword, discoveredKeywords, ensureTrendTables, landedProducts } from '../../../lib/trend-store';
-import { landingPhrases, listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS, parseTrendingRss, trendingTerm } from '../../../lib/trending-now';
+import { landingPhrases, listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS, trendingTerm } from '../../../lib/trending-now';
+import { fetchTrendingNow } from '../../../lib/google-trends';
+import { mostPopularTitles, videoPhrases, youtubeEnabled } from '../../../lib/youtube-trends';
 
 const DEADLINE_MS = 200_000;
 const SEARCHES_PER_GEO = 6;
@@ -17,7 +19,9 @@ const PAGES_PER_TERM = 4;
  * Two early trend sources, added to the keywords the Google Trends scan reads:
  * - phrases shared by product pages assistants sent visitors to in the last two weeks, for every country,
  *   since an assistant links whichever regional copy it found;
- * - Google's "Trending now" feed per country, kept only when AliExpress has listings naming the term.
+ * - Google's "Trending now" feed per country, kept only when AliExpress has listings naming the term;
+ * - with TREND_YOUTUBE=1 and YOUTUBE_API_KEY set, phrases shared by YouTube's most popular videos per country,
+ *   kept on the same rule.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
@@ -39,13 +43,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .filter((k) => !trendingTerm(k, new Set()));
   if (!dry && stale.length) await sql`DELETE FROM trend_keywords WHERE source = 'trending-now' AND keyword = ANY(${stale})`;
 
-  const geos: Record<string, { items: number; productShaped: number; searched: number; kept: string[]; error?: string }> = {};
+  const geos: Record<string, { items: number; productShaped: number; searched: number; kept: string[]; youtube?: string[]; error?: string }> = {};
   for (const [geo, region] of Object.entries(GEO_REGION)) {
     const g: (typeof geos)[string] = (geos[geo] = { items: 0, productShaped: 0, searched: 0, kept: [] });
     try {
-      const r = await fetch(`https://trends.google.com/trending/rss?geo=${geo}`, { signal: AbortSignal.timeout(10_000) });
-      if (!r.ok) throw new Error(`rss ${r.status}`);
-      const items = parseTrendingRss(await r.text());
+      const items = await fetchTrendingNow(geo);
       const known = new Set([...SEEDS, ...phrases, ...(await discoveredKeywords(sql, geo, 200).catch(() => []))]);
       const terms = [...new Set(items.map((i) => i.term.toLowerCase()))].filter((t) => trendingTerm(t, known));
       Object.assign(g, { items: items.length, productShaped: terms.length });
@@ -65,6 +67,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     } catch (e) {
       g.error = String((e as Error).message).slice(0, 80);
+    }
+  }
+
+  if (youtubeEnabled()) {
+    for (const [geo, region] of Object.entries(GEO_REGION)) {
+      if (Date.now() - started > DEADLINE_MS) break;
+      const g = (geos[geo] ??= { items: 0, productShaped: 0, searched: 0, kept: [] });
+      g.youtube = [];
+      try {
+        const known = new Set([...SEEDS, ...phrases, ...(await discoveredKeywords(sql, geo, 200).catch(() => []))]);
+        for (const phrase of videoPhrases(await mostPopularTitles(geo), known, 3)) {
+          const named = (await searchAliExpress(phrase, region, 20, 'EN').catch(() => [])).filter(passesFeaturedGate).filter((p) => listingsNaming(phrase, [p]) === 1);
+          if (named.length < MIN_NAMED_LISTINGS) continue;
+          g.youtube.push(phrase);
+          if (!dry) await addKeyword(sql, geo, phrase, 'youtube', 'youtube');
+        }
+      } catch (e) {
+        g.error = String((e as Error).message).slice(0, 80);
+      }
     }
   }
 

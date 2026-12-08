@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { hotProducts } from '../../../lib/aliexpress';
+import { getPromoProducts, hotProducts, type SearchProduct } from '../../../lib/aliexpress';
+import { FEATURED_POOLS, sweepCategories } from '../../../lib/hot-sweep';
 import { authorized } from '../../../lib/admin-auth';
 import { passesFeaturedGate } from '../../../lib/quality';
 import { recordVolumes } from '../../../lib/trend-velocity';
@@ -14,19 +15,26 @@ const PAGES = 3;
  * only sees what our collections search for; this adds the products selling
  * well that nobody searched for. Each gets a daily order-count reading, so
  * fastestRisers can rank it once it has two days, and a feed row, so its page
- * is listed. `?dry=1` reports without saving.
+ * is listed. The same goes for the featured promo pools (Hot Product, Best
+ * Seller, weekly deals, New Arrival) and for the hot list inside the categories
+ * those pools are busiest in, a few categories a day in turn (lib/hot-sweep.ts).
+ * `?dry=1` reports without saving.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
   const dry = req.query.dry === '1';
-  const out: Record<string, { fetched: number; kept: number; recorded: number; top: string[] }> = {};
+  const out: Record<string, { fetched: number; kept: number; recorded: number; top: string[]; pools: number; categories: string[] }> = {};
+  const day = Math.floor(Date.now() / 86400000);
 
   await Promise.all(
     ALL_REGIONS.map(async ({ code }) => {
-      const pages = await Promise.all(Array.from({ length: PAGES }, (_, i) => hotProducts(code, i + 1).catch(() => [])));
-      const all = pages.flat();
+      const pages = await Promise.all(Array.from({ length: PAGES }, (_, i) => hotProducts(code, i + 1).catch(() => [] as SearchProduct[])));
+      const pools = (await Promise.all(FEATURED_POOLS.map((name) => getPromoProducts(name, code, 50, 1).catch(() => [])))).flat();
+      const categories = sweepCategories(pools, day);
+      const inCategories = await Promise.all(categories.map((c) => hotProducts(code, 1, 50, c).catch(() => [] as SearchProduct[])));
+      const all = [...pages.flat(), ...pools, ...inCategories.flat()];
       const kept = Array.from(new Map(all.filter(passesFeaturedGate).map((p) => [p.id, p])).values());
       let recorded = 0;
       if (!dry && kept.length) {
@@ -49,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }));
         await recordFeedProducts(code, feed);
       }
-      out[code] = { fetched: all.length, kept: kept.length, recorded, top: kept.slice(0, 3).map((p) => `${p.volume} ${p.title.slice(0, 50)}`) };
+      out[code] = { fetched: all.length, kept: kept.length, recorded, pools: pools.length, categories, top: kept.slice(0, 3).map((p) => `${p.volume} ${p.title.slice(0, 50)}`) };
     })
   );
   console.warn('hot-products', JSON.stringify(out));

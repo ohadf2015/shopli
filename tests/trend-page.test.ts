@@ -1,0 +1,263 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  gateProblems,
+  isDue,
+  isTrendRegion,
+  localNameOk,
+  nextStatus,
+  orderCandidates,
+  ordersPerDay,
+  pageFacts,
+  roomLeft,
+  salesFrom,
+  TREND_REGIONS,
+  trendBuyHref,
+  trendSlug,
+  type TrendListing,
+  type TrendPageBody,
+} from '../lib/trend-page';
+import { trendCopy, TREND_LANGS } from '../lib/trend-page-copy';
+import { pickTop } from '../lib/trend-pick';
+import { pickSet } from '../lib/popcorn';
+import { sweepCategories, FEATURED_POOLS } from '../lib/hot-sweep';
+import { videoPhrases, youtubeEnabled } from '../lib/youtube-trends';
+import { trendSitemapUrls } from '../lib/trend-page-sitemap';
+import { getRegion } from '../lib/regions';
+
+const reviews = (avg = 4.8, n = 200, written = 40, low = 2) => ({
+  averageStars: avg,
+  ratingCount: n,
+  writtenCount: written,
+  histogram: { 1: low, 2: 0, 3: 2, 4: 20, 5: n - low - 22 } as Record<1 | 2 | 3 | 4 | 5, number>,
+  praise: null,
+  complaint: null,
+  photos: [],
+});
+
+const listing = (id: string, over: Partial<TrendListing> = {}): TrendListing => ({
+  id,
+  title: `Heated vest ${id}`,
+  price: 20,
+  currency: 'USD',
+  imageUrl: `https://ae01.alicdn.com/${id}.jpg`,
+  affiliateLink: `https://s.click.aliexpress.com/e/_${id}`,
+  volume: 1000,
+  rating: 96,
+  perDay: 3,
+  trackedDays: 8,
+  reviews: reviews(),
+  ...over,
+});
+
+const body = (over: Partial<TrendPageBody> = {}): TrendPageBody => ({
+  topic: 'heated vest',
+  name: 'Heated Vest',
+  region: 'us',
+  listings: [listing('1000000001'), listing('1000000002'), listing('1000000003')],
+  topPickId: '1000000001',
+  priceHistory: [],
+  ordersPerDay: [],
+  checkedAt: '2026-12-08',
+  source: 'radar',
+  ...over,
+});
+
+test('slugs are ASCII and stable, with a hash for non-Latin topics', () => {
+  assert.equal(trendSlug('Heated Vest'), 'heated-vest');
+  assert.equal(trendSlug('Crème  brûlée torch!'), 'creme-brulee-torch');
+  const he = trendSlug('אפוד מחומם');
+  assert.match(he, /^trend-[0-9a-z]+$/);
+  assert.equal(he, trendSlug('אפוד מחומם'));
+});
+
+test('orders per day come from consecutive readings at most three days apart', () => {
+  const r = [
+    { day: '2026-12-01', volume: 100 },
+    { day: '2026-12-02', volume: 110 },
+    { day: '2026-12-04', volume: 130 },
+    { day: '2026-12-09', volume: 200 },
+  ];
+  assert.deepEqual(ordersPerDay(r), [
+    { day: '2026-12-02', units: 10 },
+    { day: '2026-12-04', units: 10 },
+  ]);
+  assert.deepEqual(salesFrom(r), { perDay: 10, trackedDays: 8 });
+  assert.deepEqual(salesFrom(r.slice(0, 2)), { perDay: null, trackedDays: 1 });
+});
+
+test('a page passing every gate has no problems', () => {
+  assert.deepEqual(gateProblems(body(), 'en'), []);
+});
+
+test('each gate names what is missing', () => {
+  const has = (b: TrendPageBody, lang: string, word: string) => gateProblems(b, lang).some((p) => p.startsWith(word));
+  assert.ok(has(body({ listings: [listing('1'), listing('2')] }), 'en', 'listings'));
+  assert.ok(has(body({ topPickId: null }), 'en', 'top-pick'));
+  assert.ok(has(body({ topPickId: '999' }), 'en', 'top-pick'));
+  assert.ok(has(body({ listings: [1, 2, 3].map((i) => listing(String(i), { trackedDays: 5 })) }), 'en', 'tracked'));
+  assert.ok(has(body({ listings: [1, 2, 3].map((i) => listing(String(i), { perDay: null })) }), 'en', 'tracked'));
+  assert.ok(has(body({ listings: [1, 2, 3].map((i) => listing(String(i), { perDay: 1 })) }), 'en', 'selling'));
+  assert.ok(has(body(), 'he', 'name'), 'an English name on a Hebrew page');
+  assert.ok(has(body({ listings: [listing('1', { price: 0 }), listing('2'), listing('3')] }), 'en', 'listing'));
+  assert.ok(has(body({ listings: [listing('1', { imageUrl: '' }), listing('2'), listing('3')] }), 'en', 'listing'));
+});
+
+test('a page sharing most listings with another live page is a duplicate', () => {
+  const others = [{ slug: 'heated-jacket', topic: 'heated jacket', ids: ['1000000001', '1000000002', '9'] }];
+  assert.ok(gateProblems(body(), 'en', others).some((p) => p.startsWith('duplicate')));
+  assert.deepEqual(gateProblems(body(), 'en', [{ ...others[0], topic: 'heated vest' }]), [], 'itself is not a duplicate');
+  assert.deepEqual(gateProblems(body(), 'en', [{ ...others[0], ids: ['1000000001', '8', '9'] }]), []);
+});
+
+test('every buy link goes through our redirect', () => {
+  assert.match(trendBuyHref(listing('1005001234567890')), /^\/api\/go\?u=/);
+  assert.equal(trendBuyHref(listing('1005001234567890', { affiliateLink: 'https://www.aliexpress.com/item/1005001234567890.html' })), '/api/go?id=1005001234567890');
+  assert.equal(trendBuyHref(listing('1005001234567890', { affiliateLink: '' })), '/api/go?id=1005001234567890');
+  assert.equal(trendBuyHref(listing('1005001234567890', { affiliateLink: 'https://example.com/x' })), '/api/go?id=1005001234567890');
+});
+
+test('a heading name is short, plain and in the page script', () => {
+  assert.equal(localNameOk('Heated Vest', 'en'), true);
+  assert.equal(localNameOk('Beheizte Weste', 'de'), true);
+  assert.equal(localNameOk('אפוד מחומם', 'he'), true);
+  assert.equal(localNameOk('אפוד LED', 'he'), false);
+  assert.equal(localNameOk('אפוד מחומם', 'en'), false);
+  assert.equal(localNameOk('Heated Vest 2026 Best Buy For Men Winter', 'en'), false);
+  assert.equal(localNameOk('Vest: <b>', 'en'), false);
+  assert.equal(localNameOk('', 'en'), false);
+});
+
+test('cadence: held pages go live only with room, live pages that fail come down', () => {
+  const held = { status: 'held' as const, createdOn: '2026-12-01', liveOn: null, refreshedOn: '2026-12-07' };
+  const live = { status: 'live' as const, createdOn: '2026-11-01', liveOn: '2026-11-10', refreshedOn: '2026-12-01' };
+  const room = { today: 1, week: 5 };
+  assert.equal(nextStatus(held, [], room, '2026-12-08'), 'live');
+  assert.equal(nextStatus(held, [], { today: 0, week: 5 }, '2026-12-08'), 'held');
+  assert.equal(nextStatus(held, [], { today: 2, week: 0 }, '2026-12-08'), 'held');
+  assert.equal(nextStatus(held, ['tracked'], room, '2026-12-08'), 'held');
+  assert.equal(nextStatus(held, ['tracked'], room, '2026-12-31'), 'retired');
+  assert.equal(nextStatus(live, [], room, '2026-12-08'), 'live');
+  assert.equal(nextStatus(live, ['selling'], room, '2026-12-08'), 'retired');
+  assert.equal(nextStatus({ ...live, status: 'retired' }, [], room, '2026-12-08'), 'retired');
+  assert.equal(isDue(live, '2026-12-08'), true);
+  assert.equal(isDue(live, '2026-12-05'), false);
+  assert.equal(isDue(held, '2026-12-08'), true);
+  assert.equal(isDue(held, '2026-12-07'), false);
+});
+
+test('at most two new live pages a day and ten a week per region', () => {
+  assert.deepEqual(roomLeft([], '2026-12-08'), { today: 2, week: 10 });
+  assert.deepEqual(roomLeft(['2026-12-08', '2026-12-08', '2026-12-03', null, '2026-11-01'], '2026-12-08'), { today: 0, week: 7 });
+});
+
+test('candidates: assistant landings first, then rising, then buyers only; skips taken and guide topics', () => {
+  const out = orderCandidates({
+    landed: ['Popcorn Pens', 'heated vest'],
+    radar: [
+      { topic: 'mini projector', score: 3, action: 'write' },
+      { topic: 'heated vest', score: 9, action: 'write' },
+      { topic: 'neck fan', score: 5, action: 'watch' },
+      { topic: 'labubu', score: 8, action: 'refresh' },
+      { topic: 'ice roller', score: 7, action: 'write' },
+    ],
+    taken: new Set(['mini-projector']),
+    covered: (t) => t === 'popcorn pens',
+  });
+  assert.deepEqual(out.map((c) => [c.topic, c.source]), [
+    ['heated vest', 'assistant-landing'],
+    ['ice roller', 'radar'],
+    ['neck fan', 'radar-buyers'],
+  ]);
+});
+
+test('page facts are the recorded numbers', () => {
+  const b = body({ listings: [listing('1', { price: 12, perDay: 2 }), listing('2', { price: 30, perDay: 9 }), listing('3', { perDay: null })], topPickId: '1' });
+  const f = pageFacts(b);
+  assert.equal(f.min, 12);
+  assert.equal(f.max, 30);
+  assert.equal(f.count, 3);
+  assert.deepEqual(f.bestSeller, { title: 'Heated vest 2', perDay: 9 });
+  assert.equal(f.top?.id, '1');
+});
+
+test('the top pick skips listings with few written reviews, many low ratings or a price far above the rest', () => {
+  const found = [
+    { id: 'cheap-few', price: 10, reviews: reviews(5, 30, 5) },
+    { id: 'low', price: 10, reviews: reviews(4.9, 200, 40, 40) },
+    { id: 'pricey', price: 100, reviews: reviews(5, 500) },
+    { id: 'ok', price: 12, reviews: reviews(4.6, 300) },
+    { id: 'best', price: 14, reviews: reviews(4.8, 300) },
+    { id: 'none', price: 11, reviews: null },
+  ];
+  assert.equal(pickTop(found)?.id, 'best');
+  assert.equal(pickSet(found)?.id, 'best', 'the popcorn pens page uses the same rule');
+  assert.equal(pickTop([]), null);
+});
+
+test('trend regions are the ones the radar scans, and each has full copy in its language', () => {
+  assert.ok(isTrendRegion('us') && isTrendRegion('il') && !isTrendRegion('eu'));
+  for (const r of TREND_REGIONS) {
+    const lang = getRegion(r).lang;
+    assert.ok(TREND_LANGS.includes(lang), `${r} (${lang}) has trend page copy`);
+    const c = trendCopy(lang);
+    for (const [k, v] of Object.entries(c)) {
+      if (typeof v === 'string') assert.ok(v.trim().length > 0, `${lang}.${k}`);
+    }
+    if (lang === 'he') {
+      const text = JSON.stringify(c);
+      assert.ok(!/[A-Za-z]{3,}/.test(c.h1('אפוד מחומם') + c.intro(3) + c.pickWhy + c.buy.replace('AliExpress', '')), 'Hebrew copy has no English words');
+      assert.ok(text.length > 0);
+    }
+  }
+});
+
+test('the copy never promises more than the data shows', () => {
+  for (const lang of TREND_LANGS) {
+    const text = JSON.stringify(trendCopy(lang)) + trendCopy(lang).intro(5) + trendCopy(lang).description('x', 5);
+    assert.ok(!/guarantee|unbeatable|best price|lowest price|free shipping/i.test(text), lang);
+  }
+});
+
+test('the hot sweep rotates through the busiest featured categories', () => {
+  assert.ok(FEATURED_POOLS.includes('Hot Product') && FEATURED_POOLS.includes('weeklydeals'));
+  const p = (second: string, first = '1') => ({ categoryIds: [first, second] });
+  const products = [p('10'), p('10'), p('10'), p('20'), p('20'), p('30'), p('40'), p('50'), p('', '60'), p('x')];
+  assert.deepEqual(sweepCategories(products, 0, 3), ['10', '20', '30']);
+  assert.deepEqual(sweepCategories(products, 1, 3), ['20', '30', '40']);
+  assert.deepEqual(sweepCategories(products, 5, 3), ['60', '10', '20'], 'wraps, and falls back to the first level');
+  assert.deepEqual(sweepCategories([p('10'), p('20')], 7, 4), ['10', '20']);
+  assert.deepEqual(sweepCategories([], 3), []);
+});
+
+test('the YouTube source stays off without its key and flag', () => {
+  const before = { flag: process.env.TREND_YOUTUBE, key: process.env.YOUTUBE_API_KEY };
+  delete process.env.YOUTUBE_API_KEY;
+  process.env.TREND_YOUTUBE = '1';
+  assert.equal(youtubeEnabled(), false);
+  process.env.YOUTUBE_API_KEY = 'k';
+  delete process.env.TREND_YOUTUBE;
+  assert.equal(youtubeEnabled(), false);
+  process.env.TREND_YOUTUBE = '1';
+  assert.equal(youtubeEnabled(), true);
+  if (before.flag === undefined) delete process.env.TREND_YOUTUBE; else process.env.TREND_YOUTUBE = before.flag;
+  if (before.key === undefined) delete process.env.YOUTUBE_API_KEY; else process.env.YOUTUBE_API_KEY = before.key;
+  const phrases = videoPhrases(
+    [
+      { id: 'a', title: 'I tried the viral heated vest for a week' },
+      { id: 'b', title: 'Heated vest review: worth it?' },
+      { id: 'c', title: 'Taylor Swift live' },
+    ],
+    new Set()
+  );
+  assert.ok(phrases.includes('heated vest'), phrases.join(','));
+});
+
+test('the sitemap lists live pages only, and the hub once it has three', () => {
+  const page = (slug: string, region = 'us') => ({ slug, region, topic: slug, status: 'live' as const, body: body(), problems: [], createdOn: '2026-12-01', liveOn: '2026-12-08', refreshedOn: '2026-12-08' });
+  const two = trendSitemapUrls('us', [page('a'), page('b'), page('c', 'uk')]);
+  assert.deepEqual(two.map((u) => u.loc.replace(/^https?:\/\/[^/]+/, '')), ['/us/trend/a', '/us/trend/b']);
+  const three = trendSitemapUrls('us', [page('a'), page('b'), page('c')]);
+  assert.equal(three[0].loc.replace(/^https?:\/\/[^/]+/, ''), '/us/trend');
+  assert.deepEqual(trendSitemapUrls('eu', [page('a', 'eu')]), []);
+});

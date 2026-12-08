@@ -1,0 +1,143 @@
+/**
+ * Live lookups behind a trend page: the listings that name the topic, their
+ * buyer reviews and our own daily readings of them. Server only.
+ */
+import { getProductsByIds, searchAliExpress, type SearchProduct } from './aliexpress';
+import { passesFeaturedGate } from './quality';
+import { fetchProductReviews, type ProductReviews } from './reviews';
+import { getRegion } from './regions';
+import { chooseListings } from './trend-article';
+import { DEFAULT_MODEL } from './trend-engine';
+import { listingsNaming } from './trending-now';
+import { pickTop } from './trend-pick';
+import { readTracked } from './trend-page-store';
+import { watchProduct } from './trend-velocity';
+import { LANGUAGE_NAME } from './trend-page-copy';
+import {
+  MAX_LISTINGS,
+  localNameOk,
+  ordersPerDay,
+  salesFrom,
+  titleCase,
+  type TrendListing,
+  type TrendPageBody,
+  type TrendReview,
+  type TrendSource,
+} from './trend-page';
+
+const QUOTE_MIN = 15;
+const QUOTE_MAX = 220;
+
+/** One buyer's words each way, copied as written, and up to four buyer photos. */
+export function reviewDigest(r: ProductReviews | null): TrendReview | null {
+  if (!r || !r.ratingCount) return null;
+  const quotable = (x: { text: string }) => x.text.length >= QUOTE_MIN && x.text.length <= QUOTE_MAX;
+  const praise = r.reviews.find((x) => x.stars >= 4 && quotable(x));
+  const complaint = r.reviews.find((x) => x.stars <= 3 && quotable(x));
+  return {
+    averageStars: r.averageStars,
+    ratingCount: r.ratingCount,
+    writtenCount: r.writtenCount,
+    histogram: r.histogram,
+    praise: praise ? praise.text : null,
+    complaint: complaint ? complaint.text : null,
+    photos: r.reviews.flatMap((x) => x.photos).slice(0, 4),
+  };
+}
+
+/**
+ * The product type in the page language. English pages use the topic itself;
+ * others ask the model on the AI Gateway for the shopper's word, and keep it
+ * only when it passes localNameOk. No key, or a bad answer, leaves the page held.
+ */
+export async function localName(topic: string, lang: string, gatewayToken?: string, known?: string): Promise<string> {
+  if (lang === 'en') return titleCase(topic);
+  if (known && localNameOk(known, lang)) return known;
+  const key = gatewayToken || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  if (!key) return '';
+  try {
+    const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.TREND_ARTICLE_MODEL || DEFAULT_MODEL,
+        temperature: 0,
+        max_tokens: 30,
+        messages: [
+          {
+            role: 'system',
+            content: `You name product types for an online shop. Reply with the ${LANGUAGE_NAME[lang] || 'English'} words a shopper would type for the product type you are given, one to four words, written entirely in that language's script, with no brand names, quotes or punctuation.`,
+          },
+          { role: 'user', content: topic },
+        ],
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const data: any = await res.json().catch(() => null);
+    const name = String(data?.choices?.[0]?.message?.content || '').trim().replace(/^["'«“]+|["'»”.]+$/g, '');
+    return localNameOk(name, lang) ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Listings matched on English titles (they name the product the same way everywhere), then priced and titled for the region. */
+async function topicListings(topic: string, region: string): Promise<SearchProduct[]> {
+  const found = (await searchAliExpress(topic, region, 40, 'EN').catch(() => [] as SearchProduct[]))
+    .filter(passesFeaturedGate)
+    .filter((p) => listingsNaming(topic, [p]) === 1);
+  const chosen = chooseListings(found, MAX_LISTINGS);
+  if (!chosen.length) return [];
+  const local = await getProductsByIds(chosen.map((p) => p.id), region).catch(() => [] as SearchProduct[]);
+  const byId = new Map(local.map((p) => [p.id, p]));
+  return chosen.map((p) => byId.get(p.id)).filter((p): p is SearchProduct => !!p && p.price > 0);
+}
+
+export async function buildTrendBody(
+  sql: any,
+  input: { topic: string; region: string; source: TrendSource; gatewayToken?: string; knownName?: string; dry?: boolean }
+): Promise<TrendPageBody> {
+  const { topic, region, source } = input;
+  const lang = getRegion(region).lang;
+  const [products, name] = await Promise.all([
+    topicListings(topic, region),
+    localName(topic, lang, input.gatewayToken, input.knownName),
+  ]);
+  const ids = products.map((p) => p.id);
+  if (!input.dry) for (const p of products) await watchProduct(region, { id: p.id, volume: p.volume, price: p.price }, 'id').catch(() => false);
+  const [reviews, tracked] = await Promise.all([
+    Promise.all(products.map((p) => fetchProductReviews(p.id, region, { pageSize: 20, timeoutMs: 6000 }).catch(() => null))),
+    readTracked(sql, region, ids).catch(() => new Map()),
+  ]);
+
+  const listings: TrendListing[] = products.map((p, i) => {
+    const readings = tracked.get(p.id) || [];
+    return {
+      id: p.id,
+      title: p.title,
+      price: p.price,
+      currency: p.currency,
+      imageUrl: p.imageUrl,
+      affiliateLink: p.affiliateLink,
+      volume: p.volume,
+      rating: p.rating,
+      ...(p.videoUrl ? { videoUrl: p.videoUrl } : {}),
+      ...salesFrom(readings.slice(-15)),
+      reviews: reviewDigest(reviews[i]),
+    };
+  });
+
+  const top = pickTop(listings.map((l) => ({ ...l, reviews: l.reviews })));
+  const topReadings = top ? tracked.get(top.id) || [] : [];
+  return {
+    topic,
+    name,
+    region,
+    listings: top ? [top, ...listings.filter((l) => l.id !== top.id)] : listings,
+    topPickId: top ? top.id : null,
+    priceHistory: topReadings.filter((r: { price: number | null }) => r.price != null && r.price > 0).map((r: { day: string; price: number }) => ({ day: r.day, price: r.price })),
+    ordersPerDay: ordersPerDay(topReadings),
+    checkedAt: new Date().toISOString(),
+    source,
+  };
+}

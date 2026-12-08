@@ -18,6 +18,8 @@ import type { RegionConfig } from '../../lib/regions';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../lib/cache';
 import { ratesFor, readRisers, ShownRiser } from '../../lib/trending-pages';
 import { productImage } from '../../lib/img';
+import { isTrendRegion } from '../../lib/trend-page';
+import { trendCopy } from '../../lib/trend-page-copy';
 
 interface TrendingProduct extends SearchProduct {
   trendReason: string;
@@ -32,6 +34,8 @@ interface TrendingPageProps {
   config: RegionConfig;
   products: TrendingProduct[];
   risers: ShownRiser[];
+  /** Live trend pages in this region; the hub link shows only when there is one. */
+  trendPages: number;
   rtl: boolean;
   generatedAt: string;
 }
@@ -144,7 +148,7 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
   return (await withProductPageOffers(shortlist, region)).slice(0, limit);
 }
 
-export default function TrendingPage({ region, config, products, risers, rtl, generatedAt }: TrendingPageProps) {
+export default function TrendingPage({ region, config, products, risers, trendPages = 0, rtl, generatedAt }: TrendingPageProps) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/trending`;
   const ogImage = getCollectionOgImage('trending', rtl ? 'מוצרים טרנדיים 2026' : 'Trending Products 2026', lang);
@@ -315,6 +319,13 @@ export default function TrendingPage({ region, config, products, risers, rtl, ge
           <p className="text-xs mt-2" style={{ color: 'var(--shopli-warm-gray)' }}>
             {t(copy.updated)} {generatedAt}
           </p>
+          {trendPages > 0 && (
+            <p className="text-sm font-semibold mt-3">
+              <a href={`/${region}/trend`} className="underline underline-offset-2" style={{ color: 'var(--shopli-orange-text)' }}>
+                {trendCopy(config.lang).hubLink}
+              </a>
+            </p>
+          )}
         </div>
 
         {risers.length > 0 && (
@@ -409,7 +420,11 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
 
-  const [products, risers] = await Promise.all([fetchTrendingProducts(region, 30), readRisers(region)]);
+  const [products, risers, trendPages] = await Promise.all([
+    fetchTrendingProducts(region, 30),
+    readRisers(region),
+    isTrendRegion(region) ? import('../../lib/trend-page-store').then((m) => m.liveTrendPages(region)).then((p) => p.length).catch(() => 0) : Promise.resolve(0),
+  ]);
   const generatedAt = new Date().toISOString().split('T')[0];
 
   // SEO landing page updated daily — let the edge cache absorb renders.
@@ -424,6 +439,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       config,
       products: JSON.parse(JSON.stringify(products)),
       risers,
+      trendPages,
       rtl,
       generatedAt,
     },

@@ -10,6 +10,7 @@ import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
 import { listDemandPages } from '../lib/product-copy';
 import { listCataloguePages } from '../lib/feed-store';
+import { liveTrendPagesForSitemap, trendSitemapUrls } from '../lib/trend-page-sitemap';
 const { ENDED_PRODUCTS } = require('../lib/ended-products') as { ENDED_PRODUCTS: Record<string, unknown> };
 
 function xmlEncode(s: string): string {
@@ -140,6 +141,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     });
   }
 
+  const trendLive = await liveTrendPagesForSitemap();
   // Regional homepages
   for (const region of regionCodes) {
     urls.push({
@@ -169,6 +171,8 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       { loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 },
     );
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
+    // Trend pages that passed their gates, and their hub once it lists three (lib/trend-page-sitemap.ts).
+    urls.push(...trendSitemapUrls(region, trendLive));
     // Collections hub — links every collection page, grouped by theme
     urls.push({
       loc: `${SITE_URL}/${region}/collections`,
