@@ -75,3 +75,11 @@ test('rankForFeature never empties a list', () => {
   const out = rankForFeature([{ id: 'a', rating: 70, volume: 50 }]);
   assert.equal(out.length, 1);
 });
+
+test('rankForFeature ignores commission rate', () => {
+  const out = rankForFeature([
+    { id: 'low', rating: 96, volume: 2000, commissionRate: 1 },
+    { id: 'high', rating: 96, volume: 2000, commissionRate: 18 },
+  ]);
+  assert.deepEqual(out.map((p) => p.id), ['low', 'high']);
+});

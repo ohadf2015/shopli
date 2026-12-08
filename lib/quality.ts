@@ -122,11 +122,10 @@ export function passesFeaturedGate(p: QualityInput): boolean {
  * products to top the list up. Fails open like filterQuality: a section is
  * never emptied by this, it is only reordered and trimmed of the tail.
  */
-export function rankForFeature<T extends QualityInput & { commissionRate?: number }>(items: T[]): T[] {
+export function rankForFeature<T extends QualityInput>(items: T[]): T[] {
   const kept = items.filter(passesQualityGate);
   const pool = kept.length > 0 ? kept : items.slice();
   return pool.sort((a, b) =>
     Number(passesFeaturedGate(b)) - Number(passesFeaturedGate(a))
-    || qualityScore(b) - qualityScore(a)
-    || (b.commissionRate ?? 0) - (a.commissionRate ?? 0));
+    || qualityScore(b) - qualityScore(a));
 }
