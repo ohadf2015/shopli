@@ -29,6 +29,18 @@ test('lowest recorded price counts as good even if close to median', () => {
   assert.equal(v.isLowest, true);
 });
 
+test('a price that never moved is not a lowest price', () => {
+  const v = computeVerdict({ priceNow: 10, rating: 95, history: series([10, 10, 10, 10, 10, 10]) });
+  assert.equal(v.isLowest, false);
+  assert.equal(v.kind, 'fair');
+});
+
+test('sparkline keeps a 1% move small', () => {
+  const { solid } = sparklineSegments(series([33, 32.8, 32.8, 32.8, 32.8]), 32.8, 320, 72);
+  const ys = solid.join(' ').split(' ').map((pt) => Number(pt.split(',')[1]));
+  assert.ok(Math.max(...ys) - Math.min(...ys) < 72 * 0.1);
+});
+
 test('well above its own median → wait', () => {
   const v = computeVerdict({ priceNow: 15, rating: 96, history: series([10, 10, 11, 10, 12, 10]) });
   assert.equal(v.kind, 'wait');
