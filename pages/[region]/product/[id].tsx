@@ -579,7 +579,7 @@ export default function ProductPage({
             target="_blank"
             rel="nofollow sponsored noopener noreferrer"
             data-cta="pdp_sticky"
-            className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-bold rounded-xl py-3 whitespace-nowrap"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-bold rounded-xl py-3 whitespace-nowrap transition-transform duration-150 active:scale-[0.97]"
             style={{ background: 'var(--shopli-orange)', boxShadow: '0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1)', color: '#141414' }}
             data-product-id={product.id}
             data-product-title={product.title}

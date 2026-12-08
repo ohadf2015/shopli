@@ -132,8 +132,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         <p className="text-sm m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
           {sub}
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-          {cards.map((c, i) => (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          {cards.slice(0, cards.length < 4 ? cards.length : cards.length - (cards.length % 4)).map((c, i) => (
             <RailCard key={c.productId} c={c} region={region} sym={sym} rtl={rtl} rail={`home_${id}`} lead={lead && i < 2} buy />
           ))}
         </div>
