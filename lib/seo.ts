@@ -1,5 +1,4 @@
 import { REGIONS, RegionCode } from './regions';
-import { goByIdPath } from './out-link';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tryshopli.com';
 export const SITE_NAME = 'Shopli';
@@ -351,19 +350,6 @@ export function faqJsonLd(faqs: Array<{ question: string; answer: string }>) {
   };
 }
 
-
-/**
- * The affiliate buy link for the product a Shopli product-page URL describes
- * (/{region}/product/{id}). Structured-data offers point here so a crawler or
- * agent that follows the offer lands on the affiliate path, never on a bare
- * AliExpress URL. Null when the URL is not a product page.
- */
-export function offerBuyUrl(pdpUrl: string): string | null {
-  const m = /\/([a-z]{2})\/product\/(\d{10,20})(?:[/?#]|$)/.exec(pdpUrl);
-  const path = m ? goByIdPath(m[2], 'jsonld', m[1]) : null;
-  return path ? `${SITE_URL}${path}` : null;
-}
-
 export function productJsonLd({
   title,
   description,
@@ -377,7 +363,6 @@ export function productJsonLd({
   sku,
   region,
   priceValidUntil,
-  offerUrl,
 }: {
   title: string;
   description?: string;
@@ -394,8 +379,6 @@ export function productJsonLd({
   region?: string;
   /** ISO date YYYY-MM-DD; defaults to +30 days for deal freshness */
   priceValidUntil?: string;
-  /** Where the offer sends a buyer. Defaults to the affiliate link derived from `url`; `url` stays the canonical product page. */
-  offerUrl?: string;
 }) {
   const validUntil =
     priceValidUntil ||
@@ -410,7 +393,7 @@ export function productJsonLd({
     price !== undefined && currency
       ? {
           '@type': 'Offer',
-          url: offerUrl || offerBuyUrl(url) || url,
+          url,
           priceCurrency: currency,
           price: Number(price).toFixed(2),
           availability,
@@ -480,7 +463,7 @@ export function productGroupJsonLd({
       p.price !== undefined && p.currency
         ? {
             '@type': 'Offer',
-            url: offerBuyUrl(p.url) || p.url,
+            url: p.url,
             priceCurrency: p.currency,
             price: Number(p.price).toFixed(2),
             availability: 'https://schema.org/InStock',

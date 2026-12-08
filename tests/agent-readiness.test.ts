@@ -7,7 +7,7 @@ import { compareForAgent } from '../lib/agent-compare';
 import { handleMcp, MCP_PROTOCOL_VERSIONS } from '../lib/mcp';
 import { SHOPLI_MCP_TOOLS } from '../lib/shopli-mcp-tools';
 import { mcpOriginAllowed, allowedMcpOrigins } from '../lib/mcp-origin';
-import { productJsonLd, productGroupJsonLd, listingProductsJsonLd, offerBuyUrl, SITE_URL } from '../lib/seo';
+import { productJsonLd, productGroupJsonLd, listingProductsJsonLd, SITE_URL } from '../lib/seo';
 import { homeMarkdown } from '../lib/home-markdown';
 import { productMarkdown } from '../lib/product-markdown';
 import { getRegion } from '../lib/regions';
@@ -98,20 +98,17 @@ test('compare_products: refuses fewer than two products, non-AliExpress links, a
   assert.equal(viaRpc.result.isError, true);
 });
 
-test('JSON-LD: Offer.url is the affiliate buy link, Product.url stays the product page', () => {
+test('JSON-LD: Offer.url stays the canonical, crawlable product page (Ohad 2026-12-08)', () => {
   const pdp = `${SITE_URL}/eu/product/${ID1}`;
   const ld: any = productJsonLd({ title: 'T', url: pdp, price: 3.35, currency: 'EUR', region: 'eu' });
   assert.equal(ld.url, pdp);
-  assert.equal(ld.offers.url, `${SITE_URL}/api/go?id=${ID1}&src=jsonld&pid=${ID1}&region=eu`);
-  assert.equal(offerBuyUrl(`${pdp}?utm_source=x`), ld.offers.url);
-  // An explicit offer URL wins; a page that is not a product page keeps its own URL.
-  assert.equal((productJsonLd({ title: 'T', url: pdp, price: 1, currency: 'EUR', offerUrl: 'https://x.test/buy' }) as any).offers.url, 'https://x.test/buy');
-  assert.equal((productJsonLd({ title: 'T', url: `${SITE_URL}/eu/collection/x`, price: 1, currency: 'EUR' }) as any).offers.url, `${SITE_URL}/eu/collection/x`);
-  // Listing pages and comparison groups get the same treatment.
+  assert.equal(ld.offers.url, pdp);
+  // Listing pages and comparison groups keep the product page on their offers too.
   const listing: any[] = listingProductsJsonLd('L', `${SITE_URL}/eu`, 'eu', 'EUR', [{ id: ID1, title: 'T', imageUrl: '', price: 2 }]);
-  assert.ok(viaGo(listing.find((x) => x['@type'] === 'Product').offers.url));
+  assert.equal(listing.find((x) => x['@type'] === 'Product').offers.url, pdp);
   const group: any = productGroupJsonLd({ name: 'G', description: 'd', url: `${SITE_URL}/eu/compare`, products: [{ title: 'A', url: pdp, price: 1, currency: 'EUR' }, { title: 'B', url: `${SITE_URL}/eu/product/${ID2}`, price: 2, currency: 'EUR' }] });
-  assert.ok(group.hasVariant.every((v: any) => viaGo(v.offers.url) && v.url.includes('/product/')));
+  assert.ok(group.hasVariant.every((v: any) => v.offers.url === v.url && v.url.includes('/product/')));
+  assert.ok(!/\/api\/go/.test(JSON.stringify([ld, listing, group])));
 });
 
 test('home markdown: every product line has a Buy link next to the product page', () => {

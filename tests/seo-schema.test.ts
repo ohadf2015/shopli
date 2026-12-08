@@ -79,9 +79,7 @@ test('listingProductsJsonLd lists each card as a Product linked to its on-site p
   assert.equal(products.length, 2);
   assert.equal(products[0].offers.price, '2.12');
   assert.equal(products[0].offers.priceCurrency, 'EUR');
-  // The offer is the affiliate buy link; the product's own url stays its on-site page.
-  assert.equal(products[0].offers.url, 'https://www.tryshopli.com/api/go?id=1005007791905416&src=jsonld&pid=1005007791905416&region=eu');
-  assert.equal(products[0].url, 'https://www.tryshopli.com/eu/product/1005007791905416');
+  assert.equal(products[0].offers.url, 'https://www.tryshopli.com/eu/product/1005007791905416');
   assert.equal(products[0].sku, '1005007791905416');
   assert.ok(products.every((p) => !p.aggregateRating));
   assert.deepEqual(listingProductsJsonLd('x', 'u', 'eu', 'EUR', []), []);
