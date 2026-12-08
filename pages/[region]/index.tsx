@@ -5,6 +5,7 @@ import DealAlertsForm from '../../components/DealAlertsForm';
 import MoodBoardsRow from '../../components/MoodBoardsRow';
 import SeasonalGuides from '../../components/SeasonalGuides';
 import VideoHero from '../../components/VideoHero';
+import SaleReportPromo from '../../components/SaleReportPromo';
 import FeaturedOn from '../../components/FeaturedOn';
 import { isValidRegion, RegionCode } from '../../lib/regions';
 import type { RegionConfig } from '../../lib/regions';
@@ -17,6 +18,8 @@ import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
+import { saleReportPromoVisible } from '../../lib/sale-report';
+import { todayUtc } from '../../lib/weekly';
 
 /**
  * Home: "Is that AliExpress deal actually good?"
@@ -75,7 +78,7 @@ export const COPY = {
   },
 };
 
-export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf }: HomePageProps) {
+export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport }: HomePageProps & { saleReport?: boolean }) {
   const t = rtl ? COPY.he : COPY.en;
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
@@ -218,6 +221,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           section('finds', t.finds, t.findsSub, [...drops, ...sellers].slice(0, 8), true)
         )}
 
+        {saleReport && <SaleReportPromo region={region} lang={config.lang} rtl={rtl} />}
+
         <SeasonalGuides guides={guides} region={region} rtl={rtl} />
 
         {chips.length > 0 && (
@@ -281,5 +286,5 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
 
   cacheIfNotEmpty(res, found, PRICE_PAGE_CACHE);
 
-  return { props };
+  return { props: { ...props, saleReport: saleReportPromoVisible(todayUtc()) } };
 };
