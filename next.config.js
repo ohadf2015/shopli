@@ -3,7 +3,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.posthog.com https://growthradar.app https://server-production-14a9.up.railway.app https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.aliexpress-media.com https://*.alicdn.com https://oddities.app https://*.google-analytics.com https://*.googletagmanager.com",
+  "img-src 'self' data: blob: https://*.aliexpress-media.com https://*.alicdn.com https://oddities.app https://launchbuff.com https://thelaunchdirectory.com https://newtool.site https://dailypings.com https://starterbest.com https://*.google-analytics.com https://*.googletagmanager.com",
   "font-src 'self' data:",
   "connect-src 'self' https://*.posthog.com https://growthradar.app https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://server-production-14a9.up.railway.app",
   "media-src 'self' blob: https://*.aliexpress-media.com",

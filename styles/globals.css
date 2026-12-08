@@ -649,3 +649,7 @@ html:not([dir="rtl"]) .section-title {
 @keyframes pop-float { from { transform: translateY(-8px) scale(0.9); } to { transform: translateY(14px) scale(1.15); } }
 @keyframes pop-pulse { 0%, 85%, 100% { transform: scale(1); } 92% { transform: scale(1.04); } }
 @keyframes pop-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.featured-on a { filter: grayscale(1); opacity: 0.6; transition: filter 0.2s, opacity 0.2s; }
+.featured-on a:hover, .featured-on a:focus-visible { filter: none; opacity: 1; }
+.featured-on img { display: block; }

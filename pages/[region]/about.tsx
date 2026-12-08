@@ -1,5 +1,6 @@
 import { GetServerSideProps } from 'next';
 import Header from '../../components/Header';
+import FeaturedOn from '../../components/FeaturedOn';
 import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../lib/regions';
 import SeoHead from '../../components/SeoHead';
 import { SITE_URL } from '../../lib/seo';
@@ -213,6 +214,7 @@ export default function AboutPage({ region, config, rtl }: AboutPageProps) {
           ))}
         </div>
       </main>
+      <FeaturedOn lang={config.lang} />
     </>
   );
 }

@@ -5,6 +5,7 @@ import DealAlertsForm from '../../components/DealAlertsForm';
 import MoodBoardsRow from '../../components/MoodBoardsRow';
 import SeasonalGuides from '../../components/SeasonalGuides';
 import VideoHero from '../../components/VideoHero';
+import FeaturedOn from '../../components/FeaturedOn';
 import { isValidRegion, RegionCode } from '../../lib/regions';
 import type { RegionConfig } from '../../lib/regions';
 import { useEffect, useRef } from 'react';
@@ -265,6 +266,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
       </main>
 
       <DealAlertsForm source="home" rtl={rtl} />
+      <FeaturedOn lang={config.lang} />
     </>
   );
 }
