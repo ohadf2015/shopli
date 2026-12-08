@@ -96,7 +96,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
         {/* Desktop search */}
         <form
           onSubmit={onSearch}
-          className={hideSearch ? 'hidden' : 'hidden md:flex flex-1 max-w-md mx-4'}
+          className={hideSearch ? 'hidden' : 'hidden xl:flex flex-1 max-w-md mx-4'}
           role="search"
           toolname="search_site"
           tooldescription="Search shopli for AliExpress products by keyword or by pasting an AliExpress link."
@@ -123,7 +123,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
         </form>
 
         {/* Nav links — desktop */}
-        <nav className="hidden md:flex items-center gap-0.5 shrink-0">
+        <nav className="hidden lg:flex items-center gap-0.5 shrink-0">
           <Link
             href={`/${currentRegion}`}
             className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
@@ -259,7 +259,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
-            className="md:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="xl:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
             onClick={() => setSearchOpen(!searchOpen)}
             style={{ color: 'var(--shopli-navy)' }}
             aria-label={rtl ? 'חיפוש' : 'Search'}
@@ -324,7 +324,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
           <button
             type="button"
-            className="md:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="lg:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
             onClick={() => setMenuOpen(!menuOpen)}
             style={{ color: 'var(--shopli-navy)' }}
             aria-label={menuOpen ? (rtl ? 'סגור תפריט' : 'Close menu') : (rtl ? 'תפריט' : 'Menu')}
@@ -337,7 +337,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
       {/* Mobile search bar */}
       {searchOpen && (
-        <div className="md:hidden border-t border-[#141414] bg-white px-3 py-3">
+        <div className="xl:hidden border-t border-[#141414] bg-white px-3 py-3">
           <form onSubmit={onSearch} className="flex gap-2" role="search">
             <input
               ref={searchInputRef}
@@ -362,7 +362,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
       {/* Mobile nav */}
       {menuOpen && (
-        <div className="md:hidden border-t border-[#141414] bg-white px-3 pb-4 pt-2 space-y-0.5 max-h-[80vh] overflow-y-auto">
+        <div className="lg:hidden border-t border-[#141414] bg-white px-3 pb-4 pt-2 space-y-0.5 max-h-[80vh] overflow-y-auto">
           <Link
             href={`/${currentRegion}`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
