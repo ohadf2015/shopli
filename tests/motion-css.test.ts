@@ -31,3 +31,10 @@ test('reduced motion collapses every animation and transition', () => {
   }
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition/);
 });
+
+test('scroll stays native: no page-wide smooth scrolling, no blur on the sticky header, no vertical trap in rails', () => {
+  const read = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+  assert.doesNotMatch(css, /(^|\n)\s*html\s*\{\s*scroll-behavior:\s*smooth/, 'html must not smooth-scroll on every page');
+  assert.doesNotMatch(read('components/Header.tsx'), /backdrop-blur/, 'the sticky header must not blur what scrolls under it');
+  assert.match(read('components/PersonalRails.tsx'), /overflow-x-auto overflow-y-hidden/, 'fixed-height rails must not become vertical scroll containers');
+});

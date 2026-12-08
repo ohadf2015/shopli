@@ -15,7 +15,7 @@ const COPY: Record<string, { recent: string; because: (title: string) => string;
 };
 
 const RAIL_SIZE = 8;
-const ROW = 'relative grid grid-flow-col auto-cols-[10rem] sm:auto-cols-[12rem] gap-3 sm:gap-5 overflow-x-auto h-[18rem] sm:h-[20rem] pb-1';
+const ROW = 'relative grid grid-flow-col auto-cols-[10rem] sm:auto-cols-[12rem] gap-3 sm:gap-5 overflow-x-auto overflow-y-hidden overscroll-x-contain h-[18rem] sm:h-[20rem] pb-1';
 
 interface SimilarEntry {
   product: { id: string; title: string; price: number; imageUrl: string; category: string; discount?: string };

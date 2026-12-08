@@ -75,7 +75,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
   };
 
   return (
-    <header className="site-header sticky top-0 z-50 backdrop-blur-md" style={{ background: 'color-mix(in srgb, var(--shopli-cream) 92%, transparent)', borderBottom: '1px solid var(--shopli-line)' }}>
+    <header className="site-header sticky top-0 z-50" style={{ background: 'color-mix(in srgb, var(--shopli-cream) 92%, transparent)', borderBottom: '1px solid var(--shopli-line)' }}>
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link
