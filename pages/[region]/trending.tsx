@@ -394,8 +394,8 @@ export default function TrendingPage({ region, config, products, risers, rtl, ge
           </h2>
           <p className="text-sm leading-relaxed max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
             {rtl
-              ? 'הרשימה מתעדכנת כל יום ומבוססת על נתוני מכירות אמיתיים מאליאקספרס: כמות מכירות, הזמנות בשבוע האחרון, דירוג קונים והנחות נוכחיות.'
-              : 'This list is refreshed daily and ranked using real AliExpress signals: total sales, recent orders, buyer ratings and current discounts.'}
+              ? 'הרשימה מתעדכנת כל יום ומבוססת על נתוני מכירות אמיתיים מאליאקספרס: כמות מכירות, הזמנות בשבוע האחרון, דירוג קונים והנחות נוכחיות. המחיר ברשימה הוא האחרון שתועד אצלנו, ובעמוד המוצר מופיע המחיר באליאקספרס ברגע הפתיחה, ולכן ייתכן הבדל קטן.'
+              : 'This list is refreshed daily and ranked using real AliExpress signals: total sales, recent orders, buyer ratings and current discounts. The price in the list is the latest one we recorded; the product page shows the AliExpress price when you open it, so the two can differ slightly.'}
           </p>
         </section>
       </main>

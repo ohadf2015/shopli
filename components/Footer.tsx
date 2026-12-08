@@ -3,6 +3,7 @@ import { popcornCopy } from '../lib/popcorn-copy';
 import Link from 'next/link';
 import { getRegion, RegionCode } from '../lib/regions';
 import { winterCopy } from '../lib/winter';
+import { giftCopy, isGiftLang } from '../lib/gifts';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 
@@ -156,6 +157,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
 
   const links = [
     { href: `${base}/winter`, label: winterCopy(lang).nav },
+    ...(isGiftLang(lang) ? [{ href: `${base}/gifts`, label: giftCopy(lang).nav }] : []),
     { href: `${base}/trending`, label: t.trending },
     { href: `${base}/compare`, label: t.compare },
     { href: `${base}/blog`, label: t.guides },

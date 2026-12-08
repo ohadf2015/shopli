@@ -5,16 +5,22 @@ import { ensureAffiliateTracking } from '../lib/aliexpress';
 import { getDemoProducts } from '../lib/demo-products';
 import { sanitizeWishlistIds } from '../lib/newsletter';
 
-const TID = process.env.ALIEXPRESS_TRACKING_ID || 'shopli';
+import { outHref } from '../lib/out-link';
 
-test('bare item URL gets aff_fcid appended', () => {
+// A hand-written aff_fcid credits nobody; only an s.click promotion link does.
+// Untracked items keep their plain item URL, which pages render as /api/go?id=.
+
+test('bare item URL stays a plain item URL (no fake aff_fcid)', () => {
   const out = ensureAffiliateTracking('https://www.aliexpress.com/item/1005007001.html', '1005007001');
-  assert.equal(out, `https://www.aliexpress.com/item/1005007001.html?aff_fcid=${TID}`);
+  assert.equal(out, 'https://www.aliexpress.com/item/1005007001.html');
+  assert.equal(outHref(out), '/api/go?id=1005007001');
 });
 
-test('bare URL with existing query string uses &', () => {
-  const out = ensureAffiliateTracking('https://www.aliexpress.com/item/1.html?x=1', '1');
-  assert.equal(out, `https://www.aliexpress.com/item/1.html?x=1&aff_fcid=${TID}`);
+test('a hand-written aff_ parameter is dropped, not trusted', () => {
+  assert.equal(
+    ensureAffiliateTracking('https://www.aliexpress.com/item/1005007001.html?aff_fcid=abc', '1005007001'),
+    'https://www.aliexpress.com/item/1005007001.html',
+  );
 });
 
 test('s.click deep links are left untouched', () => {
@@ -22,16 +28,8 @@ test('s.click deep links are left untouched', () => {
   assert.equal(ensureAffiliateTracking(url, '1'), url);
 });
 
-test('URLs already carrying an aff_ param are left untouched', () => {
-  const url = 'https://www.aliexpress.com/item/1.html?aff_fcid=abc';
-  assert.equal(ensureAffiliateTracking(url, '1'), url);
-});
-
-test('empty URL falls back to a generated tracked link from the product id', () => {
-  assert.equal(
-    ensureAffiliateTracking('', '1005007001'),
-    `https://www.aliexpress.com/item/1005007001.html?aff_fcid=${TID}`,
-  );
+test('empty URL falls back to the item URL from the product id', () => {
+  assert.equal(ensureAffiliateTracking('', '1005007001'), 'https://www.aliexpress.com/item/1005007001.html');
 });
 
 test('non-AliExpress URLs are left untouched', () => {
@@ -39,10 +37,10 @@ test('non-AliExpress URLs are left untouched', () => {
   assert.equal(ensureAffiliateTracking(url, '1'), url);
 });
 
-test('every demo product carries a tracked affiliate link (kg 88 regression)', () => {
+test('every demo product leaves through /api/go', () => {
   for (const p of getDemoProducts('il', 'ILS')) {
-    assert.match(p.affiliateLink, /aff_fcid=/, `demo product ${p.id} has no tracking`);
-    assert.match(p.affiliateLink, new RegExp(`/item/${p.id}\\.html`), `demo product ${p.id} wrong item url`);
+    assert.doesNotMatch(p.affiliateLink, /aff_fcid=|^#$/, `demo product ${p.id} has a fake tracking link`);
+    assert.equal(outHref(p.affiliateLink), `/api/go?id=${p.id}`);
   }
 });
 

@@ -1,4 +1,5 @@
 import { GetServerSideProps } from 'next';
+import { blogHeroSrcSet } from '../../../lib/img';
 import Link from 'next/link';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
@@ -242,14 +243,22 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
           </header>
 
           {p.heroImage && (
-            <img
-              src={p.heroImage.src}
-              width={p.heroImage.width}
-              height={p.heroImage.height}
-              alt={t(p.heroImage.alt)}
-              className="w-full h-auto rounded-xl mb-6"
-              fetchpriority="high"
-            />
+            <picture>
+              <source
+                type="image/webp"
+                srcSet={blogHeroSrcSet(p.heroImage.src, p.heroImage.width)}
+                sizes="(max-width: 800px) calc(100vw - 32px), 768px"
+              />
+              <img
+                src={p.heroImage.src}
+                width={p.heroImage.width}
+                height={p.heroImage.height}
+                alt={t(p.heroImage.alt)}
+                className="w-full h-auto rounded-xl mb-6"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </picture>
           )}
 
           <div className="prose prose-gray max-w-none" style={{ color: 'var(--shopli-navy)' }}>
