@@ -2,6 +2,7 @@ import { getAllCollections } from './collections';
 import { getAllMoodboardSlugs } from './moodboards';
 import { getAllComparisonSlugs } from './comparisons';
 import { ALL_REGIONS } from './regions';
+import { GIFT_THEMES } from './gifts';
 
 /**
  * Pages whose first render is a slow chain of live AliExpress searches (mood
@@ -18,6 +19,8 @@ export function prewarmPaths(): string[] {
     paths.push(`/${code}`, `/${code}/trending`, `/${code}/winter`);
   }
   paths.push('/deals');
+  // Gift edits are each a few live searches; Israel is the market that earns, so only it is kept warm.
+  paths.push(...GIFT_THEMES.map((t) => `/il/gifts/${t.slug}`));
   paths.push(
     ...getAllMoodboardSlugs().map((s) => `/il/mood/${s}`),
     ...getAllComparisonSlugs().map((s) => `/il/compare/${s}`),

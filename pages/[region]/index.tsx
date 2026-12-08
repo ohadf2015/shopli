@@ -17,6 +17,7 @@ import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
+import GiftEditsRow from '../../components/GiftEditsRow';
 
 /**
  * Home: "Is that AliExpress deal actually good?"
@@ -219,6 +220,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         )}
 
         <SeasonalGuides guides={guides} region={region} rtl={rtl} />
+
+        <GiftEditsRow region={region} lang={config.lang} rtl={rtl} />
 
         {chips.length > 0 && (
           <section aria-labelledby="browse" className="flex flex-col gap-3">
