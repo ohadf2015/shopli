@@ -25,7 +25,9 @@ import { withHebrewTitles } from '../../../lib/hebrew-titles';
 import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
 import { waitUntil } from '@vercel/functions';
-import { getDemoProductById } from '../../../lib/demo-products';
+import { DEMO_PRODUCT_IDS, getDemoProductById } from '../../../lib/demo-products';
+import { getFamily } from '../../../lib/index-pages';
+import { pageIndexDecision } from '../../../lib/index-policy';
 import { getProductReviews } from '../../../lib/review-store';
 import type { ProductReviews } from '../../../lib/reviews';
 import {
@@ -65,6 +67,8 @@ interface ProductPageProps {
   verdict: Verdict;
   drop: DropProof | null;
   sparkline: { solid: string[]; gaps: string[] };
+  /** What search engines are told: noindex for a thin page, a canonical id for a duplicate of a better one. */
+  indexing: { noindex: boolean; canonicalId: string | null };
 }
 
 function ratingStars(rating: number): number {
@@ -94,6 +98,7 @@ export default function ProductPage({
   verdict,
   drop,
   sparkline,
+  indexing,
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/product/${productId}`;
@@ -211,7 +216,8 @@ export default function ProductPage({
         // A product exists in a region only if AliExpress ships it there; alternates to the
         // other seven regions were dead links the crawler reported as 404.
         hreflang={false}
-        canonical={pageUrl}
+        canonical={indexing.canonicalId ? `${SITE_URL}/${region}/product/${indexing.canonicalId}` : pageUrl}
+        noindex={indexing.noindex}
         jsonLd={structuredData}
       >
         <link rel="alternate" type="text/markdown" href={`/${region}/product/${productId}.md`} />
@@ -661,7 +667,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // pays a live fetch. Bounded tightly and null on any failure — this section
   // enriches the page, it must never be why the page is slow or blank.
   const related = relatedCollections(product);
-  const [reviews, history, rail] = await Promise.all([
+  const [reviews, history, rail, family] = await Promise.all([
     getProductReviews(productId, region, { timeoutMs: 2500 }),
     // Time-boxed: a cold database must not hold the page; no history just
     // means "new to our tracking".
@@ -695,6 +701,9 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       null,
       1000
     ),
+    // Other listings of this item, to tell a thin or duplicate page from a real one.
+    // Null (timed out or failed) leaves the page indexable: no answer is not a verdict.
+    Promise.race([getFamily(productId, region), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))]),
   ]);
   // Cache at the edge so repeat views don't re-hit the AliExpress API — but
   // only once we actually have a product. This header used to be set before
@@ -721,6 +730,21 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
   const drop = priceDropProof({ priceNow: product.price, history });
 
+  const indexDecision = pageIndexDecision(
+    {
+      id: productId,
+      region,
+      title: product.originalTitle || product.title,
+      price: product.price,
+      rating: product.rating || 0,
+      volume: product.volume || 0,
+      imageUrl: product.imageUrl || '',
+      readings: family?.self?.readings ?? history.length,
+    },
+    family,
+    (DEMO_PRODUCT_IDS as readonly string[]).includes(productId)
+  );
+
   const description = product ? buildPdpMetaDescription(product, config.lang || 'en') : '';
   const { pros, cons } = product
     ? buildPdpProsCons(product, rtl)
@@ -743,6 +767,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       reviews,
       verdict,
       drop,
+      indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId },
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },
   };

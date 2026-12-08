@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { getFamily, listIndexableProductPages } from '../lib/index-pages';
+
+type Sql = (s: TemplateStringsArray, ...v: unknown[]) => Promise<Array<Record<string, unknown>>>;
+
+const feedRow = (id: string, over: Record<string, unknown> = {}) => ({
+  product_id: id,
+  region: 'de',
+  title: `Item ${id}`,
+  price: '9.50',
+  rating: '95',
+  volume: '1000',
+  image_url: `https://img/${id}.jpg`,
+  updated_at: '2026-12-06T03:00:00Z',
+  readings: 8,
+  ...over,
+});
+
+function fakeSql(tables: { feed?: Array<Record<string, unknown>>; demand?: Array<Record<string, unknown>>; family?: Array<Record<string, unknown>> }): Sql {
+  return async (s) => {
+    const q = s.join('?');
+    if (q.includes('FROM feed_products f') && q.includes('LIMIT')) return q.includes('is_self') ? tables.family || [] : tables.feed || [];
+    if (q.includes('FROM product_copies c')) return tables.demand || [];
+    return [];
+  };
+}
+
+test('the sitemap lists swept products with real data once per family, and keeps pages visitors asked for', async () => {
+  const sql = fakeSql({
+    feed: [
+      feedRow('1', { volume: '900', image_url: 'https://img/s.jpg' }),
+      feedRow('2', { volume: '100', image_url: 'https://img/s.jpg' }), // twin of 1
+      feedRow('3', { readings: 1 }), // too few readings
+      feedRow('4', { rating: '0', volume: '0' }), // nothing to say
+    ],
+    demand: [
+      { product_id: '1', region: 'de', body: {}, saved_at: '2026-12-07T10:00:00Z', readings: 8 }, // already listed: only marked as asked for
+      {
+        product_id: '9',
+        region: 'es',
+        body: { title: 'Asked for', price: 12.5, rating: 93, volume: 400, imageUrl: 'https://img/9.jpg' },
+        saved_at: '2026-12-07T10:00:00Z',
+        readings: 6,
+      },
+      { product_id: '8', region: 'es', body: { title: 'Asked for, thin', price: 0, imageUrl: '' }, saved_at: '2026-12-07T10:00:00Z', readings: 9 },
+    ],
+  });
+  assert.deepEqual(await listIndexableProductPages(14, 100, sql), [
+    { region: 'de', productId: '1', imageUrl: 'https://img/s.jpg', seenOn: '2026-12-06', demand: true },
+    { region: 'es', productId: '9', imageUrl: 'https://img/9.jpg', seenOn: '2026-12-07', demand: true },
+  ]);
+});
+
+test('a failing database lists nothing instead of throwing, so the sitemap route can refuse to cache it', async () => {
+  const down: Sql = async () => {
+    throw new Error('down');
+  };
+  assert.deepEqual(await listIndexableProductPages(14, 10, down), []);
+  assert.deepEqual(await listIndexableProductPages(14, 10, null), []);
+});
+
+test('the family lookup separates the product from its twins, and a failure is null, not "no twins"', async () => {
+  const sql = fakeSql({
+    family: [
+      { ...feedRow('1'), is_self: true, readings: 3 },
+      { ...feedRow('2', { volume: '4000' }), is_self: false, readings: 12 },
+    ],
+  });
+  const family = await getFamily('1', 'de', 14, sql);
+  assert.equal(family?.self?.id, '1');
+  assert.equal(family?.self?.readings, 3);
+  assert.deepEqual(family?.siblings.map((r) => [r.id, r.volume, r.readings]), [['2', 4000, 12]]);
+
+  assert.deepEqual(await getFamily('7', 'de', 14, fakeSql({ family: [] })), { self: null, siblings: [] });
+  const down: Sql = async () => {
+    throw new Error('down');
+  };
+  assert.equal(await getFamily('1', 'de', 14, down), null);
+  assert.equal(await getFamily('1', 'de', 14, null), null);
+});
