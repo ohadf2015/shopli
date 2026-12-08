@@ -27,7 +27,7 @@ export interface Verdict {
   median: number | null;
   low: number | null;
   high: number | null;
-  /** True when today's price is the lowest we have recorded in the window (within 1%). */
+  /** True when today's price is under its usual and the lowest we have recorded in the window (within 1%). */
   isLowest: boolean;
   /** Orders per day over the most recent stretch of readings, when we can tell. */
   perDay: number | null;
@@ -87,7 +87,7 @@ export function computeVerdict(input: {
   const low = Math.min(...prices, input.priceNow);
   const high = Math.max(...prices, input.priceNow);
   const vsMedianPct = Math.round(((input.priceNow - med) / med) * 100);
-  const isLowest = input.priceNow <= Math.min(...prices) * 1.01;
+  const isLowest = input.priceNow < med && input.priceNow <= Math.min(...prices) * 1.01;
 
   let kind: VerdictKind;
   if (input.rating > 0 && input.rating < MIXED_RATING) kind = 'mixed';
@@ -162,8 +162,11 @@ export function sparklineSegments(
   const first = Date.parse(pts[0].day);
   const span = Math.max(1, Date.parse(pts[pts.length - 1].day) - first);
   const all = [...pts.map((p) => p.price), priceNow];
-  const lo = Math.min(...all);
-  const range = Math.max(...all) - lo || 1;
+  // A floor of 20% of the price keeps a 1% wobble from drawing as a cliff.
+  const min = Math.min(...all);
+  const max = Math.max(...all);
+  const range = Math.max(max - min, ((max + min) / 2) * 0.2) || 1;
+  const lo = (max + min) / 2 - range / 2;
   const xy = (p: PricePoint) =>
     `${(pad + ((Date.parse(p.day) - first) / span) * (w - pad * 2)).toFixed(1)},${(pad + (1 - (p.price - lo) / range) * (h - pad * 2)).toFixed(1)}`;
 
