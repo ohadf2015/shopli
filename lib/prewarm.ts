@@ -2,6 +2,7 @@ import { getAllCollections } from './collections';
 import { getAllMoodboardSlugs } from './moodboards';
 import { getAllComparisonSlugs } from './comparisons';
 import { ALL_REGIONS } from './regions';
+import { COLLECTION_CONTENT } from './collection-content';
 import { GIFT_THEMES } from './gifts';
 
 /**
@@ -12,6 +13,10 @@ import { GIFT_THEMES } from './gifts';
  * without lengthening the window. IL is the market that earns, so it gets
  * every page; the other regions get their home page, trending and winter hubs.
  * Home and /deals come first: they are where most visits start, and a cold one took 3-4s.
+ * The editorial collections (the ones with a guide and several searches each) are also
+ * warmed in every other region, after IL: measured cold on 2026-12-08, /eu/collection/home-gym
+ * took 2.6 s and wireless-audio 4.1 s, against 0.6 s warm. Listed last, so the deadline
+ * cuts them off before it cuts anything that earns.
  */
 export function prewarmPaths(): string[] {
   const paths: string[] = [];
@@ -26,6 +31,10 @@ export function prewarmPaths(): string[] {
     ...getAllComparisonSlugs().map((s) => `/il/compare/${s}`),
     ...getAllCollections().filter((c) => c.keywords && c.keywords.length > 0).map((c) => `/il/collection/${c.slug}`)
   );
+  for (const { code } of ALL_REGIONS) {
+    if (code === 'il') continue;
+    paths.push(...Object.keys(COLLECTION_CONTENT).map((slug) => `/${code}/collection/${slug}`));
+  }
   return paths;
 }
 
