@@ -5,9 +5,11 @@ import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../li
 import { getBlogPostsForRegionLive } from '../../../lib/blog';
 import Link from 'next/link';
 import { breadcrumbJsonLd, SITE_URL } from '../../../lib/seo';
-import { isWeeklyRegion } from '../../../lib/weekly';
+import { isWeeklyRegion, todayUtc } from '../../../lib/weekly';
+import { saleReportPromoVisible } from '../../../lib/sale-report';
+import SaleReportPromo from '../../../components/SaleReportPromo';
 
-export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly }: any) {
+export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, saleReport }: any) {
   const lang = config?.lang || 'en';
 
   const title = rtl ? 'בלוג שופלי — מדריכי קנייה והשוואות' : 'Shopli Blog — Buying Guides & Comparisons';
@@ -41,6 +43,8 @@ export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly }:
             {rtl ? 'מדריכי קנייה מומחים, השוואות מעמיקות, וטיפים לחיסכון — הכל כדי שתקנו חכם יותר' : 'Expert buying guides, deep-dive comparisons, and money-saving tips — so you shop smarter'}
           </p>
         </div>
+
+        {saleReport && <SaleReportPromo region={region} lang={lang} rtl={rtl} className="mb-8" />}
 
         {hasWeekly && (
           <Link
@@ -121,6 +125,6 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=604800');
 
   return {
-    props: { region, config, posts, rtl, hasWeekly: isWeeklyRegion(region) },
+    props: { region, config, posts, rtl, hasWeekly: isWeeklyRegion(region), saleReport: saleReportPromoVisible(todayUtc()) },
   };
 };
