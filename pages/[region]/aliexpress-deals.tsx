@@ -145,7 +145,7 @@ export default function IlWeeklyDealsPage({ page, tgChannel }: Props) {
                         <p className="text-sm mt-1">
                           <b className="text-emerald-700">{fmtMoney(d.price, d.currency, 'he')}</b>{' '}
                           <span style={{ color: 'var(--shopli-warm-gray)' }}>במקום {fmtMoney(d.usual, d.currency, 'he')} בדרך כלל</span>{' '}
-                          <span className="font-semibold text-emerald-700">({d.dropPct}%-)</span>
+                          <span className="font-semibold text-emerald-700">{`זול ב-${d.dropPct}% מהרגיל`}</span>
                         </p>
                         {d.landed && (
                           <p className="text-xs mt-0.5" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -236,7 +236,7 @@ export default function IlWeeklyDealsPage({ page, tgChannel }: Props) {
             <p className="m-0">
               מבצעים כל יום בערוץ הטלגרם שלנו:{' '}
               <a href={`https://t.me/${tgChannel}`} target="_blank" rel="noopener" className="text-orange-700 font-semibold hover:underline">
-                @{tgChannel}
+                {`@${tgChannel}`}
               </a>
             </p>
           )}

@@ -172,8 +172,8 @@ export function landedTextHe(l: LandedLine | null): string {
   if (!l) return '';
   const ils = `₪${Math.round(l.totalIls).toLocaleString('he-IL')}`;
   return l.dutyFree
-    ? `עד הבית לפני משלוח: כ-${ils}, בלי מע״מ (מתחת ל-$${DUTY_FREE_THRESHOLD_USD})`
-    : `עד הבית לפני משלוח: כ-${ils}, כולל מע״מ ${Math.round(IL_VAT_RATE * 100)}%`;
+    ? `מחיר משוער לפני משלוח: כ-${ils}, בלי מע״מ (מתחת ל-$${DUTY_FREE_THRESHOLD_USD})`
+    : `מחיר משוער כולל מע״מ ${Math.round(IL_VAT_RATE * 100)}%, לפני משלוח: כ-${ils}`;
 }
 
 /** The summary at the top: short sentences an answer engine can quote as they are. */
@@ -196,7 +196,7 @@ export function ilDealsSummary(page: IlDealsPage): string[] {
   const deepest = page.drops[0];
   if (deepest) {
     out.push(
-      `הירידה הגדולה: ${shortTitle(deepest.title, 50)}, ${fmtMoney(deepest.price, deepest.currency, 'he')} במקום ${fmtMoney(deepest.usual, deepest.currency, 'he')} בדרך כלל (${deepest.dropPct}%-).`
+      `הירידה הגדולה: ${shortTitle(deepest.title, 50)}, ${fmtMoney(deepest.price, deepest.currency, 'he')} במקום ${fmtMoney(deepest.usual, deepest.currency, 'he')} בדרך כלל, זול ב-${deepest.dropPct}% מהרגיל.`
     );
   }
   const riser = page.risers[0];
@@ -234,7 +234,7 @@ export function ilDealsFaq(): Faq[] {
       a: 'פעם בשבוע, ביום ראשון, מהנתונים שאנחנו רושמים כל לילה. בראש הדף מופיעים התאריכים של השבוע שהנתונים מכסים.',
     },
     {
-      q: 'מה זה "מוצרים שעולים"?',
+      q: 'מה זה "מוצרים שההזמנות שלהם עולות"?',
       a: `מוצרים שקצב ההזמנות שלהם השבוע גבוה ב-${RISER_MIN_RISE_PCT}% ומעלה מהשבוע שלפני, לפי מונה ההזמנות של אליאקספרס, ושנמכרים לפחות ${RISER_MIN_PER_DAY} פעמים ביום. זה מראה מה קונים עכשיו יותר, לא שהמחיר שלהם ירד.`,
     },
     {
@@ -267,7 +267,7 @@ export function ilDealsMarkdown(page: IlDealsPage | null): string {
   out.push(`## ירידות מחיר מאומתות`, '');
   if (!page.drops.length) out.push(`השבוע אף מוצר לא ירד ב-${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל שלו.`);
   for (const d of page.drops) {
-    out.push(row(d, `במקום ${fmtMoney(d.usual, d.currency, 'he')} בדרך כלל (${d.dropPct}%-)`));
+    out.push(row(d, `במקום ${fmtMoney(d.usual, d.currency, 'he')} בדרך כלל, זול ב-${d.dropPct}% מהרגיל`));
   }
   out.push('', '## מוצרים שההזמנות שלהם עולות', '');
   if (!page.risers.length) out.push('השבוע אין מוצרים שעברו את הרף.');
