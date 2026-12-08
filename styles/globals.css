@@ -653,3 +653,9 @@ html:not([dir="rtl"]) .section-title {
 .featured-on a { filter: grayscale(1); opacity: 0.6; transition: filter 0.2s, opacity 0.2s; }
 .featured-on a:hover, .featured-on a:focus-visible { filter: none; opacity: 1; }
 .featured-on img { display: block; }
+
+/* Home "why Shopli" points: a small lift on hover, only when motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .why-point { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+  .why-point:hover { transform: translateY(-2px); box-shadow: var(--shopli-shadow); }
+}
