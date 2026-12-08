@@ -1,5 +1,9 @@
 import { productImage } from '../lib/img';
+import Icon from './icons';
 import type { HomeCard } from '../lib/home-markdown';
+import { railBuyHref } from '../lib/out-link';
+import { buyCopy } from '../lib/buy-copy';
+import { getRegion } from '../lib/regions';
 
 export type RailCardItem = Omit<HomeCard, 'badge' | 'tone'> & { badge?: string; tone?: HomeCard['tone'] };
 
@@ -13,13 +17,15 @@ interface Props {
   onClick?: () => void;
   hideLabel?: string;
   onHide?: () => void;
+  /** Show a direct "View deal" button that leaves through /api/go (credited to us). */
+  buy?: boolean;
 }
 
-export default function RailCard({ c, region, sym, rtl, rail, lead = false, onClick, hideLabel, onHide }: Props) {
-  const card = (
+export default function RailCard({ c, region, sym, rtl, rail, lead = false, onClick, hideLabel, onHide, buy = false }: Props) {
+  const link = (
     <a
       href={`/${region}/product/${c.productId}`}
-      className="product-card group flex flex-col h-full"
+      className={`product-card group flex flex-col ${buy ? 'flex-1' : 'h-full'}`}
       style={{ textDecoration: 'none', color: 'var(--shopli-ink)' }}
       data-rail={rail}
       data-pid={c.productId}
@@ -75,6 +81,30 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
       </div>
     </a>
   );
+  const card = buy ? (
+    <div
+      className="flex flex-col h-full"
+      data-product-id={c.productId}
+      data-product-title={c.title}
+      data-price={c.price}
+      data-region={region}
+    >
+      {link}
+      <a
+        href={railBuyHref(c.productId, region)}
+        target="_blank"
+        rel="nofollow sponsored noopener"
+        data-cta={`${rail}_buy`}
+        data-rail={rail}
+        data-pid={c.productId}
+        className="btn-primary mt-2 h-10 px-3 text-sm whitespace-nowrap"
+        style={{ textDecoration: 'none' }}
+      >
+        {buyCopy(getRegion(region).lang).ctaShort}
+        <Icon name="external" size={16} rtl={rtl} />
+      </a>
+    </div>
+  ) : link;
   if (!onHide) return card;
   return (
     <div className="relative h-full">

@@ -28,6 +28,7 @@ const AGENT_LINKS = [
   '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"',
   '</llms.txt>; rel="describedby"; type="text/markdown"',
   '</openapi.json>; rel="service-desc"; type="application/openapi+json"',
+  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
 ].join(', ');
 
 /** @type {import('next').NextConfig} */
@@ -76,6 +77,8 @@ const config = {
       { source: '/.well-known/mcp/server-card.json', destination: '/api/mcp/server-card' },
       { source: '/.well-known/mcp.json', destination: '/api/mcp/server-card' },
       { source: '/.well-known/ai-catalog.json', destination: '/api/ai-catalog' },
+      // RFC 9727: the well-known path for an API catalog.
+      { source: '/.well-known/api-catalog', destination: '/api/api-catalog' },
       {
         source: `/:region(${REGIONS})`,
         has: [{ type: 'header', key: 'accept', value: HOME_MARKDOWN_ACCEPT }],

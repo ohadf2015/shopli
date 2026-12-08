@@ -1,4 +1,5 @@
 import { SITE_URL } from './seo';
+import { agentBuyUrlById } from './agent';
 import type { RegionCode, RegionConfig } from './regions';
 
 export interface HomeCard {
@@ -74,8 +75,11 @@ export function wantsMarkdown(accept: string | undefined): boolean {
 export function homeMarkdown(props: HomePageProps, t: HomeCopy): string {
   const { region, config, drops, sellers, chips, asOf } = props;
   const sym = config.currencySymbol;
-  const line = (c: HomeCard) =>
-    `- [${c.title}](${SITE_URL}/${region}/product/${c.productId}) - ${sym}${c.price.toFixed(2)}, ${c.badge}, ${c.why}`;
+  // Every product line carries the affiliate buy link next to the product page.
+  const line = (c: HomeCard) => {
+    const buy = agentBuyUrlById(c.productId, region);
+    return `- [${c.title}](${SITE_URL}/${region}/product/${c.productId}) - ${sym}${c.price.toFixed(2)}, ${c.badge}, ${c.why}${buy ? ` - [Buy on AliExpress](${buy})` : ''}`;
+  };
   const out: string[] = [`# ${t.h1}`, '', t.sub, ''];
 
   if (drops.length + sellers.length === 0) out.push(t.empty, '');

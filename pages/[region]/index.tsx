@@ -5,6 +5,7 @@ import DealAlertsForm from '../../components/DealAlertsForm';
 import MoodBoardsRow from '../../components/MoodBoardsRow';
 import SeasonalGuides from '../../components/SeasonalGuides';
 import VideoHero from '../../components/VideoHero';
+import SaleReportPromo from '../../components/SaleReportPromo';
 import FeaturedOn from '../../components/FeaturedOn';
 import { isValidRegion, RegionCode } from '../../lib/regions';
 import type { RegionConfig } from '../../lib/regions';
@@ -17,6 +18,9 @@ import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
+import GiftEditsRow from '../../components/GiftEditsRow';
+import { saleReportPromoVisible } from '../../lib/sale-report';
+import { todayUtc } from '../../lib/weekly';
 
 /**
  * Home: "Is that AliExpress deal actually good?"
@@ -47,6 +51,14 @@ export const COPY = {
     seeAll: 'See all',
     howTitle: 'How we judge a deal',
     how: `Shopli tracks prices on AliExpress. Every day we record each product’s price and order count, which is how we can tell whether a deal is real: the price sits under the product’s own usual (median) price over the last ${PICK_WINDOW_DAYS} days, and buyers rate it well. A discount worked out from a list price the seller made up doesn’t count. We earn a small commission if you buy, and it never changes the verdict.`,
+    why: [
+      `Price history: every price is compared with that product’s own last ${PICK_WINDOW_DAYS} days.`,
+      'Deal verdict: a drop only counts when it is under the usual price, not a made-up list price.',
+      'Cheaper alternatives: paste a link from another store and we search AliExpress for similar listings.',
+    ],
+    whyIl: 'Import tax: see what an order costs once it reaches Israel.',
+    whyIlCta: 'Cost calculator',
+    whyAlt: 'Find an alternative',
     asOf: 'Data as of',
     trust: (date: string) => `Prices recorded every day, last on ${date}. We may earn a commission when you buy, and it never changes which deals we show.`,
     line: `Price over the last ${PICK_WINDOW_DAYS} days`,
@@ -68,6 +80,14 @@ export const COPY = {
     seeAll: 'לכל המוצרים',
     howTitle: 'איך אנחנו שופטים דיל',
     how: `ב-Shopli אנחנו עוקבים אחרי מחירים באלי אקספרס. כל יום אנחנו מתעדים את המחיר ומספר ההזמנות של כל מוצר, וכך אפשר לדעת אם דיל הוא אמיתי: המחיר נמוך מהמחיר הרגיל של המוצר עצמו ב-${PICK_WINDOW_DAYS} הימים האחרונים, והקונים מדרגים אותו גבוה. הנחה שמחושבת מול מחיר מחירון שהמוכר המציא לא נחשבת. אנחנו מרוויחים עמלה קטנה אם קונים, והיא אף פעם לא משנה את ההמלצה.`,
+    why: [
+      `היסטוריית מחיר: כל מחיר מושווה ל-${PICK_WINDOW_DAYS} הימים האחרונים של אותו מוצר.`,
+      'הערכת דיל: ירידת מחיר נחשבת רק כשהמחיר מתחת לרגיל, לא ממחיר מחירון שהמוכר המציא.',
+      'חלופות זולות יותר: הדביקו קישור מחנות אחרת ואנחנו מחפשים באליאקספרס מוצרים דומים.',
+    ],
+    whyIl: 'מס יבוא: בדקו כמה הזמנה עולה כשהיא מגיעה לישראל.',
+    whyIlCta: 'מחשבון עלות',
+    whyAlt: 'מצאו חלופה',
     asOf: 'נתונים נכון ל־',
     trust: (date: string) => `המחירים מתועדים כל יום, לאחרונה ב-${date}. ייתכן שנקבל עמלה כשקונים, והיא אף פעם לא משנה אילו דילים אנחנו מציגים.`,
     line: `המחיר ב-${PICK_WINDOW_DAYS} הימים האחרונים`,
@@ -75,7 +95,7 @@ export const COPY = {
   },
 };
 
-export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf }: HomePageProps) {
+export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport }: HomePageProps & { saleReport?: boolean }) {
   const t = rtl ? COPY.he : COPY.en;
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
@@ -114,7 +134,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
           {cards.map((c, i) => (
-            <RailCard key={c.productId} c={c} region={region} sym={sym} rtl={rtl} rail={`home_${id}`} lead={lead && i < 2} />
+            <RailCard key={c.productId} c={c} region={region} sym={sym} rtl={rtl} rail={`home_${id}`} lead={lead && i < 2} buy />
           ))}
         </div>
       </section>
@@ -176,6 +196,21 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
               {t.trust(asOf)}
             </p>
           )}
+          <ul className="why-list m-0 p-0 list-none grid gap-2 sm:grid-cols-3 mt-2">
+            {[...t.why, ...(region === 'il' ? [t.whyIl] : [])].slice(0, region === 'il' ? 4 : 3).map((line) => {
+              const [head, ...rest] = line.split(': ');
+              return (
+                <li key={line} className="why-point rounded-xl bg-white p-3 text-sm leading-snug" style={{ border: '1px solid var(--shopli-line-strong)' }}>
+                  <strong className="block mb-0.5">{head}</strong>
+                  <span style={{ color: '#4A443C' }}>{rest.join(': ')}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="m-0 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+            <a href={`/${region}/alternative`} style={{ color: 'var(--shopli-ink)' }}>{t.whyAlt}</a>
+            {region === 'il' && <a href="/landed" style={{ color: 'var(--shopli-ink)' }}>{t.whyIlCta}</a>}
+          </p>
         </section>
         {(drops[0] || sellers[0]) && (() => {
           const pool = [...drops, ...sellers];
@@ -218,6 +253,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           section('finds', t.finds, t.findsSub, [...drops, ...sellers].slice(0, 8), true)
         )}
 
+        {saleReport && <SaleReportPromo region={region} lang={config.lang} rtl={rtl} />}
+
         <SeasonalGuides guides={guides} region={region} rtl={rtl} />
 
         {region === 'il' && (
@@ -227,6 +264,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             </a>
           </p>
         )}
+
+        <GiftEditsRow region={region} lang={config.lang} rtl={rtl} />
 
         {chips.length > 0 && (
           <section aria-labelledby="browse" className="flex flex-col gap-3">
@@ -289,5 +328,5 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
 
   cacheIfNotEmpty(res, found, PRICE_PAGE_CACHE);
 
-  return { props };
+  return { props: { ...props, saleReport: saleReportPromoVisible(todayUtc()) } };
 };

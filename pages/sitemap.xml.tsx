@@ -8,8 +8,11 @@ import { searchCollection, getFeaturedPromos } from '../lib/aliexpress';
 import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
+import { SALE_REPORT } from '../lib/sale-report';
+import { SALE_REPORT_INDEXED_REGIONS, saleReportPath } from '../lib/sale-report-copy';
 import { listDemandPages } from '../lib/product-copy';
 import { listCataloguePages } from '../lib/feed-store';
+import { GIFT_REGIONS, GIFT_THEMES } from '../lib/gifts';
 const { ENDED_PRODUCTS } = require('../lib/ended-products') as { ENDED_PRODUCTS: Record<string, unknown> };
 
 function xmlEncode(s: string): string {
@@ -169,6 +172,13 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       { loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 },
     );
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
+    // Gift edits are written in every site language, so every region lists them.
+    if ((GIFT_REGIONS as readonly string[]).includes(region)) {
+      urls.push({ loc: `${SITE_URL}/${region}/gifts`, changefreq: 'weekly', priority: 0.8, lastmod: today });
+      for (const theme of GIFT_THEMES) {
+        urls.push({ loc: `${SITE_URL}/${region}/gifts/${theme.slug}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+      }
+    }
     // Collections hub — links every collection page, grouped by theme
     urls.push({
       loc: `${SITE_URL}/${region}/collections`,
@@ -235,6 +245,12 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   // Israel weekly AliExpress deals page (Hebrew), rebuilt from the same weekly snapshots.
   if (issueDates(today).length) {
     urls.push({ loc: `${SITE_URL}/il/aliexpress-deals`, changefreq: 'weekly', priority: 0.8, lastmod: issueDates(today)[0] });
+  }
+
+  // The 12.12 report: it builds itself from our snapshots, so it never 404s.
+  for (const region of regionCodes) {
+    if (!(SALE_REPORT_INDEXED_REGIONS as readonly string[]).includes(region)) continue;
+    urls.push({ loc: `${SITE_URL}/${region}${saleReportPath}`, changefreq: 'daily', priority: 0.8, lastmod: today > SALE_REPORT.saleTo ? SALE_REPORT.saleTo : today });
   }
 
   // Collection pages — only include slugs that have either editorial content

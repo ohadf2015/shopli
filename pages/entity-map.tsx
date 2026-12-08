@@ -40,7 +40,13 @@ export default function EntityMapPage() {
           {TITLE}
         </h1>
         <p className="text-base leading-relaxed mb-8" style={{ color: 'var(--shopli-warm-gray)' }}>
-          Each line below is a sentence copied word for word from another page on this site, with a link to where it appears.
+          Each line below is a sentence copied word for word from another page on this site, with a link to where it appears. If a page changes, the line changes with it, so this page never says anything the site does not.
+        </p>
+        <p className="text-base leading-relaxed mb-8" style={{ color: 'var(--shopli-warm-gray)' }}>
+          Written for people and for the assistants that answer questions about Shopli. For the full picture see the{' '}
+          <Link href="/eu/about" className="underline">about page</Link>, the{' '}
+          <Link href="/llms.txt" className="underline">llms.txt summary</Link> or the{' '}
+          <Link href="/eu/contact" className="underline">contact page</Link>.
         </p>
         <dl className="space-y-6">
           {ENTITY_FACTS.map((f) => (

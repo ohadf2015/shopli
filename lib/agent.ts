@@ -1,6 +1,6 @@
 import { SITE_URL } from './seo';
 import { aliexpressIdFromInput } from './ae-link';
-import { GO_PATH } from './out-link';
+import { GO_PATH, goByIdPath } from './out-link';
 import { isValidRegion } from './regions';
 import { computeVerdict, verdictLabel, verdictReason, type PricePoint, type Verdict } from './verdict';
 import type { SearchProduct } from './aliexpress';
@@ -75,6 +75,41 @@ export function agentBuyUrl(affiliateLink: string, productId: string, region: st
     : null;
 }
 
+/**
+ * A buy link for a product whose tracked link is not at hand (price-drop picks,
+ * markdown listings). /api/go asks AliExpress for the promotion link when the
+ * link is opened, so it is still the affiliate path.
+ */
+export function agentBuyUrlById(productId: string, region: string, src = 'agent'): string | null {
+  const path = goByIdPath(productId, src, region);
+  return path ? `${SITE_URL}${path}` : null;
+}
+
+/** The buy link for any agent-facing product: the tracked link when there is one, else the by-id redirect. Never a raw AliExpress URL. */
+export function agentBuyLink(affiliateLink: string | undefined, productId: string, region: string): string | null {
+  return (affiliateLink ? agentBuyUrl(affiliateLink, productId, region) : null) ?? agentBuyUrlById(productId, region);
+}
+
+/** What an agent gets for one price-drop pick: the numbers, the Shopli page, and the affiliate buy link. */
+export function agentPick(
+  p: { productId: string; title: string; price: number; currency: string; priceMedian: number | null; dropPct: number; recentPerDay: number; rating: number; asOf: string },
+  region: string
+) {
+  return {
+    id: p.productId,
+    title: p.title,
+    price: p.price,
+    currency: p.currency,
+    usualPrice: p.priceMedian,
+    pctUnderUsual: p.dropPct,
+    ordersPerDay: p.recentPerDay,
+    rating: p.rating || null,
+    asOf: p.asOf,
+    url: productPageUrl(region, p.productId),
+    buyUrl: agentBuyUrlById(p.productId, region),
+  };
+}
+
 export interface AgentVerdict {
   kind: Verdict['kind'];
   label: string;
@@ -135,7 +170,7 @@ export function agentProduct(p: SearchProduct, region: string, verdict?: Verdict
     category: p.categoryPath || p.category || '',
     imageUrl: p.imageUrl,
     url: productPageUrl(region, p.id),
-    buyUrl: agentBuyUrl(p.affiliateLink, p.id, region),
+    buyUrl: agentBuyLink(p.affiliateLink, p.id, region),
     ...(verdict ? { verdict: agentVerdict(verdict, p.currency) } : {}),
   };
 }
