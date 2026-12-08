@@ -335,25 +335,13 @@ export default function ProductPage({
               ) : null}
             </p>
 
-            <RegionHint region={region} />
-
-            {/* IL landed-cost breakdown: duty-free under $75 vs +18% VAT */}
-            {region === 'il' && (
-              <LandedCostBadge
-                variant="full"
-                price={product.price}
-                currency={product.currency || config.currency}
-                freeShipping={product.freeShipping}
-              />
-            )}
-
-            <div className="mb-6">
+            <div className="mb-5">
               <a
                 href={outHref(product.affiliateLink)}
                 target="_blank"
                 rel="nofollow sponsored noopener noreferrer"
                 data-cta="pdp_main"
-                className="btn-primary w-full text-base py-4"
+                className="btn-primary w-full text-lg py-4"
                 data-product-id={product.id}
                 data-product-title={product.title}
                 data-price={product.price.toFixed(2)}
@@ -379,6 +367,18 @@ export default function ProductPage({
               </p>
               <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
+
+            <RegionHint region={region} />
+
+            {/* IL landed-cost breakdown: duty-free under $75 vs +18% VAT */}
+            {region === 'il' && (
+              <LandedCostBadge
+                variant="full"
+                price={product.price}
+                currency={product.currency || config.currency}
+                freeShipping={product.freeShipping}
+              />
+            )}
 
             <VerdictCard
               verdict={verdict}
