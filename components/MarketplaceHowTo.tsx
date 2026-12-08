@@ -46,6 +46,7 @@ const checkedOn = new Intl.DateTimeFormat('en-GB', {
 export default function MarketplaceHowTo({ marketplace }: { marketplace: MarketplaceHowToId }) {
   const spec = getMarketplaceHowTo(marketplace);
   const store = spec.nameEn;
+  const article = /^[aeiou]/i.test(store) ? 'An' : 'A';
   const faq = howToFaqEn(store);
   const examples = howToExamples();
   const others = MARKETPLACE_HOW_TOS.filter((m) => m.id !== spec.id);
@@ -58,7 +59,7 @@ export default function MarketplaceHowTo({ marketplace }: { marketplace: Marketp
         canonical={`${SITE_URL}${spec.path}`}
         hreflang={false}
         title={`${store} to Israel: taxes and the real cost | Shopli`}
-        description={`A ${store} order under $${FREE} reaches Israel with no VAT or customs. From $${FREE} to $${CEILING} you pay ${VAT_PCT}% VAT. See worked examples in shekels.`}
+        description={`${article} ${store} order under $${FREE} reaches Israel with no VAT or customs. From $${FREE} to $${CEILING} you pay ${VAT_PCT}% VAT. See worked examples in shekels.`}
         jsonLd={faqJsonLd(faq)}
       />
       <Header currentRegion="il" dir="rtl" />
