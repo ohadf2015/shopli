@@ -127,7 +127,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
         <nav className="hidden md:flex items-center gap-0.5 shrink-0">
           <Link
             href={`/${currentRegion}`}
-            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
             {rtl ? 'בית' : 'Home'}
@@ -135,7 +135,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
           <Link
             href={`/${currentRegion}/trending`}
-            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
             {rtl ? 'טרנדים' : 'Trending'}
@@ -146,7 +146,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <button
               type="button"
               onClick={() => setCatOpen(!catOpen)}
-              className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1"
+              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1"
               style={{ color: 'var(--shopli-navy)' }}
               aria-expanded={catOpen}
               aria-haspopup="true"
@@ -184,7 +184,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
           <Link
             href={`/${currentRegion}/alternative`}
-            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
             {rtl ? 'למצוא בזול' : 'Find it cheaper'}
@@ -193,7 +193,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           {isWeeklyRegion(currentRegion) && (
             <Link
               href={`/${currentRegion}/weekly`}
-              className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
               style={{ color: 'var(--shopli-navy)' }}
             >
               {rtl ? 'השבועי' : 'Weekly'}
@@ -203,24 +203,33 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           {currentRegion === 'il' && (
             <Link
               href="/il/aliexpress-deals"
-              className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
               style={{ color: 'var(--shopli-navy)' }}
             >
               מבצעים השבוע
             </Link>
           )}
 
+          {/* Icon only until xl: the Hebrew row with the weekly deals link has no room for one more label. */}
           <Link
             href={deckPath(currentRegion)}
-            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            aria-label={deckNavLabel(lang)}
+            title={deckNavLabel(lang)}
+            className="px-2.5 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             style={{ color: 'var(--shopli-navy)' }}
           >
-            {deckNavLabel(lang)}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
+              <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+            </svg>
+            <span className="hidden xl:inline">{deckNavLabel(lang)}</span>
           </Link>
 
           <Link
             href={`/${currentRegion}/game`}
-            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
             {rtl ? 'משחק' : 'Game'}
@@ -228,14 +237,14 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
           <Link
             href={`/${currentRegion}/compare`}
-            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
             {rtl ? 'השוואה' : 'Compare'}
           </Link>
           <Link
             href={`/${currentRegion}/wishlist`}
-            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1.5 relative"
+            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1.5 relative"
             style={{ color: 'var(--shopli-navy)' }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -255,7 +264,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               href={`https://t.me/${region.tgChannel}`}
               target="_blank"
               rel="noopener"
-              className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors flex items-center gap-1.5"
+              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors flex items-center gap-1.5"
               style={{ color: 'var(--shopli-navy)' }}
             >
               <Icon name="telegram" size={14} />
