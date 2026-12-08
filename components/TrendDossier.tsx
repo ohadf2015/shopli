@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
+import { trackRails } from '../lib/rail-beacon';
 import Reveal from './Reveal';
 import SeoHead from './SeoHead';
 import { PopcornPage as TrendLayout } from './PopcornPage';
@@ -8,6 +10,9 @@ import { productImage, cdnImage } from '../lib/img';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { sparklineSegments } from '../lib/verdict';
 import { trendCopy } from '../lib/trend-page-copy';
+import RailCard from './RailCard';
+import { trendFallbackCopy } from '../lib/starter-deals';
+import type { ExploreCard } from '../lib/explore-strip';
 import { pageFacts, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
 
 export interface TrendLink { slug: string; name: string; imageUrl: string }
@@ -275,10 +280,14 @@ export function TrendGrid({ region, links }: { region: string; links: TrendLink[
   );
 }
 
-export function TrendHub({ region, links }: { region: string; links: TrendLink[] }) {
+export function TrendHub({ region, links, risers = [] }: { region: string; links: TrendLink[]; risers?: ExploreCard[] }) {
   const config = getRegion(region);
   const t = trendCopy(config.lang);
   const url = `${SITE_URL}${trendPath(region)}`;
+  const fb = trendFallbackCopy(config.lang || 'en');
+  const risersRef = useRef<HTMLElement>(null);
+  const riserCount = risers.length;
+  useEffect(() => (risersRef.current ? trackRails(risersRef.current, region) : undefined), [region, riserCount]);
   return (
     <>
       <SeoHead
@@ -298,6 +307,21 @@ export function TrendHub({ region, links }: { region: string; links: TrendLink[]
         <h1 className="text-4xl font-extrabold sm:text-5xl">{t.hubH1}</h1>
         <p className="mt-3 max-w-2xl text-lg">{t.hubIntro}</p>
         <div className="mt-8">{links.length ? <TrendGrid region={region} links={links} /> : <p className="rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">{t.hubEmpty}</p>}</div>
+        {!links.length && risers.length > 0 && (
+          <section ref={risersRef} className="mt-10" aria-labelledby="trend-risers-h">
+            <h2 id="trend-risers-h" className="text-2xl font-extrabold">{fb.heading}</h2>
+            <ul className="mt-4 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4">
+              {risers.map((c) => (
+                <li key={c.productId}>
+                  <RailCard c={c} region={region} sym={config.currencySymbol} rtl={config.direction === 'rtl'} rail="trend_risers" buy />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4">
+              <Link href={`/${region}/trending`} className="font-semibold underline">{fb.all}</Link>
+            </p>
+          </section>
+        )}
       </TrendLayout>
     </>
   );

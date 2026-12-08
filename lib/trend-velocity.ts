@@ -131,6 +131,44 @@ export async function getPriceHistory(
   }
 }
 
+/**
+ * The same daily price and order readings as getPriceHistory, for several
+ * products in one query. The product page's "keep exploring" strip uses it to
+ * badge its cards with a drop or a sales rate that our own records back.
+ */
+export async function getPriceHistories(
+  productIds: string[],
+  region: string,
+  windowDays = 60
+): Promise<Record<string, Array<{ day: string; price: number; volume: number }>>> {
+  const sql = db();
+  const ids = [...new Set(productIds.filter(Boolean))].slice(0, 12);
+  if (!sql || !ids.length) return {};
+  if (!(await ensureTable(sql))) return {};
+  try {
+    const rows: Array<{ product_id: string; seen_on: string | Date; price: string | number | null; volume: string | number }> = await sql`
+      SELECT product_id, seen_on, price, volume
+      FROM product_volume_snapshots
+      WHERE product_id = ANY(${ids}::text[])
+        AND region = ${region}
+        AND price IS NOT NULL
+        AND seen_on >= CURRENT_DATE - ${windowDays}::int
+        AND seen_on >= ${PRICE_SERIES_START}::date
+      ORDER BY seen_on ASC`;
+    const out: Record<string, Array<{ day: string; price: number; volume: number }>> = {};
+    for (const r of rows) {
+      (out[r.product_id] ||= []).push({
+        day: new Date(r.seen_on).toISOString().slice(0, 10),
+        price: Number(r.price),
+        volume: Number(r.volume),
+      });
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 /** New products a visitor or agent can add to the daily record per day; past it, checks still answer but nothing new is tracked. */
 export const WATCH_NEW_PER_DAY = 300;
 

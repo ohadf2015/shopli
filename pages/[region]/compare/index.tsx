@@ -34,6 +34,7 @@ import {
 } from '../../../lib/seo';
 import { outHref } from '../../../lib/out-link';
 import { PRICE_PAGE_CACHE } from '../../../lib/cache';
+import StarterDeals from '../../../components/StarterDeals';
 
 interface ComparePageProps {
   region: RegionCode;
@@ -440,6 +441,11 @@ export default function ProductComparePage({
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+            {!error && (
+              <div className="text-start">
+                <StarterDeals region={region} lang={lang} sym={config.currencySymbol} rtl={rtl} rail="compare_starter" />
               </div>
             )}
           </div>

@@ -3,6 +3,7 @@ import Head from 'next/head';
 import Header from '../components/Header';
 import Icon from '../components/icons';
 import { productImage } from '../lib/img';
+import GamePromo from '../components/GamePromo';
 import { getRegion, isValidRegion, type RegionCode } from '../lib/regions';
 
 /**
@@ -135,6 +136,7 @@ export default function NotFound() {
               <Icon name="search" size={18} />
             </button>
           </form>
+          {isProduct && <GamePromo region={region} lang={config.lang || 'en'} rtl={rtl} placement="ended_deal" />}
         </section>
 
         <section className="mt-10" aria-labelledby="live-deals">

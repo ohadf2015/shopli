@@ -2,7 +2,7 @@ import { isValidRegion } from './regions';
 import { isBotUserAgent } from './out-link';
 import { categoryKey } from './discovery-learn';
 
-export const BEACON_SURFACES = ['home_drops', 'home_sellers', 'home_finds', 'recent', 'because', 'pdp_similar', 'pdp_popular'] as const;
+export const BEACON_SURFACES = ['home_drops', 'home_sellers', 'home_finds', 'recent', 'because', 'pdp_similar', 'pdp_popular', 'pdp_explore', 'wishlist_starter', 'compare_starter', 'trend_risers'] as const;
 export const MAX_BEACON_EVENTS = 30;
 
 export interface StatIncrement {

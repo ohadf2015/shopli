@@ -102,7 +102,7 @@ export const DROP_MIN_PCT = 10;
 const DROP_MIN_PER_DAY = 3;
 
 /** "Best seller" has to mean something; 1 unit a day is not a best seller. */
-const BESTSELLER_MIN_PER_DAY = 10;
+export const BESTSELLER_MIN_PER_DAY = 10;
 
 /**
  * Picks are the showcase — the Telegram post, the game, the rails — so they

@@ -6,8 +6,10 @@ import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import { GIFT_REGIONS, GIFT_THEMES, giftCopy, gt, isGiftLang } from '../../../lib/gifts';
+import { productImage } from '../../../lib/img';
+import { giftThumbs } from '../../../lib/gift-thumbs';
 
-export default function GiftsHub({ region, config }: any) {
+export default function GiftsHub({ region, config, thumbs = {} }: any) {
   const lang = config.lang;
   const t = giftCopy(lang);
   const rtl = config.direction === 'rtl';
@@ -49,6 +51,14 @@ export default function GiftsHub({ region, config }: any) {
               <li key={th.slug} className="gift-reveal">
                 <a href={`/${region}/gifts/${th.slug}`} className="gift-card" style={{ '--gift-a': th.tones[0], '--gift-b': th.tones[1] } as React.CSSProperties}>
                   <span aria-hidden="true" className="gift-card-glyph">{th.glyph}</span>
+                  {thumbs[th.slug]?.length ? (
+                    <span aria-hidden="true" className="gift-card-thumbs">
+                      {thumbs[th.slug].map((src: string) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={src} {...productImage(src, 120)} alt="" />
+                      ))}
+                    </span>
+                  ) : null}
                   <span className="gift-card-title">{gt(th.title, lang)}</span>
                   <span className="gift-card-line">{gt(th.hub, lang)}</span>
                   <span className="gift-card-cta">{t.open} <span aria-hidden="true">{rtl ? '←' : '→'}</span></span>
@@ -76,6 +86,11 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
   if (!isGiftLang(config.lang)) return { notFound: true };
-  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
-  return { props: { region, config } };
+  // Thumbnails from our own cached catalogue: no live search, and the hub renders without them if the read is slow or fails.
+  const thumbs = await Promise.race([
+    import('../../../lib/feed-store').then((m) => m.getRecommendationCatalogue(region, { capMs: 600 })).then((rows) => giftThumbs(rows, region)).catch(() => ({})),
+    new Promise<Record<string, string[]>>((resolve) => setTimeout(() => resolve({}), 700)),
+  ]);
+  res.setHeader('Cache-Control', Object.keys(thumbs).length ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=300, stale-while-revalidate=3600');
+  return { props: { region, config, thumbs } };
 };
