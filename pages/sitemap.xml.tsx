@@ -8,9 +8,11 @@ import { searchCollection, getFeaturedPromos } from '../lib/aliexpress';
 import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
-import { listDemandPages } from '../lib/product-copy';
-import { listCataloguePages } from '../lib/feed-store';
 import { liveTrendPagesForSitemap, trendSitemapUrls } from '../lib/trend-page-sitemap';
+import { listIndexableProductPages } from '../lib/index-pages';
+import { SALE_REPORT } from '../lib/sale-report';
+import { SALE_REPORT_INDEXED_REGIONS, saleReportPath } from '../lib/sale-report-copy';
+import { GIFT_REGIONS, GIFT_THEMES } from '../lib/gifts';
 const { ENDED_PRODUCTS } = require('../lib/ended-products') as { ENDED_PRODUCTS: Record<string, unknown> };
 
 function xmlEncode(s: string): string {
@@ -97,13 +99,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       }
     })
   );
-  // Only products the live catalogue returned. The four demo ids used to be
-  // merged in here, but they are placeholder listings with made-up ratings and
-  // review counts that never appear in the live catalogue, and their buy
-  // button has no promotion link behind it, so a visit through them earns
-  // nothing.
-  const allProductIds = [...dynamicProductIds];
-
   const urls: SitemapUrl[] = [];
 
   // Top-level aggregated deals page (absorbs legacy smart-shopping-il equity via registrar 301s)
@@ -173,6 +168,13 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
     // Trend pages that passed their gates, and their hub once it lists three (lib/trend-page-sitemap.ts).
     urls.push(...trendSitemapUrls(region, trendLive));
+    // Gift edits are written in every site language, so every region lists them.
+    if ((GIFT_REGIONS as readonly string[]).includes(region)) {
+      urls.push({ loc: `${SITE_URL}/${region}/gifts`, changefreq: 'weekly', priority: 0.8, lastmod: today });
+      for (const theme of GIFT_THEMES) {
+        urls.push({ loc: `${SITE_URL}/${region}/gifts/${theme.slug}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+      }
+    }
     // Collections hub — links every collection page, grouped by theme
     urls.push({
       loc: `${SITE_URL}/${region}/collections`,
@@ -236,6 +238,17 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     }
   }
 
+  // Israel weekly AliExpress deals page (Hebrew), rebuilt from the same weekly snapshots.
+  if (issueDates(today).length) {
+    urls.push({ loc: `${SITE_URL}/il/aliexpress-deals`, changefreq: 'weekly', priority: 0.8, lastmod: issueDates(today)[0] });
+  }
+
+  // The 12.12 report: it builds itself from our snapshots, so it never 404s.
+  for (const region of regionCodes) {
+    if (!(SALE_REPORT_INDEXED_REGIONS as readonly string[]).includes(region)) continue;
+    urls.push({ loc: `${SITE_URL}/${region}${saleReportPath}`, changefreq: 'daily', priority: 0.8, lastmod: today > SALE_REPORT.saleTo ? SALE_REPORT.saleTo : today });
+  }
+
   // Collection pages — only include slugs that have either editorial content
   // (always valuable regardless of product availability) or returned ≥1 product
   // from the AliExpress API scan. This prevents soft-404 crawl waste.
@@ -290,38 +303,26 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     }
   }
 
-  // Product detail pages — static demo catalog + dynamic AliExpress deals.
-  // Dynamic product IDs are collected at generation time from all collection
-  // keyword searches (see above). 9 locale alternates per product.
-  // Live-search ids were found by an IL search, so only IL is certain to resolve
-  // them: the other regions' by-id lookups return nothing for some (a 404 URL in
-  // the sitemap, e.g. /uk/product/1005007938028376). Those regions list what
-  // their own sweep stored (the catalogue below). Ended listings never go in.
-  for (const region of regionCodes.filter((r) => r === 'il')) {
-    for (const pid of allProductIds.filter((id) => !ENDED_PRODUCTS[id])) {
-      urls.push({
-        loc: `${SITE_URL}/${region}/product/${pid}`,
-        changefreq: 'weekly',
-        priority: 0.7,
-        lastmod: today,
-      });
-    }
+  // Product detail pages: only those with real data that are the canonical page
+  // of their family (lib/index-policy.ts), in every region. The live-search ids
+  // gathered above no longer list a page on their own: an id found by one search
+  // says nothing about price history or a twin listing. Ended listings never go in.
+  // Time-boxed: a slow database leaves the sitemap without them, and the route
+  // does not cache that.
+  const products = await Promise.race([
+    listIndexableProductPages(),
+    new Promise<Awaited<ReturnType<typeof listIndexableProductPages>>>((resolve) => setTimeout(() => resolve([]), 4000)),
+  ]);
+  for (const p of products) {
+    if (!regionCodes.includes(p.region) || ENDED_PRODUCTS[p.productId]) continue;
+    urls.push({
+      loc: `${SITE_URL}/${p.region}/product/${p.productId}`,
+      changefreq: 'daily',
+      priority: p.demand ? 0.8 : 0.6,
+      lastmod: p.seenOn,
+      images: p.imageUrl ? [p.imageUrl] : [],
+    });
   }
-
-  // Pages people reached or asked about, then each region's own swept catalogue. Time-boxed: a slow
-  // database leaves the sitemap as above.
-  const listed = new Set(urls.map((u) => u.loc));
-  const within = <T,>(work: Promise<T[]>) =>
-    Promise.race([work, new Promise<T[]>((resolve) => setTimeout(() => resolve([]), 2500))]);
-  const [demand, catalogue] = await Promise.all([within(listDemandPages()), within(listCataloguePages())]);
-  const addProduct = (region: string, id: string, priority: number, lastmod: string, image: string) => {
-    const loc = `${SITE_URL}/${region}/product/${id}`;
-    if (!regionCodes.includes(region) || listed.has(loc) || ENDED_PRODUCTS[id]) return;
-    listed.add(loc);
-    urls.push({ loc, changefreq: 'daily', priority, lastmod, images: image ? [image] : [] });
-  };
-  for (const d of demand) addProduct(d.region, d.productId, 0.8, d.savedOn, d.imageUrl);
-  for (const c of catalogue) addProduct(c.region, c.productId, 0.6, c.seenOn, c.imageUrl);
 
   // Blog posts — per region, since a region-restricted post 404s elsewhere and
   // listing it for all nine would put eight dead URLs in the sitemap.
@@ -348,7 +349,7 @@ ${urls.map(buildUrlEntry).join('\n')}
   // Do not send X-Robots-Tag here: sitemaps must be trusted by crawlers.
   // A rate-limited sweep or a slow database yields a sitemap missing product URLs. Never cache
   // that for an hour — a short sitemap tells Google the pages were removed.
-  cacheIfNotEmpty(res, dynamicProductIds.size > 0 && catalogue.length > 0, 'public, s-maxage=3600, stale-while-revalidate=86400');
+  cacheIfNotEmpty(res, dynamicProductIds.size > 0 && products.length > 0, 'public, s-maxage=3600, stale-while-revalidate=86400');
   res.write(xml);
   res.end();
 

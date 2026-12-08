@@ -12,6 +12,9 @@ export const MCP_CARD_PATH = '/mcp/server-card';
 export const AI_CATALOG_PATH = '/.well-known/ai-catalog.json';
 export const OPENAPI_PATH = '/openapi.json';
 export const LLMS_PATH = '/llms.txt';
+export const API_CATALOG_PATH = '/.well-known/api-catalog';
+export const SITEMAP_MD_PATH = '/sitemap.md';
+export const API_CATALOG_CONTENT_TYPE = 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"';
 /** Registry name from server.json: reverse DNS of the host, then the server. */
 export const MCP_REGISTRY_NAME = 'com.tryshopli.www/shopli';
 
@@ -68,6 +71,28 @@ export function aiCatalog(displayName: string) {
         displayName: `${displayName} llms.txt`,
         type: 'text/markdown',
         url: `${SITE_URL}${LLMS_PATH}`,
+      },
+    ],
+  };
+}
+
+/**
+ * RFC 9727 API catalog: an RFC 9264 linkset that names each API and points at
+ * its machine-readable description, so a client can find the contract from the
+ * well-known path alone.
+ */
+export function apiCatalog() {
+  return {
+    linkset: [
+      {
+        anchor: `${SITE_URL}/api/products`,
+        'service-desc': [{ href: `${SITE_URL}${OPENAPI_PATH}`, type: 'application/openapi+json' }],
+        'service-doc': [{ href: `${SITE_URL}${LLMS_PATH}`, type: 'text/markdown' }],
+      },
+      {
+        anchor: `${SITE_URL}${MCP_PATH}`,
+        'service-desc': [{ href: `${SITE_URL}${MCP_CARD_PATH}`, type: 'application/json' }],
+        'service-doc': [{ href: `${SITE_URL}/agents`, type: 'text/html' }],
       },
     ],
   };

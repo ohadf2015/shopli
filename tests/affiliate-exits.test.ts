@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { outHref, isTrackedExit, aliexpressItemId } from '../lib/out-link';
+import { outHref, isTrackedExit, aliexpressItemId, railBuyHref } from '../lib/out-link';
 
 /**
  * Every outbound AliExpress link must be credited to us. A page may only send a
@@ -62,4 +62,26 @@ test('/api/go never redirects to an AliExpress item page it has not tried to con
   assert.match(src, /isTrackedExit\(target\)/);
   assert.match(src, /generatePromotionLinks\(\[itemId\]\)/);
   assert.doesNotMatch(src, /redirect\(302, `https:\/\/www\.aliexpress\.com\/item/);
+});
+
+test('no code hand-writes aff_fcid or a placeholder tracking id', () => {
+  const files = [...walk(join(ROOT, 'lib')), ...walk(join(ROOT, 'components')), ...walk(join(ROOT, 'pages'))];
+  const offenders: string[] = [];
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8');
+    const rel = relative(ROOT, file);
+    if (/aff_fcid=\$\{/.test(src)) offenders.push(`${rel}: builds aff_fcid by hand`);
+    if (/TRACKING_ID\s*\|\|\s*['"][^'"]+['"]/.test(src)) offenders.push(`${rel}: falls back to a literal tracking id`);
+    if (/affiliateLink:\s*['"]#['"]/.test(src)) offenders.push(`${rel}: '#' placeholder affiliate link`);
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'));
+});
+
+test('home deal cards carry a direct buy button through /api/go', () => {
+  assert.equal(railBuyHref('1005007001234567', 'il'), '/api/go?id=1005007001234567&region=il');
+  const home = readFileSync(join(ROOT, 'pages/[region]/index.tsx'), 'utf8');
+  assert.match(home, /<RailCard[^>]*\bbuy\b/);
+  const card = readFileSync(join(ROOT, 'components/RailCard.tsx'), 'utf8');
+  assert.match(card, /href=\{railBuyHref\(/);
+  assert.match(card, /rel="nofollow sponsored noopener"/);
 });

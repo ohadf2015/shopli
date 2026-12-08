@@ -1,12 +1,55 @@
+# Shopli welcomes search engines and AI assistants. Assistants that answer a
+# person's question or fetch a page on their behalf, and AI search indexes, are
+# named below so the rule is explicit rather than implied by the * group.
+# A named group replaces the * group for that crawler, so each repeats the paths.
+
+Host: https://www.tryshopli.com
+Sitemap: https://www.tryshopli.com/sitemap.xml
+
 User-agent: *
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /sitemap.md
+Allow: /mcp
 Allow: /api/products/
 Allow: /api/mcp
 Allow: /openapi.json
+Allow: /.well-known/
 Disallow: /admin/
 Disallow: /api/
 
-Host: https://www.tryshopli.com
-Sitemap: https://www.tryshopli.com/sitemap.xml
+# AI search and assistant fetches (allowed).
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.md
+Allow: /mcp
+Allow: /api/products/
+Allow: /api/mcp
+Allow: /openapi.json
+Allow: /.well-known/
+Disallow: /admin/
+Disallow: /api/
+
+# AI model training crawlers (allowed for now). To opt out, change Allow: / to Disallow: / in this group.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.md
+Disallow: /admin/
+Disallow: /api/

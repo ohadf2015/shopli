@@ -23,7 +23,17 @@ const REGION_MAP: Record<string, { language: string; currency: string; shipToCou
 
 const ALIE_KEY = process.env.ALIEXPRESS_APP_KEY || '';
 const ALIE_SECRET = process.env.ALIEXPRESS_APP_SECRET || '';
-const TRACKING_ID = process.env.ALIEXPRESS_TRACKING_ID || 'shopli';
+/**
+ * Our affiliate tracking id. There is no default: a made-up id would credit
+ * nobody (or someone else), so without one we ask for no promotion links and
+ * every exit goes through /api/go, which says so in the logs.
+ */
+const TRACKING_ID = process.env.ALIEXPRESS_TRACKING_ID || '';
+
+/** True when promotion links can be issued (key, secret and tracking id all set). */
+export function canIssuePromotionLinks(): boolean {
+  return Boolean(ALIE_KEY && ALIE_SECRET && TRACKING_ID);
+}
 
 function getTimestamp(): string {
   const now = new Date();
@@ -92,6 +102,11 @@ const MAX_BACKGROUND_REFRESHES = 3;
 const refreshing = new Set<string>();
 
 async function callApi(params: Record<string, string>, attempts = 2): Promise<any> {
+  // An empty tracking id is not sent at all, rather than signed as "".
+  if (params.tracking_id === '') {
+    const { tracking_id: _unset, ...rest } = params;
+    params = rest;
+  }
   const key = cacheKey(params);
   const stored = key ? await readApiCache(key, params.method) : null;
   const refresh = async () => {
@@ -148,24 +163,28 @@ export function callAffiliateApi(method: string, params: Record<string, string>)
 }
 
 /**
- * Last-resort exit URL for a product we could not get a promotion link for.
+ * The link a product is stored and rendered with.
  *
  * Only an `s.click.aliexpress.com` promotion link, issued by the API for our
- * tracking id, is attributed to us. `aff_fcid` is a parameter that redirect
- * adds on its own way out, so writing it onto a bare item URL by hand does not
- * credit the visit to anyone. It stays here as a marker that the link is
- * untracked (and for the demo catalog, which has no API behind it), while
- * withPromotionLinks below converts every real product to a proper link.
+ * tracking id, is attributed to us. Writing `aff_fcid` onto a bare item URL by
+ * hand credits nobody, so this no longer pretends to: a product without a
+ * promotion link keeps its plain item URL, which every page renders through
+ * outHref() as `/api/go?id=`, and /api/go asks for a promotion link at click
+ * time. withPromotionLinks below converts real products before render.
  */
 export function ensureAffiliateTracking(url: string, productId?: string | number): string {
   const id = String(productId ?? '').trim();
-  if (!url) {
-    return id ? `https://www.aliexpress.com/item/${id}.html?aff_fcid=${TRACKING_ID}` : url;
+  if (isPromotionLink(url)) return url;
+  if (!url) return /^\d+$/.test(id) ? `https://www.aliexpress.com/item/${id}.html` : url;
+  let host = '';
+  try {
+    host = new URL(url, 'https://www.aliexpress.com').hostname;
+  } catch {
+    return url;
   }
-  // Already tagged: s.click deep links or any aff_* param — leave untouched.
-  if (url.includes('s.click.aliexpress.com') || /[?&]aff[_%]/i.test(url)) return url;
-  if (!/(^|\.)aliexpress\.com/i.test(new URL(url, 'https://www.aliexpress.com').hostname)) return url;
-  return url + (url.includes('?') ? '&' : '?') + `aff_fcid=${TRACKING_ID}`;
+  if (!/(^|\.)aliexpress\.com$/i.test(host)) return url;
+  // Drop a hand-written aff_* parameter: it looks tracked and is not.
+  return /^\d+$/.test(id) ? `https://www.aliexpress.com/item/${id}.html` : url.replace(/([?&])aff_[a-z]+=[^&]*&?/gi, '$1').replace(/[?&]$/, '');
 }
 
 export function productVideoUrl(raw: unknown): string | undefined {
@@ -211,7 +230,11 @@ const LINK_BATCH = 50;
 export async function generatePromotionLinks(ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const unique = [...new Set(ids.filter((id) => /^\d+$/.test(id)))];
-  if (!ALIE_KEY || !ALIE_SECRET || unique.length === 0) return out;
+  if (unique.length === 0) return out;
+  if (!canIssuePromotionLinks()) {
+    console.error('promotion links not issued: ALIEXPRESS_APP_KEY, ALIEXPRESS_APP_SECRET or ALIEXPRESS_TRACKING_ID is missing');
+    return out;
+  }
   for (let i = 0; i < unique.length; i += LINK_BATCH) {
     const batch = unique.slice(i, i + LINK_BATCH);
     try {

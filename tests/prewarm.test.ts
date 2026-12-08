@@ -10,6 +10,15 @@ test('every slow price page type is on the warm list, IL in full', () => {
   assert.equal(new Set(paths).size, paths.length);
 });
 
+test('editorial collections are warmed in every region, after the IL pages', () => {
+  const paths = prewarmPaths();
+  const lastIl = Math.max(...paths.map((p, i) => (p.startsWith('/il/') ? i : -1)));
+  for (const code of ['eu', 'us', 'uk', 'de', 'fr', 'es', 'it', 'ru']) {
+    const i = paths.indexOf(`/${code}/collection/home-gym`);
+    assert.ok(i > lastIl, `${code} home-gym is warmed after every IL page`);
+  }
+});
+
 test('warming stops starting pages at the deadline and counts failures', async () => {
   const seen: string[] = [];
   const fake = (async (url: string) => {

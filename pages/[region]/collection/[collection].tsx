@@ -10,6 +10,7 @@ import DealAlertsForm from '../../../components/DealAlertsForm';
 import CollectionGlance from '../../../components/CollectionGlance';
 import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads';
 import { collectionFacts } from '../../../lib/collection-facts';
+import { focusDescription, focusIntro, focusTitle } from '../../../lib/collection-focus';
 import { moodsForCollection, relatedForCollection } from '../../../lib/related-content';
 import { getMoodBoard } from '../../../lib/moodboards';
 import { themeForCollection, themeName as themeLabel } from '../../../lib/collection-themes';
@@ -18,6 +19,7 @@ import { getComparison } from '../../../lib/comparisons';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
+import { dedupePageSections } from '../../../lib/trending';
 import { winterCopy } from '../../../lib/winter';
 import { COLLECTION_CONTENT, collectionByline } from '../../../lib/collection-content';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
@@ -81,14 +83,16 @@ export default function CollectionPage({ region, config, collection, content, se
     facts && !collection.metaTitle
       ? (PICKS_TITLE[lang] || PICKS_TITLE.en)(collection.name, facts.count, `${sym}${facts.minPrice.toFixed(2)}`)
       : null;
-  const title = `${factsTitle || metaTitleBase} | ${rtl ? 'שופלי' : 'Shopli'}`;
-  const description = content
+  // Collections that already get impressions carry titles and intros built from what their listings show.
+  const focusIntroText = content ? null : focusIntro(collection.slug, lang, allProducts, sym);
+  const title = `${(!content && focusTitle(collection.slug, lang)) || factsTitle || metaTitleBase} | ${rtl ? 'שופלי' : 'Shopli'}`;
+  const description = (!content && focusDescription(collection.slug, lang, allProducts, sym)) || (content
     ? get(content.metaDesc)
     : collection.metaDesc
       ? get(collection.metaDesc)
       : facts
         ? `${collection.desc}. ${sym}${facts.minPrice.toFixed(2)}–${sym}${facts.maxPrice.toFixed(2)}, ${facts.count} picks.`.replace('..', '.')
-        : collection.desc;
+        : collection.desc);
   const headline = content ? get(content.h1) : collection.name;
   const ogImage = getCollectionOgImage(collection.slug, metaTitleBase, lang);
 
@@ -210,7 +214,7 @@ export default function CollectionPage({ region, config, collection, content, se
             className="max-w-2xl text-base leading-relaxed mb-8"
             style={{ color: 'var(--shopli-warm-gray)' }}
           >
-            {collection.desc}
+            {focusIntroText || collection.desc}
           </p>
         )}
 
@@ -383,19 +387,22 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       // on the site at ~8s to first paint for real visitors.
       const { searchCollection: sc } = await import('../../../lib/aliexpress');
       const results = await Promise.all(
-        content.sections.map((section) => sc(region, section.keywords, 4).catch(() => []))
+        // Two spare per section, so dropping a repeat still leaves four to show.
+        content.sections.map((section) => sc(region, section.keywords, 6).catch(() => []))
       );
+      // The same listing (or a relisting under another id) used to show in two sections.
+      const distinct = dedupePageSections(results, (p) => p.id, (p) => p.title || '');
       content.sections.forEach((section, i) => {
         sections.push({
           heading: get(section.heading),
           body: get(section.body),
-          products: results[i],
+          products: distinct[i].slice(0, 4),
         });
       });
     } else if (coll.keywords?.length) {
       // Collections without editorial content still show products
       const { searchCollection: sc } = await import('../../../lib/aliexpress');
-      const products = await sc(region, coll.keywords, 12);
+      const [products] = dedupePageSections([await sc(region, coll.keywords, 14)], (p) => p.id, (p) => p.title || '').map((l) => l.slice(0, 12));
       if (products.length > 0) {
         // The H1 and intro above already carry the name and description;
         // repeating both as this section's H2 was the whole page twice.
