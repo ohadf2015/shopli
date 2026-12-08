@@ -6,6 +6,7 @@ import { ALL_REGIONS, getRegion, RegionCode } from '../lib/regions';
 import { getThemeGroups } from '../lib/collection-themes';
 import { getWishlistSnapshot } from '../lib/useWishlist';
 import { isWeeklyRegion } from '../lib/weekly';
+import { deckNavLabel, deckPath } from '../lib/deck-nav';
 
 export default function Header({ currentRegion, dir, hideSearch = false }: { currentRegion: RegionCode; dir?: string; hideSearch?: boolean }) {
   const router = useRouter();
@@ -210,6 +211,14 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           )}
 
           <Link
+            href={deckPath(currentRegion)}
+            className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+            style={{ color: 'var(--shopli-navy)' }}
+          >
+            {deckNavLabel(lang)}
+          </Link>
+
+          <Link
             href={`/${currentRegion}/game`}
             className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
@@ -403,6 +412,13 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               מבצעים עלי אקספרס השבוע
             </Link>
           )}
+          <Link
+            href={deckPath(currentRegion)}
+            className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
+            onClick={() => setMenuOpen(false)}
+          >
+            {deckNavLabel(lang)}
+          </Link>
           <Link
             href={`/${currentRegion}/game`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
