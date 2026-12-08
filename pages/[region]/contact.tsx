@@ -30,7 +30,7 @@ const CONTENT: Record<string, ContactCopy> = {
     title: 'Contact Shopli',
     meta: 'Write to Shopli about a wrong price, a broken link, a product to add or a press question. Orders and refunds are handled by AliExpress.',
     heading: 'Contact Shopli',
-    intro: 'Shopli is a small site that tracks AliExpress prices. A person reads every message.',
+    intro: 'Shopli is a small site that tracks AliExpress prices.',
     topicsTitle: 'Write to us about',
     topics: [
       'A price or deal verdict that looks wrong, with the product link.',
@@ -46,7 +46,7 @@ const CONTENT: Record<string, ContactCopy> = {
     title: 'יצירת קשר עם Shopli',
     meta: 'כתבו ל־Shopli על מחיר שגוי, קישור שבור, מוצר להוספה או שאלת עיתונות. הזמנות והחזרים מטופלים באליאקספרס.',
     heading: 'יצירת קשר',
-    intro: 'Shopli הוא אתר קטן שמתעד מחירים באליאקספרס. אדם קורא כל הודעה.',
+    intro: 'Shopli הוא אתר קטן שמתעד מחירים באליאקספרס.',
     topicsTitle: 'כתבו לנו על',
     topics: [
       'מחיר או הערכת דיל שנראים לא נכונים, עם קישור למוצר.',
@@ -62,7 +62,7 @@ const CONTENT: Record<string, ContactCopy> = {
     title: 'Contacter Shopli',
     meta: 'Écrivez à Shopli pour un prix erroné, un lien cassé, un produit à ajouter ou une question presse. Commandes et remboursements relèvent d’AliExpress.',
     heading: 'Contacter Shopli',
-    intro: 'Shopli est un petit site qui relève les prix d’AliExpress. Une personne lit chaque message.',
+    intro: 'Shopli est un petit site qui relève les prix d’AliExpress.',
     topicsTitle: 'Écrivez-nous pour',
     topics: [
       'Un prix ou un verdict qui semble faux, avec le lien du produit.',
@@ -78,7 +78,7 @@ const CONTENT: Record<string, ContactCopy> = {
     title: 'Shopli kontaktieren',
     meta: 'Schreib Shopli bei falschem Preis, defektem Link, Produktwunsch oder Presseanfrage. Bestellungen und Erstattungen laufen über AliExpress.',
     heading: 'Shopli kontaktieren',
-    intro: 'Shopli ist eine kleine Seite, die AliExpress-Preise aufzeichnet. Jede Nachricht liest ein Mensch.',
+    intro: 'Shopli ist eine kleine Seite, die AliExpress-Preise aufzeichnet.',
     topicsTitle: 'Schreib uns bei',
     topics: [
       'Einem Preis oder Urteil, das falsch aussieht, mit dem Produktlink.',
@@ -94,7 +94,7 @@ const CONTENT: Record<string, ContactCopy> = {
     title: 'Contactar con Shopli',
     meta: 'Escribe a Shopli por un precio erróneo, un enlace roto, un producto que añadir o una consulta de prensa. Pedidos y reembolsos los gestiona AliExpress.',
     heading: 'Contactar con Shopli',
-    intro: 'Shopli es un sitio pequeño que registra precios de AliExpress. Una persona lee cada mensaje.',
+    intro: 'Shopli es un sitio pequeño que registra precios de AliExpress.',
     topicsTitle: 'Escríbenos sobre',
     topics: [
       'Un precio o veredicto que parece erróneo, con el enlace del producto.',
@@ -110,7 +110,7 @@ const CONTENT: Record<string, ContactCopy> = {
     title: 'Contatta Shopli',
     meta: 'Scrivi a Shopli per un prezzo sbagliato, un link rotto, un prodotto da aggiungere o una richiesta stampa. Ordini e rimborsi dipendono da AliExpress.',
     heading: 'Contatta Shopli',
-    intro: 'Shopli è un piccolo sito che registra i prezzi di AliExpress. Una persona legge ogni messaggio.',
+    intro: 'Shopli è un piccolo sito che registra i prezzi di AliExpress.',
     topicsTitle: 'Scrivici per',
     topics: [
       'Un prezzo o un verdetto che sembra sbagliato, con il link del prodotto.',
@@ -126,7 +126,7 @@ const CONTENT: Record<string, ContactCopy> = {
     title: 'Связаться с Shopli',
     meta: 'Напишите Shopli о неверной цене, нерабочей ссылке, товаре для добавления или вопросе прессы. Заказы и возвраты обрабатывает AliExpress.',
     heading: 'Связаться с Shopli',
-    intro: 'Shopli — небольшой сайт, который записывает цены AliExpress. Каждое сообщение читает человек.',
+    intro: 'Shopli — небольшой сайт, который записывает цены AliExpress.',
     topicsTitle: 'Пишите нам о',
     topics: [
       'Цене или оценке сделки, которая кажется неверной, со ссылкой на товар.',
