@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import Header from '../../components/Header';
@@ -10,6 +11,8 @@ import { getPicks, buildPriceOptions } from '../../lib/picks';
 import { getReviewsBatch } from '../../lib/review-store';
 import { productImage } from '../../lib/img';
 import { SITE_URL } from '../../lib/seo';
+import { gameCopy } from '../../lib/game-copy';
+import { trackConversion } from '../../lib/analytics';
 
 /**
  * Guess the Price.
@@ -48,55 +51,23 @@ interface GamePageProps {
   rounds: Round[];
 }
 
-const COPY = {
-  en: {
-    title: 'Guess the Price',
-    lead: 'Five products people are actually buying right now. How close can you get?',
-    round: (i: number, n: number) => `Round ${i} of ${n}`,
-    correct: 'Spot on',
-    close: 'Close',
-    wrong: 'Not even close',
-    actual: 'Actual price',
-    sold: (n: number) => `${n} sold a day right now`,
-    drop: (n: number) => `${n}% below its own median price`,
-    buyers: (s: string, n: string) => `${s} ★ from ${n} buyer ratings`,
-    next: 'Next product',
-    see: 'See it on Shopli',
-    done: 'You scored',
-    outOf: (n: number) => `out of ${n}`,
-    again: 'Play the other regions',
-    share: 'I scored {score} on Shopli Guess the Price',
-    empty: 'No game today — come back after the next daily update.',
-    browse: 'Browse trending instead',
-  },
-  he: {
-    title: 'נחשו את המחיר',
-    lead: 'חמישה מוצרים שאנשים קונים ממש עכשיו. כמה קרוב תגיעו?',
-    round: (i: number, n: number) => `סיבוב ${i} מתוך ${n}`,
-    correct: 'בול',
-    close: 'קרוב',
-    wrong: 'רחוק מאוד',
-    actual: 'המחיר האמיתי',
-    sold: (n: number) => `${n} נמכרים ביום עכשיו`,
-    drop: (n: number) => `${n}% מתחת למחיר החציוני שלו`,
-    buyers: (s: string, n: string) => `${s} ★ מתוך ${n} דירוגי קונים`,
-    next: 'המוצר הבא',
-    see: 'לצפייה בשופלי',
-    done: 'הניקוד שלכם',
-    outOf: (n: number) => `מתוך ${n}`,
-    again: 'שחקו גם באזורים אחרים',
-    share: 'קלעתי {score} במשחק "נחשו את המחיר" של שופלי',
-    empty: 'אין משחק היום — חזרו אחרי העדכון היומי הבא.',
-    browse: 'לצפייה בטרנדים',
-  },
-};
-
 export default function GamePage({ region, config, rtl, rounds }: GamePageProps) {
-  const c = rtl ? COPY.he : COPY.en;
+  const c = gameCopy(config.lang || 'en');
+  const router = useRouter();
+  const startedRef = useRef(false);
+  const rounds_n = rounds.length;
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const sym = config.currencySymbol;
+
+  // One start per visit, with where the player came from (?ref=home_tile, ended_deal, ...).
+  useEffect(() => {
+    if (startedRef.current || !rounds_n || !router.isReady) return;
+    startedRef.current = true;
+    const ref = router.query.ref;
+    trackConversion('game_start', { region, rounds: rounds_n, source: typeof ref === 'string' ? ref.slice(0, 24) : 'direct' });
+  }, [router.isReady, router.query.ref, rounds_n, region]);
 
   const round = rounds[index];
   const total = rounds.length;
@@ -113,7 +84,10 @@ export default function GamePage({ region, config, rtl, rounds }: GamePageProps)
     if (picked != null || !round) return;
     setPicked(option);
     const off = Math.abs(option - round.price) / round.price;
-    setScore((s) => s + (option === round.price ? 2 : off <= 0.5 ? 1 : 0));
+    const points = option === round.price ? 2 : off <= 0.5 ? 1 : 0;
+    setScore((s) => s + points);
+    trackConversion('game_guess', { region, round: index + 1, product_id: round.productId, points, exact: option === round.price });
+    if (index + 1 === total) trackConversion('game_complete', { region, score: score + points, max: total * 2 });
   }
 
   function next() {
@@ -157,10 +131,11 @@ export default function GamePage({ region, config, rtl, rounds }: GamePageProps)
             <div className="flex flex-wrap gap-3 justify-center">
               <WhatsAppShare
                 title={c.share.replace('{score}', `${score}/${total * 2}`)}
-                url={`${SITE_URL}/${region}/game`}
+                url={`${SITE_URL}/${region}/game?ref=share`}
                 locale={config.lang}
                 size="md"
                 className="btn-primary"
+                onShare={() => trackConversion('game_share', { region, score, max: total * 2, method: 'whatsapp' })}
               />
               <Link href={`/${region}/trending`} className="btn-secondary text-sm">
                 {c.browse}
@@ -226,7 +201,7 @@ export default function GamePage({ region, config, rtl, rounds }: GamePageProps)
                   </div>
                   {round.ratingCount > 0 && (
                     <div className="text-xs mb-2" style={{ color: 'var(--shopli-warm-gray)' }}>
-                      {c.buyers(round.stars.toFixed(1), round.ratingCount.toLocaleString(config.lang === 'he' ? 'he-IL' : 'en-US'))}
+                      {c.buyers(round.stars.toFixed(1), round.ratingCount.toLocaleString(config.lang === 'he' ? 'he-IL' : config.lang || 'en'))}
                     </div>
                   )}
                   {round.quote && (
@@ -238,7 +213,11 @@ export default function GamePage({ region, config, rtl, rounds }: GamePageProps)
                     </blockquote>
                   )}
                   <div className="flex gap-2 flex-wrap">
-                    <Link href={`/${region}/product/${round.productId}`} className="btn-secondary text-sm">
+                    <Link
+                      href={`/${region}/product/${round.productId}`}
+                      className="btn-secondary text-sm"
+                      onClick={() => trackConversion('game_reveal_click', { region, round: index + 1, product_id: round.productId })}
+                    >
                       {c.see}
                     </Link>
                     <button type="button" onClick={next} className="btn-primary text-sm">

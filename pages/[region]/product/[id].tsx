@@ -5,6 +5,8 @@ import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
 import PdpRail from '../../../components/PdpRail';
+import ExploreStrip from '../../../components/ExploreStrip';
+import GamePromo from '../../../components/GamePromo';
 import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import PriceDropAlert from '../../../components/PriceDropAlert';
@@ -13,7 +15,8 @@ import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
 import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
-import { getPriceHistory } from '../../../lib/trend-velocity';
+import { getPriceHistory, getPriceHistories } from '../../../lib/trend-velocity';
+import { buildExploreStrip, EXPLORE_STRIP_SIZE, type ExploreStrip as Strip } from '../../../lib/explore-strip';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
 import { productImage } from '../../../lib/img';
@@ -63,6 +66,8 @@ interface ProductPageProps {
   faq: FaqItem[];
   related: Array<{ slug: string; name: string }>;
   rail: { tier: RecommendTier; items: Recommendation[] };
+  /** Similar products with the one fact our records back about each; null when fewer than two can be shown. */
+  strip: Strip | null;
   reviews: ProductReviews | null;
   verdict: Verdict;
   drop: DropProof | null;
@@ -94,6 +99,7 @@ export default function ProductPage({
   faq,
   related,
   rail,
+  strip,
   reviews,
   verdict,
   drop,
@@ -148,6 +154,7 @@ export default function ProductPage({
           <a href={`/${region}`} className="btn-primary text-sm">
             {rtl ? 'חזרה לדף הבית' : 'Back to home'}
           </a>
+          <GamePromo region={region} lang={config.lang || 'en'} rtl={rtl} placement="ended_deal" />
         </main>
       </>
     );
@@ -373,6 +380,8 @@ export default function ProductPage({
               </p>
               <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
+
+            {strip && <ExploreStrip strip={strip} region={region} currencySymbol={config.currencySymbol} rtl={rtl} lang={lang} />}
 
             <RegionHint region={region} />
 
@@ -730,6 +739,21 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
   const drop = priceDropProof({ priceNow: product.price, history });
 
+  // The strip's cards are the first similar products that have a fresh price; each is
+  // badged from its own daily records. One query, time-boxed: no records, no badge.
+  const stripIds = (rail?.items ?? []).filter((i) => i.price != null).slice(0, EXPLORE_STRIP_SIZE).map((i) => i.productId);
+  const stripHistories = stripIds.length
+    ? await Promise.race([
+        getPriceHistories(stripIds, region),
+        new Promise<Record<string, never>>((resolve) => setTimeout(() => resolve({}), 600)),
+      ])
+    : {};
+  const strip = rail ? buildExploreStrip(rail.items, stripHistories, lang) : null;
+  // The rail further down does not repeat what the strip already showed.
+  const inStrip = new Set(strip?.cards.map((c) => c.productId));
+  const rest = (rail?.items ?? []).filter((i) => !inStrip.has(i.productId));
+  const below = rail ? { tier: rail.tier, items: rest.length >= 2 ? rest : rail.items } : { tier: 'similar' as RecommendTier, items: [] as Recommendation[] };
+
   const indexDecision = pageIndexDecision(
     {
       id: productId,
@@ -763,7 +787,8 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       cons,
       faq: product ? buildPdpFaq(product, rtl) : [],
       related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
-      rail: rail ?? { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
+      rail: below,
+      strip,
       reviews,
       verdict,
       drop,

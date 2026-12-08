@@ -19,6 +19,7 @@ import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 import GiftEditsRow from '../../components/GiftEditsRow';
+import HomeExploreTiles from '../../components/HomeExploreTiles';
 import { saleReportPromoVisible } from '../../lib/sale-report';
 import { todayUtc } from '../../lib/weekly';
 
@@ -266,6 +267,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         )}
 
         <GiftEditsRow region={region} lang={config.lang} rtl={rtl} />
+        <HomeExploreTiles region={region} lang={config.lang} rtl={rtl} />
 
         {chips.length > 0 && (
           <section aria-labelledby="browse" className="flex flex-col gap-3">
