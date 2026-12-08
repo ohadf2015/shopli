@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { goTarget, goProductId, isBotUserAgent, isTrackedExit, aliexpressItemId } from '../../lib/out-link';
-import { generatePromotionLinks, ensureAffiliateTracking } from '../../lib/aliexpress';
+import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks } from '../../lib/aliexpress';
 import { fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 
@@ -37,5 +37,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const itemId = id || aliexpressItemId(target);
   if (!itemId) return res.redirect(302, target as string);
   const links = await generatePromotionLinks([itemId]).catch(() => new Map<string, string>());
-  res.redirect(302, links.get(itemId) || ensureAffiliateTracking(target || '', itemId));
+  const link = links.get(itemId);
+  if (link) return res.redirect(302, link);
+  // The shopper still gets the product, but this visit earns nothing: say so
+  // loudly instead of dressing the item URL up as a tracked one.
+  console.error('untracked exit', JSON.stringify({ itemId, configured: canIssuePromotionLinks() }));
+  res.setHeader('X-Shopli-Exit', 'untracked');
+  res.redirect(302, ensureAffiliateTracking(target || '', itemId));
 }

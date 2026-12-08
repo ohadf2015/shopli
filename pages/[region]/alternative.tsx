@@ -38,6 +38,12 @@ const COPY = {
     noTranslation: 'We could not read that name just now. Try one of the searches below, or type the name in English.',
     note: 'Listings that use the original brand name are left out, because those are usually replicas. We compare titles, so check the photos and size before you buy. Shopli earns a small commission if you buy through these links.',
     showcase: 'From our daily price records',
+    howTitle: 'How it works',
+    how: [
+      'Type what the product is, or paste its link from another store.',
+      'We search AliExpress for similar listings and drop the ones that use the original brand name, which are usually replicas.',
+      'Each result shows price, rating and orders. Open its price history to see whether today’s price is usual for it.',
+    ],
   },
   he: {
     title: 'למצוא את זה בזול באליאקספרס',
@@ -64,6 +70,12 @@ const COPY = {
     noTranslation: 'לא הצלחנו לחפש את השם הזה כרגע. נסו אחד החיפושים למטה, או כתבו את שם המוצר באנגלית.',
     note: 'מוצרים שמשתמשים בשם המותג המקורי לא מופיעים כאן, כי בדרך כלל אלה חיקויים. ההתאמה לפי הכותרת, אז בדקו תמונות ומידות לפני שקונים. שופלי מקבלת עמלה קטנה אם קונים דרך הקישורים.',
     showcase: 'מתוך תיעוד המחירים היומי שלנו',
+    howTitle: 'איך זה עובד',
+    how: [
+      'כתבו מה המוצר או הדביקו את הקישור אליו מחנות אחרת.',
+      'אנחנו מחפשים באליאקספרס מוצרים דומים ומשמיטים את אלה שמשתמשים בשם המותג המקורי, שבדרך כלל הם חיקויים.',
+      'כל תוצאה מציגה מחיר, דירוג והזמנות. בהיסטוריית המחיר רואים אם המחיר היום הוא הרגיל למוצר הזה.',
+    ],
   },
 };
 
@@ -214,6 +226,22 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
           </section>
           {hero && <VideoHero item={hero} rtl={rtl} eager />}
         </div>
+
+        {!q && (
+          <section aria-labelledby="alt-how" className="flex flex-col gap-3">
+            <h2 id="alt-how" className="text-xl sm:text-2xl font-bold m-0">
+              {t.howTitle}
+            </h2>
+            <ol className="m-0 ps-5 flex flex-col gap-2 text-base leading-relaxed" style={{ color: '#4A443C' }}>
+              {t.how.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <p className="text-xs m-0" style={{ color: '#5C554C' }}>
+              {t.note}
+            </p>
+          </section>
+        )}
 
         {error && (
           <p className="m-0 rounded-xl p-4 text-base" style={{ background: '#FFF0C2', border: '1px solid var(--shopli-line-strong)' }}>

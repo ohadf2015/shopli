@@ -8,6 +8,8 @@ import { searchCollection, getFeaturedPromos } from '../lib/aliexpress';
 import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
+import { SALE_REPORT } from '../lib/sale-report';
+import { SALE_REPORT_INDEXED_REGIONS, saleReportPath } from '../lib/sale-report-copy';
 import { listDemandPages } from '../lib/product-copy';
 import { listCataloguePages } from '../lib/feed-store';
 import { GIFT_REGIONS, GIFT_THEMES } from '../lib/gifts';
@@ -238,6 +240,12 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         urls.push({ loc: `${SITE_URL}/${region}/weekly/${d}`, changefreq: 'yearly', priority: 0.4, lastmod: d });
       }
     }
+  }
+
+  // The 12.12 report: it builds itself from our snapshots, so it never 404s.
+  for (const region of regionCodes) {
+    if (!(SALE_REPORT_INDEXED_REGIONS as readonly string[]).includes(region)) continue;
+    urls.push({ loc: `${SITE_URL}/${region}${saleReportPath}`, changefreq: 'daily', priority: 0.8, lastmod: today > SALE_REPORT.saleTo ? SALE_REPORT.saleTo : today });
   }
 
   // Collection pages — only include slugs that have either editorial content
