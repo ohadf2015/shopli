@@ -4,7 +4,9 @@
  * which the spec allows and which suits a serverless function.
  */
 
-export const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+/** Answered when a client names no version, or one we do not speak; the newest we have run against real clients. */
+export const MCP_DEFAULT_PROTOCOL_VERSION = '2025-11-25';
+export const MCP_PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 export interface McpTool {
   name: string;
@@ -68,7 +70,7 @@ async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo, ctx: McpCont
     case 'initialize': {
       const asked = String(msg.params?.protocolVersion || '');
       return ok({
-        protocolVersion: MCP_PROTOCOL_VERSIONS.includes(asked) ? asked : MCP_PROTOCOL_VERSIONS[0],
+        protocolVersion: MCP_PROTOCOL_VERSIONS.includes(asked) ? asked : MCP_DEFAULT_PROTOCOL_VERSION,
         capabilities: {
           tools: { listChanged: false },
           ...(info.resources?.length ? { resources: { listChanged: false } } : {}),

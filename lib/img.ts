@@ -96,3 +96,20 @@ export function productImage(url: string, displayWidth: number, sizes?: string) 
 
   return { src: cdnImage(url, width), srcSet, sizes, ...common };
 }
+
+/** Widths every self-hosted blog hero is also saved at as WebP (`<name>-<w>.webp` in public/blog). */
+export const BLOG_HERO_WIDTHS = [640, 1024, 1600] as const;
+
+/**
+ * WebP srcset for a self-hosted blog hero. The JPG stays as the `<img>`
+ * fallback and the social-card image; the WebP copies are 70-85% smaller.
+ * A width above the original is skipped, and the original width is added when
+ * it is not on the ladder, so the set always tops out at the real pixels.
+ */
+export function blogHeroSrcSet(src: string, width: number): string {
+  const base = src.replace(/\.jpe?g$/i, '');
+  if (base === src) return '';
+  const widths: number[] = BLOG_HERO_WIDTHS.filter((w) => w <= width);
+  if (!widths.includes(width)) widths.push(width);
+  return widths.map((w) => `${base}-${w}.webp ${w}w`).join(', ');
+}
