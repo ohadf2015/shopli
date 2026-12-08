@@ -27,9 +27,6 @@ export function startingFrom(today: Signal[], history: Signal[]): Signal[] {
   return today.filter((t) => isStarting(t, past.get(`${t.geo}/${t.keyword}`) ?? []));
 }
 
-/** Broad terms whose rising searches can name a trend before it is on the list above. One per run, in turn. */
-export const DISCOVERY_TERMS = ['toy', 'gift', 'gadget', 'viral', 'tiktok', 'aesthetic', 'kids'];
-
 /** Rising searches that are about a person, a show, a game or a place rather than a thing to buy. */
 const NOT_A_PRODUCT = /\b(net worth|age|wife|husband|movie|film|episode|season|lyrics|song|game score|vs\.?|stock|price prediction|news|death|died|arrest|weather|near me|login|app|meaning|wiki)\b/i;
 
