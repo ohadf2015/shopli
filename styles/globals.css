@@ -719,6 +719,6 @@ html:not([dir="rtl"]) .section-title {
 ::selection { background: oklch(88% 0.09 60); color: var(--shopli-ink); }
 :root { accent-color: var(--shopli-orange); caret-color: var(--shopli-orange-text); }
 a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-  outline: 3px solid var(--shopli-orange);
+  outline: 3px solid var(--shopli-orange-text);
   outline-offset: 2px;
 }
