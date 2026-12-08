@@ -84,11 +84,10 @@ function scoreTrending(p: SearchProduct, soldPerDay?: number): number {
   const volume = p.volume || 0;
   const rating = p.rating || 0;
   const discount = p.discount ? parseInt(p.discount.replace(/[^0-9]/g, ''), 10) || 0 : 0;
-  const commission = p.commissionRate || 0;
   // `recent * 25` used to sit here, reading SearchProduct.reviewCount — a field
   // the affiliate API does not return, so the heaviest-looking term in this
   // formula contributed exactly nothing on every product.
-  const base = volume * 15 + rating * 5 + discount * 50 + commission * 2;
+  const base = volume * 15 + rating * 5 + discount * 50;
   // Measured momentum, where we have it. Lifetime volume tells you what sold
   // well once; units-sold-per-day tells you what is selling now, which is the
   // question this page asks — so it dominates when a reading exists.
