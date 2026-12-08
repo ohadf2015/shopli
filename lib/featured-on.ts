@@ -1,5 +1,6 @@
 // Directories that list Shopli for free on condition that their badge stays on the home page.
 // Each checks for its own link, so href and rel are copied from the directory's snippet.
+// DailyPings serves its badge behind a bot challenge that blocks hotlinked images, so that one is a local copy.
 export interface FeaturedBadge {
   name: string;
   href: string;
@@ -34,7 +35,7 @@ export const FEATURED_ON: FeaturedBadge[] = [
     name: 'DailyPings',
     href: 'https://dailypings.com/p/shopli',
     rel: 'noopener',
-    img: { src: 'https://dailypings.com/badge.svg', width: 179, height: 32 },
+    img: { src: '/badges/dailypings.svg', width: 179, height: 32 },
   },
   {
     name: 'Starter Best',

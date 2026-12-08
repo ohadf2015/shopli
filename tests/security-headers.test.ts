@@ -39,7 +39,7 @@ test('the CSP allows every featured-on badge image', async () => {
   const { FEATURED_ON } = require('../lib/featured-on');
   const csp = await sitewideCsp();
   for (const b of FEATURED_ON) {
-    if (b.img) assert.ok(csp['img-src'].includes(new URL(b.img.src).origin), `img-src allows ${b.name}`);
+    if (b.img && !b.img.src.startsWith('/')) assert.ok(csp['img-src'].includes(new URL(b.img.src).origin), `img-src allows ${b.name}`);
   }
 });
 
