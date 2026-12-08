@@ -3,6 +3,7 @@ import { getProductsByIds, searchAliExpress, SearchProduct } from '../../../lib/
 import { getDemoProductById } from '../../../lib/demo-products';
 import { findSimilar, tokenizeTitle, SIMILAR_ALGO_VERSION, SimilarCandidate, SimilarChip } from '../../../lib/similar';
 import { isValidRegion } from '../../../lib/regions';
+import { agentBuyLink } from '../../../lib/agent';
 
 function toSimilarCandidate(p: SearchProduct): SimilarCandidate {
   return {
@@ -85,7 +86,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         rank: i + 1,
         score: r.score,
         chips: r.chips,
-        product: r.product,
+        product: { ...r.product, buyUrl: agentBuyLink(r.product.affiliateLink, r.product.id, region as string) },
       })),
     });
   } catch (error: any) {

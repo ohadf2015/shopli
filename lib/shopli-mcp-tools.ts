@@ -1,4 +1,4 @@
-import { searchAliExpress, withProductPageOffers } from './aliexpress';
+import { searchAliExpress, withProductPageOffers, getProductsByIds as fetchProductsByIds } from './aliexpress';
 import { filterQuality } from './quality';
 import { rankByQuery } from './search-rank';
 import { getPicks } from './picks';
@@ -6,8 +6,10 @@ import { getBlogPostsForRegion } from './blog';
 import { estimateLandedCost, DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE, IL_IMPORT_RULES_CHECKED, USD_TO_ILS_RATE } from './landed-cost';
 import { ALL_REGIONS, getRegion } from './regions';
 import { SITE_URL } from './seo';
-import { agentProduct, agentRegion, productPageUrl, AGENT_UTM } from './agent';
+import { agentProduct, agentRegion, agentPick, AGENT_UTM } from './agent';
 import { livePriceCheck } from './price-check-live';
+import { compareForAgent } from './agent-compare';
+import { getPriceHistory } from './trend-velocity';
 import { findAlternatives } from './alternative-live';
 import type { McpServerInfo, McpTool } from './mcp';
 import { PRODUCT_CARDS_URI, PRODUCT_CARDS_VIEW } from './mcp-app-view';
@@ -31,7 +33,7 @@ export const SHOPLI_MCP_INFO: McpServerInfo = {
   resources: [PRODUCT_CARDS_VIEW],
 };
 
-export const SHOPLI_MCP_TOOLS: McpTool[] = [
+const BASE_MCP_TOOLS: McpTool[] = [
   {
     name: 'check_aliexpress_price',
     title: 'Is this AliExpress price a real deal?',
@@ -136,18 +138,7 @@ export const SHOPLI_MCP_TOOLS: McpTool[] = [
         ok: true,
         region,
         currency: getRegion(region).currency,
-        picks: picks.map((p) => ({
-          id: p.productId,
-          title: p.title,
-          price: p.price,
-          currency: p.currency,
-          usualPrice: p.priceMedian,
-          pctUnderUsual: p.dropPct,
-          ordersPerDay: p.recentPerDay,
-          rating: p.rating || null,
-          asOf: p.asOf,
-          url: productPageUrl(region, p.productId),
-        })),
+        picks: picks.map((p) => agentPick(p, region)),
       };
     },
   },
@@ -204,3 +195,57 @@ export const SHOPLI_MCP_TOOLS: McpTool[] = [
     },
   },
 ];
+
+const byName = (name: string): McpTool => {
+  const tool = BASE_MCP_TOOLS.find((t) => t.name === name);
+  if (!tool) throw new Error(`Unknown MCP tool ${name}`);
+  return tool;
+};
+
+const within = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> =>
+  Promise.race([p, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
+
+const COMPARE_TOOL: McpTool = {
+  name: 'compare_products',
+  title: 'Compare AliExpress products side by side',
+  description:
+    'Compare 2 to 4 AliExpress products: price, seller list price, rating, orders, shop and shipping, each with Shopli\'s price verdict and an affiliate `buyUrl`. Also names the best-value pick. Use search_products first to find candidates, then pass their links or item ids.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      products: {
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 2,
+        maxItems: 4,
+        description: '2 to 4 AliExpress product URLs, share links or numeric item ids.',
+      },
+      region: regionProp,
+    },
+    required: ['products'],
+  },
+  _meta: PRODUCT_CARDS_META,
+  run: async (a) => {
+    const region = agentRegion(a.region);
+    return compareForAgent(a.products, region, {
+      getProduct: (id, r) => within(fetchProductsByIds([id], r).then((ps) => ps[0] || null).catch(() => null), 6000, null),
+      getHistory: (id, r) => within(getPriceHistory(id, r), 2000, []),
+    });
+  },
+};
+
+/** The tools under the names agents most often look for; same behaviour as the AliExpress-named originals. */
+const SEARCH_ALIAS: McpTool = {
+  ...byName('search_aliexpress_products'),
+  name: 'search_products',
+  title: 'Search products',
+  description: 'Alias of search_aliexpress_products. ' + byName('search_aliexpress_products').description,
+};
+const GET_ALIAS: McpTool = {
+  ...byName('check_aliexpress_price'),
+  name: 'get_product',
+  title: 'Get a product with its price verdict',
+  description: 'Alias of check_aliexpress_price: one product by link or item id, with price history and an affiliate `buyUrl`. ' + byName('check_aliexpress_price').description,
+};
+
+export const SHOPLI_MCP_TOOLS: McpTool[] = [...BASE_MCP_TOOLS, COMPARE_TOOL, SEARCH_ALIAS, GET_ALIAS];

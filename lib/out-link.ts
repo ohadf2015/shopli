@@ -60,3 +60,18 @@ const BOT_UA_RE =
 export function isBotUserAgent(ua: string | undefined): boolean {
   return !ua || BOT_UA_RE.test(ua);
 }
+
+/**
+ * Path of the redirect that sends a shopper to one product through Shopli's
+ * affiliate link. /api/go asks AliExpress for a promotion link at click time,
+ * so this works for any product id, including ones whose tracked link was never
+ * issued (price-drop picks, markdown listings, structured data). `src` names the
+ * surface for click attribution (2-20 lowercase letters). Null for a bad id.
+ */
+export function goByIdPath(productId: string | number | null | undefined, src: string, region?: string): string | null {
+  const id = goProductId(String(productId ?? ''));
+  if (!id) return null;
+  const params = [`id=${id}`, `src=${src}`, `pid=${id}`];
+  if (region && /^[a-z]{2}$/.test(region)) params.push(`region=${region}`);
+  return `${GO_PATH}?${params.join('&')}`;
+}
