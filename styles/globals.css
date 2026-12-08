@@ -654,6 +654,12 @@ html:not([dir="rtl"]) .section-title {
 .featured-on a:hover, .featured-on a:focus-visible { filter: none; opacity: 1; }
 .featured-on img { display: block; }
 
+/* Home "why Shopli" points: a small lift on hover, only when motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .why-point { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+  .why-point:hover { transform: translateY(-2px); box-shadow: var(--shopli-shadow); }
+}
+
 /* Gift edit pages (/[region]/gifts): a themed gradient hero over the cream ground. */
 .gift-hero { position: relative; overflow: hidden; color: #FFF8EC; background: linear-gradient(135deg, var(--gift-a), var(--gift-b)); }
 .gift-hero h1 { color: #FFF8EC; }
