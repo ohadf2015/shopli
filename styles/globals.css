@@ -4,6 +4,7 @@
 
 :root {
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   /* Calm look (Dec 2026): cream ground, ink text, white cards on a warm hairline
      with a soft shadow. Orange is kept for the main button and price drops. */
   --shopli-ink: #141414;
@@ -67,25 +68,27 @@ html:not([dir="rtl"]) .section-title {
 @layer components {
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm;
-    transition: transform 0.16s var(--ease-spring), box-shadow 0.16s ease, background-color 0.16s ease;
+    transition: transform 0.16s var(--ease-out), box-shadow 0.16s ease, background-color 0.16s ease;
     background-color: var(--shopli-orange);
     color: var(--shopli-ink);
     border: 0;
     border-radius: 12px;
     box-shadow: 0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
   }
-  .btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(250, 120, 20, 0.32), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+  @media (hover: hover) {
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(250, 120, 20, 0.32), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+    }
   }
   .btn-primary:active {
-    transform: translateY(1px);
+    transform: scale(0.97);
     box-shadow: 0 1px 2px rgba(60, 30, 0, 0.12);
     transition-duration: 0.06s;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm;
-    transition: transform 0.16s var(--ease-spring), background-color 0.16s ease;
+    transition: transform 0.16s var(--ease-out), background-color 0.16s ease;
     background: white;
     color: var(--shopli-ink);
     border: 1px solid var(--shopli-line-strong);
@@ -101,7 +104,7 @@ html:not([dir="rtl"]) .section-title {
   }
   .btn-text {
     @apply inline-flex items-center justify-center gap-1.5 text-sm font-medium;
-    transition: color 0.15s ease, transform 0.16s var(--ease-spring);
+    transition: color 0.15s ease, transform 0.16s var(--ease-out);
     color: var(--shopli-warm-gray);
     background: transparent;
     border: none;
@@ -118,11 +121,11 @@ html:not([dir="rtl"]) .section-title {
     border: 1px solid var(--shopli-line);
     border-radius: 18px;
     box-shadow: var(--shopli-shadow);
-    transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease;
+    transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease;
   }
   .guide-card {
     box-shadow: var(--shopli-shadow);
-    transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease;
+    transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease;
   }
   .guide-card img {
     transition: transform 0.3s ease;
@@ -227,7 +230,7 @@ html:not([dir="rtl"]) .section-title {
 }
 
 .fade-in {
-  animation: rise-in 0.4s var(--ease-spring) backwards;
+  animation: rise-in 0.3s var(--ease-out) backwards;
 }
 
 /* Transform only: first-screen content painted at opacity 0 is not an LCP candidate. */
@@ -307,11 +310,11 @@ html:not([dir="rtl"]) .section-title {
   opacity: 0;
 }
 [data-rv='in'] {
-  animation: card-in 0.5s var(--ease-spring) backwards;
-  animation-delay: calc(var(--rv-i, 0) * 60ms);
+  animation: card-in 0.3s var(--ease-out) backwards;
+  animation-delay: calc(min(var(--rv-i, 0), 8) * 40ms);
 }
 @keyframes card-in {
-  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
 }
 @media print {
   [data-rv='wait'] { opacity: 1; }
@@ -382,15 +385,15 @@ html:not([dir="rtl"]) .section-title {
   border: 1px solid var(--t-border);
   border-radius: 20px;
   background: linear-gradient(180deg, var(--t-panel), var(--t-panel-soft));
-  animation: rise-in 0.5s var(--ease-spring) backwards;
+  animation: rise-in 0.3s var(--ease-out) backwards;
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
-.trend-card:hover {
+@media (hover: hover) { .trend-card:hover {
   transform: translateY(-4px);
   border-color: rgba(249, 115, 22, 0.55);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
-}
+} }
 
 .trend-rail {
   display: grid;
@@ -472,7 +475,8 @@ html:not([dir="rtl"]) .section-title {
 [dir='rtl'] .reveal-shown .cmp-bar { transform-origin: right center; }
 @keyframes cmp-bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .cmp-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-.cmp-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -12px rgba(20, 20, 20, 0.25); }
+.cmp-card:active { transform: scale(0.985); transition-duration: 0.08s; }
+@media (hover: hover) { .cmp-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -12px rgba(20, 20, 20, 0.25); } }
 .cmp-buy { transition: transform 0.15s ease, opacity 0.15s ease; }
 .cmp-buy:hover { opacity: 0.92; }
 .cmp-buy:active { transform: scale(0.98); }
@@ -655,11 +659,6 @@ html:not([dir="rtl"]) .section-title {
 .featured-on a:hover, .featured-on a:focus-visible { filter: none; opacity: 1; }
 .featured-on img { display: block; }
 
-/* Home "why Shopli" points: a small lift on hover, only when motion is welcome. */
-@media (prefers-reduced-motion: no-preference) {
-  .why-point { transition: transform 0.18s ease, box-shadow 0.18s ease; }
-  .why-point:hover { transform: translateY(-2px); box-shadow: var(--shopli-shadow); }
-}
 
 /* Gift edit pages (/[region]/gifts): a themed gradient hero over the cream ground. */
 .gift-hero { position: relative; overflow: hidden; color: #FFF8EC; background: linear-gradient(135deg, var(--gift-a), var(--gift-b)); }
@@ -716,3 +715,10 @@ html:not([dir="rtl"]) .section-title {
   }
 }
 @keyframes gift-drift { to { transform: translate(24px, 18px) scale(1.12); } }
+
+::selection { background: oklch(88% 0.09 60); color: var(--shopli-ink); }
+:root { accent-color: var(--shopli-orange); caret-color: var(--shopli-orange-text); }
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--shopli-orange);
+  outline-offset: 2px;
+}

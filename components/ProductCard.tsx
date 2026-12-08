@@ -194,7 +194,7 @@ export default function ProductCard({
         <button
           type="button"
           onClick={toggleWishlist}
-          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-all duration-200 ${
+          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-[transform,background-color,box-shadow] duration-200 ${
             saved
               ? 'bg-white shadow-md scale-110'
               : 'bg-white/80 hover:bg-white hover:shadow-sm'
@@ -287,7 +287,7 @@ export default function ProductCard({
             rel="noopener noreferrer sponsored"
             data-cta="card_button"
             aria-label={buyCopy(locale).cta}
-            className="flex items-center justify-center gap-1 w-full whitespace-nowrap text-[0.75rem] font-bold px-3 py-2.5 rounded-lg transition-opacity hover:opacity-90"
+            className="flex items-center justify-center gap-1 w-full whitespace-nowrap text-[0.75rem] font-bold px-3 py-2.5 rounded-lg transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97]"
             style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
           >
             {buyCopy(locale).ctaShort}
