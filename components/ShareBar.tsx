@@ -17,21 +17,40 @@ interface ShareBarProps {
   locale?: string;
   /** RTL layout (labels only — flexbox handles direction) */
   rtl?: boolean;
+  /** Also offer Google's "add to favorites" link for the site (articles only) */
+  googleFavorites?: boolean;
   /** Size variant */
   size?: 'sm' | 'md';
   className?: string;
 }
 
 // Short labels — the full CTA ("שתפו בוואטסאפ") lives in the surrounding copy.
-const LABELS: Record<string, { whatsapp: string; telegram: string; native: string }> = {
-  he: { whatsapp: 'וואטסאפ', telegram: 'טלגרם', native: 'שיתוף' },
-  en: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Share' },
-  fr: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Partager' },
-  de: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Teilen' },
-  es: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Compartir' },
-  it: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Condividi' },
-  ru: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Поделиться' },
+const LABELS: Record<string, { whatsapp: string; telegram: string; native: string; favorites: string }> = {
+  he: { whatsapp: 'וואטסאפ', telegram: 'טלגרם', native: 'שיתוף', favorites: 'הוספה למועדפים בגוגל' },
+  en: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Share', favorites: 'Add to Google favorites' },
+  fr: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Partager', favorites: 'Ajouter aux favoris Google' },
+  de: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Teilen', favorites: 'Zu Google-Favoriten hinzufügen' },
+  es: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Compartir', favorites: 'Añadir a favoritos de Google' },
+  it: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Condividi', favorites: 'Aggiungi ai preferiti di Google' },
+  ru: { whatsapp: 'WhatsApp', telegram: 'Telegram', native: 'Поделиться', favorites: 'Добавить в избранное Google' },
 };
+
+/**
+ * Google's documented deep link for adding a site to a reader's favorites,
+ * so its articles rank higher for them in Top Stories. A plain link: no
+ * Google script is loaded. The domain is fixed, not taken from SITE_URL,
+ * because a preview deployment's host is not the publication.
+ */
+export const GOOGLE_FAVORITES_URL = 'https://www.google.com/preferences/favorites?q=tryshopli.com';
+
+const GOOGLE_G_ICON = (
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
+    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+  </svg>
+);
 
 const WA_ICON = (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -51,6 +70,7 @@ export default function ShareBar({
   pageType,
   region,
   locale = 'en',
+  googleFavorites = false,
   size = 'sm',
   className = '',
 }: ShareBarProps) {
@@ -123,6 +143,20 @@ export default function ShareBar({
           <Icon name="share" size={16} />
           <span className="max-[480px]:hidden">{labels.native}</span>
         </button>
+      )}
+      {googleFavorites && (
+        <a
+          href={GOOGLE_FAVORITES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={labels.favorites}
+          className={`${base} ${sizeClasses} border border-[#141414] bg-white`}
+          style={{ color: 'var(--shopli-navy)' }}
+          onClick={() => track('google_favorites')}
+        >
+          {GOOGLE_G_ICON}
+          <span className="max-[480px]:hidden">{labels.favorites}</span>
+        </a>
       )}
     </div>
   );

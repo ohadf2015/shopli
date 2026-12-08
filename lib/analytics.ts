@@ -291,7 +291,7 @@ export function trackTrendingClick(props: {
 // ------------------------------------------------------------------
 
 export type SharePageType = 'mood' | 'collection' | 'compare' | 'blog' | 'product';
-export type ShareNetwork = 'whatsapp' | 'telegram' | 'native';
+export type ShareNetwork = 'whatsapp' | 'telegram' | 'native' | 'google_favorites';
 
 export function trackShareClick(props: {
   page_type: SharePageType;
