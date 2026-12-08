@@ -35,6 +35,14 @@ test('the CSP allows the analytics and affiliate images the site loads', async (
   assert.ok(csp['img-src'].includes('https://*.alicdn.com'));
 });
 
+test('the CSP allows every featured-on badge image', async () => {
+  const { FEATURED_ON } = require('../lib/featured-on');
+  const csp = await sitewideCsp();
+  for (const b of FEATURED_ON) {
+    if (b.img) assert.ok(csp['img-src'].includes(new URL(b.img.src).origin), `img-src allows ${b.name}`);
+  }
+});
+
 test('the CSP never allows eval and keeps the page unframeable', async () => {
   const csp = await sitewideCsp();
   assert.ok(!Object.values(csp).flat().includes("'unsafe-eval'"));
