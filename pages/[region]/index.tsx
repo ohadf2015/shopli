@@ -257,6 +257,14 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
 
         <SeasonalGuides guides={guides} region={region} rtl={rtl} />
 
+        {region === 'il' && (
+          <p className="m-0 text-sm sm:text-base">
+            <a href="/il/aliexpress-deals" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
+              מבצעים עלי אקספרס השבוע: ירידות מחיר מאומתות והעלות עד הבית בישראל
+            </a>
+          </p>
+        )}
+
         <GiftEditsRow region={region} lang={config.lang} rtl={rtl} />
 
         {chips.length > 0 && (

@@ -8,9 +8,12 @@
 
 import { withHebrewTitles } from './hebrew-titles';
 import { PRICE_SERIES_START } from './verdict';
+import { buildIlDealsPage, type IlDealsPage } from './il-weekly-deals';
 import {
   addDays,
   buildWeeklyIssue,
+  issueDates,
+  todayUtc,
   PRICE_WINDOW_DAYS,
   type ProductMeta,
   type Reading,
@@ -34,7 +37,13 @@ function db() {
   }
 }
 
-export async function loadWeeklyIssue(region: WeeklyRegion, issueDate: string): Promise<WeeklyIssue | null> {
+export interface WeeklySnapshots {
+  series: Map<string, Reading[]>;
+  meta: Map<string, ProductMeta>;
+}
+
+/** The raw daily readings and product details behind an issue, or null without a database. */
+export async function loadWeeklySnapshots(region: WeeklyRegion, issueDate: string): Promise<WeeklySnapshots | null> {
   const sql = db();
   if (!sql) return null;
   const from = addDays(issueDate, -(PRICE_WINDOW_DAYS + 3));
@@ -79,9 +88,22 @@ export async function loadWeeklyIssue(region: WeeklyRegion, issueDate: string): 
       });
     }
     const named = await withHebrewTitles(region, [...meta].map(([id, m]) => ({ id, ...m })), (m) => m.id);
-    return buildWeeklyIssue(region, issueDate, series, new Map(named.map(({ id, ...m }) => [id, m])));
+    return { series, meta: new Map(named.map(({ id, ...m }) => [id, m])) };
   } catch {
     return null;
   }
 }
 
+export async function loadWeeklyIssue(region: WeeklyRegion, issueDate: string): Promise<WeeklyIssue | null> {
+  const data = await loadWeeklySnapshots(region, issueDate);
+  return data ? buildWeeklyIssue(region, issueDate, data.series, data.meta) : null;
+}
+
+/** The Israel weekly deals page, built from the same snapshots as the latest Shopli Weekly. */
+export async function loadIlDealsPage(): Promise<IlDealsPage | null> {
+  const latest = issueDates(todayUtc())[0];
+  if (!latest) return null;
+  const data = await loadWeeklySnapshots('il', latest);
+  if (!data) return null;
+  return buildIlDealsPage(buildWeeklyIssue('il', latest, data.series, data.meta), data.series, data.meta);
+}

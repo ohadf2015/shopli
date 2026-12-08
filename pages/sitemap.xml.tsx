@@ -242,6 +242,11 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     }
   }
 
+  // Israel weekly AliExpress deals page (Hebrew), rebuilt from the same weekly snapshots.
+  if (issueDates(today).length) {
+    urls.push({ loc: `${SITE_URL}/il/aliexpress-deals`, changefreq: 'weekly', priority: 0.8, lastmod: issueDates(today)[0] });
+  }
+
   // The 12.12 report: it builds itself from our snapshots, so it never 404s.
   for (const region of regionCodes) {
     if (!(SALE_REPORT_INDEXED_REGIONS as readonly string[]).includes(region)) continue;

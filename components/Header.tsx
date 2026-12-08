@@ -199,6 +199,16 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             </Link>
           )}
 
+          {currentRegion === 'il' && (
+            <Link
+              href="/il/aliexpress-deals"
+              className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
+              style={{ color: 'var(--shopli-navy)' }}
+            >
+              מבצעים השבוע
+            </Link>
+          )}
+
           <Link
             href={`/${currentRegion}/game`}
             className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
@@ -381,6 +391,16 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               onClick={() => setMenuOpen(false)}
             >
               {rtl ? 'שופלי השבועי' : 'The Weekly'}
+            </Link>
+          )}
+
+          {currentRegion === 'il' && (
+            <Link
+              href="/il/aliexpress-deals"
+              className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
+              onClick={() => setMenuOpen(false)}
+            >
+              מבצעים עלי אקספרס השבוע
             </Link>
           )}
           <Link

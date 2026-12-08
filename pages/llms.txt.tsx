@@ -69,6 +69,7 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     '## Israel (Hebrew, ILS)',
     '',
     `- [Shopli Israel](${SITE_URL}/il): Hebrew home page with live deals priced in shekels.`,
+    `- [AliExpress deals this week in Israel (Hebrew): מבצעים עלי אקספרס](${SITE_URL}/il/aliexpress-deals): weekly verified price drops against each product's own usual price, products whose orders are rising, and the estimated cost delivered in Israel. Rebuilt every Sunday. Markdown: ${SITE_URL}/il/aliexpress-deals.md.`,
     `- [Landed-cost calculator](${SITE_URL}/landed): the final price in Israel of an order from abroad, with VAT (${Math.round(IL_VAT_RATE * 100)}%) and the $${DUTY_FREE_THRESHOLD_USD} customs-exemption threshold.`,
     ...MARKETPLACE_HOW_TOS.map(
       (m) => `- [How to buy from ${m.nameEn} in Israel](${SITE_URL}${m.path}): shipping options, customs and VAT for orders to Israel.`
