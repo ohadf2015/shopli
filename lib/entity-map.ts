@@ -41,9 +41,9 @@ export const ENTITY_FACTS: EntityFact[] = [
   },
   {
     label: 'Contact',
-    quote: 'For general inquiries, feedback, or support: ohadf2015@gmail.com',
+    quote: 'Shopli is a small site that tracks AliExpress prices. A person reads every message. ohadf2015@gmail.com',
     path: '/eu/contact',
     file: 'pages/[region]/contact.tsx',
-    parts: ['For general inquiries, feedback, or support:', 'ohadf2015@gmail.com'],
+    parts: ['Shopli is a small site that tracks AliExpress prices. A person reads every message.', 'ohadf2015@gmail.com'],
   },
 ];

@@ -232,3 +232,12 @@ test('home trending falls back to the whole pool when nothing clears the bar', (
   const weak = [{ id: 'x', title: 'Thing', price: 1, rating: 80, volume: 50 }];
   assert.equal(buildHomeTrending(weak, 4).length, 1);
 });
+
+test('dedupePageSections keeps one of each item and each relisting across sections', async () => {
+  const { dedupePageSections } = await import('../lib/trending');
+  const a = { id: '1', title: '4mm Thick TPE Foldable Yoga Mat Easy to Store Travel Exercise Mat' };
+  const relist = { id: '2', title: '4mm Thick TPE Foldable Yoga Mat Easy to Store Travel Exercise Mat' };
+  const b = { id: '3', title: 'Adjustable Dumbbell Set 20kg' };
+  const out = dedupePageSections([[a, relist, b], [b, { id: '4', title: 'Resistance Bands Set of 5' }]], (p) => p.id, (p) => p.title);
+  assert.deepEqual(out.map((s) => s.map((p) => p.id)), [['1', '3'], ['4']]);
+});

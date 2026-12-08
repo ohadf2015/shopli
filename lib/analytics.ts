@@ -197,7 +197,39 @@ export function trackConversion(event: string, props: Record<string, unknown> = 
   const safe = stripPii({ ...pageContext(w), ...sessionContext(w), ...props });
   try { w.posthog?.capture?.(event, safe); } catch { /* analytics must never break the page */ }
   try { if (typeof w.gtag === 'function') w.gtag('event', event, safe); } catch { /* analytics must never break the page */ }
-  try { w.gr?.capture?.(`growth:${event}`, safe); } catch { /* analytics must never break the page */ }
+  sendToGrowth(w, `growth:${event}`, safe);
+}
+
+/**
+ * gr.js loads lazily, after the page's first events (a product view fires on
+ * mount), so window.gr is usually not there yet and those events were dropped.
+ * Hold them and send them once the tracker appears; give up after ~15 s.
+ */
+const GR_WAIT_MS = 15000;
+const GR_POLL_MS = 250;
+const growthQueue: Array<{ event: string; props: Record<string, unknown> }> = [];
+let growthTimer: ReturnType<typeof setInterval> | null = null;
+
+function sendToGrowth(w: AnalyticsWindow, event: string, props: Record<string, unknown>) {
+  try {
+    if (w.gr?.capture) return void w.gr.capture(event, props);
+    if (typeof window === 'undefined' || w !== (window as unknown as AnalyticsWindow)) return;
+    growthQueue.push({ event, props });
+    if (growthTimer) return;
+    const started = Date.now();
+    growthTimer = setInterval(() => {
+      try {
+        if (w.gr?.capture) {
+          for (const q of growthQueue.splice(0)) w.gr.capture(q.event, q.props);
+        } else if (Date.now() - started < GR_WAIT_MS) {
+          return;
+        }
+      } catch { /* analytics must never break the page */ }
+      growthQueue.length = 0;
+      if (growthTimer) clearInterval(growthTimer);
+      growthTimer = null;
+    }, GR_POLL_MS);
+  } catch { /* analytics must never break the page */ }
 }
 
 function capture(event: string, properties: Record<string, unknown>) {
