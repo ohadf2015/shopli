@@ -232,6 +232,11 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     }
   }
 
+  // Israel weekly AliExpress deals page (Hebrew), rebuilt from the same weekly snapshots.
+  if (issueDates(today).length) {
+    urls.push({ loc: `${SITE_URL}/il/aliexpress-deals`, changefreq: 'weekly', priority: 0.8, lastmod: issueDates(today)[0] });
+  }
+
   // Collection pages — only include slugs that have either editorial content
   // (always valuable regardless of product availability) or returned ≥1 product
   // from the AliExpress API scan. This prevents soft-404 crawl waste.
