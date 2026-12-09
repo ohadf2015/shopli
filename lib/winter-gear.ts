@@ -46,7 +46,7 @@ export const KIND_RULES: Record<WinterGearKind, KindRule> = {
     queries: ['heated vest', 'heated jacket usb', 'heated vest women'],
     // A heated vest has a power source; thermal underwear sold as a "heating fiber vest" does not.
     all: [/\bheat(ed|ing)\b|\bheater\b/i, /\bvest|jacket|coat|waistcoat|gilet|bodywarmer/i, /\busb\b|electric|battery|power bank|zones?\b|graphene|smart|intelligent/i],
-    none: [NOT_FOR_PEOPLE, /cooling|\bfan\b|battery only|power bank only|\bpad only|\bglove|\bsock|insole|blanket|seat cushion|underwear|bottoming|seamless|heating fib(er|re)|self[- ]heating/i],
+    none: [NOT_FOR_PEOPLE, /cooling|\bfan\b|battery only|power bank only|\bpad only|\bglove|\bsock|insole|blanket|seat cushion|underwear|bottoming|seamless|heating fib(er|re)|self[- ]heating|\bdiy\b|cloth heater/i],
   },
   'heated-blankets': {
     queries: ['electric heated blanket', 'electric heating pad', 'heated throw blanket'],
@@ -61,7 +61,7 @@ export const KIND_RULES: Record<WinterGearKind, KindRule> = {
   balaclavas: {
     queries: ['winter balaclava', 'fleece ski mask', 'winter neck warmer'],
     all: [/balaclava|ski mask|face mask|neck (warmer|gaiter)|face cover/i, /winter|warm|fleece|thermal|\bski\b|windproof|cold|plush|knit/i],
-    none: [NOT_FOR_PEOPLE, /halloween|costume|cosplay|horror|clown|surgical|medical|disposable|sleep|\beye mask|facial|sheet mask|skin ?care|collagen|beauty|cooling|uv protection|sun protection|summer|ice silk/i],
+    none: [NOT_FOR_PEOPLE, /halloween|costume|cosplay|horror|clown|surgical|medical|disposable|sleep|\beye mask|facial|sheet mask|skin ?care|collagen|beauty|cooling|uv protection|sun protection|summer|ice silk|\bfunny\b|realistic|old man|3d print|\bfur\b|foulard|fluffy|ear ?loops?/i],
   },
 };
 

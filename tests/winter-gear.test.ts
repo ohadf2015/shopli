@@ -14,6 +14,7 @@ const T = {
   coolingVest: 'Summer Cooling Vest with Fan USB Air Conditioned Jacket',
   // Shown on the live US page on 2026-12-09 until this rule.
   thermalUnderwear: "Mens Underwear 37° Heating Fiber Plus Velvet Seamless Vest Men's Winter Slim Warm Bottoming Shirt Men's Speed Thermal Underwear",
+  diyKit: '3 Levels Electric Cloth Heater USB Heating Pads Outdoor Thermal Winter Heating Vest Pads Vest Heater for DIY Heated Clothing',
   eyeMask: 'USB Heated Eye Mask Electric Heating Pad for Eyes Steam Sleep Mask Timer',
   pad: '30*60cm Electric Heating Pads for Back Neck Shoulder Home Office Washable Winter Warm Blanket 4 Timer 9 Temperature Control',
   blanket: 'Electric Heated Throw Blanket 9 Heat Levels Auto Off Flannel Electric Blanket for Bed Sofa',
@@ -26,12 +27,16 @@ const T = {
   fleeceMask: 'Unisex Warm Fleece Balaclava Winter Thermal Face Mask Neck Hooded Cap for Outdoor Sports Windproof Scarf Ski Head Cover Beanies',
   sheetMask: 'Salmon Collagen Jelly Cream Peel-Off Mask PDRN DNA Overnight Wrapping Facial Mask Elasticity Boosting Skin Glow Korean Skincare',
   halloween: 'Halloween Horror Balaclava Skull Face Mask Costume Cosplay',
+  // Seen in the balaclava searches on 2026-12-09: a novelty print, a fashion fur scarf and an ear-loop mask.
+  novelty: 'Old Man Ski Mask Funny Realistic Face Balaclava 3D Printed Full Face Winter With Neck Coverage',
+  furScarf: 'Neo Mint 2026 Brand Runway Fashion Stripes Sable Faux Mink Fur Triangle Foulard Women Winter Luxury Fur Scarf Neck Warmers Wraps',
+  earLoop: "Thick 3D Warmth Face Mask Cozy & Stylish Women's Face Mask - Windproof, Warmth with Ear Loops, Nylon, Hand-Washable",
   summerMask: 'Summer Ice Silk Balaclava UV Protection Face Mask Cooling',
 };
 
 test('heated vests match vests and jackets, not pet clothes or cooling vests', () => {
   for (const t of [T.vest, T.vestFr, T.motoJacket]) assert.equal(matchesWinterKind('heated-vests', t), true, t);
-  for (const t of [T.dogVest, T.coolingVest, T.thermalUnderwear, T.pad, T.handPair]) assert.equal(matchesWinterKind('heated-vests', t), false, t);
+  for (const t of [T.dogVest, T.coolingVest, T.thermalUnderwear, T.diyKit, T.pad, T.handPair]) assert.equal(matchesWinterKind('heated-vests', t), false, t);
 });
 
 test('heated blankets match pads and throws, not car blankets or seedling mats', () => {
@@ -46,7 +51,7 @@ test('hand warmers match rechargeable ones, not hot water bags or disposable pac
 
 test('balaclavas match winter face covers, not skincare masks, costumes or summer masks', () => {
   for (const t of [T.balaclava, T.fleeceMask]) assert.equal(matchesWinterKind('balaclavas', t), true, t);
-  for (const t of [T.sheetMask, T.halloween, T.summerMask]) assert.equal(matchesWinterKind('balaclavas', t), false, t);
+  for (const t of [T.sheetMask, T.halloween, T.summerMask, T.novelty, T.furScarf, T.earLoop]) assert.equal(matchesWinterKind('balaclavas', t), false, t);
 });
 
 test('a page keeps listings of its kind with a sales record, best selling first, one copy each', () => {
