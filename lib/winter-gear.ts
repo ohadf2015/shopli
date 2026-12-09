@@ -44,13 +44,14 @@ const NOT_FOR_PEOPLE = /\b(dog|dogs|cat|cats|pet|pets|puppy|car|cars|truck|rv|12
 export const KIND_RULES: Record<WinterGearKind, KindRule> = {
   'heated-vests': {
     queries: ['heated vest', 'heated jacket usb', 'heated vest women'],
-    all: [/\bheat(ed|ing)\b|\bheater\b/i, /\bvest|jacket|coat|waistcoat|gilet|bodywarmer/i],
-    none: [NOT_FOR_PEOPLE, /cooling|\bfan\b|battery only|power bank only|\bpad only|\bglove|\bsock|insole|blanket|seat cushion/i],
+    // A heated vest has a power source; thermal underwear sold as a "heating fiber vest" does not.
+    all: [/\bheat(ed|ing)\b|\bheater\b/i, /\bvest|jacket|coat|waistcoat|gilet|bodywarmer/i, /\busb\b|electric|battery|power bank|zones?\b|graphene|smart|intelligent/i],
+    none: [NOT_FOR_PEOPLE, /cooling|\bfan\b|battery only|power bank only|\bpad only|\bglove|\bsock|insole|blanket|seat cushion|underwear|bottoming|seamless|heating fib(er|re)|self[- ]heating/i],
   },
   'heated-blankets': {
     queries: ['electric heated blanket', 'electric heating pad', 'heated throw blanket'],
     all: [/\belectric|\bheat(ed|ing)\b/i, /blanket|heating pad|heated pad|heat pad|\bthrow\b|mattress (pad|topper)|bed warmer/i],
-    none: [NOT_FOR_PEOPLE, /seat|cushion for (the )?car|sauna|\bmat for (seedlings|plants)|seedling|reptile|incubator|3d print|\bbelt|waist|uterus|menstrual|knee|\bfoot\b|\bfeet\b|hand warmer|hot water|massag|controller only|cable only|thermostat only/i],
+    none: [NOT_FOR_PEOPLE, /seat|cushion for (the )?car|sauna|\bmat for (seedlings|plants)|seedling|reptile|incubator|3d print|\bbelt|waist|uterus|menstrual|knee|\bfoot\b|\bfeet\b|hand warmer|hot water|massag|controller only|cable only|thermostat only|\beyes?\b|\bmask|goggle/i],
   },
   'hand-warmers': {
     queries: ['rechargeable hand warmer', 'electric hand warmer usb', 'hand warmer power bank'],
