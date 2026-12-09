@@ -1,3 +1,4 @@
+import { DESK_ROBOT_KINDS, deskRobotPath, isDeskRobotRegion } from '../lib/desk-robots';
 import { popcornPath } from '../lib/popcorn-path';
 import { GetServerSideProps } from 'next';
 import { REGIONS } from '../lib/regions';
@@ -166,6 +167,11 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       { loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 },
     );
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
+    // AI desk robot pages are written in English and Hebrew only.
+    if (isDeskRobotRegion(region)) {
+      urls.push({ loc: `${SITE_URL}${deskRobotPath(region)}`, changefreq: 'daily', priority: 0.8, lastmod: today });
+      for (const kind of DESK_ROBOT_KINDS) urls.push({ loc: `${SITE_URL}${deskRobotPath(region, kind)}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+    }
     // Trend pages that passed their gates, and their hub once it lists three (lib/trend-page-sitemap.ts).
     urls.push(...trendSitemapUrls(region, trendLive));
     // Gift edits are written in every site language, so every region lists them.

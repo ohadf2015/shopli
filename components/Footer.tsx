@@ -1,3 +1,5 @@
+import { deskRobotPath, isDeskRobotRegion } from '../lib/desk-robots';
+import { deskRobotCopy } from '../lib/desk-robot-copy';
 import { popcornPath } from '../lib/popcorn-path';
 import { popcornCopy } from '../lib/popcorn-copy';
 import Link from 'next/link';
@@ -164,6 +166,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
     { href: `/deals?region=${currentRegion}`, label: t.deals },
     { href: `${base}/wishlist`, label: t.wishlist },
     { href: popcornPath(region.code), label: popcornCopy(lang).name },
+    ...(isDeskRobotRegion(region.code) ? [{ href: deskRobotPath(region.code), label: deskRobotCopy(lang).crumb }] : []),
   ];
 
   const legalLinks = [
