@@ -53,3 +53,8 @@ Allow: /llms-full.txt
 Allow: /sitemap.md
 Disallow: /admin/
 Disallow: /api/
+
+# SEO backlink crawlers: no search or assistant uses them, and each visit renders a live-priced page.
+User-agent: SemrushBot
+User-agent: MJ12bot
+Disallow: /
