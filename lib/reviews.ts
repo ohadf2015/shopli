@@ -39,6 +39,27 @@ export interface BuyerReview {
   helpful: number;
 }
 
+/**
+ * A tag buyers chose for the item on AliExpress ("warm", "runs small"), with
+ * how many chose it. `positive` is false for the tags AliExpress marks as
+ * complaints. The text is in the language the endpoint was asked for.
+ */
+export interface BuyerTag {
+  id: string;
+  text: string;
+  count: number;
+  positive: boolean;
+}
+
+/** How buyers who rated the fit answered, in whole percent. Only read from English responses. */
+export interface FitSplit {
+  small: number;
+  ok: number;
+  large: number;
+  /** Buyers who rated the fit. */
+  count: number;
+}
+
 export interface ProductReviews {
   productId: string;
   /** 1-5 average across all ratings. */
@@ -52,7 +73,28 @@ export interface ProductReviews {
   /** Distinct buyer countries seen in this page of reviews. */
   countries: string[];
   reviews: BuyerReview[];
+  /** Tags buyers chose, as AliExpress counts them. Absent on older cached reads. */
+  tags?: BuyerTag[];
+  /** Fit ratings, for clothing, when the response was in English. */
+  fit?: FitSplit | null;
   fetchedAt: string;
+}
+
+/** The fit block of `reviewStructuredLabelDTOList`, matched on its English label. */
+export function parseFit(blocks: any): FitSplit | null {
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    const label = (b?.categoryReviewLabelDTOList || [])[0];
+    if (!label || !/^fit$/i.test(String(label.labelName || '').trim())) continue;
+    const pct = (option: number) => {
+      const o = (label.labelValueOptions || []).find((x: any) => Number(x.displayOption) === option);
+      return o ? parseInt(String(o.countPercentage || '0'), 10) || 0 : 0;
+    };
+    const count = Number(b.count || 0);
+    if (!count) return null;
+    // displayOption 1, 2, 3 are small, fits, large in every response read so far.
+    return { small: pct(1), ok: pct(2), large: pct(3), count };
+  }
+  return null;
 }
 
 const LOCALE: Record<string, { lang: string; country: string }> = {
@@ -104,6 +146,15 @@ export function parseFeedback(productId: string, raw: any, now = new Date()): Pr
     }))
     .filter((r: BuyerReview) => r.text.length > 0);
 
+  const tags: BuyerTag[] = (data.impressionDTOList || [])
+    .map((t: any): BuyerTag => ({
+      id: String(t.id || ''),
+      text: String(t.content || '').trim(),
+      count: Number(t.num || 0),
+      positive: Number(t.emotion) >= 0,
+    }))
+    .filter((t: BuyerTag) => t.text && t.count > 0);
+
   const averageStars = Number(stat.evarageStar || 0);
   // A response with neither ratings nor text is a dead read, not a product with
   // no reviews — returning null keeps it from being cached as truth.
@@ -117,6 +168,8 @@ export function parseFeedback(productId: string, raw: any, now = new Date()): Pr
     histogram,
     countries: [...new Set(reviews.map((r) => r.country).filter(Boolean))],
     reviews,
+    tags,
+    fit: parseFit(data.reviewStructuredLabelDTOList),
     fetchedAt: now.toISOString(),
   };
 }
