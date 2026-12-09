@@ -27,6 +27,10 @@ const T = {
   fleeceMask: 'Unisex Warm Fleece Balaclava Winter Thermal Face Mask Neck Hooded Cap for Outdoor Sports Windproof Scarf Ski Head Cover Beanies',
   sheetMask: 'Salmon Collagen Jelly Cream Peel-Off Mask PDRN DNA Overnight Wrapping Facial Mask Elasticity Boosting Skin Glow Korean Skincare',
   halloween: 'Halloween Horror Balaclava Skull Face Mask Costume Cosplay',
+  // Seen in the balaclava searches on 2026-12-09: a novelty print, a fashion fur scarf and an ear-loop mask.
+  novelty: 'Old Man Ski Mask Funny Realistic Face Balaclava 3D Printed Full Face Winter With Neck Coverage',
+  furScarf: 'Neo Mint 2026 Brand Runway Fashion Stripes Sable Faux Mink Fur Triangle Foulard Women Winter Luxury Fur Scarf Neck Warmers Wraps',
+  earLoop: "Thick 3D Warmth Face Mask Cozy & Stylish Women's Face Mask - Windproof, Warmth with Ear Loops, Nylon, Hand-Washable",
   summerMask: 'Summer Ice Silk Balaclava UV Protection Face Mask Cooling',
 };
 
@@ -47,7 +51,7 @@ test('hand warmers match rechargeable ones, not hot water bags or disposable pac
 
 test('balaclavas match winter face covers, not skincare masks, costumes or summer masks', () => {
   for (const t of [T.balaclava, T.fleeceMask]) assert.equal(matchesWinterKind('balaclavas', t), true, t);
-  for (const t of [T.sheetMask, T.halloween, T.summerMask]) assert.equal(matchesWinterKind('balaclavas', t), false, t);
+  for (const t of [T.sheetMask, T.halloween, T.summerMask, T.novelty, T.furScarf, T.earLoop]) assert.equal(matchesWinterKind('balaclavas', t), false, t);
 });
 
 test('a page keeps listings of its kind with a sales record, best selling first, one copy each', () => {

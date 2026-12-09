@@ -61,7 +61,7 @@ export const KIND_RULES: Record<WinterGearKind, KindRule> = {
   balaclavas: {
     queries: ['winter balaclava', 'fleece ski mask', 'winter neck warmer'],
     all: [/balaclava|ski mask|face mask|neck (warmer|gaiter)|face cover/i, /winter|warm|fleece|thermal|\bski\b|windproof|cold|plush|knit/i],
-    none: [NOT_FOR_PEOPLE, /halloween|costume|cosplay|horror|clown|surgical|medical|disposable|sleep|\beye mask|facial|sheet mask|skin ?care|collagen|beauty|cooling|uv protection|sun protection|summer|ice silk/i],
+    none: [NOT_FOR_PEOPLE, /halloween|costume|cosplay|horror|clown|surgical|medical|disposable|sleep|\beye mask|facial|sheet mask|skin ?care|collagen|beauty|cooling|uv protection|sun protection|summer|ice silk|\bfunny\b|realistic|old man|3d print|\bfur\b|foulard|fluffy|ear ?loops?/i],
   },
 };
 
