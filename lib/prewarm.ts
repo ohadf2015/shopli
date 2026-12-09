@@ -43,6 +43,18 @@ export function prewarmPaths(): string[] {
   return paths;
 }
 
+/** A new deployment empties the CDN; a MISS on the first page means everything is cold again. */
+export async function cdnWasPurged(base: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const res = await fetcher(base + prewarmPaths()[0], { headers: { 'user-agent': 'ShopliPrewarm/1.0' }, signal: AbortSignal.timeout(40000) });
+    await res.arrayBuffer();
+    const cache = res.headers.get('x-vercel-cache');
+    return cache !== 'HIT' && cache !== 'STALE';
+  } catch {
+    return true;
+  }
+}
+
 /** Hits `paths` with a few requests in flight and stops starting new ones at `deadline` (epoch ms). */
 export async function warmPaths(
   base: string,
