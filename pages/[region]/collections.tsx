@@ -22,14 +22,19 @@ interface CollectionsPageProps {
   themes: ThemeGroup[];
 }
 
-const COPY = {
+const COPY: Record<string, { title: string; lead: string; count: (n: number) => string }> = {
   en: { title: 'All Collections', lead: 'Every Shopli collection, grouped. Pick a theme, then a collection.', count: (n: number) => `${n} collections` },
   he: { title: 'כל הקטגוריות', lead: 'כל הקולקציות של שופלי, מסודרות לפי נושא. בחרו נושא ואז קולקציה.', count: (n: number) => `${n} קולקציות` },
+  fr: { title: 'Toutes les collections', lead: 'Toutes les collections Shopli, classées par thème. Choisissez un thème, puis une collection.', count: (n: number) => `${n} collections` },
+  de: { title: 'Alle Kollektionen', lead: 'Alle Shopli-Kollektionen, nach Themen sortiert. Wählen Sie ein Thema, dann eine Kollektion.', count: (n: number) => `${n} Kollektionen` },
+  es: { title: 'Todas las colecciones', lead: 'Todas las colecciones de Shopli, agrupadas por tema. Elige un tema y luego una colección.', count: (n: number) => `${n} colecciones` },
+  it: { title: 'Tutte le collezioni', lead: 'Tutte le collezioni Shopli, divise per tema. Scegli un tema, poi una collezione.', count: (n: number) => `${n} collezioni` },
+  ru: { title: 'Все подборки', lead: 'Все подборки Shopli по темам. Выберите тему, затем подборку.', count: (n: number) => `Подборок: ${n}` },
 };
 
 export default function CollectionsPage({ region, config, rtl, themes }: CollectionsPageProps) {
   const lang = config.lang || 'en';
-  const c = (rtl ? COPY.he : COPY.en);
+  const c = COPY[lang] || COPY.en;
   const total = themes.reduce((n, t) => n + t.collections.length, 0);
 
   return (
@@ -91,9 +96,8 @@ export default function CollectionsPage({ region, config, rtl, themes }: Collect
                 <Link
                   key={coll.slug}
                   href={`/${region}/collection/${coll.slug}`}
-                  className="flex items-center gap-2 p-3 rounded-xl border border-[#141414] hover:border-orange-200 hover:bg-orange-50/30 transition-all"
+                  className="flex items-center gap-2 p-3 rounded-xl border border-[#141414] hover:border-orange-200 hover:bg-orange-50/30 transition-colors"
                 >
-                  <Icon name={(coll.icon || 'package') as any} size={16} />
                   <span className="text-sm font-medium" style={{ color: 'var(--shopli-navy)' }}>
                     {coll.name}
                   </span>
@@ -120,7 +124,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
       region,
       config,
       rtl: config.direction === 'rtl',
-      themes: getThemeGroups(config.lang || 'en'),
+      themes: getThemeGroups(config.lang || 'en', region),
     },
   };
 };

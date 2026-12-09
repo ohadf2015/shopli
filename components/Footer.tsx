@@ -51,6 +51,7 @@ const T: Record<Lang, Record<string, string>> = {
     contact: 'Contact',
     facts: 'Facts',
     agents: 'For AI agents: MCP server and API',
+    tm: "AliExpress is a trademark of Alibaba Group. Shopli is not affiliated with or endorsed by Alibaba Group beyond its public affiliate programme.",
   },
   he: {
     explore: 'לגלוש',
@@ -67,6 +68,7 @@ const T: Record<Lang, Record<string, string>> = {
     contact: 'צור קשר',
     facts: 'עובדות',
     agents: 'לסוכני בינה מלאכותית: שרת MCP ו-API',
+    tm: "AliExpress היא סימן מסחרי של Alibaba Group. שופלי אינה קשורה ל-Alibaba Group ואינה פועלת מטעמה, מלבד השתתפות בתוכנית השותפים הציבורית שלה.",
   },
   fr: {
     explore: 'Explorer',
@@ -83,6 +85,7 @@ const T: Record<Lang, Record<string, string>> = {
     contact: 'Nous contacter',
     facts: 'Faits',
     agents: 'Pour les agents IA : serveur MCP et API',
+    tm: "AliExpress est une marque d'Alibaba Group. Shopli n'est ni affilié à Alibaba Group ni approuvé par lui, en dehors de son programme d'affiliation public.",
   },
   de: {
     explore: 'Entdecken',
@@ -99,6 +102,7 @@ const T: Record<Lang, Record<string, string>> = {
     contact: 'Kontakt',
     facts: 'Fakten',
     agents: 'Für KI-Agenten: MCP-Server und API',
+    tm: "AliExpress ist eine Marke der Alibaba Group. Shopli ist mit der Alibaba Group nicht verbunden und wird von ihr nicht unterstützt, abgesehen von ihrem öffentlichen Partnerprogramm.",
   },
   es: {
     explore: 'Explorar',
@@ -115,6 +119,7 @@ const T: Record<Lang, Record<string, string>> = {
     contact: 'Contacto',
     facts: 'Datos',
     agents: 'Para agentes de IA: servidor MCP y API',
+    tm: "AliExpress es una marca de Alibaba Group. Shopli no está vinculado a Alibaba Group ni cuenta con su respaldo, más allá de su programa público de afiliados.",
   },
   it: {
     explore: 'Esplora',
@@ -131,6 +136,7 @@ const T: Record<Lang, Record<string, string>> = {
     contact: 'Contatti',
     facts: 'Fatti',
     agents: 'Per agenti IA: server MCP e API',
+    tm: "AliExpress è un marchio di Alibaba Group. Shopli non è affiliato ad Alibaba Group né da essa approvato, al di là del suo programma di affiliazione pubblico.",
   },
   ru: {
     explore: 'Обзор',
@@ -147,6 +153,7 @@ const T: Record<Lang, Record<string, string>> = {
     contact: 'Контакты',
     facts: 'Факты',
     agents: 'Для ИИ-агентов: MCP-сервер и API',
+    tm: "AliExpress — товарный знак Alibaba Group. Shopli не связан с Alibaba Group и не одобрен ею, кроме участия в её открытой партнёрской программе.",
   },
 };
 
@@ -247,7 +254,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
           </nav>
 
           <p className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
-            © {new Date().getFullYear()} Shopli · AliExpress is a trademark of Alibaba Group. Shopli is not affiliated with or endorsed by Alibaba Group beyond its public affiliate programme.
+            © {new Date().getFullYear()} Shopli · {t.tm}
           </p>
         </div>
       </div>

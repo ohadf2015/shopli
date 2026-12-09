@@ -27,7 +27,7 @@ interface LivePick {
   rating: number;
 }
 
-const COPY = {
+const COPY: Record<string, Record<'title' | 'product' | 'page' | 'live' | 'home' | 'search' | 'placeholder', string>> = {
   en: {
     title: 'This deal has ended',
     product: 'The seller pulled this listing from AliExpress, or it is no longer available where you are.',
@@ -45,6 +45,51 @@ const COPY = {
     home: 'לכל הדילים',
     search: 'חפשו משהו דומה',
     placeholder: 'מה חיפשתם?',
+  },
+  fr: {
+    title: 'Cette offre est terminée',
+    product: 'Le vendeur a retiré cette annonce d’AliExpress, ou elle n’est plus disponible chez vous.',
+    page: 'Nous n’avons pas trouvé cette page.',
+    live: 'Les offres du jour à la place',
+    home: 'Voir toutes les offres',
+    search: 'Chercher quelque chose de similaire',
+    placeholder: 'Que cherchiez-vous ?',
+  },
+  de: {
+    title: 'Dieses Angebot ist beendet',
+    product: 'Der Verkäufer hat das Angebot von AliExpress entfernt, oder es ist in Ihrer Region nicht mehr verfügbar.',
+    page: 'Diese Seite haben wir nicht gefunden.',
+    live: 'Stattdessen die Angebote von heute',
+    home: 'Alle Angebote ansehen',
+    search: 'Nach etwas Ähnlichem suchen',
+    placeholder: 'Wonach haben Sie gesucht?',
+  },
+  es: {
+    title: 'Esta oferta ha terminado',
+    product: 'El vendedor retiró este anuncio de AliExpress, o ya no está disponible donde estás.',
+    page: 'No encontramos esa página.',
+    live: 'Las ofertas de hoy, en su lugar',
+    home: 'Ver todas las ofertas',
+    search: 'Buscar algo parecido',
+    placeholder: '¿Qué buscabas?',
+  },
+  it: {
+    title: 'Questa offerta è terminata',
+    product: 'Il venditore ha ritirato questo annuncio da AliExpress, oppure non è più disponibile nella tua zona.',
+    page: 'Non abbiamo trovato questa pagina.',
+    live: 'Le offerte di oggi, invece',
+    home: 'Vedi tutte le offerte',
+    search: 'Cerca qualcosa di simile',
+    placeholder: 'Cosa stavi cercando?',
+  },
+  ru: {
+    title: 'Это предложение закончилось',
+    product: 'Продавец снял товар с AliExpress, или он больше не доступен в вашем регионе.',
+    page: 'Мы не нашли эту страницу.',
+    live: 'Вместо этого — предложения дня',
+    home: 'Все предложения',
+    search: 'Найти что-то похожее',
+    placeholder: 'Что вы искали?',
   },
 };
 
@@ -66,7 +111,7 @@ export default function NotFound() {
   const region = regionFromPath(path);
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
-  const t = rtl ? COPY.he : COPY.en;
+  const t = COPY[config.lang || 'en'] || COPY.en;
   const isProduct = /\/product\//.test(path);
 
   useEffect(() => {
