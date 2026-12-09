@@ -53,6 +53,8 @@ const config = {
         destination: '/:path',
         permanent: true,
       },
+      // The facts page moved to /ai-info.
+      { source: '/entity-map', destination: '/ai-info', permanent: true },
       // Ended listings that AI answers still link to: a live search for the same kind of product.
       ...endedProductRedirects(),
     ];
