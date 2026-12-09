@@ -13,7 +13,7 @@ export const WINTER_GEAR_SOURCES_CHECKED = '2026-12-09';
  */
 export const WINTER_GEAR_SOURCES = {
   vestReviews: { name: { en: 'Buyer reviews of a best selling heated vest', he: 'ביקורות קונים על אפוד מחומם נמכר במיוחד' }, productId: '3256807371542195' },
-  vestRuntime: { name: { en: 'Buyer reviews of a heated vest with 9 zones', he: 'ביקורות קונים על אפוד מחומם עם 9 אזורי חימום' }, productId: '3256806983483860' },
+  vestRuntime: { name: { en: 'Buyer reviews of a second heated vest', he: 'ביקורות קונים על אפוד מחומם נוסף' }, productId: '3256806983483860' },
   padReviews: { name: { en: 'Buyer reviews of an electric heating pad', he: 'ביקורות קונים על כרית חימום חשמלית' }, productId: '1005009880928888' },
   handReviews: { name: { en: 'Buyer reviews of a pair of rechargeable hand warmers', he: 'ביקורות קונים על זוג מחממי ידיים נטענים' }, productId: '3256812962723694' },
   balaclavaReviews: { name: { en: 'Buyer reviews of a fleece-lined balaclava', he: 'ביקורות קונים על כובע גרב עם בטנה רכה' }, productId: '1005010439390368' },
