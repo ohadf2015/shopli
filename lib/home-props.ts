@@ -91,10 +91,15 @@ export async function pricedLikeProductPage(
 
 const GUIDE_MAX_AGE_DAYS = 60;
 
+export const seasonOpen = (p: { seasonEnds?: string }, now: Date) =>
+  !p.seasonEnds || Date.parse(p.seasonEnds) + 86400000 > now.getTime();
+
 export function seasonalGuides(region: RegionCode, lang: string, now = new Date()): SeasonalGuide[] {
   const cutoff = now.getTime() - GUIDE_MAX_AGE_DAYS * 86400000;
   return getBlogPostsForRegion(region)
     .filter((p) => p.category === 'seasonal' && Date.parse(p.publishDate) >= cutoff)
+    .filter((p) => seasonOpen(p, now))
+    .filter((p) => p.heroImage && p.title[lang])
     .slice(0, 3)
     .map((p) => ({
       slug: p.slug,

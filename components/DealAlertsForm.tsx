@@ -58,7 +58,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
       <div
         dir={rtl ? 'rtl' : 'ltr'}
         className="rounded-2xl p-8 md:p-10 text-center"

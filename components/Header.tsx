@@ -8,6 +8,170 @@ import { getWishlistSnapshot } from '../lib/useWishlist';
 import { isWeeklyRegion } from '../lib/weekly';
 import { deckNavLabel, deckPath } from '../lib/deck-nav';
 
+const HEADER_COPY: Record<string, Record<string, string>> = {
+  en: {
+    homeAria: 'shopli home',
+    placeholder: 'Search or paste an AliExpress link',
+    searchProducts: 'Search products',
+    home: 'Home',
+    trending: 'Trending',
+    categories: 'Categories',
+    allCategories: 'All categories →',
+    cheaper: 'Find it cheaper',
+    weekly: 'Weekly',
+    game: 'Game',
+    compare: 'Compare',
+    wishlist: 'Wishlist',
+    telegram: 'Telegram',
+    search: 'Search',
+    selectRegion: 'Select region',
+    closeMenu: 'Close menu',
+    menu: 'Menu',
+    go: 'Go',
+    cheaperLong: 'Find it cheaper on AliExpress',
+    weeklyLong: 'The Weekly',
+    viewAll: 'View all →',
+  },
+  he: {
+    homeAria: 'shopli – דף הבית',
+    placeholder: 'חפשו או הדביקו קישור מאליאקספרס',
+    searchProducts: 'חיפוש מוצרים',
+    home: 'בית',
+    trending: 'טרנדים',
+    categories: 'קטגוריות',
+    allCategories: 'כל הקטגוריות ←',
+    cheaper: 'למצוא בזול',
+    weekly: 'השבועי',
+    game: 'משחק',
+    compare: 'השוואה',
+    wishlist: 'מועדפים',
+    telegram: 'טלגרם',
+    search: 'חיפוש',
+    selectRegion: 'בחירת אזור',
+    closeMenu: 'סגור תפריט',
+    menu: 'תפריט',
+    go: 'חפש',
+    cheaperLong: 'למצוא את זה בזול באליאקספרס',
+    weeklyLong: 'שופלי השבועי',
+    viewAll: 'הצג הכל ←',
+  },
+  fr: {
+    homeAria: 'shopli – accueil',
+    placeholder: 'Rechercher ou coller un lien AliExpress',
+    searchProducts: 'Rechercher des produits',
+    home: 'Accueil',
+    trending: 'Tendances',
+    categories: 'Catégories',
+    allCategories: 'Toutes les catégories →',
+    cheaper: 'Trouver moins cher',
+    weekly: 'L’hebdo',
+    game: 'Jeu',
+    compare: 'Comparer',
+    wishlist: 'Favoris',
+    telegram: 'Telegram',
+    search: 'Rechercher',
+    selectRegion: 'Choisir la région',
+    closeMenu: 'Fermer le menu',
+    menu: 'Menu',
+    go: 'OK',
+    cheaperLong: 'Trouver moins cher sur AliExpress',
+    weeklyLong: 'L’hebdo Shopli',
+    viewAll: 'Tout voir →',
+  },
+  de: {
+    homeAria: 'shopli – Startseite',
+    placeholder: 'Suchen oder AliExpress-Link einfügen',
+    searchProducts: 'Produkte suchen',
+    home: 'Start',
+    trending: 'Trends',
+    categories: 'Kategorien',
+    allCategories: 'Alle Kategorien →',
+    cheaper: 'Günstiger finden',
+    weekly: 'Wochenausgabe',
+    game: 'Spiel',
+    compare: 'Vergleichen',
+    wishlist: 'Merkliste',
+    telegram: 'Telegram',
+    search: 'Suchen',
+    selectRegion: 'Region wählen',
+    closeMenu: 'Menü schließen',
+    menu: 'Menü',
+    go: 'Los',
+    cheaperLong: 'Günstiger auf AliExpress finden',
+    weeklyLong: 'Shopli Wochenausgabe',
+    viewAll: 'Alle ansehen →',
+  },
+  es: {
+    homeAria: 'shopli – inicio',
+    placeholder: 'Busca o pega un enlace de AliExpress',
+    searchProducts: 'Buscar productos',
+    home: 'Inicio',
+    trending: 'Tendencias',
+    categories: 'Categorías',
+    allCategories: 'Todas las categorías →',
+    cheaper: 'Encontrar más barato',
+    weekly: 'Semanal',
+    game: 'Juego',
+    compare: 'Comparar',
+    wishlist: 'Favoritos',
+    telegram: 'Telegram',
+    search: 'Buscar',
+    selectRegion: 'Elegir región',
+    closeMenu: 'Cerrar menú',
+    menu: 'Menú',
+    go: 'Ir',
+    cheaperLong: 'Encontrar más barato en AliExpress',
+    weeklyLong: 'El semanal de Shopli',
+    viewAll: 'Ver todo →',
+  },
+  it: {
+    homeAria: 'shopli – home',
+    placeholder: 'Cerca o incolla un link AliExpress',
+    searchProducts: 'Cerca prodotti',
+    home: 'Home',
+    trending: 'Tendenze',
+    categories: 'Categorie',
+    allCategories: 'Tutte le categorie →',
+    cheaper: 'Trova a meno',
+    weekly: 'Settimanale',
+    game: 'Gioco',
+    compare: 'Confronta',
+    wishlist: 'Preferiti',
+    telegram: 'Telegram',
+    search: 'Cerca',
+    selectRegion: 'Scegli la regione',
+    closeMenu: 'Chiudi menu',
+    menu: 'Menu',
+    go: 'Vai',
+    cheaperLong: 'Trova a meno su AliExpress',
+    weeklyLong: 'Il settimanale di Shopli',
+    viewAll: 'Vedi tutto →',
+  },
+  ru: {
+    homeAria: 'shopli – главная',
+    placeholder: 'Найдите товар или вставьте ссылку AliExpress',
+    searchProducts: 'Поиск товаров',
+    home: 'Главная',
+    trending: 'В тренде',
+    categories: 'Категории',
+    allCategories: 'Все категории →',
+    cheaper: 'Найти дешевле',
+    weekly: 'Выпуск недели',
+    game: 'Игра',
+    compare: 'Сравнить',
+    wishlist: 'Избранное',
+    telegram: 'Telegram',
+    search: 'Поиск',
+    selectRegion: 'Выбрать регион',
+    closeMenu: 'Закрыть меню',
+    menu: 'Меню',
+    go: 'Найти',
+    cheaperLong: 'Найти дешевле на AliExpress',
+    weeklyLong: 'Shopli: выпуск недели',
+    viewAll: 'Смотреть все →',
+  },
+};
+
 export default function Header({ currentRegion, dir, hideSearch = false }: { currentRegion: RegionCode; dir?: string; hideSearch?: boolean }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -22,6 +186,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
   const region = getRegion(currentRegion);
   const rtl = region.direction === 'rtl';
   const lang = region.lang || 'en';
+  const c = HEADER_COPY[lang] || HEADER_COPY.en;
 
   // Seven themes, not 78 collections. The flat list put 50 beauty niches in
   // front of anyone looking for a lamp; every collection is still one click
@@ -81,7 +246,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
         {/* Logo */}
         <Link
           href={`/${currentRegion}`}
-          aria-label={rtl ? 'shopli – דף הבית' : 'shopli home'}
+          aria-label={c.homeAria}
           className="flex items-center gap-2 text-lg sm:text-xl font-extrabold tracking-tight shrink-0"
           style={{ color: 'var(--shopli-navy)' }}
         >
@@ -115,10 +280,10 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               toolparamdescription="Product keywords, or a full AliExpress product link."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={rtl ? 'חפשו או הדביקו קישור מאליאקספרס' : 'Search or paste an AliExpress link'}
+              placeholder={c.placeholder}
               className="w-full ps-9 pe-3 py-2 text-sm rounded-xl border border-[#CDBFA8] bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors"
               style={{ color: 'var(--shopli-navy)' }}
-              aria-label={rtl ? 'חיפוש מוצרים' : 'Search products'}
+              aria-label={c.searchProducts}
             />
           </div>
         </form>
@@ -130,7 +295,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
-            {rtl ? 'בית' : 'Home'}
+            {c.home}
           </Link>
 
           <Link
@@ -138,7 +303,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
-            {rtl ? 'טרנדים' : 'Trending'}
+            {c.trending}
           </Link>
 
           {/* Categories dropdown */}
@@ -151,7 +316,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               aria-expanded={catOpen}
               aria-haspopup="true"
             >
-              {rtl ? 'קטגוריות' : 'Categories'}
+              {c.categories}
               <Icon name="chevron-down" size={14} />
             </button>
             {catOpen && (
@@ -176,7 +341,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                   className="block px-4 py-2.5 text-sm font-semibold border-t border-gray-50 hover:bg-orange-50/50"
                   style={{ color: 'var(--shopli-orange-text)' }}
                 >
-                  {rtl ? 'כל הקטגוריות ←' : 'All categories →'}
+                  {c.allCategories}
                 </Link>
               </div>
             )}
@@ -187,7 +352,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
-            {rtl ? 'למצוא בזול' : 'Find it cheaper'}
+            {c.cheaper}
           </Link>
 
           {isWeeklyRegion(currentRegion) && (
@@ -196,7 +361,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
               style={{ color: 'var(--shopli-navy)' }}
             >
-              {rtl ? 'השבועי' : 'Weekly'}
+              {c.weekly}
             </Link>
           )}
 
@@ -232,7 +397,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
-            {rtl ? 'משחק' : 'Game'}
+            {c.game}
           </Link>
 
           <Link
@@ -240,7 +405,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
             style={{ color: 'var(--shopli-navy)' }}
           >
-            {rtl ? 'השוואה' : 'Compare'}
+            {c.compare}
           </Link>
           <Link
             href={`/${currentRegion}/wishlist`}
@@ -250,7 +415,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
             </svg>
-            {rtl ? 'מועדפים' : 'Wishlist'}
+            {c.wishlist}
             {wishlistCount > 0 && (
               <span className="absolute -top-0.5 -end-0.5 min-w-[18px] h-[18px] rounded-full text-[10px] font-bold flex items-center justify-center px-1"
                 style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
@@ -268,7 +433,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               style={{ color: 'var(--shopli-navy)' }}
             >
               <Icon name="telegram" size={14} />
-              {rtl ? 'טלגרם' : 'Telegram'}
+              {c.telegram}
             </a>
           )}
         </nav>
@@ -280,7 +445,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="xl:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
             onClick={() => setSearchOpen(!searchOpen)}
             style={{ color: 'var(--shopli-navy)' }}
-            aria-label={rtl ? 'חיפוש' : 'Search'}
+            aria-label={c.search}
             aria-expanded={searchOpen}
           >
             <Icon name={searchOpen ? 'close' : 'search'} size={20} />
@@ -292,7 +457,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               onClick={() => setRegionOpen(!regionOpen)}
               className="flex items-center gap-1.5 px-2 sm:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors min-h-[44px]"
               style={{ color: 'var(--shopli-navy)' }}
-              aria-label={rtl ? 'בחירת אזור' : 'Select region'}
+              aria-label={c.selectRegion}
             >
               <Icon name={region.flag as any} size={18} />
               <span className="hidden sm:inline">{region.label}</span>
@@ -345,7 +510,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="lg:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
             onClick={() => setMenuOpen(!menuOpen)}
             style={{ color: 'var(--shopli-navy)' }}
-            aria-label={menuOpen ? (rtl ? 'סגור תפריט' : 'Close menu') : (rtl ? 'תפריט' : 'Menu')}
+            aria-label={menuOpen ? (c.closeMenu) : (c.menu)}
             aria-expanded={menuOpen}
           >
             <Icon name={menuOpen ? 'close' : 'menu'} size={20} />
@@ -362,7 +527,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={rtl ? 'חפשו או הדביקו קישור מאליאקספרס' : 'Search or paste an AliExpress link'}
+              placeholder={c.placeholder}
               className="flex-1 min-w-0 px-3 py-2.5 text-sm rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
               style={{ color: 'var(--shopli-navy)' }}
               enterKeyHint="search"
@@ -372,7 +537,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               className="px-4 py-2.5 rounded-xl text-sm font-semibold shrink-0 min-h-[44px]"
               style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
             >
-              {rtl ? 'חפש' : 'Go'}
+              {c.go}
             </button>
           </form>
         </div>
@@ -386,21 +551,21 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
             onClick={() => setMenuOpen(false)}
           >
-            {rtl ? 'בית' : 'Home'}
+            {c.home}
           </Link>
           <Link
             href={`/${currentRegion}/trending`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
             onClick={() => setMenuOpen(false)}
           >
-            {rtl ? 'טרנדים' : 'Trending'}
+            {c.trending}
           </Link>
           <Link
             href={`/${currentRegion}/alternative`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
             onClick={() => setMenuOpen(false)}
           >
-            {rtl ? 'למצוא את זה בזול באליאקספרס' : 'Find it cheaper on AliExpress'}
+            {c.cheaperLong}
           </Link>
           {isWeeklyRegion(currentRegion) && (
             <Link
@@ -408,7 +573,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
               onClick={() => setMenuOpen(false)}
             >
-              {rtl ? 'שופלי השבועי' : 'The Weekly'}
+              {c.weeklyLong}
             </Link>
           )}
 
@@ -433,14 +598,14 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
             onClick={() => setMenuOpen(false)}
           >
-            {rtl ? 'משחק' : 'Game'}
+            {c.game}
           </Link>
           <Link
             href={`/${currentRegion}/compare`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
             onClick={() => setMenuOpen(false)}
           >
-            {rtl ? 'השוואה' : 'Compare'}
+            {c.compare}
           </Link>
           <Link
             href={`/${currentRegion}/wishlist`}
@@ -451,7 +616,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
             </svg>
-            {rtl ? 'מועדפים' : 'Wishlist'}
+            {c.wishlist}
             {wishlistCount > 0 && (
               <span className="text-[10px] font-bold ml-auto rounded-full px-1.5 py-0.5"
                 style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
@@ -469,7 +634,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               onClick={() => setMenuOpen(false)}
             >
               <Icon name="telegram" size={16} />
-              {rtl ? 'טלגרם' : 'Telegram'}
+              {c.telegram}
             </a>
           )}
 
@@ -478,7 +643,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               className="px-3 py-2 text-xs font-semibold uppercase tracking-wider"
               style={{ color: 'var(--shopli-warm-gray)' }}
             >
-              {rtl ? 'קטגוריות' : 'Categories'}
+              {c.categories}
             </p>
             {themes.map((th) => (
               <Link
@@ -500,7 +665,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               style={{ color: 'var(--shopli-orange-text)' }}
               onClick={() => setMenuOpen(false)}
             >
-              {rtl ? 'הצג הכל ←' : 'View all →'}
+              {c.viewAll}
             </Link>
           </div>
         </div>

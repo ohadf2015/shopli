@@ -1,15 +1,26 @@
 import type { MoodBoardLink } from '../lib/moodboards';
 
 /** Entry point to the mood boards, which nothing else on the site links to. */
-export default function MoodBoardsRow({ links, region, rtl }: { links: MoodBoardLink[]; region: string; rtl: boolean }) {
+const COPY: Record<string, [string, string]> = {
+  en: ['Build a whole setup', 'Every piece that goes together, on one page'],
+  he: ['בנו סט שלם', 'כל הפריטים שהולכים ביחד, בעמוד אחד'],
+  fr: ['Composer un ensemble complet', 'Toutes les pièces qui vont ensemble, sur une seule page'],
+  de: ['Ein komplettes Set zusammenstellen', 'Alles, was zusammengehört, auf einer Seite'],
+  es: ['Arma un conjunto completo', 'Todas las piezas que van juntas, en una sola página'],
+  it: ['Componi un set completo', 'Tutti i pezzi che vanno insieme, in una sola pagina'],
+  ru: ['Соберите полный набор', 'Всё, что подходит друг к другу, на одной странице'],
+};
+
+export default function MoodBoardsRow({ links, region, rtl, lang }: { links: MoodBoardLink[]; region: string; rtl: boolean; lang?: string }) {
+  const [title, sub] = COPY[lang || (rtl ? 'he' : 'en')] || COPY.en;
   if (!links?.length) return null;
   return (
     <section aria-labelledby="mood-boards" className="flex flex-col gap-3">
       <h2 id="mood-boards" className="text-xl sm:text-2xl font-bold m-0">
-        {rtl ? 'בנו סט שלם' : 'Build a whole setup'}
+        {title}
       </h2>
       <p className="text-sm m-0" style={{ color: '#5C554C' }}>
-        {rtl ? 'כל הפריטים שהולכים ביחד, בעמוד אחד' : 'Every piece that goes together, on one page'}
+        {sub}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {links.map((l) => (
