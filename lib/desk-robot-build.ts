@@ -9,7 +9,7 @@ import { fetchProductReviews, type ProductReviews } from './reviews';
 import { reviewDigest } from './trend-page-build';
 import type { TrendReview } from './trend-page';
 import { pickTop } from './trend-pick';
-import { chooseKindListings, DESK_ROBOT_KINDS, KIND_RULES, REPORTED_PRIVACY, type DeskRobotKind } from './desk-robots';
+import { chooseKindListings, DESK_ROBOT_KINDS, KIND_RULES, matchesKind, REPORTED_PRIVACY, type DeskRobotKind } from './desk-robots';
 
 export interface DeskRobotListing {
   id: string;
@@ -58,6 +58,8 @@ export async function deskRobotKind(kind: DeskRobotKind, region: string): Promis
     .map((p, i) => {
       const l = local.get(p.id);
       if (!l || !(l.price > 0) || !l.imageUrl) return null;
+      // The regional title can differ from the search one; an English one must still be of this kind.
+      if (!/[\u0590-\u05FF]/.test(l.title) && !matchesKind(kind, l.title)) return null;
       return {
         id: p.id,
         title: l.title,
@@ -74,7 +76,8 @@ export async function deskRobotKind(kind: DeskRobotKind, region: string): Promis
     .filter((l): l is DeskRobotListing => !!l);
   const listings = await withPromotionLinks(priced);
 
-  const top = pickTop(listings);
+  // A listing named in a privacy report stays listed, with its note, but is never the pick.
+  const top = pickTop(listings.filter((l) => !l.reported));
   return {
     kind,
     listings: top ? [top, ...listings.filter((l) => l.id !== top.id)] : listings,

@@ -24,6 +24,9 @@ const T = {
   xiaozhi: 'Upgraded XiaoZhi AI Voice Chat Robot DeepSeek ESP32-S3 N16R8 Development Board WiFi BT BLE5 1.28" LCD Display ESP Home Assistant',
   mechDog: 'AI Voice Chat Robot ESP32-Hi Mechanical Dog Development Board Supports for Deepseek',
   bareBoard: 'ESP32-S3 Development Board with 2.8 Inch IPS Touch Display for Arduino LVGL',
+  // A bare board that names the robot only at the end of its title.
+  stuffedBoard: 'ESP32-S3 Development Board with 2.8 Inch IPS Touch Display for Arduino LVGL XiaoZhi AI Voice Chat Robot',
+  roundBox: 'DeepSeek AI Voice Chat Robot BOX ESP32-S3 Development Board 1.28 inch Round LCD',
   tuyaPlush: 'Tuya Smart AI Plush Robot W/LED Eyes & Voice Control, Interactive Smart Toy USB Rechargeable Companion for Kids Gifts/Smart Home',
   rcDog: 'ZWN X1 RC AI Smart RC Robot Dog Toys Voice Command Programmable',
   walkingDog: 'Electric Walking Robot Dog Toy with Music and Lights Interactive Electronic Pet',
@@ -38,7 +41,8 @@ test('companions match desk pets and leave out parts, toys and accessories', () 
 
 test('voice chat robots need a robot and a chat engine, not just a board', () => {
   for (const t of [T.xiaozhi, T.mechDog]) assert.equal(matchesKind('voice-chat', t), true, t);
-  for (const t of [T.bareBoard, T.tuyaPlush, T.eilik]) assert.equal(matchesKind('voice-chat', t), false, t);
+  assert.equal(matchesKind('voice-chat', T.roundBox), true);
+  for (const t of [T.bareBoard, T.stuffedBoard, T.tuyaPlush, T.eilik]) assert.equal(matchesKind('voice-chat', t), false, t);
 });
 
 test('kids toys are smart robot toys, not developer boards', () => {
