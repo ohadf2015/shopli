@@ -1,6 +1,6 @@
 import { ensureFeedProductsTable } from './feed-store';
 import { COPY_MAX_AGE_DAYS, ensureCopiesTable } from './product-copy';
-import { PRICE_SERIES_START } from './verdict';
+import { PRICE_SERIES_START, SAME_PRICE_BAND } from './verdict';
 import {
   LISTED_WITHIN_DAYS,
   READINGS_WINDOW_DAYS,
@@ -83,7 +83,7 @@ export async function listIndexableProductPages(
         FROM feed_products f
         LEFT JOIN (
           SELECT product_id, region, COUNT(*) AS readings,
-                 MAX(seen_on) FILTER (WHERE price IS DISTINCT FROM prev) AS changed_on
+                 MAX(seen_on) FILTER (WHERE prev IS NULL OR abs(price - prev) > prev * ${SAME_PRICE_BAND}::float8) AS changed_on
           FROM (
             SELECT product_id, region, seen_on, price,
                    lag(price) OVER (PARTITION BY product_id, region ORDER BY seen_on) AS prev
@@ -103,7 +103,7 @@ export async function listIndexableProductPages(
         JOIN watched_products w ON w.product_id = c.product_id AND w.region = c.region
         LEFT JOIN (
           SELECT product_id, region, COUNT(*) AS readings,
-                 MAX(seen_on) FILTER (WHERE price IS DISTINCT FROM prev) AS changed_on
+                 MAX(seen_on) FILTER (WHERE prev IS NULL OR abs(price - prev) > prev * ${SAME_PRICE_BAND}::float8) AS changed_on
           FROM (
             SELECT product_id, region, seen_on, price,
                    lag(price) OVER (PARTITION BY product_id, region ORDER BY seen_on) AS prev

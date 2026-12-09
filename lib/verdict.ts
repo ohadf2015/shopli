@@ -112,6 +112,8 @@ export interface DropProof {
 
 /** A drop smaller than this is noise, not a deal. */
 export const DROP_MIN_PCT = 8;
+/** Prices this close count as the same price: exchange-rate jitter, not a change. */
+export const SAME_PRICE_BAND = 0.02;
 
 /**
  * Proof of a real price drop: today's price is at least DROP_MIN_PCT under a
@@ -129,7 +131,7 @@ export function priceDropProof(input: { priceNow: number; history: PricePoint[] 
 
   let best: DropProof | null = null;
   for (const c of h) {
-    const near = h.filter((p) => Math.abs(p.price - c.price) <= c.price * 0.02);
+    const near = h.filter((p) => Math.abs(p.price - c.price) <= c.price * SAME_PRICE_BAND);
     if (near.length < 2) continue;
     const wasPrice = median(near.map((p) => p.price));
     const pct = Math.round(((wasPrice - input.priceNow) / wasPrice) * 100);
