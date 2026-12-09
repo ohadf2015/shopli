@@ -46,7 +46,7 @@ type AnalyticsWindow = Pick<Window, 'posthog' | 'gr' | 'gtag'> & {
 
 export type PageType =
   | 'home' | 'product' | 'search' | 'guide' | 'compare' | 'mood' | 'collection' | 'wishlist'
-  | 'trending' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'other';
+  | 'trending' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'deck' | 'other';
 
 /** What kind of page a path is, so every event can be split by page type. */
 export function pageType(path: string): PageType {
@@ -65,6 +65,7 @@ export function pageType(path: string): PageType {
   if (rest === '/deals' || rest === '/sales' || rest === '/winter' || rest.startsWith('/aliexpress-12-12')) return 'deals';
   if (rest.startsWith('/landed')) return 'landed_cost';
   if (rest.startsWith('/popcorn')) return 'popcorn';
+  if (rest === '/surprise') return 'deck';
   return 'other';
 }
 
@@ -321,8 +322,35 @@ export function trackCompareNextAction(props: {
 // list leads to an AliExpress visit.
 // ------------------------------------------------------------------
 
-export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit'; region?: string }) {
+export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit' | 'deck'; region?: string }) {
   trackConversion('wishlist_add', props);
+}
+
+// ------------------------------------------------------------------
+// "Surprise me" deal deck (/{region}/surprise): one event per action, so the
+// funnel deck_open > card_next > card_save / card_buy_click can be read per card kind.
+// ------------------------------------------------------------------
+
+export type DeckEvent = 'deck_open' | 'card_next' | 'card_save' | 'card_not_for_me' | 'card_buy_click';
+
+export interface DeckEventProps {
+  region: string;
+  /** Cards in today's deck (deck_open) */
+  pool_size?: number;
+  product_id?: string;
+  /** What the card's chip said: drop, sold or rated. */
+  chip?: 'drop' | 'sold' | 'rated';
+  /** 1-based place in this visitor's shuffled order. */
+  position?: number;
+  /** How the action was made. */
+  input?: 'button' | 'swipe' | 'key';
+  category?: string;
+  price?: number;
+  currency?: string;
+}
+
+export function trackDeck(event: DeckEvent, props: DeckEventProps) {
+  trackConversion(event, props as unknown as Record<string, unknown>);
 }
 
 export function trackBasketStep(props: { region: string; step: number; items_count: number; product_id: string }) {

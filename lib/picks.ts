@@ -85,7 +85,7 @@ export interface Pick extends PickMetrics {
 }
 
 /** A product needs this many units/day before "surging" means anything. */
-const SURGE_MIN_PER_DAY = 3;
+export const SURGE_MIN_PER_DAY = 3;
 const SURGE_RATIO = 2;
 /**
  * A "price drop" has to be a real move, not rounding noise: under 10% off its
@@ -99,7 +99,7 @@ export const DROP_MIN_PCT = 10;
  * Measured on live picks, this was letting through a sunscreen selling 0/day
  * and a ₪98 bath-bomb set at 5/day purely because the price moved.
  */
-const DROP_MIN_PER_DAY = 3;
+export const DROP_MIN_PER_DAY = 3;
 
 /** "Best seller" has to mean something; 1 unit a day is not a best seller. */
 const BESTSELLER_MIN_PER_DAY = 10;

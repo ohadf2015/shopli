@@ -21,6 +21,7 @@ import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 import GiftEditsRow from '../../components/GiftEditsRow';
 import { saleReportPromoVisible } from '../../lib/sale-report';
 import { todayUtc } from '../../lib/weekly';
+import { deckNavLabel, deckPath } from '../../lib/deck-nav';
 
 /**
  * Home: "Is that AliExpress deal actually good?"
@@ -207,7 +208,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
               );
             })}
           </ul>
-          <p className="m-0 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+          <p className="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
+            <a href={deckPath(region)} className="btn-secondary text-sm">{deckNavLabel(config.lang)}</a>
             <a href={`/${region}/alternative`} style={{ color: 'var(--shopli-ink)' }}>{t.whyAlt}</a>
             {region === 'il' && <a href="/landed" style={{ color: 'var(--shopli-ink)' }}>{t.whyIlCta}</a>}
           </p>
