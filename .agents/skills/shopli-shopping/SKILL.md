@@ -21,6 +21,7 @@ Shopli records the price and order count of thousands of AliExpress products eve
 | "Is this AliExpress price good?" with a link or item id | `check_aliexpress_price` (alias `get_product`) |
 | To find products by keyword | `search_aliexpress_products` (alias `search_products`) |
 | Two to four products side by side | `compare_products` |
+| To buy what they chose, one or several items | `prepare_order` |
 | Today's real price drops, surging items or bestsellers | `get_price_drops` |
 | A cheaper unbranded stand-in for something seen elsewhere | `find_aliexpress_alternative` |
 | What an order costs once it reaches Israel | `israel_import_tax` |
@@ -28,7 +29,9 @@ Shopli records the price and order count of thousands of AliExpress products eve
 
 Pass `region` (`us`, `uk`, `eu`, `fr`, `de`, `it`, `es`, `il`, `ru`); it sets currency, language and shipping destination. Default is `us`.
 
-A typical flow: `search_products` to find candidates, `compare_products` on the best two to four, then link the pick.
+A typical flow: `search_products` to find candidates, `compare_products` on the best two to four, then `prepare_order` on what the person picks. AliExpress has no link that fills a cart with several items, so `prepare_order` returns the items in step order: the person opens each `buyUrl`, adds the item to the AliExpress cart and pays once there. Shopli does not take payment or place orders.
+
+Hosts that show MCP Apps (Claude, ChatGPT and others) draw search, price-drop, price-check, comparison and order results as cards with a buy button; people can select cards there to compare them or make an order list.
 
 ## Links: always use `buyUrl`
 
