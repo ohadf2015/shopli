@@ -64,7 +64,7 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     '',
     ...guides.map((p) => `- [${en(p.title)}](${guideUrl(p)}): ${en(p.metaDesc)}`),
     '',
-    `- [Facts about Shopli](${SITE_URL}/entity-map): what Shopli is, how it earns money and how picks are made, each fact quoted from the page it comes from.`,
+    `- [Facts about Shopli](${SITE_URL}/ai-info): what Shopli is, how it earns money, who handles orders and refunds, and how to reach it, each fact quoted from the page it comes from.`,
     '',
     '## Israel (Hebrew, ILS)',
     '',

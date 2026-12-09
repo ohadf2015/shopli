@@ -112,7 +112,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   });
 
   urls.push({
-    loc: `${SITE_URL}/entity-map`,
+    loc: `${SITE_URL}/ai-info`,
     changefreq: 'monthly',
     priority: 0.5,
   });

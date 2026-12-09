@@ -49,7 +49,7 @@ const T: Record<Lang, Record<string, string>> = {
     privacy: 'Privacy Policy',
     terms: 'Terms of Service',
     contact: 'Contact',
-    facts: 'Facts',
+    facts: 'AI info',
     agents: 'For AI agents: MCP server and API',
   },
   he: {
@@ -174,7 +174,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
     { href: `${base}/privacy`, label: t.privacy },
     { href: `${base}/terms`, label: t.terms },
     { href: `${base}/contact`, label: t.contact },
-    { href: '/entity-map', label: t.facts },
+    { href: '/ai-info', label: t.facts },
     { href: '/agents', label: t.agents },
   ];
 
