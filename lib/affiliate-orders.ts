@@ -245,7 +245,7 @@ const CLICK_LIMIT = 10000;
 export async function loadClicks(sql: any): Promise<{ clicks: Click[]; since: string | null; truncated: boolean }> {
   await ensureClicksTable(sql);
   const rows = await sql`
-    SELECT product_id, clicked_at, path, placement, country, session_id, distinct_id FROM affiliate_clicks
+    SELECT product_id, clicked_at, path, placement, country, session_id, distinct_id, gr_id FROM affiliate_clicks
     WHERE clicked_at > now() - make_interval(days => ${SYNC_WINDOW_DAYS + CLICK_LOOKBACK_DAYS})
     ORDER BY clicked_at DESC
     LIMIT ${CLICK_LIMIT}`;
@@ -254,7 +254,7 @@ export async function loadClicks(sql: any): Promise<{ clicks: Click[]; since: st
   return {
     clicks: rows.map((r: any) => ({
       productId: r.product_id, at: iso(r.clicked_at), path: r.path, placement: r.placement, country: r.country,
-      sessionId: r.session_id ?? null, distinctId: r.distinct_id ?? null,
+      sessionId: r.session_id ?? null, distinctId: r.distinct_id ?? null, grId: r.gr_id ?? null,
     })),
     since: first?.at ? iso(first.at) : null,
     truncated: rows.length >= CLICK_LIMIT,
@@ -310,6 +310,7 @@ export async function ensureOrdersTable(sql: any): Promise<void> {
   await sql`ALTER TABLE affiliate_orders
     ADD COLUMN IF NOT EXISTS click_session_id TEXT,
     ADD COLUMN IF NOT EXISTS click_distinct_id TEXT,
+    ADD COLUMN IF NOT EXISTS click_gr_id TEXT,
     ADD COLUMN IF NOT EXISTS reported_at TIMESTAMPTZ`;
   await sql`CREATE INDEX IF NOT EXISTS affiliate_orders_created_at ON affiliate_orders (created_at)`;
 }
@@ -335,12 +336,12 @@ export async function upsertOrders(
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
         created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, click_checked,
-        click_session_id, click_distinct_id, raw)
+        click_session_id, click_distinct_id, click_gr_id, raw)
       SELECT sub_order_id, order_id, status, effect_detail_status, product_id, product_title, product_count,
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
         created_at::timestamptz, paid_at::timestamptz, finished_at::timestamptz, settled_at::timestamptz,
-        click_at::timestamptz, click_path, click_placement, click_checked, click_session_id, click_distinct_id, raw::jsonb
+        click_at::timestamptz, click_path, click_placement, click_checked, click_session_id, click_distinct_id, click_gr_id, raw::jsonb
       FROM unnest(
         ${col((o) => o.subOrderId)}::text[], ${col((o) => o.orderId)}::text[], ${col((o) => o.status)}::text[],
         ${col((o) => o.effectDetailStatus)}::text[], ${col((o) => o.productId)}::text[], ${col((o) => o.productTitle)}::text[],
@@ -351,13 +352,13 @@ export async function upsertOrders(
         ${col((o) => o.createdAt)}::text[], ${col((o) => o.paidAt)}::text[], ${col((o) => o.finishedAt)}::text[], ${col((o) => o.settledAt)}::text[],
         ${col((o) => click(o)?.at ?? null)}::text[], ${col((o) => click(o)?.path ?? null)}::text[], ${col((o) => click(o)?.placement ?? null)}::text[],
         ${col((o) => checked.has(o.subOrderId))}::boolean[],
-        ${col((o) => click(o)?.sessionId ?? null)}::text[], ${col((o) => click(o)?.distinctId ?? null)}::text[],
+        ${col((o) => click(o)?.sessionId ?? null)}::text[], ${col((o) => click(o)?.distinctId ?? null)}::text[], ${col((o) => click(o)?.grId ?? null)}::text[],
         ${col((o) => JSON.stringify(o.raw))}::text[]
       ) AS t(sub_order_id, order_id, status, effect_detail_status, product_id, product_title, product_count,
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
         created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, click_checked,
-        click_session_id, click_distinct_id, raw)
+        click_session_id, click_distinct_id, click_gr_id, raw)
       ON CONFLICT (sub_order_id) DO UPDATE SET
         order_id = EXCLUDED.order_id,
         status = CASE WHEN COALESCE(array_position(${STATUS_ORDER}::text[], EXCLUDED.status), 0)
@@ -386,6 +387,7 @@ export async function upsertOrders(
         click_checked = affiliate_orders.click_checked OR EXCLUDED.click_checked,
         click_session_id = COALESCE(affiliate_orders.click_session_id, EXCLUDED.click_session_id),
         click_distinct_id = COALESCE(affiliate_orders.click_distinct_id, EXCLUDED.click_distinct_id),
+        click_gr_id = COALESCE(affiliate_orders.click_gr_id, EXCLUDED.click_gr_id),
         raw = EXCLUDED.raw,
         updated_at = now()`;
     written += b.length;
@@ -410,6 +412,7 @@ export interface ReportRow {
   click_placement: string | null;
   click_session_id: string | null;
   click_distinct_id: string | null;
+  click_gr_id?: string | null;
 }
 
 /** How the order was tied to a Shopli visit: the same product's click, the same checkout, or only the same country. */
@@ -436,6 +439,7 @@ export function orderEvent(r: ReportRow): ServerEvent {
   return {
     event: 'affiliate_order_placed',
     distinctId: (linked && r.click_distinct_id) || `order-${r.sub_order_id}`,
+    grDistinctId: (linked && r.click_gr_id) || undefined,
     timestamp: new Date(r.created_at).toISOString(),
     insertId: `order-${r.sub_order_id}`,
     props: {
@@ -458,7 +462,7 @@ export function orderEvent(r: ReportRow): ServerEvent {
 export async function reportNewOrders(sql: any, send: (events: ServerEvent[]) => Promise<boolean> = sendServerEvents): Promise<number> {
   const rows: ReportRow[] = await sql`
     SELECT sub_order_id, status, product_id, currency, paid_cents, commission_paid_cents, commission_finished_cents,
-           ship_to_country, created_at, click_path, click_placement, click_session_id, click_distinct_id
+           ship_to_country, created_at, click_path, click_placement, click_session_id, click_distinct_id, click_gr_id
     FROM affiliate_orders
     WHERE reported_at IS NULL AND status <> 'Invalid'
       AND created_at > now() - make_interval(days => ${REPORT_WINDOW_DAYS})

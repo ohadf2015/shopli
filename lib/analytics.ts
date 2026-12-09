@@ -54,6 +54,17 @@ export type PageType =
  * assistant visitors often click out sooner): the id handed to PostHog at init,
  * else the one PostHog stored on an earlier visit.
  */
+/** Growth Radar's visitor id: its tracker once loaded, else the id it stored, else the one pre-seeded at page start. */
+export function growthRadarId(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const id = (window as any).gr?.distinctId?.() || localStorage.getItem('gr_did');
+    return typeof id === 'string' && id ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function earlyDistinctId(): string | undefined {
   if (typeof window === 'undefined') return undefined;
   const boot = (window as any).__shopliVid;
@@ -479,6 +490,7 @@ export function installClickTracking(): () => void {
           placement: baseProps.placement,
           session_id: ph?.get_session_id?.(),
           distinct_id: ph?.get_distinct_id?.() || earlyDistinctId(),
+          gr_id: growthRadarId(),
         }));
       } catch { /* analytics must never break the page */ }
       if (card?.getAttribute('data-trending-hub') === 'true') {

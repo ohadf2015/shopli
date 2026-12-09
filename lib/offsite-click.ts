@@ -41,6 +41,8 @@ export function offsiteClickEvents(c: OffsiteClick, now = new Date()) {
 export interface ServerEvent {
   event: string;
   distinctId: string;
+  /** Growth Radar keeps its own visitor id; when known, its copy of the event goes to that visitor. */
+  grDistinctId?: string;
   timestamp: string;
   /** Stable id so a retried send is not counted twice. */
   insertId: string;
@@ -60,7 +62,7 @@ export function serverEventBodies(events: ServerEvent[], now = new Date()) {
     growthRadar: {
       key: GROWTH_RADAR_KEY,
       sent_at: now.toISOString(),
-      batch: events.map((e) => ({ event: `growth:${e.event}`, distinct_id: e.distinctId, ts: e.timestamp, insert_id: e.insertId, props: clean({ ...e.props, $lib: 'shopli-server' }) })),
+      batch: events.map((e) => ({ event: `growth:${e.event}`, distinct_id: e.grDistinctId || e.distinctId, ts: e.timestamp, insert_id: e.insertId, props: clean({ ...e.props, $lib: 'shopli-server' }) })),
     },
     posthog: {
       api_key: POSTHOG_KEY,
