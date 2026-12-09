@@ -49,6 +49,25 @@ export type PageType =
   | 'trending' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'deck' | 'other';
 
 /** What kind of page a path is, so every event can be split by page type. */
+/**
+ * The visitor id before PostHog has loaded (it loads after the page is idle, and
+ * assistant visitors often click out sooner): the id handed to PostHog at init,
+ * else the one PostHog stored on an earlier visit.
+ */
+export function earlyDistinctId(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const boot = (window as any).__shopliVid;
+  if (typeof boot === 'string') return boot;
+  const m = /(?:^|; )ph_phc_[\w]+_posthog=([^;]+)/.exec(document.cookie);
+  if (!m) return undefined;
+  try {
+    const id = JSON.parse(decodeURIComponent(m[1]))?.distinct_id;
+    return typeof id === 'string' ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function pageType(path: string): PageType {
   const p = path.split(/[?#]/)[0].replace(/\/+$/, '');
   if (p === '' || /^\/[a-z]{2}$/.test(p)) return 'home';
@@ -459,7 +478,7 @@ export function installClickTracking(): () => void {
           path: page,
           placement: baseProps.placement,
           session_id: ph?.get_session_id?.(),
-          distinct_id: ph?.get_distinct_id?.(),
+          distinct_id: ph?.get_distinct_id?.() || earlyDistinctId(),
         }));
       } catch { /* analytics must never break the page */ }
       if (card?.getAttribute('data-trending-hub') === 'true') {
