@@ -238,6 +238,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
                 region={region}
                 locale={lang}
                 rtl={rtl}
+                googleFavorites
               />
             </div>
           </header>
