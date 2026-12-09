@@ -92,7 +92,7 @@ export function agentBuyLink(affiliateLink: string | undefined, productId: strin
 
 /** What an agent gets for one price-drop pick: the numbers, the Shopli page, and the affiliate buy link. */
 export function agentPick(
-  p: { productId: string; title: string; price: number; currency: string; priceMedian: number | null; dropPct: number; recentPerDay: number; rating: number; asOf: string },
+  p: { productId: string; title: string; price: number; currency: string; priceMedian: number | null; dropPct: number; recentPerDay: number; rating: number; asOf: string; imageUrl?: string },
   region: string
 ) {
   return {
@@ -105,6 +105,7 @@ export function agentPick(
     ordersPerDay: p.recentPerDay,
     rating: p.rating || null,
     asOf: p.asOf,
+    imageUrl: p.imageUrl && p.imageUrl.startsWith('https://') ? p.imageUrl : null,
     url: productPageUrl(region, p.productId),
     buyUrl: agentBuyUrlById(p.productId, region),
   };
