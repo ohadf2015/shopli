@@ -29,6 +29,19 @@ interface KindRule {
   all: RegExp[];
   /** No pattern may match. */
   none: RegExp[];
+  /** Extra test on the whole title. */
+  also?: (title: string) => boolean;
+}
+
+/**
+ * True when the title calls the thing a robot before it calls it a board or a
+ * screen. Bare development boards stuff "AI voice chat robot" into the end of
+ * their titles; listings of a robot name the robot first.
+ */
+export function namesRobotFirst(title: string): boolean {
+  const robot = title.search(ROBOT);
+  const part = title.search(/development board|dev board|\bdisplay\b|\bmodule\b/i);
+  return robot >= 0 && (part < 0 || robot < part);
 }
 
 const ROBOT = /\brobot|\bbot\b|stackchan|eilik/i;
@@ -44,6 +57,7 @@ export const KIND_RULES: Record<DeskRobotKind, KindRule> = {
     queries: ['ai voice chat robot', 'xiaozhi ai robot', 'deepseek ai voice robot'],
     all: [ROBOT, /voice chat|xiaozhi|deepseek|chatgpt|ai voice|voice (dialogue|assistant)/i],
     none: [/\bplush\b|\brc\b|remote control|walking|stunt/i],
+    also: namesRobotFirst,
   },
   kids: {
     queries: ['ai robot toy kids', 'smart robot dog voice control', 'ai plush robot toy'],
@@ -54,7 +68,7 @@ export const KIND_RULES: Record<DeskRobotKind, KindRule> = {
 
 export function matchesKind(kind: DeskRobotKind, title: string): boolean {
   const r = KIND_RULES[kind];
-  return r.all.every((re) => re.test(title)) && !r.none.some((re) => re.test(title));
+  return r.all.every((re) => re.test(title)) && !r.none.some((re) => re.test(title)) && (!r.also || r.also(title));
 }
 
 /**

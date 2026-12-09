@@ -102,7 +102,7 @@ const EN: DeskRobotCopy = {
       ],
       faq: [
         { question: 'Can a desk pet robot talk like ChatGPT?', answer: 'Only one with a microphone and Wi-Fi. Eilik on its own does not chat. StackChan can, through an online AI service, once you set it up. Look for a microphone and voice chat in the listing before you buy.' },
-        { question: 'Why is EMO not on this page?', answer: `A listing needs ${MIN_ORDERS} orders and ${MIN_RATE}% positive feedback to be shown. When we checked in December 2026, no AliExpress listing using the EMO name had any recorded orders.` },
+        { question: 'Is a robot with a famous name on AliExpress the original?', answer: `Not always. A listing needs ${MIN_ORDERS} orders and ${MIN_RATE}% positive feedback to be shown here, which leaves out the many copies with no sales. A listing that uses a famous robot’s name and does have sales may still come from another maker, so check the shop name against the brand.` },
       ],
     },
     'voice-chat': {
@@ -209,7 +209,7 @@ const HE: DeskRobotCopy = {
       ],
       faq: [
         { question: 'חיית מחמד רובוטית יכולה לדבר כמו צ׳אט בוט?', answer: 'רק אם יש לה מיקרופון וחיבור לרשת. Eilik לבדה לא משוחחת. StackChan יכול, דרך שירות בינה מלאכותית ברשת, אחרי שמגדירים אותו. חפשו בדף המוצר מיקרופון ושיחה קולית לפני שקונים.' },
-        { question: 'למה אין כאן את EMO?', answer: `מוצר צריך ${MIN_ORDERS} הזמנות ו-${MIN_RATE}% משוב חיובי כדי להופיע. כשבדקנו בדצמבר 2026, לאף מוצר באליאקספרס עם השם EMO לא היו הזמנות בכלל.` },
+        { question: 'רובוט עם שם מפורסם באליאקספרס הוא המקורי?', answer: `לא תמיד. מוצר צריך ${MIN_ORDERS} הזמנות ו-${MIN_RATE}% משוב חיובי כדי להופיע כאן, וזה מסנן את ההעתקים הרבים שאין להם מכירות. מוצר שמשתמש בשם של רובוט מפורסם ויש לו מכירות עדיין יכול להגיע מיצרן אחר, אז בדקו ששם החנות תואם את המותג.` },
       ],
     },
     'voice-chat': {

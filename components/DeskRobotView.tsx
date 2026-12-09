@@ -58,7 +58,7 @@ function Sources({ region, keys }: { region: string; keys: SourceKey[] }) {
           <li key={k} id={`src-${k}`}><a href={DESK_ROBOT_SOURCES[k].url} target="_blank" rel="noopener" className="underline">{DESK_ROBOT_SOURCES[k].name}</a></li>
         ))}
       </ol>
-      <p className="mt-2 text-[color:var(--shopli-warm-gray)]">{t.ui.sourcesRead(when(DESK_ROBOT_SOURCES_CHECKED))}</p>
+      <p className="mt-2 text-[color:var(--shopli-warm-gray)]">{t.ui.sourcesRead(when(`${DESK_ROBOT_SOURCES_CHECKED}T12:00:00Z`))}</p>
     </section>
   );
 }
