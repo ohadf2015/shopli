@@ -1,5 +1,5 @@
 import type { GetServerSideProps, InferGetServerSidePropsType } from 'next';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
@@ -102,6 +102,16 @@ export default function ProductPage({
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/product/${productId}`;
+
+  const mainBuyRef = useRef<HTMLAnchorElement>(null);
+  const [mainBuyInView, setMainBuyInView] = useState(true);
+  useEffect(() => {
+    const el = mainBuyRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return setMainBuyInView(false);
+    const io = new IntersectionObserver(([e]) => setMainBuyInView(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!product) return;
@@ -346,6 +356,7 @@ export default function ProductPage({
                 href={outHref(product.affiliateLink)}
                 target="_blank"
                 rel="nofollow sponsored noopener noreferrer"
+                ref={mainBuyRef}
                 data-cta="pdp_main"
                 className="btn-primary w-full text-lg py-4"
                 data-product-id={product.id}
@@ -550,8 +561,11 @@ export default function ProductPage({
         {/* Keep the footer's last lines clear of the fixed bar on phones. */}
         <style>{'@media (max-width: 767px) { footer { padding-bottom: 96px; } }'}</style>
         <div
-          className="md:hidden fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 px-4 pt-3"
+          className="md:hidden fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 px-4 pt-3 transition-transform duration-200 ease-out"
+          aria-hidden={mainBuyInView}
+          {...({ inert: mainBuyInView ? '' : undefined } as object)}
           style={{
+            transform: mainBuyInView ? 'translateY(110%)' : 'none',
             background: '#FFF4E4',
             borderTop: '1px solid var(--shopli-line)',
             boxShadow: '0 -8px 24px rgba(60, 30, 0, 0.08)',
