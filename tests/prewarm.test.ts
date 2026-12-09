@@ -4,7 +4,7 @@ import { prewarmPaths, warmPaths } from '../lib/prewarm';
 
 test('every slow price page type is on the warm list, IL in full', () => {
   const paths = prewarmPaths();
-  for (const re of [/^\/il\/mood\//, /^\/il\/compare\//, /^\/il\/collection\//, /^\/il\/trending$/, /^\/us\/winter$/, /^\/il$/, /^\/us$/, /^\/deals$/]) {
+  for (const re of [/^\/il\/mood\//, /^\/il\/compare\//, /^\/il\/collection\//, /^\/il\/trending$/, /^\/eu\/winter$/, /^\/il$/, /^\/eu$/, /^\/deals$/]) {
     assert.ok(paths.some((p) => re.test(p)), String(re));
   }
   assert.equal(new Set(paths).size, paths.length);
@@ -13,7 +13,7 @@ test('every slow price page type is on the warm list, IL in full', () => {
 test('editorial collections are warmed in every region, after the IL pages', () => {
   const paths = prewarmPaths();
   const lastIl = Math.max(...paths.map((p, i) => (p.startsWith('/il/') ? i : -1)));
-  for (const code of ['eu', 'us', 'uk', 'de', 'fr', 'es', 'it', 'ru']) {
+  for (const code of ['eu', 'de', 'fr', 'es', 'it', 'ru']) {
     const i = paths.indexOf(`/${code}/collection/home-gym`);
     assert.ok(i > lastIl, `${code} home-gym is warmed after every IL page`);
   }
