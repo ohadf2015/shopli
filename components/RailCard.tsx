@@ -5,7 +5,12 @@ import { railBuyHref } from '../lib/out-link';
 import { buyCopy } from '../lib/buy-copy';
 import { getRegion } from '../lib/regions';
 
-export type RailCardItem = Omit<HomeCard, 'badge' | 'tone'> & { badge?: string; tone?: HomeCard['tone'] };
+export type RailCardItem = Omit<HomeCard, 'badge' | 'tone'> & {
+  badge?: string;
+  tone?: HomeCard['tone'];
+  /** One small line under the price; only set from recorded readings. */
+  note?: string;
+};
 
 interface Props {
   c: RailCardItem;
@@ -72,6 +77,11 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
             </s>
           ) : null}
         </span>
+        {c.note && (
+          <span className="text-xs font-semibold" style={{ color: 'var(--shopli-drop)' }}>
+            {c.note}
+          </span>
+        )}
         {(c.stars > 0 || c.why) && (
           <span className="text-xs mt-auto" style={{ color: 'var(--shopli-warm-gray)' }}>
             {c.stars > 0 ? `★ ${c.stars.toFixed(1)}` : ''}

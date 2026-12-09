@@ -19,6 +19,10 @@ import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 import GiftEditsRow from '../../components/GiftEditsRow';
+import HomeFeed, { type HomeFeedProps } from '../../components/HomeFeed';
+import DealStrip from '../../components/DealStrip';
+import { FEED_BATCH_MAX, FEED_BATCH_MIN, FEED_FIRST, FEED_NUMBERS, isFeedChip } from '../../lib/feed';
+import { loadFeedMeta, loadFeedPage } from '../../lib/feed-load';
 import { saleReportPromoVisible } from '../../lib/sale-report';
 import { todayUtc } from '../../lib/weekly';
 import { deckNavLabel, deckPath } from '../../lib/deck-nav';
@@ -96,7 +100,12 @@ export const COPY = {
   },
 };
 
-export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport }: HomePageProps & { saleReport?: boolean }) {
+/** Fewer cards than this and the old two rows read better than a one-row feed. */
+const FEED_MIN_CARDS = 4;
+
+type FeedBlock = Omit<HomeFeedProps, 'region' | 'lang' | 'rtl' | 'sym'>;
+
+export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, feed }: HomePageProps & { saleReport?: boolean; feed?: FeedBlock | null }) {
   const t = rtl ? COPY.he : COPY.en;
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
@@ -149,6 +158,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         title={config.meta.title}
         description={config.meta.description}
         jsonLd={structuredData}
+        noindex={!!feed && feed.chip !== 'all'}
       >
         <link rel="alternate" type="text/markdown" href={`/${region}.md`} />
       </SeoHead>
@@ -160,7 +170,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10 flex flex-col gap-10 sm:gap-14"
         style={{ fontFamily: rtl ? 'var(--font-assistant), system-ui, sans-serif' : undefined }}
       >
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-center">
+        <div className="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-center">
         <section className="flex flex-col gap-4 max-w-2xl">
           <h1 className="text-4xl sm:text-6xl font-bold leading-[1.03] m-0">{t.h1}</h1>
           <p className="text-base sm:text-lg leading-relaxed m-0" style={{ color: '#4A443C' }}>
@@ -191,6 +201,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
               </button>
             </div>
           </form>
+          <DealStrip cards={drops.length >= 3 ? drops : [...drops, ...sellers]} region={region} lang={config.lang} sym={sym} rtl={rtl} />
           {asOf && (
             <p className="text-sm leading-relaxed m-0 flex gap-2 items-start" style={{ color: 'var(--shopli-warm-gray)' }}>
               <span aria-hidden className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--shopli-drop)' }} />
@@ -245,7 +256,9 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             {t.empty}
           </p>
         )}
-        {drops.length >= 3 ? (
+        {feed ? (
+          <HomeFeed region={region} lang={config.lang} rtl={rtl} sym={sym} {...feed} />
+        ) : drops.length >= 3 ? (
           <>
             {section('drops', t.drops, t.dropsSub, drops, true)}
             {section('sellers', t.sellers, t.sellersSub, sellers)}
@@ -326,9 +339,52 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   if (!isValidRegion(region)) return { notFound: true };
 
   const props = await loadHomeProps(region);
-  const found = props.drops.length + props.sellers.length > 0 && props.pricesChecked;
+  const feed = await loadFeedBlock(region, query?.feed, props);
+  const found = props.drops.length + props.sellers.length > 0 && props.pricesChecked && (!feed || feed.checked);
 
   cacheIfNotEmpty(res, found, PRICE_PAGE_CACHE);
 
-  return { props: { ...props, saleReport: saleReportPromoVisible(todayUtc()) } };
+  return {
+    props: {
+      ...props,
+      saleReport: saleReportPromoVisible(todayUtc()),
+      feed: feed ? feed.block : null,
+    },
+  };
 };
+
+/**
+ * The feed's first batch, rendered on the server for the chip in `?feed=`.
+ * Null when the pool is too thin to be worth a feed; the home page then keeps
+ * its two plain rows. Prices already checked for the rows above are reused.
+ */
+async function loadFeedBlock(
+  region: RegionCode,
+  param: string | string[] | undefined,
+  home: HomePageProps
+): Promise<{ block: FeedBlock; checked: boolean } | null> {
+  try {
+    const meta = await loadFeedMeta(region);
+    const asked = Array.isArray(param) ? param[0] : param;
+    const chip = isFeedChip(asked) && meta.chips.some((c) => c.id === asked) ? asked : 'all';
+    const known = new Map<string, number>();
+    if (home.pricesChecked) for (const c of [...home.drops, ...home.sellers]) known.set(c.productId, c.price);
+    const page = await loadFeedPage(region, chip, 0, FEED_FIRST, { known, deadlineMs: 2000 });
+    if (page.cards.length < FEED_MIN_CARDS) return null;
+    return {
+      checked: page.checked,
+      block: {
+        chip,
+        cards: page.cards,
+        next: page.next,
+        chips: meta.chips,
+        underAmount: meta.underAmount,
+        numbers: FEED_NUMBERS,
+        batch: FEED_BATCH_MIN,
+        laterBatch: FEED_BATCH_MAX,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
