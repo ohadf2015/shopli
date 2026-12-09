@@ -133,6 +133,7 @@ function EarningsPanel() {
           <BucketTable title="By status" rows={s.byStatus} currency={s.currency} />
           <BucketTable title="By ship-to country" rows={s.byCountry} currency={s.currency} />
           {Object.keys(s.byTrackingId).length > 1 && <BucketTable title="By tracking id" rows={s.byTrackingId} currency={s.currency} />}
+          <BucketTable title="How the order ties to a Shopli visit" rows={s.byAttribution || {}} currency={s.currency} />
           <BucketTable title="By Shopli page clicked within 7 days before the order" rows={s.byPage} currency={s.currency} />
           {s.topProducts.length > 0 && (
             <div className="mt-4">
