@@ -12,6 +12,9 @@ const T = {
   motoJacket: "40 Areas Heated Jacket Winter Men's Women's Motorcycle Jacket USB Electric Heating Jacket Heated Vest Moto Thermal Clothing Coat",
   dogVest: 'Heated Dog Vest USB Warm Pet Jacket Winter Clothes for Small Dogs',
   coolingVest: 'Summer Cooling Vest with Fan USB Air Conditioned Jacket',
+  // Shown on the live US page on 2026-12-09 until this rule.
+  thermalUnderwear: "Mens Underwear 37° Heating Fiber Plus Velvet Seamless Vest Men's Winter Slim Warm Bottoming Shirt Men's Speed Thermal Underwear",
+  eyeMask: 'USB Heated Eye Mask Electric Heating Pad for Eyes Steam Sleep Mask Timer',
   pad: '30*60cm Electric Heating Pads for Back Neck Shoulder Home Office Washable Winter Warm Blanket 4 Timer 9 Temperature Control',
   blanket: 'Electric Heated Throw Blanket 9 Heat Levels Auto Off Flannel Electric Blanket for Bed Sofa',
   carBlanket: '12V Car Heated Blanket Electric Travel Throw for Car Truck RV',
@@ -28,12 +31,12 @@ const T = {
 
 test('heated vests match vests and jackets, not pet clothes or cooling vests', () => {
   for (const t of [T.vest, T.vestFr, T.motoJacket]) assert.equal(matchesWinterKind('heated-vests', t), true, t);
-  for (const t of [T.dogVest, T.coolingVest, T.pad, T.handPair]) assert.equal(matchesWinterKind('heated-vests', t), false, t);
+  for (const t of [T.dogVest, T.coolingVest, T.thermalUnderwear, T.pad, T.handPair]) assert.equal(matchesWinterKind('heated-vests', t), false, t);
 });
 
 test('heated blankets match pads and throws, not car blankets or seedling mats', () => {
   for (const t of [T.pad, T.blanket]) assert.equal(matchesWinterKind('heated-blankets', t), true, t);
-  for (const t of [T.carBlanket, T.seedMat, T.vest]) assert.equal(matchesWinterKind('heated-blankets', t), false, t);
+  for (const t of [T.carBlanket, T.seedMat, T.eyeMask, T.vest]) assert.equal(matchesWinterKind('heated-blankets', t), false, t);
 });
 
 test('hand warmers match rechargeable ones, not hot water bags or disposable packs', () => {
