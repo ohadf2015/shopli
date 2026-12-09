@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import { sniffImageType } from '../../../lib/image-sniff';
 
 export const config = {
   runtime: 'edge',
@@ -55,10 +56,10 @@ async function fetchImageAsDataUri(url: string | null): Promise<string | null> {
     } catch {
       return null;
     }
-    const contentType = (res.headers.get('content-type') || '').split(';')[0].trim();
-    if (!contentType.startsWith('image/')) return null;
     const buf = new Uint8Array(await res.arrayBuffer());
     if (buf.byteLength === 0 || buf.byteLength > 3 * 1024 * 1024) return null;
+    const contentType = sniffImageType(buf);
+    if (!contentType) return null;
     let binary = '';
     const CHUNK = 0x8000;
     for (let i = 0; i < buf.length; i += CHUNK) {
@@ -93,8 +94,19 @@ export default async function handler(req: NextRequest) {
   // non-image, the whole ImageResponse stream errors and Vercel emits a
   // 200 with an EMPTY body. Pre-fetch with a timeout and inline as a data
   // URI; on any failure fall back to the text-only layout.
-  const productImage = await fetchImageAsDataUri(imageParam);
+  const image = await fetchImageAsDataUri(imageParam);
+  if (image) {
+    // A JPEG the decoder can't read fails mid-stream; render to a buffer so it can fall back.
+    try {
+      const withImage = render(image);
+      return new Response(await withImage.arrayBuffer(), { headers: withImage.headers });
+    } catch {
+      /* fall through to the text-only card */
+    }
+  }
+  return render(null);
 
+  function render(productImage: string | null) {
   return new ImageResponse(
     (
       <div
@@ -306,4 +318,5 @@ export default async function handler(req: NextRequest) {
       },
     }
   );
+}
 }
