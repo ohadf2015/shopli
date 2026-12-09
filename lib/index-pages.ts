@@ -79,29 +79,39 @@ export async function listIndexableProductPages(
     const [catalogue, demand]: Array<Array<Record<string, any>>> = await Promise.all([
       sql`
         SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url, f.updated_at,
-               COALESCE(h.readings, 0)::int AS readings
+               COALESCE(h.readings, 0)::int AS readings, h.changed_on
         FROM feed_products f
         LEFT JOIN (
-          SELECT product_id, region, COUNT(*) AS readings
-          FROM product_volume_snapshots
-          WHERE price IS NOT NULL
-            AND seen_on >= ${PRICE_SERIES_START}::date
-            AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+          SELECT product_id, region, COUNT(*) AS readings,
+                 MAX(seen_on) FILTER (WHERE price IS DISTINCT FROM prev) AS changed_on
+          FROM (
+            SELECT product_id, region, seen_on, price,
+                   lag(price) OVER (PARTITION BY product_id, region ORDER BY seen_on) AS prev
+            FROM product_volume_snapshots
+            WHERE price IS NOT NULL
+              AND seen_on >= ${PRICE_SERIES_START}::date
+              AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+          ) s
           GROUP BY product_id, region
         ) h ON h.product_id = f.product_id AND h.region = f.region
         WHERE f.updated_at > now() - make_interval(days => ${maxAgeDays})
         ORDER BY f.volume DESC
         LIMIT ${limit}`,
       sql`
-        SELECT c.product_id, c.region, c.body, c.saved_at, COALESCE(h.readings, 0)::int AS readings
+        SELECT c.product_id, c.region, c.body, c.saved_at, COALESCE(h.readings, 0)::int AS readings, h.changed_on
         FROM product_copies c
         JOIN watched_products w ON w.product_id = c.product_id AND w.region = c.region
         LEFT JOIN (
-          SELECT product_id, region, COUNT(*) AS readings
-          FROM product_volume_snapshots
-          WHERE price IS NOT NULL
-            AND seen_on >= ${PRICE_SERIES_START}::date
-            AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+          SELECT product_id, region, COUNT(*) AS readings,
+                 MAX(seen_on) FILTER (WHERE price IS DISTINCT FROM prev) AS changed_on
+          FROM (
+            SELECT product_id, region, seen_on, price,
+                   lag(price) OVER (PARTITION BY product_id, region ORDER BY seen_on) AS prev
+            FROM product_volume_snapshots
+            WHERE price IS NOT NULL
+              AND seen_on >= ${PRICE_SERIES_START}::date
+              AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+          ) s
           GROUP BY product_id, region
         ) h ON h.product_id = c.product_id AND h.region = c.region
         WHERE c.saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
@@ -122,7 +132,7 @@ export async function listIndexableProductPages(
         volume: num(r.volume),
         imageUrl: String(r.image_url || ''),
         readings: num(r.readings),
-        seenOn: new Date(r.updated_at).toISOString().slice(0, 10),
+        seenOn: lastChanged(r.changed_on, r.updated_at),
         demand: false,
       });
     }
@@ -143,7 +153,7 @@ export async function listIndexableProductPages(
         volume: num(b.volume),
         imageUrl: String(b.imageUrl || ''),
         readings: num(r.readings),
-        seenOn: new Date(r.saved_at).toISOString().slice(0, 10),
+        seenOn: lastChanged(r.changed_on, r.saved_at),
         demand: true,
       });
     }
@@ -159,6 +169,10 @@ export async function listIndexableProductPages(
     return [];
   }
 }
+
+/** The page changes when its price does; the daily refresh alone is not a change worth a new lastmod. */
+export const lastChanged = (changedOn: unknown, refreshedAt: unknown): string =>
+  new Date((changedOn || refreshedAt) as string).toISOString().slice(0, 10);
 
 const toRow = (r: Record<string, any>): IndexRow => ({
   id: String(r.product_id),

@@ -46,7 +46,7 @@ async function fetchImageAsDataUri(url: string | null): Promise<string | null> {
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(4000),
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; shopli-og/1.0)' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; shopli-og/1.0)', Accept: 'image/jpeg,image/png;q=0.9' },
     });
     if (!res.ok) return null;
     // Re-check the final URL after redirects so we never follow off-allowlist.
