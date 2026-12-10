@@ -27,3 +27,10 @@ test('the headline never ends on a dangling separator and never gets too short',
   assert.ok(h.length >= 8);
   assert.ok(!/[,&\-/]$/.test(headlineTitle('Mini Portable Fan & Light & Clock & Speaker & Radio & Lamp & Charger Combo Set Device')));
 });
+
+test('a pack count in another language and its list words are trimmed too', () => {
+  assert.equal(
+    headlineTitle('10-100 unidades: clips organizadores de cables autoadhesivos para escritorio, soporte de cable USB'),
+    'Clips organizadores de cables autoadhesivos',
+  );
+});

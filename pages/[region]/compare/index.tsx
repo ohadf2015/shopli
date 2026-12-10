@@ -391,7 +391,7 @@ export default function ProductComparePage({
                       onClick={() =>
                         trackCompareNextAction({ region, surface: 'compare_tool', target: 'article' })
                       }
-                      className="shop-tile block h-full p-5 transition-transform hover:-translate-y-0.5"
+                      className="block h-full rounded-[22px] p-5 transition-transform hover:-translate-y-0.5"
                       style={{ background: tileBg(a.slug), color: 'var(--shopli-navy)' }}
                     >
                       <span className="block text-lg font-extrabold leading-snug">

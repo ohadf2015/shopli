@@ -178,7 +178,7 @@ test('a card says what the data shows, in the region language', () => {
   assert.equal(he.usual, 25);
   const en = toFeedCard(pick({ recentPerDay: 1234, reason: 'surging', surge: 3.5 }), 'en', '$', 'en-US', 4.6);
   assert.equal(en.tone, 'hot');
-  assert.equal(en.badge, '3.5× usual');
+  assert.equal(en.badge, '3.5× more orders');
   assert.equal(en.why, '1,234 sold a day');
   assert.equal(en.note, undefined);
   assert.equal(en.stars, 4.6);
@@ -259,7 +259,7 @@ test('the batch route is cached at the edge and validates its input', () => {
 test('the deal row sits above the trust text and is for phones only', () => {
   const page = readFileSync(join(process.cwd(), 'pages/[region]/index.tsx'), 'utf8');
   assert.ok(page.indexOf('<DealStrip') > page.indexOf('</form>'));
-  assert.ok(page.indexOf('<DealStrip') < page.indexOf('t.trust(asOf)'));
+  assert.ok(page.indexOf('<DealStrip') < page.indexOf('t.trust(recordedOn(asOf'));
   const strip = readFileSync(join(process.cwd(), 'components/DealStrip.tsx'), 'utf8');
   assert.match(strip, /lg:hidden/);
   assert.match(strip, /overscroll-x-contain/);
