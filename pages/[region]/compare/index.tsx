@@ -6,7 +6,7 @@ import Icon from '../../../components/icons';
 import BrowseNext from '../../../components/BrowseNext';
 import { compareT, makeTr } from '../../../lib/compare-i18n';
 import CompareAddProduct from '../../../components/CompareAddProduct';
-import CompareAboveFoldExit from '../../../components/CompareAboveFoldExit';
+import { tileBg } from '../../../lib/tile';
 import WhatsAppShare from '../../../components/WhatsAppShare';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../../lib/regions';
@@ -66,7 +66,7 @@ export default function ProductComparePage({
   const router = useRouter();
   const lang = config.lang || 'en';
   const tr = makeTr(lang);
-  const [backHref, setBackHref] = useState(`/${region}/search`);
+  const [backHref, setBackHref] = useState<string | null>(null);
   useEffect(() => {
     try {
       const from = sessionStorage.getItem('shopli:compare-from');
@@ -213,15 +213,17 @@ export default function ProductComparePage({
         className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16"
         style={{ fontFamily: rtl ? "var(--font-assistant), system-ui, sans-serif" : undefined }}
       >
-        <a
-          href={backHref}
-          className="inline-flex items-center gap-1 text-sm font-semibold mb-3 hover:underline"
-          style={{ color: 'var(--shopli-orange-text)' }}
-          data-compare-back
-        >
-          <Icon name={rtl ? 'arrow-right' : 'arrow-left'} size={14} />
-          {tr('Back to results', 'חזרה לתוצאות')}
-        </a>
+        {backHref && (
+          <a
+            href={backHref}
+            className="inline-flex items-center gap-1 text-sm font-semibold mb-3 hover:underline"
+            style={{ color: 'var(--shopli-orange-text)' }}
+            data-compare-back
+          >
+            <Icon name={rtl ? 'arrow-right' : 'arrow-left'} size={14} />
+            {tr('Back to results', 'חזרה לתוצאות')}
+          </a>
+        )}
 
         {/* Breadcrumb */}
         <nav
@@ -290,19 +292,6 @@ export default function ProductComparePage({
             autoFocus={emptyState}
           />
         </div>
-
-        {emptyState && (
-          <CompareAboveFoldExit
-            region={region}
-            rtl={rtl}
-            lang={lang}
-            surface="compare_tool"
-            deadLanding={!!error}
-            valueLine={
-              tr('Search a product above, or skip straight to trending / deals / search — without leaving the site.', 'חפשו מוצר למעלה, או דלגו ישר לטרנדים / דילים / חיפוש — בלי לצאת מהאתר.')
-            }
-          />
-        )}
 
         {!emptyState && bestPick && (
           <div
@@ -378,71 +367,58 @@ export default function ProductComparePage({
         )}
 
         {emptyState ? (
-          <div className="text-center py-12 sm:py-16 px-4 rounded-xl border border-dashed border-[#141414] bg-[#FFF4E4]/50">
-            <div
-              className="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-              style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}
-            >
-              <Icon name="list" size={28} />
-            </div>
-            <h2
-              className="text-lg font-bold mb-2"
-              style={{ color: 'var(--shopli-navy)' }}
-            >
-              {error
-                ? tr('Could not load the comparison', 'הטעינה נכשלה')
-                : tr('No products to compare yet', 'אין מוצרים להשוואה עדיין')}
+          <section data-compare-articles>
+            {error && (
+              <p className="mb-4 text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>
+                {tr('Could not load that comparison. Try another product above.', 'לא הצלחנו לטעון את ההשוואה. נסו מוצר אחר למעלה.')}
+              </p>
+            )}
+            <h2 className="text-xl md:text-2xl font-extrabold mb-1" style={{ color: 'var(--shopli-navy)' }}>
+              {tr('Ready-made comparisons', 'השוואות מוכנות')}
             </h2>
-            <p
-              className="text-sm max-w-md mx-auto mb-6"
-              style={{ color: 'var(--shopli-warm-gray)' }}
-            >
-              {tr.t(compareT.needMore, MIN_COMPARE_PRODUCTS)}
+            <p className="text-sm mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
+              {tr('Two kinds of product, what each does better, and live AliExpress picks for both.', 'שני סוגי מוצרים, במה כל אחד טוב יותר, ובחירות חיות מאליאקספרס לשניהם.')}
             </p>
-            <a
-              href={`/${region}/compare?ids=sample`}
-              rel="nofollow"
-              className="btn-secondary text-sm"
-            >
-              {tr('Load sample comparison', 'השוואת דוגמה')}
-            </a>
-            <p className="mt-4 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {tr('or ', 'או ')}
+            <ul className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+              {COMPARISON_ARTICLES.map((a) => {
+                const l = config?.lang || 'en';
+                const one = a.product1.localized?.[l]?.name || a.product1.name;
+                const two = a.product2.localized?.[l]?.name || a.product2.name;
+                return (
+                  <li key={a.slug}>
+                    <a
+                      href={`/${region}/compare/${a.slug}`}
+                      onClick={() =>
+                        trackCompareNextAction({ region, surface: 'compare_tool', target: 'article' })
+                      }
+                      className="shop-tile block h-full p-5 transition-transform hover:-translate-y-0.5"
+                      style={{ background: tileBg(a.slug), color: 'var(--shopli-navy)' }}
+                    >
+                      <span className="block text-lg font-extrabold leading-snug">
+                        {one}
+                        <span className="price-mono mx-2 text-sm font-bold opacity-70">{tr('vs', 'מול')}</span>
+                        {two}
+                      </span>
+                      <span className="mt-2 block text-sm leading-snug opacity-80">
+                        {a.title[l] || a.title.en}
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-6 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
+              {tr('Want to see how it works first? ', 'רוצים לראות איך זה עובד? ')}
               <a
-                href={`/${region}/trending`}
-                onClick={() =>
-                  trackCompareNextAction({ region, surface: 'compare_tool', target: 'trending' })
-                }
+                href={`/${region}/compare?ids=sample`}
+                rel="nofollow"
                 className="font-semibold underline"
                 style={{ color: 'var(--shopli-orange-text)' }}
               >
-                {tr('browse what is trending now', 'גלו מה טרנדי עכשיו')}
+                {tr('Open a sample comparison', 'פתחו השוואה לדוגמה')}
               </a>
             </p>
-            {!error && (
-              <div className="mt-10 text-start" data-compare-articles>
-                <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-                  {tr('Or read a ready-made comparison', 'או קראו השוואה מוכנה')}
-                </h2>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {COMPARISON_ARTICLES.map((a) => (
-                    <li key={a.slug}>
-                      <a
-                        href={`/${region}/compare/${a.slug}`}
-                        onClick={() =>
-                          trackCompareNextAction({ region, surface: 'compare_tool', target: 'article' })
-                        }
-                        className="block rounded-lg border border-[#141414] bg-white px-3 py-2 text-sm font-semibold hover:bg-orange-50/40"
-                        style={{ color: 'var(--shopli-navy)' }}
-                      >
-                        {a.title[config?.lang || 'en'] || a.title.en}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+          </section>
         ) : (
           <>
             {/* Product header cards — horizontal scroll on mobile */}
