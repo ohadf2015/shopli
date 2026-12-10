@@ -1,6 +1,7 @@
 import { isPromotionLink, type SearchProduct } from './aliexpress';
 import { GO_PATH } from './out-link';
 import { capped } from './api-cache';
+import { ttlMemo } from './memo';
 
 /** Same age limit as the swept catalogue: a listing that left AliExpress stops resolving about then. */
 export const COPY_MAX_AGE_DAYS = 14;
@@ -34,9 +35,14 @@ export async function ensureCopiesTable(sql: any): Promise<void> {
   ensured = true;
 }
 
+// The upsert below only writes a copy older than 12 hours, so one this instance just saved needs no round-trip.
+const savedHere = ttlMemo<true>(12 * 3600_000);
+
 /** Keeps the last good live answer, so one empty AliExpress reply does not turn a product into a 404. */
 export async function saveProductCopy(region: string, p: SearchProduct, sql: any = db()): Promise<void> {
   if (!sql || !p.id || !p.title || !(p.price > 0)) return;
+  if (savedHere.get(`${p.id}|${region}`)) return;
+  savedHere.set(`${p.id}|${region}`, true);
   await capped(
     (async () => {
       await ensureCopiesTable(sql);

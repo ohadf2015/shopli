@@ -76,6 +76,7 @@ test('the family lookup separates the product from its twins, and a failure is n
   const down: Sql = async () => {
     throw new Error('down');
   };
-  assert.equal(await getFamily('1', 'de', 14, down), null);
-  assert.equal(await getFamily('1', 'de', 14, null), null);
+  assert.equal(await getFamily('3', 'de', 14, down), null);
+  assert.equal(await getFamily('3', 'de', 14, null), null);
+  assert.equal((await getFamily('1', 'de', 14, down))?.self?.id, '1', 'a read from the last hour answers without the database');
 });

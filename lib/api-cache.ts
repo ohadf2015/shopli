@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { ttlMemo } from './memo';
 
 // Shared across function instances and deploys, unlike the CDN cache, which every deploy empties.
 const TTL_SECONDS: Record<string, number> = {
@@ -62,21 +63,30 @@ const PRICED = new Set([
 ]);
 export const staleSeconds = (method: string) => (PRICED.has(method) ? 3600 : 6 * 3600);
 
+// Holds an answer only while the database row would still read fresh.
+const freshAnswers = ttlMemo<any>();
+
 export async function readApiCache(key: string, method: string): Promise<{ body: any; fresh: boolean } | null> {
+  const held = freshAnswers.get(key);
+  if (held !== undefined) return { body: held, fresh: true };
   const sql = db();
   if (!sql) return null;
   return capped((async () => {
     if (!(await ensureTable(sql))) return null;
     const rows = await sql`
-      SELECT body, expires_at > now() AS fresh FROM api_cache
+      SELECT body, expires_at > now() AS fresh, (extract(epoch from expires_at) * 1000)::bigint AS until FROM api_cache
       WHERE key = ${key} AND expires_at > now() - make_interval(secs => ${staleSeconds(method)}) LIMIT 1`;
-    return rows[0] ? { body: rows[0].body, fresh: rows[0].fresh === true } : null;
+    if (!rows[0]) return null;
+    const fresh = rows[0].fresh === true;
+    if (fresh) freshAnswers.set(key, rows[0].body, Date.now(), Number(rows[0].until));
+    return { body: rows[0].body, fresh };
   })(), null);
 }
 
 export async function writeApiCache(key: string, method: string, body: any): Promise<void> {
   const sql = db();
   if (!sql || !worthKeeping(body)) return;
+  freshAnswers.set(key, body, Date.now(), Date.now() + TTL_SECONDS[method] * 1000);
   await capped((async () => {
     if (!(await ensureTable(sql))) return;
     await sql`

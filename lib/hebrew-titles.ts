@@ -1,4 +1,5 @@
 import { capped } from './api-cache';
+import { ttlMemo } from './memo';
 
 /**
  * Natural Hebrew product titles.
@@ -55,19 +56,33 @@ async function ensureTable(sql: any): Promise<boolean> {
  * Overrides for a set of product ids. One round-trip for the whole page; a
  * miss simply means the product keeps its API title.
  */
+// '' marks an id known to have no override.
+const knownTitles = ttlMemo<string>();
+
 export async function getHebrewTitles(ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const clean = [...new Set(ids.map((id) => String(id || '').trim()).filter(Boolean))];
-  if (!clean.length) return out;
+  const missing: string[] = [];
+  for (const id of clean) {
+    const t = knownTitles.get(id);
+    if (t === undefined) missing.push(id);
+    else if (t) out.set(id, t);
+  }
+  if (!missing.length) return out;
   const sql = db();
   if (!sql) return out;
   if (!(await ensureTable(sql))) return out;
   try {
     const rows: Array<Record<string, any>> = await sql`
       SELECT product_id, title FROM hebrew_titles
-      WHERE product_id = ANY(${clean}::text[])`;
+      WHERE product_id = ANY(${missing}::text[])`;
+    const found = new Map<string, string>();
     for (const r of rows) {
-      if (r.product_id && r.title) out.set(String(r.product_id), String(r.title));
+      if (r.product_id && r.title) found.set(String(r.product_id), String(r.title));
+    }
+    for (const id of missing) {
+      knownTitles.set(id, found.get(id) ?? '');
+      if (found.has(id)) out.set(id, found.get(id)!);
     }
   } catch { /* fail open */ }
   return out;
