@@ -22,6 +22,7 @@ import { tileBg } from '../../lib/tile';
 import GiftEditsRow from '../../components/GiftEditsRow';
 import HomeFeed, { type HomeFeedProps } from '../../components/HomeFeed';
 import DealStrip from '../../components/DealStrip';
+import { headlineTitle } from '../../lib/titles';
 import { FEED_BATCH_MAX, FEED_BATCH_MIN, FEED_FIRST, FEED_NUMBERS, isFeedChip } from '../../lib/feed';
 import { loadFeedMeta, loadFeedPage } from '../../lib/feed-load';
 import { saleReportPromoVisible } from '../../lib/sale-report';
@@ -390,7 +391,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
                 rtl={rtl}
                 item={{
                   href: `/${region}/product/${ex.productId}`,
-                  title: ex.title,
+                  title: rtl ? ex.title : headlineTitle(ex.title),
                   imageUrl: ex.imageUrl,
                   ...(ex.videoUrl ? { videoUrl: ex.videoUrl } : {}),
                   price: `${sym}${ex.price.toFixed(2)}`,

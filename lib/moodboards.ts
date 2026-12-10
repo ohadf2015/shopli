@@ -694,7 +694,35 @@ export interface MoodBoardLink {
   title: string;
 }
 
-const SEASONAL_TAGS = ['costume', 'summer', 'school'];
+/** Board names for the home page row in languages the boards themselves are not written in. */
+export const MOOD_NAMES: Record<string, Record<'fr' | 'de' | 'es' | 'it' | 'ru', string>> = {
+  'sushi-night': { fr: 'Kit complet pour faire des sushis', de: 'Komplettes Sushi-Set', es: 'Kit completo para hacer sushi', it: 'Kit completo per fare il sushi', ru: 'Полный набор для суши' },
+  'mechanical-keyboard': { fr: 'Votre clavier mécanique sur mesure', de: 'Eigene mechanische Tastatur', es: 'Tu teclado mecánico a medida', it: 'La tua tastiera meccanica su misura', ru: 'Механическая клавиатура под себя' },
+  'study-corner': { fr: 'Un coin pour étudier', de: 'Eine Lernecke', es: 'Un rincón de estudio', it: 'Un angolo studio', ru: 'Уголок для учёбы' },
+  'home-bar': { fr: 'Un bar à la maison', de: 'Eine Hausbar', es: 'Un bar en casa', it: 'Un angolo bar in casa', ru: 'Домашний бар' },
+  'morning-routine': { fr: 'Tout pour une bonne routine du matin', de: 'Alles für eine gute Morgenroutine', es: 'Todo para una buena rutina de mañana', it: 'Tutto per una buona routine del mattino', ru: 'Всё для хорошего утра' },
+  'camping-coffee': { fr: 'Du bon café en camping', de: 'Guter Kaffee beim Camping', es: 'Buen café de acampada', it: 'Un buon caffè in campeggio', ru: 'Хороший кофе в походе' },
+  'japandi-office': { fr: 'Un bureau à domicile japandi', de: 'Ein Homeoffice im Japandi-Stil', es: 'Una oficina en casa estilo japandi', it: 'Un home office in stile japandi', ru: 'Домашний офис в стиле джапанди' },
+  'gamer-den': { fr: 'Un coin gaming RGB', de: 'Eine RGB-Gaming-Ecke', es: 'Un rincón gamer RGB', it: 'Un angolo gaming RGB', ru: 'Игровой уголок с RGB' },
+  'boho-bedroom': { fr: 'Une chambre bohème', de: 'Ein Schlafzimmer im Boho-Stil', es: 'Un dormitorio boho', it: 'Una camera da letto boho', ru: 'Спальня в стиле бохо' },
+  'scandinavian-reading-nook': { fr: 'Un coin lecture scandinave', de: 'Eine skandinavische Leseecke', es: 'Un rincón de lectura nórdico', it: 'Un angolo lettura scandinavo', ru: 'Скандинавский уголок для чтения' },
+  'indoor-jungle': { fr: 'Une jungle d\'intérieur', de: 'Ein Dschungel für drinnen', es: 'Una jungla en casa', it: 'Una giungla in casa', ru: 'Домашние джунгли' },
+  'digital-nomad': { fr: 'Kit nomade numérique : travailler partout', de: 'Set für digitale Nomaden: überall arbeiten', es: 'Kit de nómada digital: trabaja desde cualquier sitio', it: 'Kit nomade digitale: lavora ovunque', ru: 'Набор цифрового кочевника: работа откуда угодно' },
+  'streaming-setup': { fr: 'Un poste de streaming', de: 'Ein Streaming-Setup', es: 'Un equipo para hacer streaming', it: 'Una postazione per lo streaming', ru: 'Набор для стриминга' },
+  'dessert-baking': { fr: 'Kit pour la pâtisserie', de: 'Set zum Backen von Desserts', es: 'Kit de repostería', it: 'Kit per dolci fatti in casa', ru: 'Набор для выпечки десертов' },
+  'jewelry-making': { fr: 'Kit pour créer ses bijoux', de: 'Set zum Schmuckmachen', es: 'Kit para hacer tus propias joyas', it: 'Kit per creare gioielli', ru: 'Набор для создания украшений' },
+  'home-gym-pro': { fr: 'Une vraie salle de sport à la maison', de: 'Ein richtiges Fitnessstudio zu Hause', es: 'Un gimnasio en casa completo', it: 'Una vera palestra in casa', ru: 'Настоящий домашний спортзал' },
+  'kitchen-makeover': { fr: 'Une cuisine belle et pratique', de: 'Eine schöne, praktische Küche', es: 'Una cocina bonita y práctica', it: 'Una cucina bella e pratica', ru: 'Красивая и удобная кухня' },
+  'nursery-room': { fr: 'Une chambre de bébé douce et pratique', de: 'Ein schönes, praktisches Babyzimmer', es: 'Un cuarto de bebé bonito y práctico', it: 'Una cameretta dolce e pratica', ru: 'Детская: уютно и практично' },
+  'craft-room': { fr: 'Un atelier créatif bien rangé', de: 'Ein aufgeräumtes Bastelzimmer', es: 'Un cuarto de manualidades ordenado', it: 'Una stanza creativa in ordine', ru: 'Порядок в комнате для рукоделия' },
+  'wireless-audio': { fr: 'Un équipement audio sans fil', de: 'Ein kabelloses Audio-Setup', es: 'Un equipo de audio inalámbrico', it: 'Un impianto audio wireless', ru: 'Беспроводной звук' },
+  'phone-accessories': { fr: 'Kit complet d\'accessoires pour téléphone', de: 'Komplettes Handyzubehör-Set', es: 'Kit completo de accesorios para el móvil', it: 'Kit completo di accessori per smartphone', ru: 'Полный набор аксессуаров для телефона' },
+  'budget-gaming-setup': { fr: 'Un poste de jeu complet', de: 'Ein komplettes Gaming-Setup', es: 'Un equipo gamer completo', it: 'Una postazione gaming completa', ru: 'Полный игровой сетап' },
+  'minimalist-desk': { fr: 'Un bureau minimaliste', de: 'Ein minimalistischer Schreibtisch', es: 'Un escritorio minimalista', it: 'Una scrivania minimalista', ru: 'Минималистичный рабочий стол' },
+  'pet-corner': { fr: 'Un coin pour votre animal', de: 'Eine Ecke für dein Haustier', es: 'Un rincón para tu mascota', it: 'Un angolo per il tuo animale', ru: 'Уголок для питомца' },
+};
+
+export const SEASONAL_TAGS = ['costume', 'summer', 'school'];
 
 /** A few year-round boards, rotated by day so the row changes. */
 export function moodBoardLinks(lang: string, count: number, day = Math.floor(Date.now() / 86400000)): MoodBoardLink[] {
@@ -702,7 +730,7 @@ export function moodBoardLinks(lang: string, count: number, day = Math.floor(Dat
   const start = day % boards.length;
   return [...boards.slice(start), ...boards.slice(0, start)]
     .slice(0, count)
-    .map((b) => ({ slug: b.slug, title: b.h1[lang] || b.h1.en }));
+    .map((b) => ({ slug: b.slug, title: b.h1[lang] || MOOD_NAMES[b.slug]?.[lang as 'es'] || b.h1.en }));
 }
 
 export function getAllMoodboardSlugs(): string[] {
