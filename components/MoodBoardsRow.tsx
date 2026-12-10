@@ -1,4 +1,5 @@
 import type { MoodBoardLink } from '../lib/moodboards';
+import { tileBg } from '../lib/tile';
 
 /** Entry point to the mood boards, which nothing else on the site links to. */
 const COPY: Record<string, [string, string]> = {
@@ -28,8 +29,8 @@ export default function MoodBoardsRow({ links, region, rtl, lang }: { links: Moo
             key={l.slug}
             href={`/${region}/mood/${l.slug}`}
             data-track="mood-board-row"
-            className="px-4 py-3 rounded-xl bg-white text-sm font-semibold flex items-center justify-between gap-2"
-            style={{ border: '1px solid var(--shopli-line)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+            className="px-5 py-4 rounded-2xl text-base font-semibold flex items-center justify-between gap-2 transition-transform hover:-translate-y-0.5"
+            style={{ background: tileBg(l.slug), color: 'var(--shopli-ink)', textDecoration: 'none' }}
           >
             <span>{l.title}</span>
             <span aria-hidden="true">{rtl ? '←' : '→'}</span>

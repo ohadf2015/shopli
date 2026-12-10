@@ -5,7 +5,7 @@ import { cacheKey, readApiCache, writeApiCache } from './api-cache';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
 import { keepLinkable, keepLinkableWithin } from './linkable';
-import { keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
+import { dropPriceOutliers, keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
 
 const REGION_MAP: Record<string, { language: string; currency: string; shipToCountry: string }> = {
   il: { language: 'HE', currency: 'ILS', shipToCountry: 'IL' },
@@ -474,7 +474,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
       return rankForFeature(keepFitting(all, slot.cats));
     })
   );
-  const picked = pickDistinct(candidates, limit);
+  const picked = pickDistinct(dropPriceOutliers(candidates), limit);
   const english = (REGION_MAP[region] || REGION_MAP.eu).language === 'EN';
   return Promise.all(
     picked.map(async (list) => {

@@ -18,6 +18,7 @@ import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
+import { tileBg } from '../../lib/tile';
 import GiftEditsRow from '../../components/GiftEditsRow';
 import HomeFeed, { type HomeFeedProps } from '../../components/HomeFeed';
 import DealStrip from '../../components/DealStrip';
@@ -319,7 +320,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
       >
         <div className="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-center">
         <section className="flex flex-col gap-4 max-w-2xl">
-          <h1 className="text-4xl sm:text-6xl font-bold leading-[1.03] m-0">{t.h1}</h1>
+          <h1 className="text-4xl sm:text-6xl font-bold leading-[1.02] tracking-tight m-0">{t.h1}</h1>
           <p className="text-base sm:text-lg leading-relaxed m-0" style={{ color: '#4A443C' }}>
             {t.sub}
           </p>
@@ -340,7 +341,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
                 name="q"
                 toolparamdescription="Product keywords such as 'wireless earbuds', or an AliExpress product link."
                 placeholder={t.placeholder}
-                className="flex-1 min-w-0 h-14 px-4 text-base bg-white rounded-xl focus:outline-none focus:ring-4 focus:ring-orange-200"
+                className="flex-1 min-w-0 h-14 px-5 text-base bg-white rounded-full focus:outline-none focus:ring-4 focus:ring-orange-200"
                 style={{ border: '1px solid var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)' }}
               />
               <button type="submit" className="btn-primary h-14 px-5 text-base">
@@ -359,7 +360,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             {[...t.why, ...(region === 'il' ? [t.whyIl] : [])].slice(0, region === 'il' ? 4 : 3).map((line) => {
               const [head, ...rest] = line.split(': ');
               return (
-                <li key={line} className="why-point rounded-xl bg-white p-3 text-sm leading-snug" style={{ border: '1px solid var(--shopli-line-strong)' }}>
+                <li key={line} className="why-point text-sm leading-snug ps-3" style={{ borderInlineStart: '3px solid var(--shopli-ink)' }}>
                   <strong className="block mb-0.5">{head}</strong>
                   <span style={{ color: '#4A443C' }}>{rest.join(': ')}</span>
                 </li>
@@ -439,8 +440,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
                 <a
                   key={c.slug}
                   href={`/${region}/collection/${c.slug}`}
-                  className="px-4 py-2.5 rounded-full bg-white text-sm font-semibold"
-                  style={{ border: '1px solid var(--shopli-line-strong)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+                  className="px-4 py-2.5 rounded-full text-sm font-semibold"
+                  style={{ background: tileBg(c.slug), color: 'var(--shopli-ink)', textDecoration: 'none' }}
                 >
                   {c.name}
                 </a>

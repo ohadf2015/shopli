@@ -90,11 +90,15 @@ export default function VideoHero({ item, rtl, eager = false, className = '' }: 
   return (
     <a
       href={item.href}
-      className={`group relative block overflow-hidden rounded-3xl bg-white ${className}`}
-      style={{ border: '1px solid var(--shopli-line)', boxShadow: 'var(--shopli-shadow-hover)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+      className={`group relative block overflow-hidden ${className}`}
+      style={{ borderRadius: 28, background: 'var(--tile-butter)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
       aria-label={item.title}
     >
-      <div className="relative aspect-[4/3]" style={{ background: '#F6F1EA' }}>
+      <div className="relative aspect-[4/3]">
+        <div
+          className="absolute overflow-hidden transition-transform duration-300 group-hover:rotate-0"
+          style={{ inset: '9% 11% 4%', borderRadius: 18, background: '#fff', transform: `rotate(${rtl ? 2 : -2}deg)`, boxShadow: '0 18px 40px rgba(80, 50, 0, 0.22)' }}
+        >
         {poster && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -118,38 +122,35 @@ export default function VideoHero({ item, rtl, eager = false, className = '' }: 
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
+        </div>
         {item.badge && (
           <span
-            className="absolute top-3 start-3 text-sm font-extrabold px-3 py-1 rounded-full tabular-nums"
-            style={
-              item.badgeTone === 'drop'
-                ? { background: 'var(--shopli-drop-bg)', color: 'var(--shopli-drop)' }
-                : { background: '#FFF1C7', color: '#6B4200' }
-            }
+            className={`price-stamp ${item.badgeTone === 'drop' ? 'price-stamp--drop' : 'price-stamp--plain'} absolute top-4 end-4`}
+            style={{ fontSize: '0.95rem', padding: '0.3rem 0.65rem' }}
           >
             {item.badge}
           </span>
         )}
         {item.videoUrl && (
           <span
-            className="absolute top-3 end-3 text-xs font-bold px-2.5 py-1 rounded-full"
+            className="absolute bottom-3 start-4 text-xs font-bold px-2.5 py-1 rounded-full"
             style={{ background: 'rgba(20,20,20,.72)', color: '#fff' }}
           >
             {rtl ? '▶ וידאו מהמוכר' : '▶ Seller video'}
           </span>
         )}
       </div>
-      <div className="p-4 sm:p-5 flex flex-col gap-2">
+      <div className="px-5 pb-5 pt-2 flex flex-col gap-2">
         <span className="text-base sm:text-lg font-semibold leading-snug line-clamp-2">{item.title}</span>
         <span className="flex items-baseline gap-3 flex-wrap" dir="ltr" style={{ justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
           <span
-            className="text-3xl font-extrabold tabular-nums"
+            className="price-mono text-3xl font-bold"
             style={{ color: item.was && item.badgeTone === 'drop' ? 'var(--shopli-drop)' : 'var(--shopli-ink)' }}
           >
             {item.price}
           </span>
           {item.was && (
-            <s className="text-lg tabular-nums" style={{ color: 'var(--shopli-warm-gray)' }}>
+            <s className="price-mono text-lg" style={{ color: 'var(--shopli-warm-gray)' }}>
               {item.was}
             </s>
           )}

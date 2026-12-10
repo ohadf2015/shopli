@@ -10,6 +10,7 @@ import CouponChip from './CouponChip';
 import type { PromoCode } from '../lib/aliexpress';
 import { outHref } from '../lib/out-link';
 import { trackWishlistAdd } from '../lib/analytics';
+import { tileBg } from '../lib/tile';
 
 export interface ProductCardProduct {
   id: string;
@@ -57,6 +58,8 @@ interface ProductCardProps {
   directAffiliate?: boolean;
   /** Rail name for the discovery beacon (lib/rail-beacon.ts). */
   rail?: string;
+  /** Price verdict stamp, only from recorded prices (e.g. "Lowest in 14 days"). */
+  stamp?: { label: string; tone: 'drop' | 'plain' } | null;
 }
 
 function formatSold(n: number, rtl: boolean): string {
@@ -92,6 +95,7 @@ export default function ProductCard({
   trendingHub = false,
   directAffiliate = false,
   rail,
+  stamp = null,
 }: ProductCardProps) {
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -144,7 +148,7 @@ export default function ProductCard({
 
   return (
     <article
-      className={`product-card group overflow-hidden flex flex-col h-full relative ${className}`}
+      className={`product-card shop-card group flex flex-col h-full relative ${className}`}
       data-product-id={product.id}
       data-product-title={product.title}
       data-price={price > 0 ? price.toFixed(2) : undefined}
@@ -164,12 +168,11 @@ export default function ProductCard({
         data-pid={rail ? product.id : undefined}
       />
 
-      <div className="aspect-square bg-[#FFF4E4] overflow-hidden relative pointer-events-none">
+      <div className="shop-tile pointer-events-none" style={{ background: tileBg(product.id) }}>
         {product.imageUrl ? (
           <img
             {...productImage(product.imageUrl, compact ? 200 : 400, '(max-width: 640px) 50vw, 400px')}
             alt={product.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
@@ -188,6 +191,10 @@ export default function ProductCard({
             <Icon name="truck" size={10} />
             {rtl ? 'משלוח חינם' : 'Free ship'}
           </span>
+        )}
+
+        {stamp && (
+          <span className={`price-stamp price-stamp--${stamp.tone} absolute top-3 end-3`}>{stamp.label}</span>
         )}
 
         {/* Wishlist heart toggle */}
@@ -213,10 +220,10 @@ export default function ProductCard({
         </button>
       </div>
 
-      <div className={`flex flex-col flex-1 ${compact ? 'p-2' : 'p-3'}`}>
+      <div className={`flex flex-col flex-1 ${compact ? 'pt-2 px-0.5' : 'pt-3 px-1'}`}>
         <h3
           className={`font-semibold leading-tight line-clamp-2 mb-1.5 ${
-            compact ? 'text-[0.7rem]' : 'text-xs sm:text-sm'
+            compact ? 'text-xs' : 'text-sm'
           }`}
           style={{ color: 'var(--shopli-navy)' }}
           title={product.originalTitle || undefined}
@@ -227,8 +234,8 @@ export default function ProductCard({
         {price > 0 && (
           <div className="flex items-baseline gap-1.5 flex-wrap mb-1">
             <span
-              className={`font-bold tabular-nums ${compact ? 'text-xs' : 'text-sm sm:text-base'}`}
-              style={{ color: 'var(--shopli-teal)' }}
+              className={`price-mono font-bold ${compact ? 'text-sm' : 'text-base sm:text-lg'}`}
+              style={{ color: 'var(--shopli-ink)' }}
               dir="ltr"
             >
               {currencySymbol}
@@ -280,14 +287,14 @@ export default function ProductCard({
       {/* Explicit outbound CTA: the card itself links to the on-site PDP, so
           the money link gets its own unmissable button. */}
       {(!compact || dealButton) && product.affiliateLink && (
-        <div className="px-2 pb-2 relative z-10">
+        <div className="px-0.5 pt-2 relative z-10">
           <a
             href={outHref(product.affiliateLink)}
             target="_blank"
             rel="noopener noreferrer sponsored"
             data-cta="card_button"
             aria-label={buyCopy(locale).cta}
-            className="flex items-center justify-center gap-1 w-full whitespace-nowrap text-[0.75rem] font-bold px-3 py-2.5 rounded-lg transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97]"
+            className="flex items-center justify-center gap-1 w-full h-10 whitespace-nowrap text-sm font-bold px-3 rounded-full transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97]"
             style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
           >
             {buyCopy(locale).ctaShort}

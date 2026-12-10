@@ -92,3 +92,31 @@ export function cleanTitle(title: string): string {
 
   return out.length >= 3 ? out : raw;
 }
+
+/** Separators after which a seller title turns into a feature list. */
+const HEAD_BREAKS = [/\s*[,|;]\s*/, /\s+[-–]\s+/, /\s*\(/, /\s+for\s+/i, /\s+with\s+/i, /\s+compatible\s+/i];
+
+/**
+ * A short name for the product page headline. Seller titles run to 20 words
+ * of keywords; the headline keeps the part before the first list separator
+ * ("for", "with", a comma), drops a leading pack count ("10/100pcs"), and
+ * stops at a word boundary near `max` characters. It only ever cuts the
+ * seller's own words, never adds any, and the full title stays on the page.
+ */
+export function headlineTitle(title: string, max = 60): string {
+  let out = cleanTitle(title);
+  if (!out) return out;
+  const original = out;
+  out = out.replace(/^\s*\d+(?:\s*[\/x-]\s*\d+)*\s*(?:pcs|pc|pieces|pairs|pack|set|sets)\b[\s,.:-]*/i, '');
+  for (const re of HEAD_BREAKS) {
+    const m = re.exec(out);
+    if (m && m.index >= 18 && out.slice(0, m.index).split(/\s+/).length >= 3) out = out.slice(0, m.index);
+  }
+  if (out.length > max) {
+    const cut = out.slice(0, max);
+    const sp = cut.lastIndexOf(' ');
+    out = sp > max * 0.5 ? cut.slice(0, sp) : cut;
+  }
+  out = out.replace(/[\s,;:&\-–/]+$/, '').trim();
+  return out.length >= 8 ? out : original;
+}

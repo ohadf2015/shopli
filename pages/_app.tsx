@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Script from 'next/script';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
-import { Assistant, Space_Grotesk } from 'next/font/google';
+import { Assistant, Space_Grotesk, Space_Mono } from 'next/font/google';
 import '../styles/globals.css';
 import { organizationJsonLd } from '../lib/seo';
 import { installClickTracking, landingContext, pageType } from '../lib/analytics';
@@ -33,6 +33,16 @@ const display = Space_Grotesk({
   weight: ['500', '700'],
   variable: '--font-display',
   display: 'swap',
+});
+
+// Prices and the price-check receipt. Digits only need Latin; not preloaded
+// so it never competes with the hero image for the first paint.
+const mono = Space_Mono({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-mono',
+  display: 'swap',
+  preload: false,
 });
 
 /** Region from the URL — same rule the lang/dir effect below uses. */
@@ -110,6 +120,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
         :root {
           --font-assistant: ${assistant.style.fontFamily};
           --font-display: ${display.style.fontFamily};
+          --font-mono: ${mono.style.fontFamily};
         }
       `}</style>
       <RouteProgress />
