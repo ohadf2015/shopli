@@ -16,6 +16,7 @@
 // (ph_session_id, replay_url) so a conversion in Growth Radar links to its recording.
 
 import { GO_PATH } from './out-link';
+import { viaFor } from './pdp-picks';
 
 export const POSTHOG_KEY = 'phc_m3X2YeaZ89r7m8yQYXfc6afyrygXmJG7TegJco5H9skD';
 export const POSTHOG_HOST = '/ingest';
@@ -389,7 +390,7 @@ export function trackBasketStep(props: { region: string; step: number; items_cou
 
 /** A product page was shown: the step between landing and the click out. */
 export function trackProductViewed(props: { product_id: string; category?: string; price?: number; currency?: string; region: string }) {
-  trackConversion('product_viewed', props);
+  trackConversion('product_viewed', { ...props, via: viaFor(props.product_id) });
 }
 
 /** A search results page was shown. The query itself is never sent, only its length. */
@@ -478,6 +479,8 @@ export function installClickTracking(): () => void {
         position: cardPosition(card, anchor),
         page,
         link_host: url.hostname,
+        // The product-page row (instead, with, surprise) that led to this product in this tab.
+        via: viaFor(attr(card, 'data-product-id')),
       };
       trackConversion('affiliate_click', baseProps);
       // Our own copy of the click, which the daily order sync matches purchases against;
@@ -528,4 +531,26 @@ export function trackBecauseViewedClick(props: {
 
 export function trackNotForMeClick(props: { region: string; product_id: string; category: string; surface: 'recent' | 'because' }) {
   capture('not_for_me_click', props);
+}
+
+/** The product page's picks rows came into view: once per page. */
+export function trackPdpPicksView(props: { region: string; product_id: string; instead: number; with: number; surprise: number; personalized: boolean }) {
+  capture('pdp_picks_view', props);
+}
+
+export function trackPdpPickClick(props: {
+  region: string;
+  product_id: string;
+  source_product_id: string;
+  row: 'instead' | 'with' | 'surprise';
+  rank: number;
+  reason: string;
+  personalized: boolean;
+}) {
+  trackConversion('pdp_pick_click', props);
+}
+
+/** The Surprise me card was opened, or asked for another find. */
+export function trackSurpriseReveal(props: { region: string; source_product_id: string; product_id: string; n: number }) {
+  capture('surprise_reveal', props);
 }
