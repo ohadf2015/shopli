@@ -1,3 +1,4 @@
+import { kitUi } from '../lib/mood-i18n/ui';
 import { useState } from 'react';
 import Icon from './icons';
 import LandedCostBadge from './LandedCostBadge';
@@ -21,6 +22,8 @@ export interface KitSku {
 }
 
 interface KitAddBarProps {
+  /** Language of the labels; defaults to Hebrew on RTL pages and English otherwise. */
+  lang?: string;
   region: string;
   rtl: boolean;
   /** ISO currency of kit SKU prices (IL feed = ILS). */
@@ -33,7 +36,8 @@ interface KitAddBarProps {
  * Badge first so shoppers see whether the combined order stays duty-free
  * before they dump every SKU into the wishlist.
  */
-export default function KitAddBar({ region, rtl, currency, skus }: KitAddBarProps) {
+export default function KitAddBar({ region, rtl, lang, currency, skus }: KitAddBarProps) {
+  const ui = kitUi(lang ?? (rtl ? 'he' : 'en'));
   const [saved, setSaved] = useState(false);
   const kitSkus = (skus || []).filter((s) => s && Number.isFinite(s.price) && s.price > 0);
   if (kitSkus.length === 0) return null;
@@ -84,14 +88,14 @@ export default function KitAddBar({ region, rtl, currency, skus }: KitAddBarProp
             data-kit-saved=""
           >
             <Icon name="check" size={16} />
-            {rtl ? 'הערכה נוספה למועדפים' : 'Kit saved'}
+            {ui.kitSaved}
           </span>
           <a
             href={`/${region}/wishlist`}
             className="text-sm font-semibold underline-offset-2 hover:underline"
             style={{ color: 'var(--shopli-orange-text)' }}
           >
-            {rtl ? 'למועדפים' : 'View wishlist'}
+            {ui.viewWishlist}
           </a>
         </div>
       ) : (
@@ -103,7 +107,7 @@ export default function KitAddBar({ region, rtl, currency, skus }: KitAddBarProp
           style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
         >
           <Icon name="heart" size={16} />
-          {rtl ? 'הוסף ערכה למועדפים' : 'Add kit to wishlist'}
+          {ui.addKit}
         </button>
       )}
     </div>

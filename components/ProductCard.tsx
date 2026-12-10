@@ -1,3 +1,4 @@
+import { kitUi } from '../lib/mood-i18n/ui';
 import { useState, useEffect } from 'react';
 import Icon from './icons';
 import WhatsAppShare from './WhatsAppShare';
@@ -62,10 +63,10 @@ interface ProductCardProps {
   stamp?: { label: string; tone: 'drop' | 'plain' } | null;
 }
 
-function formatSold(n: number, rtl: boolean): string {
+function formatSold(n: number, lang: string): string {
   if (n <= 0) return '';
   const label = n > 999 ? `${(n / 1000).toFixed(1)}k` : String(n);
-  return rtl ? `${label} נמכרו` : `${label} sold`;
+  return kitUi(lang).sold(label);
 }
 
 function ratingStars(rating: number): number {
@@ -103,7 +104,8 @@ export default function ProductCard({
   }, [product.id]);
 
   const stars = ratingStars(product.rating || 0);
-  const sold = formatSold(product.volume || 0, rtl);
+  const ui = kitUi(locale && locale !== 'en' ? locale : rtl ? 'he' : 'en');
+  const sold = formatSold(product.volume || 0, locale && locale !== 'en' ? locale : rtl ? 'he' : 'en');
   const price = Number(product.price) || 0;
   const productPageUrl = region && product.id && !directAffiliate
     ? `/${region}/product/${encodeURIComponent(product.id)}`
@@ -189,7 +191,7 @@ export default function ProductCard({
         {product.freeShipping && (
           <span className="badge-shipping absolute bottom-2 start-2 flex items-center gap-0.5">
             <Icon name="truck" size={10} />
-            {rtl ? 'משלוח חינם' : 'Free ship'}
+            {ui.freeShip}
           </span>
         )}
 
@@ -206,7 +208,7 @@ export default function ProductCard({
               ? 'bg-white shadow-md scale-110'
               : 'bg-white/80 hover:bg-white hover:shadow-sm'
           }`}
-          aria-label={saved ? (rtl ? 'הסר מהמועדפים' : 'Remove from wishlist') : (rtl ? 'הוסף למועדפים' : 'Add to wishlist')}
+          aria-label={saved ? ui.removeWish : ui.addWish}
         >
           {saved ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--shopli-orange)" stroke="var(--shopli-orange)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -327,7 +329,7 @@ export default function ProductCard({
               className="ms-auto text-[0.7rem] font-semibold px-2 py-2 hover:underline underline-offset-2"
               style={{ color: 'var(--shopli-warm-gray)' }}
             >
-              {rtl ? 'השווה' : 'Compare'}
+              {ui.compare}
             </a>
           )}
         </div>

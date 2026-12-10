@@ -46,18 +46,18 @@ export default function DealStrip({ cards, region, lang, sym, rtl }: Props) {
                     <img {...productImage(c.imageUrl, PHOTO)} alt={c.title} className="w-full h-full object-cover" />
                   )}
                 </span>
-                {c.badge && (
+                {c.badge && c.tone === 'drop' && (
                   <span
-                    className={`price-stamp ${c.tone === 'drop' ? 'price-stamp--drop' : 'price-stamp--plain'} absolute -top-2 -start-1 text-[10px] whitespace-nowrap`}
+                    className="price-stamp price-stamp--drop absolute -top-2 -start-1 text-[10px] whitespace-nowrap"
                   >
                     {c.badge}
                   </span>
                 )}
               </span>
               <span className="mt-2 text-xs font-semibold leading-snug line-clamp-2">
-                {rtl ? c.title : headlineTitle(c.title, 40)}
+                {rtl ? c.title : headlineTitle(c.title, 26)}
               </span>
-              <span className="price-mono mt-auto pt-1 font-bold text-sm" dir="ltr" style={{ textAlign: rtl ? 'right' : 'left' }}>
+              <span className="mt-auto pt-1 font-extrabold text-[15px] tabular-nums" dir="ltr" style={{ textAlign: rtl ? 'right' : 'left' }}>
                 {sym}
                 {c.price.toFixed(2)}
               </span>
