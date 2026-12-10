@@ -22,3 +22,9 @@ test('a caller changing what it got does not change the held copy', () => {
   m.get('k', 1)!.n.push(3);
   assert.deepEqual(m.get('k', 1), { n: [1] });
 });
+
+test('an entry without a usable deadline is not held', () => {
+  const m = ttlMemo<string>(1000);
+  m.set('k', 'v', 0, Number('not a time'));
+  assert.equal(m.get('k', 1), undefined);
+});

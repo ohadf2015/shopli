@@ -15,6 +15,7 @@ export function ttlMemo<V>(ttlMs: number = MEMO_MS, max = 5000) {
       return structuredClone(e.value);
     },
     set(key: string, value: V, now = Date.now(), until = now + ttlMs): void {
+      if (!Number.isFinite(until)) return;
       entries.delete(key);
       entries.set(key, { value: structuredClone(value), until });
       if (entries.size > max) entries.delete(entries.keys().next().value as string);

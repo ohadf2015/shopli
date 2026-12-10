@@ -64,7 +64,7 @@ const PRICED = new Set([
 export const staleSeconds = (method: string) => (PRICED.has(method) ? 3600 : 6 * 3600);
 
 // Holds an answer only while the database row would still read fresh.
-const freshAnswers = ttlMemo<any>();
+const freshAnswers = ttlMemo<any>(undefined, 500);
 
 export async function readApiCache(key: string, method: string): Promise<{ body: any; fresh: boolean } | null> {
   const held = freshAnswers.get(key);
@@ -86,13 +86,13 @@ export async function readApiCache(key: string, method: string): Promise<{ body:
 export async function writeApiCache(key: string, method: string, body: any): Promise<void> {
   const sql = db();
   if (!sql || !worthKeeping(body)) return;
-  freshAnswers.set(key, body, Date.now(), Date.now() + TTL_SECONDS[method] * 1000);
   await capped((async () => {
     if (!(await ensureTable(sql))) return;
     await sql`
       INSERT INTO api_cache (key, body, expires_at)
       VALUES (${key}, ${JSON.stringify(body)}::jsonb, now() + make_interval(secs => ${TTL_SECONDS[method]}))
       ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, expires_at = EXCLUDED.expires_at`;
+    freshAnswers.set(key, body, Date.now(), Date.now() + TTL_SECONDS[method] * 1000);
     if (Math.random() < 0.01) await sql`DELETE FROM api_cache WHERE expires_at < now() - interval '1 day'`;
   })(), undefined);
 }

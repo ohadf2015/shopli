@@ -42,7 +42,6 @@ const savedHere = ttlMemo<true>(12 * 3600_000);
 export async function saveProductCopy(region: string, p: SearchProduct, sql: any = db()): Promise<void> {
   if (!sql || !p.id || !p.title || !(p.price > 0)) return;
   if (savedHere.get(`${p.id}|${region}`)) return;
-  savedHere.set(`${p.id}|${region}`, true);
   await capped(
     (async () => {
       await ensureCopiesTable(sql);
@@ -51,6 +50,7 @@ export async function saveProductCopy(region: string, p: SearchProduct, sql: any
         VALUES (${p.id}, ${region}, ${JSON.stringify(p)}::jsonb)
         ON CONFLICT (product_id, region) DO UPDATE SET body = EXCLUDED.body, saved_at = now()
         WHERE product_copies.saved_at < now() - interval '12 hours'`;
+      savedHere.set(`${p.id}|${region}`, true);
       if (Math.random() < 0.01) {
         await sql`DELETE FROM product_copies WHERE saved_at < now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`;
       }

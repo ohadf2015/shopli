@@ -197,7 +197,7 @@ export const FAMILY_MAX_HOPS = 6;
  * and every sibling pick. Null when the lookup fails, so the page can tell
  * "no twins" from "could not check".
  */
-const families = ttlMemo<Family>(undefined, 1000);
+const families = ttlMemo<Family>(undefined, 300);
 
 export async function getFamily(
   productId: string,
