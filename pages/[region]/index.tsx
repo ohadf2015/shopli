@@ -182,7 +182,7 @@ export const COPY = {
     whyIlCta: 'Calculadora de coste',
     whyAlt: 'Buscar una alternativa',
     asOf: 'Datos a',
-    trust: (date: string) => `Precios registrados cada día, el último el ${date}. Podemos ganar una comisión si compras, y nunca cambia qué ofertas mostramos.`,
+    trust: (date: string) => `Precios registrados cada día, la última vez el ${date}. Podemos ganar una comisión si compras, y nunca cambia qué ofertas mostramos.`,
     line: `Precio en los últimos ${PICK_WINDOW_DAYS} días`,
     empty: 'Aún estamos recogiendo los datos de hoy. Busca arriba o explora una categoría.',
   },
@@ -252,6 +252,13 @@ export const homeCopy = (lang?: string) => (COPY as Record<string, typeof COPY.e
 const FEED_MIN_CARDS = 4;
 
 type FeedBlock = Omit<HomeFeedProps, 'region' | 'lang' | 'rtl' | 'sym'>;
+
+/** The day the prices were last recorded, written the way the page's language writes dates. */
+function recordedOn(isoDay: string, lang: string): string {
+  const d = new Date(`${isoDay.slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return isoDay;
+  return d.toLocaleDateString(lang === 'he' ? 'he-IL' : lang, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+}
 
 export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, feed }: HomePageProps & { saleReport?: boolean; feed?: FeedBlock | null }) {
   const t = homeCopy(config.lang);
@@ -353,7 +360,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           {asOf && (
             <p className="text-sm leading-relaxed m-0 flex gap-2 items-start" style={{ color: 'var(--shopli-warm-gray)' }}>
               <span aria-hidden className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--shopli-drop)' }} />
-              {t.trust(asOf)}
+              {t.trust(recordedOn(asOf, config.lang || 'en'))}
             </p>
           )}
           <ul className="why-list m-0 p-0 list-none grid gap-2 sm:grid-cols-3 mt-2">

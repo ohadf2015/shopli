@@ -59,8 +59,8 @@ const WA_ICON = (
 );
 
 /**
- * WhatsApp + Telegram + native-share bar. Icon-only on screens ≤480px
- * (same responsive rule as the feedback widget). Every tap fires the
+ * WhatsApp + Telegram + native-share bar. Icon-only on screens ≤480px.
+ * Every tap fires the
  * PostHog `share_click { page_type, network, region }` event.
  */
 export default function ShareBar({

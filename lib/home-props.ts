@@ -7,29 +7,22 @@ import { getLearned } from './discovery-learn';
 import { getReviewsBatch } from './review-store';
 import { getProductsByIds } from './aliexpress';
 import type { HomeCard, HomePageProps, SeasonalGuide } from './home-markdown';
+import { feedCopy } from './feed-copy';
 
 const PRICE_LOOKUP_MS = 2500;
 
-function toCard(p: Pick, rtl: boolean, sym: string, reviews: Record<string, any>): HomeCard {
-  const nf = (n: number) => Math.round(n).toLocaleString(rtl ? 'he-IL' : 'en-US');
+function toCard(p: Pick, lang: string, sym: string, reviews: Record<string, any>): HomeCard {
+  const t = feedCopy(lang);
+  const locale = lang === 'he' ? 'he-IL' : lang;
+  const nf = (n: number) => Math.round(n).toLocaleString(locale);
   const drop = p.reason === 'price_drop' && p.dropPct > 0;
   const usual = (p.priceMedian ?? p.price).toFixed(2);
-  const why = drop
-    ? rtl
-      ? `בדרך כלל ~${sym}${usual}`
-      : `Usually ~${sym}${usual}`
-    : rtl
-      ? `${nf(p.recentPerDay)} נמכרים ביום`
-      : `${nf(p.recentPerDay)} sold a day`;
+  const why = drop ? t.usually(`${sym}${usual}`) : t.soldDay(nf(p.recentPerDay));
   const badge = drop
     ? `−${p.dropPct}%`
     : p.reason === 'surging'
-      ? rtl
-        ? `פי ${p.surge.toFixed(1)} מהרגיל`
-        : `${p.surge.toFixed(1)}× usual`
-      : rtl
-        ? 'רב מכר'
-        : 'Best seller';
+      ? t.surge(p.surge.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }))
+      : t.bestSeller;
   return {
     productId: p.productId,
     title: p.title,
@@ -124,7 +117,7 @@ export async function loadHomeProps(region: RegionCode): Promise<HomePageProps> 
   const reviews: Record<string, any> = ids.length ? await getReviewsBatch(region, ids).catch(() => ({})) : {};
 
   const sym = config.currencySymbol;
-  const snapshot = [...dropPicks, ...sellerPicks].map((p) => toCard(p, rtl, sym, reviews));
+  const snapshot = [...dropPicks, ...sellerPicks].map((p) => toCard(p, lang, sym, reviews));
   const priced = await pricedLikeProductPage(region, snapshot);
   const { checked } = priced;
   const keep = (from: number, to: number) =>

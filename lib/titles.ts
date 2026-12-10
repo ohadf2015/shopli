@@ -94,7 +94,7 @@ export function cleanTitle(title: string): string {
 }
 
 /** Separators after which a seller title turns into a feature list. */
-const HEAD_BREAKS = [/\s*[,|;]\s*/, /\s+[-–]\s+/, /\s*\(/, /\s+for\s+/i, /\s+with\s+/i, /\s+compatible\s+/i];
+const HEAD_BREAKS = [/\s*[,|;]\s*/, /\s+[-–]\s+/, /\s*\(/, /\s+(?:for|para|pour|für|per|для)\s+/i, /\s+(?:with|con|avec|mit|с)\s+/i, /\s+(?:compatible|compatibles?|kompatibel)\s+/i];
 
 /**
  * A short name for the product page headline. Seller titles run to 20 words
@@ -107,7 +107,7 @@ export function headlineTitle(title: string, max = 60): string {
   let out = cleanTitle(title);
   if (!out) return out;
   const original = out;
-  out = out.replace(/^\s*\d+(?:\s*[\/x-]\s*\d+)*\s*(?:pcs|pc|pieces|pairs|pack|set|sets)\b[\s,.:-]*/i, '');
+  out = out.replace(/^\s*\d+(?:\s*[\/x-]\s*\d+)*\s*(?:pcs|pc|pieces|pairs|pack|set|sets|unidades|uds|piezas|pares|pièces|pcs\.|stück|stk|paar|pezzi|pz|paia|шт\.?|штук)(?=[\s,.:;-]|$)[\s,.:-]*/i, '');
   for (const re of HEAD_BREAKS) {
     const m = re.exec(out);
     if (m && m.index >= 18 && out.slice(0, m.index).split(/\s+/).length >= 3) out = out.slice(0, m.index);
@@ -118,5 +118,6 @@ export function headlineTitle(title: string, max = 60): string {
     out = sp > max * 0.5 ? cut.slice(0, sp) : cut;
   }
   out = out.replace(/[\s,;:&\-–/]+$/, '').trim();
+  out = out.charAt(0).toLocaleUpperCase() + out.slice(1);
   return out.length >= 8 ? out : original;
 }
