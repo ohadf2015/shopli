@@ -840,3 +840,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 /* Directory badges stay (the listings ask for them) but sit quietly. */
 .featured-on img { filter: grayscale(1); opacity: 0.6; transition: opacity 0.15s ease, filter 0.15s ease; }
 .featured-on a:hover img { filter: none; opacity: 1; }
+
+/* Small pill links under the home search: same weight, so neither looks like a stray link. */
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--shopli-line-strong);
+  background: #fff;
+  color: var(--shopli-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.hero-chip:hover { background: var(--shopli-on-ink); }

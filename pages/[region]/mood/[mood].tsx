@@ -15,22 +15,20 @@ import { collectionLinks } from '../../../lib/related-links';
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { getComparison } from '../../../lib/comparisons';
 import { articleJsonLd, breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
+import { kitUi } from '../../../lib/mood-i18n/ui';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 
 interface Product { id: string; title: string; price: number; originalPrice: number | null; currency: string; imageUrl: string; affiliateLink: string; rating: number; reviewCount: number; volume: number; shopName: string; discount: string; category?: string; }
 interface ItemGroup { caption: string; note: string; products: Product[]; }
 
-const METHOD: Record<'en' | 'he', string> = {
-  en: 'How we picked: for each piece we search live AliExpress listings, rank them on rating and order volume, and drop items under 90% positive feedback or 100 orders whenever better ones are available. Prices are refreshed about every hour and can change on AliExpress.',
-  he: 'איך בחרנו: לכל פריט אנחנו מחפשים מוצרים חיים באליאקספרס, ממיינים לפי דירוג וכמות הזמנות, ומורידים פריטים עם פחות מ-90% משוב חיובי או פחות מ-100 הזמנות כשיש חלופות טובות יותר. המחירים מתעדכנים בערך כל שעה ועשויים להשתנות באליאקספרס.',
-};
 
 export default function MoodPage({ region, config, board, itemGroups, related, links, rtl, error }: any) {
   if (error) return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
   const lang = config?.lang || 'en';
   const get = (o: any) => o?.[lang] || o?.en || '';
-  // Board copy exists in English and Hebrew; numbers are worded in the language of the copy around them.
-  const textLang: 'en' | 'he' = lang === 'he' && board?.h1?.he ? 'he' : 'en';
+  // Numbers and labels are worded in the language of the board copy around them.
+  const textLang: string = board?.h1?.[lang] ? lang : 'en';
+  const ui = kitUi(textLang);
   const sym = config?.currencySymbol || '€';
   const money = (n: number) => `${sym}${n.toFixed(2)}`;
 
@@ -53,7 +51,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
   const leads: Product[] = (itemGroups || []).map((g: ItemGroup) => g.products?.[0]).filter((p: Product | undefined) => p?.id && p?.title);
   const structuredData: Record<string, unknown>[] = [
     breadcrumbJsonLd([
-      { name: rtl ? 'דף הבית' : 'Home', url: `${SITE_URL}/${region}` },
+      { name: ui.home, url: `${SITE_URL}/${region}` },
       { name, url: pageUrl },
     ]),
     articleJsonLd({ headline: name, description: get(board.metaDesc), url: pageUrl }),
@@ -98,7 +96,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
       <main className="pb-16" style={{ fontFamily: rtl ? "var(--font-assistant), system-ui, sans-serif" : undefined }}>
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-6 md:pt-12">
           <nav className="flex items-center gap-2 text-xs mb-4" style={{ color: 'var(--shopli-warm-gray)' }} aria-label="Breadcrumb">
-            <a href={`/${region}`}>{rtl ? 'דף הבית' : 'Home'}</a>
+            <a href={`/${region}`}>{ui.home}</a>
             <span>/</span>
             <span style={{ color: 'var(--shopli-navy)' }}>{name}</span>
           </nav>
@@ -116,6 +114,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
           <KitAddBar
             region={region}
             rtl={rtl}
+            lang={textLang}
             currency={config?.currency || 'ILS'}
             skus={kitSkus}
           />
@@ -171,12 +170,12 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
           })}
           {facts && (
             <p className="text-xs max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {METHOD[textLang]}
+              {ui.method}
             </p>
           )}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <span className="text-xs font-semibold" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {rtl ? 'אהבתם את הערכה? שתפו:' : 'Like this look? Share it:'}
+              {ui.share}
             </span>
             <ShareBar
               title={name}
@@ -194,7 +193,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         {board.faq?.length > 0 && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 mt-8 border-t border-[#141414]">
             <h2 className="text-lg font-bold mb-4" style={{ color: 'var(--shopli-navy)' }}>
-              {rtl ? 'שאלות נפוצות' : 'FAQ'}
+              {ui.faq}
             </h2>
             {board.faq.map((item: any, i: number) => (
               <details key={i} className="mb-2 border border-[#141414] rounded-lg overflow-hidden">
@@ -213,7 +212,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
           <section className="border-t border-[#141414] py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <h2 className="text-sm font-semibold uppercase tracking-widest mb-4" style={{ color: 'var(--shopli-orange-text)' }}>
-                {rtl ? 'ערכות דומות' : 'More looks'}
+                {ui.more}
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {relatedBoards.map((b: any) => (

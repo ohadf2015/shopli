@@ -58,16 +58,10 @@ export const COPY = {
     seeAll: 'See all',
     howTitle: 'How we judge a deal',
     how: `Shopli tracks prices on AliExpress. Every day we record each product’s price and order count, which is how we can tell whether a deal is real: the price sits under the product’s own usual (median) price over the last ${PICK_WINDOW_DAYS} days, and buyers rate it well. A discount worked out from a list price the seller made up doesn’t count. We earn a small commission if you buy, and it never changes the verdict.`,
-    why: [
-      `Price history: every price is compared with that product’s own last ${PICK_WINDOW_DAYS} days.`,
-      'Deal verdict: a drop only counts when it is under the usual price, not a made-up list price.',
-      'Cheaper alternatives: paste a link from another store and we search AliExpress for similar listings.',
-    ],
-    whyIl: 'Import tax: see what an order costs once it reaches Israel.',
     whyIlCta: 'Cost calculator',
     whyAlt: 'Find an alternative',
     asOf: 'Data as of',
-    trust: (date: string) => `Prices recorded every day, last on ${date}. We may earn a commission when you buy, and it never changes which deals we show.`,
+    trust: (date: string) => `Prices recorded daily, last on ${date}. We may earn a commission.`,
     line: `Price over the last ${PICK_WINDOW_DAYS} days`,
     empty: "Today's numbers are still being collected. Search above, or browse a category.",
   },
@@ -87,16 +81,10 @@ export const COPY = {
     seeAll: 'לכל המוצרים',
     howTitle: 'איך אנחנו שופטים דיל',
     how: `ב-Shopli אנחנו עוקבים אחרי מחירים באלי אקספרס. כל יום אנחנו מתעדים את המחיר ומספר ההזמנות של כל מוצר, וכך אפשר לדעת אם דיל הוא אמיתי: המחיר נמוך מהמחיר הרגיל של המוצר עצמו ב-${PICK_WINDOW_DAYS} הימים האחרונים, והקונים מדרגים אותו גבוה. הנחה שמחושבת מול מחיר מחירון שהמוכר המציא לא נחשבת. אנחנו מרוויחים עמלה קטנה אם קונים, והיא אף פעם לא משנה את ההמלצה.`,
-    why: [
-      `היסטוריית מחיר: כל מחיר מושווה ל-${PICK_WINDOW_DAYS} הימים האחרונים של אותו מוצר.`,
-      'הערכת דיל: ירידת מחיר נחשבת רק כשהמחיר מתחת לרגיל, לא ממחיר מחירון שהמוכר המציא.',
-      'חלופות זולות יותר: הדביקו קישור מחנות אחרת ואנחנו מחפשים באליאקספרס מוצרים דומים.',
-    ],
-    whyIl: 'מס יבוא: בדקו כמה הזמנה עולה כשהיא מגיעה לישראל.',
     whyIlCta: 'מחשבון עלות',
     whyAlt: 'מצאו חלופה',
     asOf: 'נתונים נכון ל־',
-    trust: (date: string) => `המחירים מתועדים כל יום, לאחרונה ב-${date}. ייתכן שנקבל עמלה כשקונים, והיא אף פעם לא משנה אילו דילים אנחנו מציגים.`,
+    trust: (date: string) => `המחירים מתועדים כל יום, לאחרונה ב-${date}. ייתכן שנקבל עמלה.`,
     line: `המחיר ב-${PICK_WINDOW_DAYS} הימים האחרונים`,
     empty: 'המספרים של היום עוד נאספים. חפשו למעלה או בחרו קטגוריה.',
   },
@@ -116,16 +104,10 @@ export const COPY = {
     seeAll: 'Tout voir',
     howTitle: 'Comment nous jugeons une offre',
     how: `Shopli suit les prix sur AliExpress. Chaque jour, nous relevons le prix et le nombre de commandes de chaque produit. C’est ce qui permet de savoir si une offre est réelle : le prix est sous le prix habituel (médian) du produit sur les ${PICK_WINDOW_DAYS} derniers jours, et les acheteurs le notent bien. Une remise calculée sur un prix barré inventé par le vendeur ne compte pas. Nous touchons une petite commission si vous achetez, et elle ne change jamais le verdict.`,
-    why: [
-      `Historique des prix : chaque prix est comparé aux ${PICK_WINDOW_DAYS} derniers jours du même produit.`,
-      'Verdict : une baisse ne compte que sous le prix habituel, jamais sous un prix barré inventé.',
-      'Alternatives moins chères : collez un lien d’une autre boutique et nous cherchons des annonces proches sur AliExpress.',
-    ],
-    whyIl: 'Taxes d’importation : voyez ce que coûte une commande une fois arrivée en Israël.',
     whyIlCta: 'Calculateur de coût',
     whyAlt: 'Trouver une alternative',
     asOf: 'Données au',
-    trust: (date: string) => `Prix relevés chaque jour, dernier relevé le ${date}. Nous pouvons toucher une commission si vous achetez, et elle ne change jamais les offres affichées.`,
+    trust: (date: string) => `Prix relevés chaque jour, dernier relevé le ${date}. Nous pouvons toucher une commission.`,
     line: `Prix sur les ${PICK_WINDOW_DAYS} derniers jours`,
     empty: 'Les chiffres du jour sont en cours de collecte. Cherchez plus haut, ou parcourez une catégorie.',
   },
@@ -145,16 +127,10 @@ export const COPY = {
     seeAll: 'Alle ansehen',
     howTitle: 'So bewerten wir ein Angebot',
     how: `Shopli verfolgt Preise auf AliExpress. Jeden Tag erfassen wir Preis und Bestellzahl jedes Produkts. Daran erkennen wir, ob ein Angebot echt ist: Der Preis liegt unter dem üblichen Preis (Median) des Produkts in den letzten ${PICK_WINDOW_DAYS} Tagen, und Käufer bewerten es gut. Ein Rabatt auf einen erfundenen Listenpreis zählt nicht. Wenn Sie kaufen, erhalten wir eine kleine Provision. Sie ändert nie das Urteil.`,
-    why: [
-      `Preisverlauf: Jeder Preis wird mit den letzten ${PICK_WINDOW_DAYS} Tagen desselben Produkts verglichen.`,
-      'Urteil: Eine Preissenkung zählt nur unter dem üblichen Preis, nicht unter einem erfundenen Listenpreis.',
-      'Günstigere Alternativen: Fügen Sie einen Link aus einem anderen Shop ein, und wir suchen ähnliche Angebote auf AliExpress.',
-    ],
-    whyIl: 'Einfuhrsteuer: Sehen Sie, was eine Bestellung bis Israel kostet.',
     whyIlCta: 'Kostenrechner',
     whyAlt: 'Alternative finden',
     asOf: 'Daten vom',
-    trust: (date: string) => `Preise werden täglich erfasst, zuletzt am ${date}. Wenn Sie kaufen, erhalten wir unter Umständen eine Provision. Sie ändert nie, welche Angebote wir zeigen.`,
+    trust: (date: string) => `Preise täglich erfasst, zuletzt am ${date}. Wir erhalten eventuell eine Provision.`,
     line: `Preis in den letzten ${PICK_WINDOW_DAYS} Tagen`,
     empty: 'Die heutigen Zahlen werden noch erfasst. Suchen Sie oben oder stöbern Sie in einer Kategorie.',
   },
@@ -174,16 +150,10 @@ export const COPY = {
     seeAll: 'Ver todo',
     howTitle: 'Cómo juzgamos una oferta',
     how: `Shopli sigue los precios de AliExpress. Cada día registramos el precio y el número de pedidos de cada producto, y así sabemos si una oferta es real: el precio está por debajo del precio habitual (la mediana) del producto en los últimos ${PICK_WINDOW_DAYS} días y los compradores lo valoran bien. Un descuento calculado sobre un precio de lista inventado por el vendedor no cuenta. Ganamos una pequeña comisión si compras, y nunca cambia el veredicto.`,
-    why: [
-      `Historial de precios: cada precio se compara con los últimos ${PICK_WINDOW_DAYS} días del mismo producto.`,
-      'Veredicto: una bajada solo cuenta si queda por debajo del precio habitual, no de un precio de lista inventado.',
-      'Alternativas más baratas: pega un enlace de otra tienda y buscamos anuncios parecidos en AliExpress.',
-    ],
-    whyIl: 'Impuestos de importación: mira cuánto cuesta un pedido al llegar a Israel.',
     whyIlCta: 'Calculadora de coste',
     whyAlt: 'Buscar una alternativa',
     asOf: 'Datos a',
-    trust: (date: string) => `Precios registrados cada día, la última vez el ${date}. Podemos ganar una comisión si compras, y nunca cambia qué ofertas mostramos.`,
+    trust: (date: string) => `Precios registrados cada día, la última vez el ${date}. Podemos ganar una comisión.`,
     line: `Precio en los últimos ${PICK_WINDOW_DAYS} días`,
     empty: 'Aún estamos recogiendo los datos de hoy. Busca arriba o explora una categoría.',
   },
@@ -203,16 +173,10 @@ export const COPY = {
     seeAll: 'Vedi tutto',
     howTitle: 'Come valutiamo un’offerta',
     how: `Shopli segue i prezzi su AliExpress. Ogni giorno registriamo prezzo e numero di ordini di ogni prodotto, ed è così che capiamo se un’offerta è reale: il prezzo è sotto il prezzo abituale (mediano) del prodotto negli ultimi ${PICK_WINDOW_DAYS} giorni e gli acquirenti lo valutano bene. Uno sconto calcolato su un prezzo di listino inventato dal venditore non conta. Se compri riceviamo una piccola commissione, e non cambia mai il giudizio.`,
-    why: [
-      `Storico prezzi: ogni prezzo è confrontato con gli ultimi ${PICK_WINDOW_DAYS} giorni dello stesso prodotto.`,
-      'Giudizio: un calo conta solo se è sotto il prezzo abituale, non sotto un prezzo di listino inventato.',
-      'Alternative più economiche: incolla un link di un altro negozio e cerchiamo annunci simili su AliExpress.',
-    ],
-    whyIl: 'Tasse di importazione: scopri quanto costa un ordine una volta arrivato in Israele.',
     whyIlCta: 'Calcolatore dei costi',
     whyAlt: 'Trova un’alternativa',
     asOf: 'Dati al',
-    trust: (date: string) => `Prezzi registrati ogni giorno, l’ultima volta il ${date}. Possiamo ricevere una commissione se compri, e non cambia mai le offerte che mostriamo.`,
+    trust: (date: string) => `Prezzi registrati ogni giorno, l’ultima volta il ${date}. Possiamo ricevere una commissione.`,
     line: `Prezzo negli ultimi ${PICK_WINDOW_DAYS} giorni`,
     empty: 'Stiamo ancora raccogliendo i dati di oggi. Cerca qui sopra o sfoglia una categoria.',
   },
@@ -232,16 +196,10 @@ export const COPY = {
     seeAll: 'Смотреть все',
     howTitle: 'Как мы оцениваем скидку',
     how: `Shopli следит за ценами на AliExpress. Каждый день мы записываем цену и число заказов каждого товара, и поэтому видим, настоящая ли скидка: цена ниже обычной (медианной) цены этого товара за последние ${PICK_WINDOW_DAYS} дней, и покупатели хорошо его оценивают. Скидка от «старой цены», придуманной продавцом, не считается. Если вы покупаете, мы получаем небольшую комиссию, и она никогда не меняет оценку.`,
-    why: [
-      `История цен: каждая цена сравнивается с последними ${PICK_WINDOW_DAYS} днями того же товара.`,
-      'Оценка: снижение засчитывается, только если цена ниже обычной, а не ниже придуманной «старой цены».',
-      'Дешёвые альтернативы: вставьте ссылку из другого магазина, и мы найдём похожие товары на AliExpress.',
-    ],
-    whyIl: 'Ввозной налог: узнайте, сколько стоит заказ с доставкой в Израиль.',
     whyIlCta: 'Калькулятор стоимости',
     whyAlt: 'Найти альтернативу',
     asOf: 'Данные на',
-    trust: (date: string) => `Цены записываются каждый день, последний раз ${date}. Мы можем получить комиссию, если вы купите, и она никогда не влияет на то, какие предложения мы показываем.`,
+    trust: (date: string) => `Цены записываются каждый день, последний раз ${date}. Мы можем получить комиссию.`,
     line: `Цена за последние ${PICK_WINDOW_DAYS} дней`,
     empty: 'Данные за сегодня ещё собираются. Воспользуйтесь поиском выше или выберите категорию.',
   },
@@ -328,8 +286,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
       >
         <div className="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-center">
         <section className="flex flex-col gap-4 max-w-2xl">
-          <h1 className="text-4xl sm:text-6xl font-bold leading-[1.02] tracking-tight m-0">{t.h1}</h1>
-          <p className="text-base sm:text-lg leading-relaxed m-0" style={{ color: '#4A443C' }}>
+          <h1 className="text-[2rem] sm:text-5xl lg:text-6xl font-bold leading-[1.05] tracking-tight m-0">{t.h1}</h1>
+          <p className="hidden sm:block text-lg leading-relaxed m-0" style={{ color: '#4A443C' }}>
             {t.sub}
           </p>
           <form
@@ -340,7 +298,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             toolname="search_aliexpress_deals"
             tooldescription="Search AliExpress products by keyword and open the results ranked by price, rating and orders."
           >
-            <label htmlFor="home-q" className="text-sm font-semibold">
+            <label htmlFor="home-q" className="sr-only">
               {t.label}
             </label>
             <div className="flex gap-2">
@@ -359,26 +317,15 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           </form>
           <DealStrip cards={drops.length >= 3 ? drops : [...drops, ...sellers]} region={region} lang={config.lang} sym={sym} rtl={rtl} />
           {asOf && (
-            <p className="text-sm leading-relaxed m-0 flex gap-2 items-start" style={{ color: 'var(--shopli-warm-gray)' }}>
-              <span aria-hidden className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--shopli-drop)' }} />
+            <p className="text-xs leading-relaxed m-0 flex gap-2 items-start" style={{ color: 'var(--shopli-warm-gray)' }}>
+              <span aria-hidden className="mt-1 w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--shopli-drop)' }} />
               {t.trust(recordedOn(asOf, config.lang || 'en'))}
             </p>
           )}
-          <ul className="why-list m-0 p-0 list-none grid gap-2 sm:grid-cols-3 mt-2">
-            {[...t.why, ...(region === 'il' ? [t.whyIl] : [])].slice(0, region === 'il' ? 4 : 3).map((line) => {
-              const [head, ...rest] = line.split(': ');
-              return (
-                <li key={line} className="why-point text-sm leading-snug ps-3" style={{ borderInlineStart: '3px solid var(--shopli-ink)' }}>
-                  <strong className="block mb-0.5">{head}</strong>
-                  <span style={{ color: '#4A443C' }}>{rest.join(': ')}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
-            <a href={deckPath(region)} className="btn-secondary text-sm">{deckNavLabel(config.lang)}</a>
-            <a href={`/${region}/alternative`} style={{ color: 'var(--shopli-ink)' }}>{t.whyAlt}</a>
-            {region === 'il' && <a href="/landed" style={{ color: 'var(--shopli-ink)' }}>{t.whyIlCta}</a>}
+          <p className="m-0 flex flex-wrap items-center gap-2">
+            <a href={deckPath(region)} className="hero-chip">{deckNavLabel(config.lang)}</a>
+            <a href={`/${region}/alternative`} className="hero-chip">{t.whyAlt}</a>
+            {region === 'il' && <a href="/landed" className="hero-chip">{t.whyIlCta}</a>}
           </p>
         </section>
         {(drops[0] || sellers[0]) && (() => {
