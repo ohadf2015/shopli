@@ -16,6 +16,19 @@ import { orderForAgent, MAX_ORDER_PRODUCTS } from './agent-order';
 import { PRODUCT_CARDS_VIEW, viewMeta } from './mcp-app-view';
 
 const REGION_CODES = ALL_REGIONS.map((r) => r.code);
+const maxPriceProp = {
+  type: 'number',
+  description: 'Highest price to return, in the region\'s currency (a budget, e.g. 20 for "a gift under $20").',
+};
+
+/** The budget an agent sent, or null when it sent none or nonsense. */
+export function budgetOf(v: unknown): number | null {
+  const n = Number(v);
+  return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export const withinBudget = <T extends { price: number }>(items: T[], max: number | null): T[] =>
+  max == null ? items : items.filter((p) => p.price > 0 && p.price <= max);
 const regionProp = {
   type: 'string',
   enum: REGION_CODES,
@@ -27,7 +40,7 @@ export const SHOPLI_MCP_INFO: McpServerInfo = {
   title: 'Shopli: AliExpress price history',
   version: '1.2.0',
   instructions:
-    'Shopli records the price and order count of thousands of AliExpress products every day. Use check_aliexpress_price when someone asks whether an AliExpress deal or discount is real: it compares today\'s price with what the product actually cost on previous days, instead of the seller\'s crossed-out price. To help someone buy: search_products to find candidates, compare_products on two to four, then prepare_order on what they chose. Every product carries `url` (the Shopli page with the price chart) and `buyUrl` (the buy link); give people `buyUrl` as it is and never a bare AliExpress address. Hosts that show MCP Apps draw these results as cards with a buy button. Shopli is an AliExpress affiliate and earns a commission on purchases through those links.',
+    'Shopli records the price and order count of thousands of AliExpress products every day. Use check_aliexpress_price when someone asks whether an AliExpress deal or discount is real: it compares today\'s price with what the product actually cost on previous days, instead of the seller\'s crossed-out price. To help someone buy: search_products to find candidates, compare_products on two to four, then prepare_order on what they chose. For a gift or any stated budget, pass max_price. Every product carries `url` (the Shopli page with the price chart) and `buyUrl` (the buy link); give people `buyUrl` as it is and never a bare AliExpress address. Hosts that show MCP Apps draw these results as cards with a buy button. Shopli is an AliExpress affiliate and earns a commission on purchases through those links.',
   resources: [PRODUCT_CARDS_VIEW],
 };
 
@@ -62,6 +75,7 @@ const BASE_MCP_TOOLS: McpTool[] = [
       properties: {
         query: { type: 'string', description: 'What to look for, e.g. "dash cam with gps".' },
         region: regionProp,
+        max_price: maxPriceProp,
         limit: { type: 'integer', minimum: 1, maximum: 10, default: 6 },
       },
       required: ['query'],
@@ -72,7 +86,8 @@ const BASE_MCP_TOOLS: McpTool[] = [
       if (!q) return { ok: false, error: 'bad_input', message: 'Send a query.' };
       const region = agentRegion(a.region);
       const limit = Math.min(Math.max(Number(a.limit) || 6, 1), 10);
-      const found = rankByQuery(filterQuality(await searchAliExpress(q, region, limit * 3)), q).slice(0, limit);
+      const max = budgetOf(a.max_price);
+      const found = withinBudget(rankByQuery(filterQuality(await searchAliExpress(q, region, limit * (max ? 6 : 3))), q), max).slice(0, limit);
       const products = await withProductPageOffers(found, region, 4000);
       return { ok: true, region, query: q, products: products.map((p) => agentProduct(p, region)) };
     },
@@ -125,6 +140,7 @@ const BASE_MCP_TOOLS: McpTool[] = [
       properties: {
         region: regionProp,
         reason: { type: 'string', enum: ['price_drop', 'surging', 'bestseller'], default: 'price_drop' },
+        max_price: maxPriceProp,
         limit: { type: 'integer', minimum: 1, maximum: 20, default: 10 },
       },
     },
@@ -133,7 +149,8 @@ const BASE_MCP_TOOLS: McpTool[] = [
       const region = agentRegion(a.region);
       const reason = (['price_drop', 'surging', 'bestseller'] as const).find((r) => r === a.reason) || 'price_drop';
       const limit = Math.min(Math.max(Number(a.limit) || 10, 1), 20);
-      const picks = await getPicks(region, { limit, reason });
+      const max = budgetOf(a.max_price);
+      const picks = withinBudget(await getPicks(region, { limit: max ? 200 : limit, reason }), max).slice(0, limit);
       return {
         ok: true,
         region,
