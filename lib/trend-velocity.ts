@@ -1,4 +1,5 @@
 import { PRICE_SERIES_START } from './verdict';
+import { ttlMemo } from './memo';
 
 /**
  * Real sales velocity, from AliExpress order counts we snapshot ourselves.
@@ -103,11 +104,16 @@ export async function recordVolumes(
  * (lib/verdict.ts). Fails open to [] like everything else here: no history
  * means the page says "new to our tracking", never that it errors.
  */
+const histories = ttlMemo<Array<{ day: string; price: number; volume: number }>>();
+
 export async function getPriceHistory(
   productId: string,
   region: string,
   windowDays = 60
 ): Promise<Array<{ day: string; price: number; volume: number }>> {
+  const memoKey = `${productId}|${region}|${windowDays}`;
+  const held = histories.get(memoKey);
+  if (held) return held;
   const sql = db();
   if (!sql || !productId) return [];
   if (!(await ensureTable(sql))) return [];
@@ -121,11 +127,13 @@ export async function getPriceHistory(
         AND seen_on >= CURRENT_DATE - ${windowDays}::int
         AND seen_on >= ${PRICE_SERIES_START}::date
       ORDER BY seen_on ASC`;
-    return rows.map((r) => ({
+    const history = rows.map((r) => ({
       day: new Date(r.seen_on).toISOString().slice(0, 10),
       price: Number(r.price),
       volume: Number(r.volume),
     }));
+    histories.set(memoKey, history);
+    return history;
   } catch {
     return [];
   }

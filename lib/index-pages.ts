@@ -1,4 +1,5 @@
 import { ensureFeedProductsTable } from './feed-store';
+import { ttlMemo } from './memo';
 import { COPY_MAX_AGE_DAYS, ensureCopiesTable } from './product-copy';
 import { PRICE_SERIES_START, SAME_PRICE_BAND } from './verdict';
 import {
@@ -196,12 +197,17 @@ export const FAMILY_MAX_HOPS = 6;
  * and every sibling pick. Null when the lookup fails, so the page can tell
  * "no twins" from "could not check".
  */
+const families = ttlMemo<Family>(undefined, 300);
+
 export async function getFamily(
   productId: string,
   region: string,
   maxAgeDays = LISTED_WITHIN_DAYS,
   sql: any = db()
 ): Promise<Family | null> {
+  const memoKey = `${productId}|${region}|${maxAgeDays}`;
+  const held = families.get(memoKey);
+  if (held) return held;
   if (!sql || !productId || !(await ensureFeedProductsTable(sql))) return null;
   try {
     await ensureLookupIndexes(sql);
@@ -232,7 +238,9 @@ export async function getFamily(
       FROM (SELECT DISTINCT product_id, region, title, price, rating, volume, image_url FROM fam) f
       LIMIT 200`;
     const self = rows.find((r) => r.is_self);
-    return { self: self ? toRow(self) : null, siblings: rows.filter((r) => !r.is_self).map(toRow) };
+    const family = { self: self ? toRow(self) : null, siblings: rows.filter((r) => !r.is_self).map(toRow) };
+    families.set(memoKey, family);
+    return family;
   } catch (e) {
     console.warn('product family not read', region, String(e).slice(0, 300));
     return null;
