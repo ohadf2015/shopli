@@ -8,7 +8,9 @@
   /* Calm look (Dec 2026): cream ground, ink text, white cards on a warm hairline
      with a soft shadow. Orange is kept for the main button and price drops. */
   --shopli-ink: #141414;
-  --shopli-cream: #FFF4E4;
+  --shopli-cream: #FBF7F0;
+  /* Text on the ink header and other dark bands. */
+  --shopli-on-ink: #FFF4E4;
   --shopli-navy: #141414;
   --shopli-navy-light: oklch(30% 0.05 264);
   /* Bright tangerine for fills (buttons, badges, logo); ink on it is 7:1. */
@@ -21,7 +23,14 @@
   /* Prices and positive marks read in ink in the new look. */
   --shopli-teal: #141414;
   --shopli-red: oklch(55% 0.22 25);
-  --shopli-warm-bg: #FFF4E4;
+  --shopli-warm-bg: #FBF7F0;
+  /* Shop-window tiles: the soft colour behind a product photo. Same lightness
+     so no tile shouts over its neighbours; ink text passes on all of them. */
+  --tile-butter: #FCE7A6;
+  --tile-lilac: #E5DEF5;
+  --tile-sky: #D7E9F7;
+  --tile-sage: #D9EAD3;
+  --tile-peach: #F9DCCB;
   --shopli-warm-card: #FFFFFF;
   /* 50%, not 55%: at 55% this gray was 4.46:1 on the cream background, under
      WCAG AA's 4.5:1 for body text (Lighthouse flagged every secondary line on
@@ -40,6 +49,63 @@
     --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 15.5%, 0.938 21.4%, 1.017 26.4%, 1.042 31.1%, 1.04 36.3%, 1.017 45.3%, 0.997 58.3%, 1);
   }
 }
+
+/* Shop-window header: ink bar, cream links. */
+.site-header .hdr-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--shopli-on-ink);
+  transition: background-color 0.15s ease;
+}
+.site-header .hdr-link:hover { background: rgba(255, 244, 228, 0.12); }
+.site-header .hdr-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--shopli-on-ink);
+  transition: background-color 0.15s ease;
+}
+.site-header .hdr-icon:hover { background: rgba(255, 244, 228, 0.12); }
+.site-header .hdr-search {
+  background: #2A2A2A;
+  color: var(--shopli-on-ink);
+  border: 1px solid #3A3A3A;
+}
+.site-header .hdr-search::placeholder { color: #B8B0A2; }
+
+/* Prices and the price-check receipt read like a till slip. */
+.price-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Rubber stamp for a price verdict: green when the drop is real, grey otherwise. */
+.price-stamp {
+  display: inline-block;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  border: 2px solid currentColor;
+  background: #fff;
+  transform: rotate(-4deg);
+  white-space: nowrap;
+}
+.price-stamp--drop { color: var(--shopli-drop); }
+.price-stamp--plain { color: #5B554C; }
+html[dir="rtl"] .price-stamp { transform: rotate(4deg); }
 
 html[dir="rtl"] {
   text-align: right;
@@ -72,7 +138,7 @@ html:not([dir="rtl"]) .section-title {
     background-color: var(--shopli-orange);
     color: var(--shopli-ink);
     border: 0;
-    border-radius: 12px;
+    border-radius: 999px;
     box-shadow: 0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
   }
   @media (hover: hover) {
@@ -92,7 +158,7 @@ html:not([dir="rtl"]) .section-title {
     background: white;
     color: var(--shopli-ink);
     border: 1px solid var(--shopli-line-strong);
-    border-radius: 12px;
+    border-radius: 999px;
   }
   .btn-secondary:hover {
     background: oklch(96% 0.005 80);
@@ -123,6 +189,31 @@ html:not([dir="rtl"]) .section-title {
     box-shadow: var(--shopli-shadow);
     transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease;
   }
+  /* Shop-window card: no box, the coloured tile carries it. */
+  .product-card.shop-card {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .shop-tile {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 22px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease;
+  }
+  .shop-tile > img {
+    width: 80%;
+    height: 80%;
+    object-fit: cover;
+    border-radius: 14px;
+    box-shadow: 0 6px 16px rgba(60, 40, 0, 0.12);
+    transition: transform 0.3s var(--ease-out);
+  }
   .guide-card {
     box-shadow: var(--shopli-shadow);
     transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease;
@@ -135,6 +226,17 @@ html:not([dir="rtl"]) .section-title {
     .guide-card:hover {
       transform: translateY(-3px);
       box-shadow: var(--shopli-shadow-hover);
+    }
+    .product-card.shop-card:hover {
+      transform: none;
+      box-shadow: none;
+    }
+    .shop-card:hover .shop-tile {
+      transform: translateY(-3px);
+      box-shadow: var(--shopli-shadow-hover);
+    }
+    .shop-card:hover .shop-tile > img {
+      transform: rotate(-2deg) scale(1.03);
     }
     .guide-card:hover img {
       transform: scale(1.05);
@@ -722,3 +824,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
   outline: 3px solid var(--shopli-orange-text);
   outline-offset: 2px;
 }
+
+/* Shop-window tiles for the gift edits: flat soft colours and ink text in place
+   of gradients and emoji. Cycles through the five tiles in order. */
+.gift-mini, .gift-card { color: var(--shopli-ink); background: var(--tile-butter); }
+.gift-more-grid > .gift-mini:nth-child(5n + 2), .gift-hub-grid > li:nth-child(5n + 2) .gift-card { background: var(--tile-lilac); }
+.gift-more-grid > .gift-mini:nth-child(5n + 3), .gift-hub-grid > li:nth-child(5n + 3) .gift-card { background: var(--tile-sky); }
+.gift-more-grid > .gift-mini:nth-child(5n + 4), .gift-hub-grid > li:nth-child(5n + 4) .gift-card { background: var(--tile-sage); }
+.gift-more-grid > .gift-mini:nth-child(5n + 5), .gift-hub-grid > li:nth-child(5n + 5) .gift-card { background: var(--tile-peach); }
+.gift-mini { min-height: 4.5rem; padding: 1rem 1.1rem; border-radius: 18px; font-size: 0.95rem; }
+.gift-mini-glyph, .gift-card-glyph { display: none; }
+.gift-card { box-shadow: none; }
+.gift-card-line { opacity: 0.8; }
+
+/* Directory badges stay (the listings ask for them) but sit quietly. */
+.featured-on img { filter: grayscale(1); opacity: 0.6; transition: opacity 0.15s ease, filter 0.15s ease; }
+.featured-on a:hover img { filter: none; opacity: 1; }

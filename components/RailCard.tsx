@@ -4,6 +4,7 @@ import type { HomeCard } from '../lib/home-markdown';
 import { railBuyHref } from '../lib/out-link';
 import { buyCopy } from '../lib/buy-copy';
 import { getRegion } from '../lib/regions';
+import { tileBg } from '../lib/tile';
 
 export type RailCardItem = Omit<HomeCard, 'badge' | 'tone'> & {
   badge?: string;
@@ -30,48 +31,37 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
   const link = (
     <a
       href={`/${region}/product/${c.productId}`}
-      className={`product-card group flex flex-col ${buy ? 'flex-1' : 'h-full'}`}
+      className={`product-card shop-card group flex flex-col ${buy ? 'flex-1' : 'h-full'}`}
       style={{ textDecoration: 'none', color: 'var(--shopli-ink)' }}
       data-rail={rail}
       data-pid={c.productId}
       onClick={onClick}
     >
-      <div
-        className="relative aspect-square overflow-hidden"
-        style={{ background: '#F6F1EA' }}
-      >
+      <div className="shop-tile" style={{ background: tileBg(c.productId) }}>
         {c.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             {...productImage(c.imageUrl, 320, '(max-width: 640px) calc(50vw - 22px), (max-width: 1024px) 33vw, 260px')}
             alt={c.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
             loading={lead ? 'eager' : 'lazy'}
             fetchpriority={lead ? 'high' : 'auto'}
           />
         )}
         {c.badge && (
-          <span
-            className="absolute top-2 start-2 text-xs font-bold px-2 py-1 rounded-full tabular-nums"
-            style={
-              c.tone === 'drop'
-                ? { background: 'var(--shopli-drop-bg)', color: 'var(--shopli-drop)' }
-                : { background: '#FFF1C7', color: '#6B4200' }
-            }
-          >
+          <span className={`price-stamp ${c.tone === 'drop' ? 'price-stamp--drop' : 'price-stamp--plain'} absolute top-3 start-3`}>
             {c.badge}
           </span>
         )}
       </div>
-      <div className="p-3 sm:p-4 flex flex-col gap-1.5 flex-1">
-        <span className="text-sm leading-snug line-clamp-2">{c.title}</span>
+      <div className="pt-3 px-1 flex flex-col gap-1 flex-1">
+        <span className="text-sm font-semibold leading-snug line-clamp-2">{c.title}</span>
         <span className="flex items-baseline gap-2 flex-wrap" dir="ltr" style={{ justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
-          <span className="font-extrabold text-lg tabular-nums" style={{ color: c.tone === 'drop' && c.usual ? 'var(--shopli-drop)' : 'var(--shopli-ink)' }}>
+          <span className="price-mono font-bold text-lg" style={{ color: c.tone === 'drop' && c.usual ? 'var(--shopli-drop)' : 'var(--shopli-ink)' }}>
             {sym}
             {c.price.toFixed(2)}
           </span>
           {c.tone === 'drop' && c.usual ? (
-            <s className="text-sm tabular-nums" style={{ color: 'var(--shopli-warm-gray)' }}>
+            <s className="price-mono text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
               {sym}
               {c.usual.toFixed(2)}
             </s>
@@ -107,7 +97,7 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
         data-cta={`${rail}_buy`}
         data-rail={rail}
         data-pid={c.productId}
-        className="btn-primary mt-2 h-10 px-3 text-sm whitespace-nowrap"
+        className="btn-primary mt-2 h-10 px-3 text-sm whitespace-nowrap rounded-full"
         style={{ textDecoration: 'none' }}
       >
         {buyCopy(getRegion(region).lang).ctaShort}

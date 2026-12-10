@@ -46,6 +46,8 @@ import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
 import { trackProductViewed } from '../../../lib/analytics';
+import { headlineTitle } from '../../../lib/titles';
+import { tileBg } from '../../../lib/tile';
 
 // Worst case of a cold render: two AliExpress attempts, then reviews and history.
 export const config = { maxDuration: 30 };
@@ -178,6 +180,8 @@ export default function ProductPage({
   const stars = ratingStars(product.rating);
   const about = buildPdpAbout(product, rtl);
   const copy = buyCopy(lang);
+  // Hebrew titles come from their own pipeline and are already short.
+  const headline = rtl ? product.title : headlineTitle(product.title);
   const locale = lang === 'he' ? 'he-IL' : lang;
   const trust = [
     product.rating > 0 ? `${Math.round(product.rating)}${copy.positive}` : '',
@@ -249,19 +253,20 @@ export default function ProductPage({
           </a>
           <span>/</span>
           <span className="line-clamp-1" style={{ color: 'var(--shopli-navy)' }}>
-            {product.title}
+            {headline}
           </span>
         </nav>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 fade-in">
           {/* Image */}
-          <div className="bg-white rounded-xl border border-[#141414] overflow-hidden self-start md:sticky md:top-24">
-            <div className="aspect-square bg-[#FFF4E4] flex items-center justify-center relative">
+          <div className="overflow-hidden self-start md:sticky md:top-24" style={{ borderRadius: 28, background: tileBg(product.id) }}>
+            <div className="aspect-square flex items-center justify-center relative">
               {product.imageUrl ? (
                 <img
                   {...productImage(product.imageUrl, 800, '(max-width: 768px) 100vw, 640px')}
                   alt={product.title}
-                  className="w-full h-full object-contain p-4 sm:p-8"
+                  className="object-contain bg-white"
+                  style={{ width: '80%', height: '80%', borderRadius: 18, transform: `rotate(${rtl ? 2 : -2}deg)`, boxShadow: '0 18px 40px rgba(80, 50, 0, 0.2)' }}
                   loading="eager"
                   // lowercase — React 18 drops the camelCase prop, see TrendingRail.
                   fetchpriority="high"
@@ -273,8 +278,8 @@ export default function ProductPage({
               )}
               {drop && (
                 <span
-                  className="absolute top-3 end-3 text-xs font-bold px-2.5 py-1 rounded-full"
-                  style={{ background: 'var(--shopli-drop-bg)', color: 'var(--shopli-drop)' }}
+                  className="price-stamp price-stamp--drop absolute top-4 end-4"
+                  style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}
                 >
                   <span dir="ltr">−{drop.pct}%</span> · {copy.verified}
                 </span>
@@ -285,12 +290,17 @@ export default function ProductPage({
           {/* Details */}
           <div className="flex flex-col">
             <h1
-              className="text-xl sm:text-3xl font-extrabold leading-tight mb-3 line-clamp-3 sm:line-clamp-none"
+              className="text-3xl sm:text-5xl font-bold leading-[1.05] tracking-tight mb-2"
               style={{ color: 'var(--shopli-navy)' }}
               title={product.originalTitle || undefined}
             >
-              {product.title}
+              {headline}
             </h1>
+            {headline !== product.title && (
+              <p className="text-xs leading-snug mb-3 line-clamp-2" style={{ color: 'var(--shopli-warm-gray)' }}>
+                {product.title}
+              </p>
+            )}
 
             <div className="flex items-center gap-2 mb-4 flex-wrap">
               {stars > 0 && (
@@ -313,17 +323,12 @@ export default function ProductPage({
                   {rtl ? 'דירוגים מקונים' : 'buyer ratings'})
                 </a>
               )}
-              {product.shopName && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#FFF4E4]" style={{ color: 'var(--shopli-warm-gray)' }}>
-                  {rtl ? 'מוכר: ' : 'Seller: '}{product.shopName}
-                </span>
-              )}
             </div>
 
             <div className="flex items-baseline gap-2 mb-1 flex-wrap">
               <span
-                className="text-3xl sm:text-4xl font-extrabold tabular-nums"
-                style={{ color: 'var(--shopli-teal)' }}
+                className="price-mono text-4xl sm:text-5xl font-bold"
+                style={{ color: 'var(--shopli-ink)' }}
                 dir="ltr"
               >
                 {config.currencySymbol}
@@ -415,9 +420,6 @@ export default function ProductPage({
               currencySymbol={config.currencySymbol}
             />
 
-            <p className="text-sm sm:text-base leading-relaxed mb-6" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {about}
-            </p>
 
             <div className="flex flex-wrap gap-3 mb-6">
               {product.freeShipping && (
@@ -463,7 +465,10 @@ export default function ProductPage({
           <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
             {rtl ? 'מפרט' : 'Specifications'}
           </h2>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
+          <p className="text-sm leading-relaxed mb-3 max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
+            {about}
+          </p>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 bg-white rounded-2xl p-4 sm:p-6" style={{ boxShadow: 'var(--shopli-shadow)' }}>
             {specs.map((row) => (
               <div key={row.label} className="flex items-baseline justify-between gap-4 text-sm border-b border-gray-50 pb-2">
                 <dt style={{ color: 'var(--shopli-warm-gray)' }}>{row.label}</dt>
@@ -473,36 +478,6 @@ export default function ProductPage({
               </div>
             ))}
           </dl>
-        </section>
-
-        {/* Pros / Cons */}
-        <section className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 fade-in">
-          <div className="bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
-            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-teal)' }}>
-              {rtl ? 'יתרונות' : 'Pros'}
-            </h2>
-            <ul className="space-y-2 text-sm" style={{ color: 'var(--shopli-navy)' }}>
-              {pros.map((pro) => (
-                <li key={pro} className="flex items-start gap-2">
-                  <span style={{ color: 'var(--shopli-teal)' }}>✓</span>
-                  <span>{pro}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
-            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-orange-text)' }}>
-              {rtl ? 'חסרונות' : 'Cons'}
-            </h2>
-            <ul className="space-y-2 text-sm" style={{ color: 'var(--shopli-navy)' }}>
-              {cons.map((con) => (
-                <li key={con} className="flex items-start gap-2">
-                  <span style={{ color: 'var(--shopli-orange-text)' }}>✗</span>
-                  <span>{con}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </section>
 
         <PdpRail
@@ -524,7 +499,7 @@ export default function ProductPage({
             {faq.map((item) => (
               <details
                 key={item.q}
-                className="bg-white rounded-xl border border-[#141414]  p-4"
+                className="bg-white rounded-2xl p-4" style={{ boxShadow: 'var(--shopli-shadow)' }}
               >
                 <summary className="text-sm font-semibold cursor-pointer" style={{ color: 'var(--shopli-navy)' }}>
                   {item.q}
@@ -548,8 +523,7 @@ export default function ProductPage({
                 <a
                   key={c.slug}
                   href={`/${region}/collection/${c.slug}`}
-                  className="text-sm px-3 py-1.5 rounded-full bg-white border border-[#141414]  hover:shadow transition-shadow"
-                  style={{ color: 'var(--shopli-navy)' }}
+                  className="text-sm px-3 py-1.5 rounded-full hover:shadow transition-shadow" style={{ background: tileBg(c.slug), color: 'var(--shopli-navy)' }}
                 >
                   {c.name}
                 </a>
@@ -573,7 +547,7 @@ export default function ProductPage({
           }}
         >
           <div className="flex flex-col leading-tight">
-            <span className="font-extrabold text-lg tabular-nums" dir="ltr" style={{ color: '#141414' }}>
+            <span className="price-mono font-bold text-lg" dir="ltr" style={{ color: '#141414' }}>
               {config.currencySymbol}
               {product.price.toFixed(2)}
             </span>
@@ -593,7 +567,7 @@ export default function ProductPage({
             target="_blank"
             rel="nofollow sponsored noopener noreferrer"
             data-cta="pdp_sticky"
-            className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-bold rounded-xl py-3 whitespace-nowrap transition-transform duration-150 active:scale-[0.97]"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-bold rounded-full py-3 whitespace-nowrap transition-transform duration-150 active:scale-[0.97]"
             style={{ background: 'var(--shopli-orange)', boxShadow: '0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1)', color: '#141414' }}
             data-product-id={product.id}
             data-product-title={product.title}

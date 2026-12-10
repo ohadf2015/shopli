@@ -241,14 +241,14 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
   };
 
   return (
-    <header className="site-header sticky top-0 z-50" style={{ background: 'color-mix(in srgb, var(--shopli-cream) 92%, transparent)', borderBottom: '1px solid var(--shopli-line)' }}>
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+    <header className="site-header sticky top-0 z-50" style={{ background: 'var(--shopli-ink)', color: 'var(--shopli-on-ink)' }}>
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 lg:gap-6">
         {/* Logo */}
         <Link
           href={`/${currentRegion}`}
           aria-label={c.homeAria}
           className="flex items-center gap-2 text-lg sm:text-xl font-extrabold tracking-tight shrink-0"
-          style={{ color: 'var(--shopli-navy)' }}
+          style={{ color: 'var(--shopli-on-ink)' }}
         >
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden>
             <rect width="32" height="32" rx="8" fill="var(--shopli-orange)" />
@@ -259,50 +259,9 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           <span>shopli</span>
         </Link>
 
-        {/* Desktop search */}
-        <form
-          onSubmit={onSearch}
-          className={hideSearch ? 'hidden' : 'hidden xl:flex flex-1 max-w-md mx-4'}
-          role="search"
-          toolname="search_site"
-          tooldescription="Search shopli for AliExpress products by keyword or by pasting an AliExpress link."
-        >
-          <div className="relative w-full">
-            <span
-              className="absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none"
-              style={{ color: 'var(--shopli-warm-gray)' }}
-              aria-hidden
-            >
-              <Icon name="search" size={16} />
-            </span>
-            <input
-              type="search"
-              toolparamdescription="Product keywords, or a full AliExpress product link."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={c.placeholder}
-              className="w-full ps-9 pe-3 py-2 text-sm rounded-xl border border-[#CDBFA8] bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors"
-              style={{ color: 'var(--shopli-navy)' }}
-              aria-label={c.searchProducts}
-            />
-          </div>
-        </form>
-
-        {/* Nav links — desktop */}
-        <nav className="hidden lg:flex items-center gap-0.5 shrink-0">
-          <Link
-            href={`/${currentRegion}`}
-            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
-            style={{ color: 'var(--shopli-navy)' }}
-          >
-            {c.home}
-          </Link>
-
-          <Link
-            href={`/${currentRegion}/trending`}
-            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
-            style={{ color: 'var(--shopli-navy)' }}
-          >
+        {/* Desktop nav: four places. Everything else is in the menu and the footer. */}
+        <nav className="hidden lg:flex items-center gap-1 shrink-0">
+          <Link href={`/${currentRegion}/trending`} className="hdr-link">
             {c.trending}
           </Link>
 
@@ -311,8 +270,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <button
               type="button"
               onClick={() => setCatOpen(!catOpen)}
-              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1"
-              style={{ color: 'var(--shopli-navy)' }}
+              className="hdr-link inline-flex items-center gap-1"
               aria-expanded={catOpen}
               aria-haspopup="true"
             >
@@ -320,14 +278,14 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               <Icon name="chevron-down" size={14} />
             </button>
             {catOpen && (
-              <div className="absolute top-full mt-1 start-0 bg-white border border-[#141414] rounded-xl shadow-lg overflow-hidden min-w-[260px] max-h-[70vh] overflow-y-auto z-50">
+              <div className="absolute top-full mt-2 start-0 bg-white border border-[#E6DAC6] rounded-2xl shadow-lg overflow-hidden min-w-[260px] max-h-[70vh] overflow-y-auto z-50">
                 {themes.map((th) => (
                   <Link
                     key={th.key}
                     href={`/${currentRegion}/collections#${th.key}`}
                     onClick={() => setCatOpen(false)}
-                    className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[#FFF4E4] transition-colors"
-                    style={{ color: 'var(--shopli-navy)' }}
+                    className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[#FBF7F0] transition-colors"
+                    style={{ color: 'var(--shopli-ink)' }}
                   >
                     <span className="font-medium">{th.name[lang] || th.name.en}</span>
                     <span className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -338,7 +296,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                 <Link
                   href={`/${currentRegion}/collections`}
                   onClick={() => setCatOpen(false)}
-                  className="block px-4 py-2.5 text-sm font-semibold border-t border-gray-50 hover:bg-orange-50/50"
+                  className="block px-4 py-2.5 text-sm font-semibold border-t border-[#E6DAC6] hover:bg-[#FBF7F0]"
                   style={{ color: 'var(--shopli-orange-text)' }}
                 >
                   {c.allCategories}
@@ -347,104 +305,75 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             )}
           </div>
 
-          <Link
-            href={`/${currentRegion}/alternative`}
-            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
-            style={{ color: 'var(--shopli-navy)' }}
-          >
-            {c.cheaper}
-          </Link>
-
           {isWeeklyRegion(currentRegion) && (
-            <Link
-              href={`/${currentRegion}/weekly`}
-              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
-              style={{ color: 'var(--shopli-navy)' }}
-            >
+            <Link href={`/${currentRegion}/weekly`} className="hdr-link">
               {c.weekly}
             </Link>
           )}
 
           {currentRegion === 'il' && (
-            <Link
-              href="/il/aliexpress-deals"
-              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
-              style={{ color: 'var(--shopli-navy)' }}
-            >
+            <Link href="/il/aliexpress-deals" className="hdr-link">
               מבצעים השבוע
             </Link>
           )}
 
-          {/* Icon only until xl: the Hebrew row with the weekly deals link has no room for one more label. */}
-          <Link
-            href={deckPath(currentRegion)}
-            aria-label={deckNavLabel(lang)}
-            title={deckNavLabel(lang)}
-            className="px-2.5 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-            style={{ color: 'var(--shopli-navy)' }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="3" y="3" width="18" height="18" rx="4" />
-              <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
-              <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
-              <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-            </svg>
-            <span className="hidden xl:inline">{deckNavLabel(lang)}</span>
-          </Link>
-
-          <Link
-            href={`/${currentRegion}/game`}
-            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
-            style={{ color: 'var(--shopli-navy)' }}
-          >
-            {c.game}
-          </Link>
-
-          <Link
-            href={`/${currentRegion}/compare`}
-            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors"
-            style={{ color: 'var(--shopli-navy)' }}
-          >
+          <Link href={`/${currentRegion}/compare`} className="hdr-link">
             {c.compare}
           </Link>
+        </nav>
+
+        {/* Desktop search */}
+        <form
+          onSubmit={onSearch}
+          className={hideSearch ? 'hidden' : 'hidden lg:flex flex-1 max-w-md ms-auto'}
+          role="search"
+          toolname="search_site"
+          tooldescription="Search shopli for AliExpress products by keyword or by pasting an AliExpress link."
+        >
+          <div className="relative w-full">
+            <span
+              className="absolute top-1/2 -translate-y-1/2 start-4 pointer-events-none"
+              style={{ color: '#CFC7B8' }}
+              aria-hidden
+            >
+              <Icon name="search" size={16} />
+            </span>
+            <input
+              type="search"
+              toolparamdescription="Product keywords, or a full AliExpress product link."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={c.placeholder}
+              className="hdr-search w-full ps-10 pe-4 h-11 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors"
+              aria-label={c.searchProducts}
+            />
+          </div>
+        </form>
+
+        {/* Right side: wishlist, search (phone), region, menu */}
+        <div className="flex items-center gap-1 shrink-0">
           <Link
             href={`/${currentRegion}/wishlist`}
-            className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors inline-flex items-center gap-1.5 relative"
-            style={{ color: 'var(--shopli-navy)' }}
+            aria-label={c.wishlist}
+            title={c.wishlist}
+            className="hdr-icon relative"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
             </svg>
-            {c.wishlist}
             {wishlistCount > 0 && (
-              <span className="absolute -top-0.5 -end-0.5 min-w-[18px] h-[18px] rounded-full text-[10px] font-bold flex items-center justify-center px-1"
+              <span className="absolute top-1 end-1 min-w-[18px] h-[18px] rounded-full text-[10px] font-bold flex items-center justify-center px-1"
                 style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
               >
                 {wishlistCount > 99 ? '99+' : wishlistCount}
               </span>
             )}
           </Link>
-          {region.tgChannel && (
-            <a
-              href={`https://t.me/${region.tgChannel}`}
-              target="_blank"
-              rel="noopener"
-              className="px-2 xl:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors flex items-center gap-1.5"
-              style={{ color: 'var(--shopli-navy)' }}
-            >
-              <Icon name="telegram" size={14} />
-              {c.telegram}
-            </a>
-          )}
-        </nav>
 
-        {/* Right side — search (mobile) + region + menu */}
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
-            className="xl:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="lg:hidden hdr-icon"
             onClick={() => setSearchOpen(!searchOpen)}
-            style={{ color: 'var(--shopli-navy)' }}
             aria-label={c.search}
             aria-expanded={searchOpen}
           >
@@ -455,24 +384,21 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <button
               type="button"
               onClick={() => setRegionOpen(!regionOpen)}
-              className="flex items-center gap-1.5 px-2 sm:px-3 py-2 text-sm font-medium rounded-lg hover:bg-[#FFF4E4] transition-colors min-h-[44px]"
-              style={{ color: 'var(--shopli-navy)' }}
+              className="hdr-link flex items-center gap-1.5 min-h-[44px]"
               aria-label={c.selectRegion}
             >
               <Icon name={region.flag as any} size={18} />
-              <span className="hidden sm:inline">{region.label}</span>
+              <span className="hidden xl:inline">{region.label}</span>
               <Icon name="chevron-down" size={14} />
             </button>
 
             {regionOpen && (
               /* `end-0` is inset-inline-end, resolved against this element's OWN
-                 direction — so the `direction: ltr` that keeps the locale names
-                 readable was also flipping the anchor to the right edge. On the
-                 Hebrew site the button sits at the far left, and the 200px menu
-                 hung 52px off the viewport, clipping the flags. Direction now
-                 applies to the contents; the anchoring stays with the page. */
+                 direction, so the `direction: ltr` that keeps the locale names
+                 readable would also flip the anchor. Direction applies to the
+                 contents; the anchoring stays with the page. */
               <div
-                className="absolute top-full mt-1 end-0 bg-white border border-[#141414] rounded-xl shadow-lg overflow-hidden min-w-[200px] z-50"
+                className="absolute top-full mt-2 end-0 bg-white border border-[#E6DAC6] rounded-2xl shadow-lg overflow-hidden min-w-[200px] z-50"
               >
                 <div style={{ direction: 'ltr' }}>
                 {ALL_REGIONS.map((r) => (
@@ -483,12 +409,12 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                     className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
                       r.code === currentRegion
                         ? 'bg-orange-50 font-semibold'
-                        : 'hover:bg-[#FFF4E4]'
+                        : 'hover:bg-[#FBF7F0]'
                     }`}
                   >
                     <Icon name={`${r.code}-flag` as any} size={18} />
                     <div className="flex-1">
-                      <div className="font-medium" style={{ color: 'var(--shopli-navy)' }}>
+                      <div className="font-medium" style={{ color: 'var(--shopli-ink)' }}>
                         {r.label}
                       </div>
                       <div className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -507,9 +433,8 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
           <button
             type="button"
-            className="lg:hidden p-2.5 rounded-lg hover:bg-[#FFF4E4] min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="hdr-icon"
             onClick={() => setMenuOpen(!menuOpen)}
-            style={{ color: 'var(--shopli-navy)' }}
             aria-label={menuOpen ? (c.closeMenu) : (c.menu)}
             aria-expanded={menuOpen}
           >
@@ -520,7 +445,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
       {/* Mobile search bar */}
       {searchOpen && (
-        <div className="xl:hidden border-t border-[#141414] bg-white px-3 py-3">
+        <div className="lg:hidden border-t border-[#2a2a2a] bg-white px-3 py-3">
           <form onSubmit={onSearch} className="flex gap-2" role="search">
             <input
               ref={searchInputRef}
@@ -545,7 +470,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
       {/* Mobile nav */}
       {menuOpen && (
-        <div className="lg:hidden border-t border-[#141414] bg-white px-3 pb-4 pt-2 space-y-0.5 max-h-[80vh] overflow-y-auto">
+        <div className="border-t border-[#2a2a2a] bg-white px-3 pb-4 pt-2 space-y-0.5 max-h-[80vh] overflow-y-auto lg:absolute lg:end-6 lg:top-full lg:mt-2 lg:w-80 lg:rounded-2xl lg:border lg:border-[#E6DAC6] lg:shadow-lg" style={{ color: 'var(--shopli-ink)' }}>
           <Link
             href={`/${currentRegion}`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
