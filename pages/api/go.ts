@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { goTarget, goProductId, isBotUserAgent, isTrackedExit, aliexpressItemId, assistantAgent } from '../../lib/out-link';
+import { goTarget, goProductId, goOfferId, isBotUserAgent, isTrackedExit, aliexpressItemId, assistantAgent } from '../../lib/out-link';
+import { isStoreId } from '../../lib/stores';
+import { storeOfferLink } from '../../lib/store-offers';
 import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks } from '../../lib/aliexpress';
 import { fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
@@ -7,12 +9,25 @@ import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  const id = goProductId(req.query.id);
-  const target = id ? null : goTarget(req.query.u);
-  if (!id && !target) return res.status(400).send('Bad link');
   const ua = req.headers['user-agent'];
   // An assistant buying for a person is a shopper; crawlers are not.
   const agent = assistantAgent(ua, req.headers['signature-agent']);
+
+  // Another store's offer: its tracked link comes from that store's feed, never from the request.
+  if (req.query.store !== undefined) {
+    const store = req.query.store;
+    const offerId = goOfferId(req.query.oid);
+    const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : '';
+    if (!isStoreId(store) || !offerId || !region) return res.status(400).send('Bad link');
+    if (!agent && isBotUserAgent(ua)) return res.status(403).send('Not for crawlers');
+    const link = await storeOfferLink(store, region, offerId);
+    if (!link) return res.redirect(302, `/${region}`);
+    return res.redirect(302, link);
+  }
+
+  const id = goProductId(req.query.id);
+  const target = id ? null : goTarget(req.query.u);
+  if (!id && !target) return res.status(400).send('Bad link');
   if (!agent && isBotUserAgent(ua)) return res.status(403).send('Not for crawlers');
 
   // Clicks on our own pages are recorded by the page script; this catches links shared elsewhere.

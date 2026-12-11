@@ -40,6 +40,19 @@ export function outHref(link: string): string {
 export const railBuyHref = (productId: string, region: string) =>
   `${GO_PATH}?id=${encodeURIComponent(productId)}&region=${encodeURIComponent(region)}`;
 
+/**
+ * Buy exit for another store's offer (lib/stores.ts). /api/go looks the
+ * tracked link up from the store's own feed, so no outside URL rides in the link.
+ */
+export const storeBuyHref = (store: string, offerId: string, region: string) =>
+  `${GO_PATH}?store=${encodeURIComponent(store)}&oid=${encodeURIComponent(offerId)}&region=${encodeURIComponent(region)}`;
+
+/** An offer id from a store feed as /api/go accepts it, or null. */
+export function goOfferId(v: string | string[] | null | undefined): string | null {
+  const s = Array.isArray(v) ? v[0] : v;
+  return s && s.length <= 200 && /^[\w.:\-/]+$/.test(s) ? s : null;
+}
+
 /** Item id of an AliExpress item URL, or null. */
 export function aliexpressItemId(link: string | null | undefined): string | null {
   const url = aliexpressUrl(link);

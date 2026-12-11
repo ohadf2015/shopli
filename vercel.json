@@ -24,7 +24,8 @@
     { "path": "/api/cron/trend-articles", "schedule": "20 6 * * *" },
     { "path": "/api/cron/trend-pages", "schedule": "40 5 * * *" },
     { "path": "/api/cron/personal-picks", "schedule": "0 8 * * 4" },
-    { "path": "/api/cron/indexnow", "schedule": "0 7 * * *" }
+    { "path": "/api/cron/indexnow", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/store-feeds", "schedule": "30 2 * * *" }
   ],
   "functions": {
     "pages/api/cron/trend-snapshot.ts": { "maxDuration": 300 },
@@ -41,6 +42,7 @@
     "pages/api/cron/trend-articles.ts": { "maxDuration": 300 },
     "pages/api/cron/trend-pages.ts": { "maxDuration": 300 },
     "pages/api/cron/personal-picks.ts": { "maxDuration": 300 },
-    "pages/api/cron/indexnow.ts": { "maxDuration": 120 }
+    "pages/api/cron/indexnow.ts": { "maxDuration": 120 },
+    "pages/api/cron/store-feeds.ts": { "maxDuration": 300 }
   }
 }

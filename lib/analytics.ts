@@ -449,9 +449,13 @@ export function installClickTracking(): () => void {
     if (!anchor) return;
 
     let url: URL;
+    // Another store's offer (lib/stores.ts): the link is looked up at redirect time.
+    let store: string | null = null;
     try {
       url = new URL(anchor.href, window.location.origin);
-      if (url.origin === window.location.origin && url.pathname === GO_PATH) {
+      store = url.origin === window.location.origin && url.pathname === GO_PATH ? url.searchParams.get('store') : null;
+      // For another store, keep the redirect URL: the store name says where it goes.
+      if (!store && url.origin === window.location.origin && url.pathname === GO_PATH) {
         // ?id= links get their promotion link at redirect time, so the host is known.
         url = url.searchParams.get('id')
           ? new URL('https://s.click.aliexpress.com/')
@@ -463,7 +467,7 @@ export function installClickTracking(): () => void {
 
     const page = window.location.pathname;
 
-    if (isAffiliateUrl(url)) {
+    if (store || isAffiliateUrl(url)) {
       const card = anchor.closest('[data-product-id], .product-card') as HTMLElement | null;
       const attr = (el: HTMLElement | null, name: string) =>
         el?.getAttribute(name) || anchor.getAttribute(name) || undefined;
@@ -478,14 +482,16 @@ export function installClickTracking(): () => void {
         placement: anchor.getAttribute('data-cta') || undefined,
         position: cardPosition(card, anchor),
         page,
-        link_host: url.hostname,
+        link_host: store || url.hostname,
+        store: store || 'aliexpress',
         // The product-page row (instead, with, surprise) that led to this product in this tab.
         via: viaFor(attr(card, 'data-product-id')),
       };
       trackConversion('affiliate_click', baseProps);
       // Our own copy of the click, which the daily order sync matches purchases against;
       // the PostHog ids let an order event join the visit and its recording.
-      try {
+      // Only AliExpress orders are matched to these rows, so another store's click stays out.
+      if (!store) try {
         const ph = window.posthog;
         navigator.sendBeacon?.('/api/click', JSON.stringify({
           product_id: baseProps.product_id,

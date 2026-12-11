@@ -12,6 +12,9 @@ import PriceDropAlert from '../../../components/PriceDropAlert';
 import LandedCostBadge from '../../../components/LandedCostBadge';
 import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
+import OtherStoreLine from '../../../components/OtherStoreLine';
+import { findOtherStoreOffer, type OtherStoreOffer } from '../../../lib/store-offers';
+import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory } from '../../../lib/trend-velocity';
@@ -69,6 +72,7 @@ interface ProductPageProps {
   rail: { tier: RecommendTier; items: Recommendation[] };
   picks: PdpPickSets | null;
   reviews: ProductReviews | null;
+  otherStore: OtherStoreOffer | null;
   verdict: Verdict;
   drop: DropProof | null;
   sparkline: { solid: string[]; gaps: string[] };
@@ -101,6 +105,7 @@ export default function ProductPage({
   rail,
   picks,
   reviews,
+  otherStore,
   verdict,
   drop,
   sparkline,
@@ -378,6 +383,16 @@ export default function ProductPage({
                 {copy.cta}
                 <Icon name="external" size={16} rtl={rtl} />
               </a>
+              {otherStore && (
+                <OtherStoreLine
+                  offer={otherStore}
+                  region={region}
+                  lang={lang}
+                  currencySymbol={config.currencySymbol}
+                  ourPrice={product.price}
+                  productId={product.id}
+                />
+              )}
               {trust.length > 0 && (
                 <p className="mt-3 text-sm font-medium flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--shopli-navy)' }}>
                   {trust.map((t) => (
@@ -670,7 +685,9 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // enriches the page, it must never be why the page is slow or blank.
   const related = relatedCollections(product);
   const feedName = (c: CollectionDef) => c.name?.[lang] || c.name?.en || c.slug;
-  const [reviews, history, rail, family] = await Promise.all([
+  // A similar item at another store, only where that store's feed is set up (lib/stores.ts).
+  const otherStores = storesIn(region);
+  const [reviews, history, rail, family, otherStore] = await Promise.all([
     getProductReviews(productId, region, { timeoutMs: 2500 }),
     // Time-boxed: a cold database must not hold the page; no history just
     // means "new to our tracking".
@@ -713,6 +730,17 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     // Other listings of this item, to tell a thin or duplicate page from a real one.
     // Null (timed out or failed) leaves the page indexable: no answer is not a verdict.
     Promise.race([getFamily(productId, region), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))]),
+    otherStores.length
+      ? capped(
+          findOtherStoreOffer(
+            { title: product.originalTitle || product.title, price: product.price, currency: product.currency || config.currency },
+            region,
+            otherStores
+          ),
+          null,
+          800
+        )
+      : Promise.resolve(null),
   ]);
   // Cache at the edge so repeat views don't re-hit the AliExpress API — but
   // only once we actually have a product. This header used to be set before
@@ -775,6 +803,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       rail: rail ? { tier: rail.tier, items: rail.items } : { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
       picks: rail?.picks ?? null,
       reviews,
+      otherStore,
       verdict,
       drop,
       indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId },
