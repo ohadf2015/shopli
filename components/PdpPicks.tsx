@@ -50,6 +50,8 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
   const pool = cards.surprise.filter((c) => !instead.some((x) => x.productId === c.productId) && !others.some((x) => x.productId === c.productId));
   const single = !(showInstead && showWith);
   const per = single ? ROW_CARDS + 2 : ROW_CARDS;
+  // The surprise card takes the last place in the second row, or in the only one.
+  const withCount = single ? per : per - 1;
 
   useEffect(() => (ref.current ? trackRails(ref.current, region) : undefined), [region, source.id]);
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
           region,
           product_id: source.id,
           instead: showInstead ? Math.min(instead.length, per) : 0,
-          with: showWith ? Math.min(others.length, per - 1) : 0,
+          with: showWith ? Math.min(others.length, withCount) : 0,
           surprise: pool.length,
           personalized,
         });
@@ -89,8 +91,11 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
   };
   const current = shown[shown.length - 1];
 
-  const cols = layout === 'phone' ? 'auto-cols-[9.5rem]' : 'auto-cols-[11rem]';
-  const rowClass = `grid grid-flow-col ${cols} gap-3 overflow-x-auto overscroll-x-contain pb-1`;
+  // Phones scroll a row sideways; desktop shows the whole row, so no scrollbar sits under it.
+  const rowClass =
+    layout === 'phone'
+      ? 'grid grid-flow-col auto-cols-[9.5rem] gap-3 items-start overflow-x-auto overscroll-x-contain pb-1'
+      : `grid ${single ? 'grid-cols-6' : 'grid-cols-3'} gap-3 items-start`;
   const item = (row: PickRow, c: PickCard, i: number, badge?: string) => (
     <RailCard
       key={c.productId}
@@ -150,7 +155,7 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
       className={layout === 'phone' ? 'md:hidden flex flex-col gap-6 mb-6' : `hidden md:grid gap-8 mt-12 ${single ? '' : 'md:grid-cols-2'}`}
     >
       {showInstead && block(`${idp}-instead`, t.instead, [...instead.slice(0, per).map((c, i) => item('instead', c, i)), ...(showWith ? [] : [surprise])])}
-      {showWith && block(`${idp}-with`, t.with, [...others.slice(0, per - 1).map((c, i) => item('with', c, i)), surprise])}
+      {showWith && block(`${idp}-with`, t.with, [...others.slice(0, withCount).map((c, i) => item('with', c, i)), surprise])}
     </section>
   );
 }
