@@ -96,16 +96,11 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
     layout === 'phone'
       ? 'grid grid-flow-col auto-cols-[9.5rem] gap-3 items-start overflow-x-auto overscroll-x-contain pb-1'
       : `grid ${single ? 'grid-cols-6' : 'grid-cols-3'} gap-3 items-start`;
+  // The wrapper keeps each card at its own height, so the order line sits under the price, not at the row's foot.
   const item = (row: PickRow, c: PickCard, i: number, badge?: string) => (
-    <RailCard
-      key={c.productId}
-      c={{ ...c, badge }}
-      region={region}
-      sym={sym}
-      rtl={rtl}
-      rail={`pdp_${row}`}
-      onClick={open(row, c, i + 1)}
-    />
+    <div key={c.productId}>
+      <RailCard c={{ ...c, badge }} region={region} sym={sym} rtl={rtl} rail={`pdp_${row}`} onClick={open(row, c, i + 1)} />
+    </div>
   );
 
   const surprise = pool.length ? (
