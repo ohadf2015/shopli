@@ -34,6 +34,17 @@ MAIL_POSTAL_ADDRESS=
 AI_GATEWAY_API_KEY=
 OPENROUTER_API_KEY=
 
+# Other stores (optional, docs/OTHER-STORES.md). One CSV product feed link
+# per region; a region without one shows AliExpress only.
+SHEIN_FEED_URL_US=
+SHEIN_FEED_URL_UK=
+SHEIN_FEED_URL_FR=
+SHEIN_FEED_URL_IL=
+SHEIN_FEED_URL_DE=
+SHEIN_FEED_URL_IT=
+SHEIN_FEED_URL_ES=
+SHEIN_FEED_URL_EU=
+
 # Site and analytics
 NEXT_PUBLIC_SITE_URL=
 NEXT_PUBLIC_API_URL=
