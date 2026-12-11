@@ -23,8 +23,12 @@ const posthogId = (v: unknown) => (typeof v === 'string' && POSTHOG_ID_RE.test(v
 
 export const countryCode = (v: unknown) => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) ? v : '');
 
-/** The buy click a page reported, or null for anything we should not store. */
-export function parseClick(body: unknown, userAgent: string | undefined, country: unknown): NewClick | null {
+/**
+ * The buy click a page reported, or null for anything we should not store.
+ * `assistant` is set when the request is an assistant acting for a person
+ * (lib/out-link.ts assistantAgent); its agent string is not a crawler's.
+ */
+export function parseClick(body: unknown, userAgent: string | undefined, country: unknown, assistant = false): NewClick | null {
   let b: any = body;
   try {
     if (typeof b === 'string') b = JSON.parse(b);
@@ -32,7 +36,7 @@ export function parseClick(body: unknown, userAgent: string | undefined, country
     return null;
   }
   const productId = goProductId(b?.product_id);
-  if (!productId || isBotUserAgent(userAgent)) return null;
+  if (!productId || (!assistant && isBotUserAgent(userAgent))) return null;
   const path = typeof b.path === 'string' && PATH_RE.test(b.path) ? b.path : '';
   const placement = typeof b.placement === 'string' && PLACEMENT_RE.test(b.placement) ? b.placement : null;
   const click: NewClick = { productId, path, placement, country: countryCode(country) };

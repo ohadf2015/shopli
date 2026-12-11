@@ -54,7 +54,7 @@ function linesOf(input: unknown): Line[] {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export const HOW_TO_BUY =
-  'AliExpress has no link that puts several items in a shopper\'s cart at once. Open each buyUrl in step order, add the item to the AliExpress cart, then pay once in that cart.';
+  'AliExpress has no link that puts several items in a shopper\'s cart at once. Open each buyUrl in step order in the browser where the person will pay, add the item to the AliExpress cart, then pay once in that cart. AliExpress credits the purchase to the browser that arrived through buyUrl.';
 
 /**
  * The products a person chose, made into one AliExpress order: the buy link for
