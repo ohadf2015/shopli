@@ -5,6 +5,7 @@ import { today } from '../../lib/discovery-learn';
 import { watchProduct } from '../../lib/trend-velocity';
 import { isValidRegion } from '../../lib/regions';
 import { capped } from '../../lib/api-cache';
+import { slotFromCookie } from '../../lib/partner-slots';
 
 export const config = { api: { bodyParser: { sizeLimit: '2kb' } } };
 
@@ -18,6 +19,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const click = parseClick(req.body, req.headers['user-agent'], req.headers['x-vercel-ip-country']);
   if (click && (!site || site === 'same-origin') && budget.left(ip, today())) {
     budget.spend(ip, 1);
+    const via = slotFromCookie(req.cookies);
+    if (via) click.via = via;
     const region = /^\/([a-z]{2})\/product\//.exec(click.path)?.[1];
     await Promise.all([
       recordClick(click),

@@ -11,6 +11,8 @@ export interface Click {
   distinctId?: string | null;
   /** The Growth Radar visitor, so the order event joins the visit Growth Radar saw arrive. */
   grId?: string | null;
+  /** The partner app slot whose card brought the shopper here (from the slot cookie), so an order can be credited to it. */
+  via?: string | null;
 }
 export type NewClick = Omit<Click, 'at'>;
 
@@ -54,7 +56,7 @@ export async function ensureClicksTable(sql: any): Promise<void> {
       placement  TEXT
     )`;
   await sql`CREATE INDEX IF NOT EXISTS affiliate_clicks_clicked_at ON affiliate_clicks (clicked_at)`;
-  await sql`ALTER TABLE affiliate_clicks ADD COLUMN IF NOT EXISTS session_id TEXT, ADD COLUMN IF NOT EXISTS distinct_id TEXT, ADD COLUMN IF NOT EXISTS gr_id TEXT`;
+  await sql`ALTER TABLE affiliate_clicks ADD COLUMN IF NOT EXISTS session_id TEXT, ADD COLUMN IF NOT EXISTS distinct_id TEXT, ADD COLUMN IF NOT EXISTS gr_id TEXT, ADD COLUMN IF NOT EXISTS via TEXT`;
 }
 
 let ensured = false;
@@ -68,8 +70,8 @@ export async function recordClick(c: NewClick, sql: any = db()): Promise<void> {
       ensured = true;
     }
     await sql`
-      INSERT INTO affiliate_clicks (product_id, country, path, placement, session_id, distinct_id, gr_id)
-      VALUES (${c.productId}, ${c.country || ''}, ${c.path}, ${c.placement}, ${c.sessionId ?? null}, ${c.distinctId ?? null}, ${c.grId ?? null})`;
+      INSERT INTO affiliate_clicks (product_id, country, path, placement, session_id, distinct_id, gr_id, via)
+      VALUES (${c.productId}, ${c.country || ''}, ${c.path}, ${c.placement}, ${c.sessionId ?? null}, ${c.distinctId ?? null}, ${c.grId ?? null}, ${c.via ?? null})`;
   } catch (e) {
     console.warn('affiliate click not stored', String(e).slice(0, 300));
   }
