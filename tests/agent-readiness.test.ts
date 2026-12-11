@@ -35,10 +35,13 @@ test('buyUrl is always an /api/go link: tracked link, bare item link, placeholde
     assert.ok(viaGo(out.buyUrl), `link ${JSON.stringify(link)} -> ${out.buyUrl}`);
     noBareAliexpress(out);
   }
-  assert.match(agentProduct(base, 'uk').buyUrl!, /u=https%3A%2F%2Fs\.click\.aliexpress\.com/);
+  // The short by-id link, so an assistant can copy it whole; the tracked link is the fallback.
+  assert.equal(agentProduct(base, 'uk').buyUrl, agentBuyUrlById(ID1, 'uk'));
+  assert.ok(agentProduct(base, 'uk').buyUrl!.length < 120);
   assert.equal(agentBuyUrlById(ID1, 'uk'), `${SITE_URL}/api/go?id=${ID1}&src=agent&pid=${ID1}&region=uk`);
   assert.equal(agentBuyUrlById('not-an-id', 'uk'), null);
   assert.equal(agentBuyLink(undefined, ID1, 'us'), agentBuyUrlById(ID1, 'us'));
+  assert.match(agentBuyLink(TRACKED, 'not-an-id', 'us')!, /u=https%3A%2F%2Fs\.click\.aliexpress\.com/);
 });
 
 test('get_price_drops picks carry buyUrl', () => {
@@ -183,6 +186,10 @@ test('robots.txt allows AI search bots and /mcp, and does not block training bot
     assert.ok(g, bot);
     assert.ok(!g!.includes('Disallow: /'), `${bot} is allowed by default`);
   }
+  for (const assistant of ['ChatGPT-User', 'Claude-User', 'Perplexity-User']) {
+    assert.ok(groupFor(assistant)!.includes('Allow: /api/go'), `${assistant} may follow buy links`);
+  }
+  for (const crawler of ['OAI-SearchBot', 'GPTBot', '*']) assert.ok(!groupFor(crawler)!.includes('Allow: /api/go'), crawler);
   const star = groupFor('*')!;
   assert.ok(star.includes('Allow: /mcp') && star.includes('Allow: /sitemap.md') && star.includes('Allow: /api/mcp'));
   assert.match(robots, /^Sitemap: https:\/\/www\.tryshopli\.com\/sitemap\.xml$/m);

@@ -19,16 +19,31 @@ Allow: /.well-known/
 Disallow: /admin/
 Disallow: /api/
 
-# AI search and assistant fetches (allowed).
-User-agent: OAI-SearchBot
+# Assistants fetching for one person: they may also follow /api/go, the buy
+# link that sends that person on to AliExpress.
 User-agent: ChatGPT-User
-User-agent: Claude-SearchBot
 User-agent: Claude-User
-User-agent: PerplexityBot
 User-agent: Perplexity-User
+User-agent: MistralAI-User
+Allow: /
+Allow: /api/go
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.md
+Allow: /mcp
+Allow: /api/products/
+Allow: /api/mcp
+Allow: /openapi.json
+Allow: /.well-known/
+Disallow: /admin/
+Disallow: /api/
+
+# AI search indexes (allowed).
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
 User-agent: Applebot
 User-agent: DuckAssistBot
-User-agent: MistralAI-User
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt

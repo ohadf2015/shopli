@@ -66,6 +66,46 @@ export function isBotUserAgent(ua: string | undefined): boolean {
 }
 
 /**
+ * Assistants that fetch or browse for one person at a time, by the user agent
+ * each publishes for those requests (not their crawlers). ChatGPT-User's agent
+ * string links openai.com/bot, so the crawler check alone would refuse it.
+ */
+const ASSISTANT_UAS: Array<[RegExp, string]> = [
+  [/ChatGPT-User\//i, 'chatgpt'],
+  [/Claude-User\//i, 'claude'],
+  [/Perplexity-User\//i, 'perplexity'],
+  [/MistralAI-User\//i, 'mistral'],
+];
+
+/** Hosts of agents that sign their requests (Web Bot Auth `Signature-Agent`). */
+const SIGNATURE_AGENTS: Array<[RegExp, string]> = [
+  [/(^|\.)chatgpt\.com$/i, 'chatgpt'],
+  [/(^|\.)openai\.com$/i, 'chatgpt'],
+  [/(^|\.)anthropic\.com$/i, 'claude'],
+  [/(^|\.)claude\.ai$/i, 'claude'],
+  [/(^|\.)perplexity\.ai$/i, 'perplexity'],
+];
+
+/**
+ * The assistant a request comes from when it acts for a person (following a buy
+ * link it was given, or a browser it drives), else null. Such a visit is a
+ * shopper, so the buy redirect lets it through and records which assistant.
+ */
+export function assistantAgent(ua: string | undefined, signatureAgent?: string | string[]): string | null {
+  for (const [re, name] of ASSISTANT_UAS) if (ua && re.test(ua)) return name;
+  const sig = String(Array.isArray(signatureAgent) ? signatureAgent[0] : signatureAgent ?? '').replace(/^"|"$/g, '').trim();
+  if (!sig) return null;
+  let host = '';
+  try {
+    host = new URL(/^https?:\/\//i.test(sig) ? sig : `https://${sig}`).hostname;
+  } catch {
+    return null;
+  }
+  for (const [re, name] of SIGNATURE_AGENTS) if (re.test(host)) return name;
+  return null;
+}
+
+/**
  * Path of the redirect that sends a shopper to one product through Shopli's
  * affiliate link. /api/go asks AliExpress for a promotion link at click time,
  * so this works for any product id, including ones whose tracked link was never

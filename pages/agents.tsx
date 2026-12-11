@@ -87,7 +87,7 @@ export default function AgentsPage({ tools }: Props) {
         </ul>
 
         <p className="text-sm leading-relaxed" style={gray}>
-          Shopli is an AliExpress affiliate. Product and buy links the tools return carry its tracking, and it earns a commission on purchases made through them.
+          To buy for someone, open a product's buy link in the browser where they will pay, theirs or the one you drive for them: AliExpress credits the purchase to the browser that arrived through it. Shopli is an AliExpress affiliate and earns a commission on purchases made through its links.
         </p>
       </main>
     </>
