@@ -5,6 +5,7 @@ import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
 import PdpRail from '../../../components/PdpRail';
+import PdpPicks, { hasPdpPicks } from '../../../components/PdpPicks';
 import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import PriceDropAlert from '../../../components/PriceDropAlert';
@@ -20,7 +21,8 @@ import { productImage } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
-import { recommendFromCatalogue, type Recommendation, type RecommendTier } from '../../../lib/recommend';
+import { pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
+import { BROAD_SETS } from '../../../lib/pdp-picks';
 import { withHebrewTitles } from '../../../lib/hebrew-titles';
 import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
@@ -65,6 +67,7 @@ interface ProductPageProps {
   faq: FaqItem[];
   related: Array<{ slug: string; name: string }>;
   rail: { tier: RecommendTier; items: Recommendation[] };
+  picks: PdpPickSets | null;
   reviews: ProductReviews | null;
   verdict: Verdict;
   drop: DropProof | null;
@@ -96,6 +99,7 @@ export default function ProductPage({
   faq,
   related,
   rail,
+  picks,
   reviews,
   verdict,
   drop,
@@ -420,6 +424,10 @@ export default function ProductPage({
               currencySymbol={config.currencySymbol}
             />
 
+            {hasPdpPicks(picks) && (
+              <PdpPicks region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} layout="phone" />
+            )}
+
 
             <div className="flex flex-wrap gap-3 mb-6">
               {product.freeShipping && (
@@ -453,6 +461,10 @@ export default function ProductPage({
           </div>
         </div>
 
+        {hasPdpPicks(picks) && (
+          <PdpPicks region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} layout="desktop" />
+        )}
+
         {/* What buyers say — real reviews, clearly attributed to AliExpress */}
         {reviews && (
           <div id="buyer-reviews" className="scroll-mt-24">
@@ -480,15 +492,17 @@ export default function ProductPage({
           </dl>
         </section>
 
-        <PdpRail
-          region={region}
-          tier={rail.tier}
-          items={rail.items}
-          heading={rail.tier === 'similar' ? copy.similar : copy.popular}
-          currencySymbol={config.currencySymbol}
-          rtl={rtl}
-          lang={lang}
-        />
+        {!hasPdpPicks(picks) && (
+          <PdpRail
+            region={region}
+            tier={rail.tier}
+            items={rail.items}
+            heading={rail.tier === 'similar' ? copy.similar : copy.popular}
+            currencySymbol={config.currencySymbol}
+            rtl={rtl}
+            lang={lang}
+          />
+        )}
 
         {/* FAQ */}
         <section className="mt-8 fade-in" aria-label="FAQ">
@@ -655,6 +669,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // pays a live fetch. Bounded tightly and null on any failure — this section
   // enriches the page, it must never be why the page is slow or blank.
   const related = relatedCollections(product);
+  const feedName = (c: CollectionDef) => c.name?.[lang] || c.name?.en || c.slug;
   const [reviews, history, rail, family] = await Promise.all([
     getProductReviews(productId, region, { timeoutMs: 2500 }),
     // Time-boxed: a cold database must not hold the page; no history just
@@ -667,21 +682,27 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     capped(
       getRecommendationCatalogue(region).then(async (catalogue) => {
         if (!catalogue) return null;
-        const { tier, items } = recommendFromCatalogue(
-          [{
-            id: productId,
-            title: product.title,
-            price: product.price,
-            currency: product.currency || config.currency,
-            categoryPath: product.categoryPath,
-            // The feed names a product's collection the way the daily sweep does.
-            collection: related[0] ? related[0].name?.[lang] || related[0].name?.en || related[0].slug : '',
-          }],
-          catalogue,
-          { spreadKey: productId }
-        );
-        const titled = await withHebrewTitles(region, items, (i) => i.productId);
-        return { tier, items: titled.map((i) => (i.currency === config.currency ? i : { ...i, price: null })) };
+        const seed = {
+          id: productId,
+          title: product.title,
+          price: product.price,
+          currency: product.currency || config.currency,
+          categoryPath: product.categoryPath,
+          // The feed names a product's collection the way the daily sweep does.
+          collection: related[0] ? feedName(related[0]) : '',
+        };
+        const { tier, items } = recommendFromCatalogue([seed], catalogue, { spreadKey: productId });
+        const set = related.find((c) => !BROAD_SETS.has(c.slug));
+        const found = pdpPicksFromCatalogue({ ...seed, theme: set ? feedName(set) : '' }, catalogue, { spreadKey: productId });
+        const local = (i: Recommendation) => (i.currency === config.currency ? i : { ...i, price: null });
+        const lists = [items, found.instead, found.with, found.surprise];
+        // One lookup for every list; then cut back at the same lengths.
+        const all = (await withHebrewTitles(region, lists.flat(), (i) => i.productId)).map(local);
+        const [titled, instead, withIt, surprise] = lists.map((l, n) => {
+          const at = lists.slice(0, n).reduce((sum, x) => sum + x.length, 0);
+          return all.slice(at, at + l.length);
+        });
+        return { tier, items: titled, picks: { instead, with: withIt, surprise } };
       }).catch((e) => {
         console.warn('pdp rail failed', region, String(e).slice(0, 300));
         return null;
@@ -751,7 +772,8 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       cons,
       faq: product ? buildPdpFaq(product, rtl) : [],
       related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
-      rail: rail ?? { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
+      rail: rail ? { tier: rail.tier, items: rail.items } : { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
+      picks: rail?.picks ?? null,
       reviews,
       verdict,
       drop,
