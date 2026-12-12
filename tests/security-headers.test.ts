@@ -49,3 +49,8 @@ test('the CSP never allows eval and keeps the page unframeable', async () => {
   assert.deepEqual(csp['frame-ancestors'], ["'none'"]);
   assert.deepEqual(csp['object-src'], ["'none'"]);
 });
+
+test('every featured-on entry has a badge image, so none shows as a bare text link', () => {
+  const { FEATURED_ON } = require('../lib/featured-on');
+  for (const b of FEATURED_ON) assert.ok(b.img, `${b.name} has a badge image`);
+});
