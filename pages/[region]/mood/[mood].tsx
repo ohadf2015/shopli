@@ -186,6 +186,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
               locale={lang}
               rtl={rtl}
               size="md"
+              googleFavorites
             />
           </div>
         </div>

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Header from './Header';
 import SeoHead from './SeoHead';
 import ProductCard from './ProductCard';
+import ShareBar from './ShareBar';
 import type { RegionCode, RegionConfig } from '../lib/regions';
 import { breadcrumbJsonLd, SITE_URL } from '../lib/seo';
 import { emptyReport, INFLATED_LIMIT, REAL_DROP_MIN_PCT, RAISE_MIN_PCT, VISIBLE_CUT_PCT, type SaleReport } from '../lib/sale-report';
@@ -89,6 +90,7 @@ export default function SaleReportView({ region, config, report: loaded }: SaleR
           <p className="text-base max-w-3xl" style={gray}>
             {c.lead}
           </p>
+          <ShareBar title={c.h1} url={pageUrl} description={description} pageType="blog" region={region} locale={config.lang} rtl={rtl} googleFavorites className="mt-4" />
         </header>
 
         {!ready && (
