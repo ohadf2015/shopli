@@ -9,13 +9,56 @@ import { isWeeklyRegion, todayUtc } from '../../../lib/weekly';
 import { saleReportPromoVisible } from '../../../lib/sale-report';
 import SaleReportPromo from '../../../components/SaleReportPromo';
 
+const HEAD: Record<string, { title: string; description: string; h1: string; sub: string }> = {
+  en: {
+    title: 'Shopli Blog — Buying Guides & Comparisons',
+    description: 'Expert buying guides, product comparisons, and money-saving tips for AliExpress shopping',
+    h1: 'Shopli Blog',
+    sub: 'Expert buying guides, deep-dive comparisons, and money-saving tips — so you shop smarter',
+  },
+  he: {
+    title: 'בלוג שופלי — מדריכי קנייה והשוואות',
+    description: 'מדריכי קנייה מומחים, השוואות מוצרים, וטיפים לחיסכון בקניות מאליאקספרס',
+    h1: 'בלוג שופלי',
+    sub: 'מדריכי קנייה מומחים, השוואות מעמיקות, וטיפים לחיסכון — הכל כדי שתקנו חכם יותר',
+  },
+  fr: {
+    title: 'Blog Shopli : guides d’achat et comparatifs',
+    description: 'Guides d’achat et comparatifs de produits pour acheter sur AliExpress, avec des conseils pour payer moins cher.',
+    h1: 'Blog Shopli',
+    sub: 'Guides d’achat, comparatifs détaillés et conseils pour payer moins cher sur AliExpress.',
+  },
+  de: {
+    title: 'Shopli Blog: Kaufberatung und Vergleiche',
+    description: 'Kaufberatung und Produktvergleiche für den Einkauf bei AliExpress, mit Tipps, wie Sie weniger bezahlen.',
+    h1: 'Shopli Blog',
+    sub: 'Kaufberatung, ausführliche Vergleiche und Tipps, wie Sie bei AliExpress weniger bezahlen.',
+  },
+  es: {
+    title: 'Blog de Shopli: guías de compra y comparativas',
+    description: 'Guías de compra y comparativas de productos para comprar en AliExpress, con consejos para pagar menos.',
+    h1: 'Blog de Shopli',
+    sub: 'Guías de compra, comparativas a fondo y consejos para pagar menos en AliExpress.',
+  },
+  it: {
+    title: 'Blog di Shopli: guide all’acquisto e confronti',
+    description: 'Guide all’acquisto e confronti tra prodotti per comprare su AliExpress, con consigli per spendere meno.',
+    h1: 'Blog di Shopli',
+    sub: 'Guide all’acquisto, confronti approfonditi e consigli per spendere meno su AliExpress.',
+  },
+  ru: {
+    title: 'Блог Shopli: гиды по покупкам и сравнения',
+    description: 'Гиды по покупкам и сравнения товаров для покупок на AliExpress, с советами, как заплатить меньше.',
+    h1: 'Блог Shopli',
+    sub: 'Гиды по покупкам, подробные сравнения и советы, как заплатить меньше на AliExpress.',
+  },
+};
+
 export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, saleReport }: any) {
   const lang = config?.lang || 'en';
 
-  const title = rtl ? 'בלוג שופלי — מדריכי קנייה והשוואות' : 'Shopli Blog — Buying Guides & Comparisons';
-  const description = rtl
-    ? 'מדריכי קנייה מומחים, השוואות מוצרים, וטיפים לחיסכון בקניות מאליאקספרס'
-    : 'Expert buying guides, product comparisons, and money-saving tips for AliExpress shopping';
+  const head = HEAD[lang] || HEAD.en;
+  const { title, description } = head;
 
   const pageUrl = `${SITE_URL}/${region}/blog`;
   const structuredData = breadcrumbJsonLd([
@@ -37,10 +80,10 @@ export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, s
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
         <div className="mb-12">
           <h1 className="text-3xl md:text-5xl font-extrabold mb-4" style={{ color: 'var(--shopli-navy)' }}>
-            {rtl ? 'בלוג שופלי' : 'Shopli Blog'}
+            {head.h1}
           </h1>
           <p className="text-lg max-w-2xl" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {rtl ? 'מדריכי קנייה מומחים, השוואות מעמיקות, וטיפים לחיסכון — הכל כדי שתקנו חכם יותר' : 'Expert buying guides, deep-dive comparisons, and money-saving tips — so you shop smarter'}
+            {head.sub}
           </p>
         </div>
 

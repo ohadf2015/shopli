@@ -10,9 +10,10 @@ interface PrivacyPageProps {
   rtl: boolean;
 }
 
-const CONTENT: Record<string, { title: string; heading: string; sections: Array<{ title: string; content: string[] }> }> = {
+const CONTENT: Record<string, { title: string; description: string; heading: string; sections: Array<{ title: string; content: string[] }> }> = {
   en: {
     title: 'Privacy Policy',
+    description: "What Shopli records when you browse and click through to AliExpress, what price alerts keep, and how to ask for your data to be deleted.",
     heading: 'Privacy Policy',
     sections: [
       {
@@ -75,6 +76,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   he: {
     title: 'מדיניות פרטיות',
+    description: "מה שופלי שומר כשאתם גולשים ועוברים לאליאקספרס, מה נשמר כשנרשמים להתראות מחיר, ואיך מבקשים למחוק את המידע שלכם.",
     heading: 'מדיניות פרטיות',
     sections: [
       {
@@ -137,6 +139,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   fr: {
     title: 'Politique de confidentialité',
+    description: "Ce que Shopli enregistre quand vous naviguez ou cliquez vers AliExpress, ce que gardent les alertes de prix et comment demander la suppression.",
     heading: 'Politique de confidentialité',
     sections: [
       {
@@ -199,6 +202,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   de: {
     title: 'Datenschutzerklärung',
+    description: "Was Shopli speichert, wenn Sie surfen oder zu AliExpress weiterklicken, was Preisalarme behalten und wie Sie die Löschung beantragen.",
     heading: 'Datenschutzerklärung',
     sections: [
       {
@@ -261,6 +265,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   es: {
     title: 'Política de privacidad',
+    description: "Qué registra Shopli cuando navegas o haces clic hacia AliExpress, qué guardan las alertas de precio y cómo pedir que se borren tus datos.",
     heading: 'Política de privacidad',
     sections: [
       {
@@ -323,6 +328,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   it: {
     title: 'Politica sulla privacy',
+    description: "Cosa registra Shopli quando navighi o clicchi verso AliExpress, cosa conservano gli avvisi di prezzo e come chiedere la cancellazione.",
     heading: 'Politica sulla privacy',
     sections: [
       {
@@ -385,6 +391,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   ru: {
     title: 'Политика конфиденциальности',
+    description: "Что Shopli записывает, когда вы смотрите сайт и переходите на AliExpress, что хранят ценовые оповещения и как попросить удалить данные.",
     heading: 'Политика конфиденциальности',
     sections: [
       {
@@ -458,7 +465,7 @@ export default function PrivacyPage({ region, config, rtl }: PrivacyPageProps) {
         region={region}
         path="/privacy"
         title={content.title}
-        description="Learn how Shopli collects and uses your data."
+        description={content.description}
         canonical={pageUrl}
       />
       <Header currentRegion={region} dir={config.direction} />
