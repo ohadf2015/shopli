@@ -55,6 +55,8 @@ const config = {
       },
       // The facts page moved to /ai-info.
       { source: '/entity-map', destination: '/ai-info', permanent: true },
+      // Agents type the bare address; the root itself defaults to /eu.
+      { source: '/:page(about|contact|privacy|terms)', destination: '/eu/:page', permanent: true },
       // Ended listings that AI answers still link to: a live search for the same kind of product.
       ...endedProductRedirects(),
     ];
