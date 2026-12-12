@@ -836,7 +836,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .gift-card-line { opacity: 0.8; }
 
 /* Directory badges stay (the listings ask for them) but sit quietly. */
-.featured-on img { filter: grayscale(1); opacity: 0.6; transition: opacity 0.15s ease, filter 0.15s ease; }
+.featured-on img { filter: grayscale(1); opacity: 0.36; transition: opacity 0.15s ease, filter 0.15s ease; }
 .featured-on a:hover img, .featured-on a:focus-visible img { filter: none; opacity: 1; }
 
 /* Small pill links under the home search: same weight, so neither looks like a stray link. */
