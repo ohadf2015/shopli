@@ -164,7 +164,7 @@ export default function HomeFeed(props: HomeFeedProps) {
               key={c.id}
               href={feedHref(region, c.id)}
               rel="nofollow"
-              aria-pressed={on}
+              aria-current={on ? 'true' : undefined}
               data-feed-chip={c.id}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
