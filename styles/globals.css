@@ -757,8 +757,6 @@ html:not([dir="rtl"]) .section-title {
 @keyframes pop-pulse { 0%, 85%, 100% { transform: scale(1); } 92% { transform: scale(1.04); } }
 @keyframes pop-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-.featured-on a { filter: grayscale(1); opacity: 0.6; transition: filter 0.2s, opacity 0.2s; }
-.featured-on a:hover, .featured-on a:focus-visible { filter: none; opacity: 1; }
 .featured-on img { display: block; }
 
 
@@ -839,7 +837,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 
 /* Directory badges stay (the listings ask for them) but sit quietly. */
 .featured-on img { filter: grayscale(1); opacity: 0.6; transition: opacity 0.15s ease, filter 0.15s ease; }
-.featured-on a:hover img { filter: none; opacity: 1; }
+.featured-on a:hover img, .featured-on a:focus-visible img { filter: none; opacity: 1; }
 
 /* Small pill links under the home search: same weight, so neither looks like a stray link. */
 .hero-chip {
