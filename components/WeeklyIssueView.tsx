@@ -302,7 +302,7 @@ export default function WeeklyIssueView({ region, config, issue, archive, latest
         </section>
 
         <div className="mb-12">
-          <ShareBar url={pageUrl} title={title} description={description} pageType="blog" region={region} locale={lang} rtl={rtl} />
+          <ShareBar url={pageUrl} title={title} description={description} pageType="blog" region={region} locale={lang} rtl={rtl} googleFavorites />
         </div>
 
         <section className="mb-12">
