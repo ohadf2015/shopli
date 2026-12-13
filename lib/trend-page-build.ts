@@ -7,7 +7,6 @@ import { passesFeaturedGate } from './quality';
 import { fetchProductReviews, type ProductReviews } from './reviews';
 import { getRegion } from './regions';
 import { chooseListings } from './trend-article';
-import { DEFAULT_MODEL } from './trend-engine';
 import { listingsNaming } from './trending-now';
 import { pickTop } from './trend-pick';
 import { readTracked } from './trend-page-store';
@@ -50,6 +49,8 @@ export function reviewDigest(r: ProductReviews | null): TrendReview | null {
  * others ask the model on the AI Gateway for the shopper's word, and keep it
  * only when it passes localNameOk. No key, or a bad answer, leaves the page held.
  */
+export const NAME_MODEL = 'google/gemini-2.5-flash';
+
 export async function localName(topic: string, lang: string, gatewayToken?: string, known?: string): Promise<string> {
   if (lang === 'en') return titleCase(topic);
   if (known && localNameOk(known, lang)) return known;
@@ -60,9 +61,10 @@ export async function localName(topic: string, lang: string, gatewayToken?: stri
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: process.env.TREND_ARTICLE_MODEL || DEFAULT_MODEL,
+        model: NAME_MODEL,
         temperature: 0,
         max_tokens: 30,
+        reasoning: { enabled: false },
         messages: [
           {
             role: 'system',
@@ -75,8 +77,10 @@ export async function localName(topic: string, lang: string, gatewayToken?: stri
     });
     const data: any = await res.json().catch(() => null);
     const name = String(data?.choices?.[0]?.message?.content || '').trim().replace(/^["'«“]+|["'»”.]+$/g, '');
+    if (!localNameOk(name, lang)) console.warn('[trend-pages] no local name', lang, topic, res.status, JSON.stringify(name || data?.error?.message || '').slice(0, 160));
     return localNameOk(name, lang) ? name.charAt(0).toUpperCase() + name.slice(1) : '';
-  } catch {
+  } catch (e) {
+    console.warn('[trend-pages] local name call failed', lang, topic, String(e).slice(0, 120));
     return '';
   }
 }

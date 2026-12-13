@@ -8,7 +8,7 @@ import { productImage, cdnImage } from '../lib/img';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { sparklineSegments } from '../lib/verdict';
 import { trendCopy } from '../lib/trend-page-copy';
-import { pageFacts, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
+import { MIN_RATE_DAYS, pageFacts, rateShown, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
 
 export interface TrendLink { slug: string; name: string; imageUrl: string }
 
@@ -167,7 +167,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
                 <p className="text-4xl font-extrabold">{money(top.price)} <span className="text-sm font-normal text-[color:var(--shopli-warm-gray)]">{t.beforeShipping}</span></p>
                 <ul className="space-y-1 font-semibold">
                   <li>{t.checkedAt(checked)}</li>
-                  {top.perDay != null && top.perDay > 0 && <li>{t.perDay(num(top.perDay))}</li>}
+                  {rateShown(top) && <li>{t.perDay(num(top.perDay!))}</li>}
                   {top.volume > 0 && <li>{t.orders(num(top.volume))}</li>}
                   {top.reviews && <li>{t.rating(top.reviews.averageStars.toFixed(1), top.reviews.ratingCount)}</li>}
                 </ul>
@@ -207,7 +207,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
                   </Link>
                   <dl className="grid grid-cols-3 gap-1 text-sm">
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.price}</dt><dd className="font-bold">{money(l.price)}</dd></div>
-                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{l.perDay != null && l.trackedDays >= 3 ? num(l.perDay) : <span className="text-xs font-normal">{t.notYet}</span>}</dd></div>
+                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{l.perDay != null && l.trackedDays >= MIN_RATE_DAYS ? num(l.perDay) : <span className="text-xs font-normal">{t.notYet}</span>}</dd></div>
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.rating}</dt><dd className="font-bold">{l.reviews ? `${l.reviews.averageStars.toFixed(1)}★` : '–'}</dd></div>
                   </dl>
                   {(l.reviews?.praise || l.reviews?.complaint) && (

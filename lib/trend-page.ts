@@ -16,7 +16,7 @@ import { GEO_REGION, MIN_UNITS_PER_DAY } from './trend-radar';
 export type TrendPageStatus = 'live' | 'held' | 'retired';
 
 /** Where a topic came from, kept on the page for the admin view. */
-export type TrendSource = 'assistant-landing' | 'radar' | 'radar-buyers';
+export type TrendSource = 'tiktok' | 'assistant-landing' | 'radar' | 'radar-buyers';
 
 export interface TrendReview {
   averageStars: number;
@@ -69,6 +69,13 @@ export const MIN_LISTINGS = 3;
 export const MAX_LISTINGS = 8;
 /** A page carries a number nobody else has only once our readings span a week. */
 export const MIN_TRACKED_DAYS = 7;
+/**
+ * A topic rising on TikTok goes live before our week of readings, when its listings already
+ * carry this many lifetime orders. The page prints no sales rate until readings exist.
+ */
+export const FAST_LANE_MIN_ORDERS = 1000;
+/** Sales-rate copy needs readings spanning this many days. */
+export const MIN_RATE_DAYS = 3;
 /** New indexable pages per region: per day, and per rolling week. */
 export const MAX_NEW_PER_DAY = 2;
 export const MAX_NEW_PER_WEEK = 10;
@@ -162,7 +169,7 @@ export function gateProblems(body: TrendPageBody, lang: string, others: Array<{ 
   if (ls.length < MIN_LISTINGS) out.push(`listings: ${ls.length} of ${MIN_LISTINGS}`);
   if (!body.topPickId || !ls.some((l) => l.id === body.topPickId)) out.push('top-pick: no listing with enough written reviews and few low ratings');
   const measured = ls.filter((l) => l.perDay != null && l.trackedDays >= MIN_TRACKED_DAYS);
-  if (!measured.length) out.push(`tracked: no listing with ${MIN_TRACKED_DAYS} days of our own readings`);
+  if (!measured.length && !fastLane(body)) out.push(`tracked: no listing with ${MIN_TRACKED_DAYS} days of our own readings`);
   const perDay = measured.reduce((n, l) => n + (l.perDay || 0), 0);
   if (measured.length && perDay < MIN_UNITS_PER_DAY) out.push(`selling: ${perDay} a day across the listings, under ${MIN_UNITS_PER_DAY}`);
   if (!localNameOk(body.name, lang)) out.push('name: no product-type name in the page language');
@@ -175,6 +182,13 @@ export function gateProblems(body: TrendPageBody, lang: string, others: Array<{ 
   }
   return out;
 }
+
+/** A TikTok topic whose listings AliExpress already reports as selling may skip the week of readings. */
+export const fastLane = (body: TrendPageBody) =>
+  body.source === 'tiktok' && body.listings.reduce((n, l) => n + (l.volume || 0), 0) >= FAST_LANE_MIN_ORDERS;
+
+/** A listing's sales rate is printed only once our readings span a few days. */
+export const rateShown = (l: Pick<TrendListing, 'perDay' | 'trackedDays'>) => l.perDay != null && l.perDay > 0 && l.trackedDays >= MIN_RATE_DAYS;
 
 export interface StoredTrendPageLike {
   status: TrendPageStatus;
@@ -226,11 +240,12 @@ export interface Candidate {
 }
 
 /**
- * Topics to build next, best first: what assistants already send people to,
+ * Topics to build next, best first: products rising in recent TikTok videos, what assistants already send people to,
  * then what the radar sees rising, then topics that only have buyers. Topics a
  * hand-written guide covers, or that already have a page, are skipped.
  */
 export function orderCandidates(input: {
+  tiktok?: string[];
   landed: string[];
   radar: Array<{ topic: string; score: number; action: 'write' | 'refresh' | 'watch' }>;
   taken: Set<string>;
@@ -245,6 +260,7 @@ export function orderCandidates(input: {
     seen.add(slug);
     out.push({ topic: t, source, score });
   };
+  (input.tiktok ?? []).forEach((t, i) => add(t, 'tiktok', 200 - i));
   input.landed.forEach((t, i) => add(t, 'assistant-landing', 100 - i));
   for (const r of [...input.radar].filter((r) => r.action === 'write').sort((a, b) => b.score - a.score)) add(r.topic, 'radar', r.score);
   for (const r of [...input.radar].filter((r) => r.action === 'watch').sort((a, b) => b.score - a.score)) add(r.topic, 'radar-buyers', r.score);
@@ -254,7 +270,7 @@ export function orderCandidates(input: {
 /** The facts a page's FAQ answers from. Every number is one we recorded. */
 export function pageFacts(body: TrendPageBody) {
   const prices = body.listings.map((l) => l.price).filter((p) => p > 0);
-  const best = [...body.listings].filter((l) => l.perDay != null).sort((a, b) => (b.perDay || 0) - (a.perDay || 0))[0] || null;
+  const best = [...body.listings].filter(rateShown).sort((a, b) => (b.perDay || 0) - (a.perDay || 0))[0] || null;
   return {
     min: prices.length ? Math.min(...prices) : 0,
     max: prices.length ? Math.max(...prices) : 0,
