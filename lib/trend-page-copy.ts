@@ -1,8 +1,8 @@
 /** Words on the trend pages, per language. Every number is passed in from what we recorded. */
 
 export interface TrendCopy {
-  title: (name: string) => string;
-  description: (name: string, count: number) => string;
+  title: (name: string, currency: string) => string;
+  description: (name: string, count: number, currency: string) => string;
   h1: (name: string) => string;
   intro: (count: number) => string;
   toPick: string;
@@ -48,8 +48,8 @@ export interface TrendCopy {
 }
 
 const en: TrendCopy = {
-  title: (name) => `${name}: Prices, Orders per Day and Buyer Reviews`,
-  description: (name, count) => `${count} ${name} listings on AliExpress compared: today's price, how many sell each day by our own count, and what buyers say.`,
+  title: (name, currency) => `${name}: Prices in ${currency}, Orders per Day and Buyer Reviews`,
+  description: (name, count, currency) => `${count} ${name} listings on AliExpress compared: today's price in ${currency}, how many sell each day by our own count, and what buyers say.`,
   h1: (name) => `${name}: what is selling and what buyers say`,
   intro: (count) => `We record the price and order count of these listings every day. Here are the ${count} that sell most, starting with the one we would pick.`,
   toPick: 'See the top pick',

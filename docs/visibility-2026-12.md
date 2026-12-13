@@ -1,5 +1,22 @@
 # Visibility, engagement and buy intent (2026-12-05)
 
+## Why Google and Bing send almost nothing (checked 2026-12-14)
+Search Console (www property), 90 days to 2026-12-12:
+- From 5 to 31 October Googlebot got a server error on about 191,000 requests, 80% of all its crawling. No deploy happened that month. The last error was on 31 October.
+- Google then cut crawling to a few hundred pages a day. 4,538 pages still sit under "Server error (5xx)": their last crawl was 31 October, and the fix validation started 29 November. 5,930 pages are indexed.
+- Impressions fell from 30-44 a week in September and October to 5-16 a week afterwards. Black Friday week was the exception, at 119. Average position is 50 to 95.
+- The Links report shows 0 external links. Google has no reason to rank a new site with no links above the stores it copies prices from.
+- Bing has crawled 568 pages. IndexNow has offered all of them since 2026-12-08.
+- Vercel answered 0 requests with 500, 502, 503 or 504 in the 24 hours to 2026-12-13 22:27 UTC.
+
+What helps, in order:
+1. Keep server errors at zero so Google raises its crawl rate again.
+2. Earn links and mentions: directories, Reddit answers that cite our own price history, and a citable monthly price-drop dataset.
+3. Stop asking Google to index pages that say noindex. The non-Israel popcorn hubs were in the sitemap and have been removed.
+4. Translate the product page text after the PDP grading ends on 2026-12-20. German, French and other product pages still show English labels.
+
+Commands used: Search Console Crawl stats, Pages and Links reports; `growth-radar get_search_performance projectSlug=shopli days=90`; `growth-radar get_site_issues projectSlug=shopli`; `npx vercel logs requests --environment production --since 24h --json --query 'httpStatus:500'` (also run for 502, 503 and 504).
+
 ## What the data says
 - Assistant visits are the channel: 109 pages got them in 28 days, 50 of those clicked out to AliExpress (Growth Radar).
 - Orders come mostly from ChatGPT shopping cards landing on product pages, not from cited text answers.

@@ -112,8 +112,8 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
         canonical={url}
         hreflang={false}
         noindex={status !== 'live'}
-        title={t.title(body.name)}
-        description={t.description(body.name, facts.count)}
+        title={t.title(body.name, config.currency)}
+        description={t.description(body.name, facts.count, config.currency)}
         image={top?.imageUrl}
         jsonLd={[
           breadcrumbJsonLd([
