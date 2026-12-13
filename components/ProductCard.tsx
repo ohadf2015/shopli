@@ -203,9 +203,9 @@ export default function ProductCard({
         <button
           type="button"
           onClick={toggleWishlist}
-          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-[transform,background-color,box-shadow] duration-200 ${
+          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-[background-color,box-shadow] duration-150 ${
             saved
-              ? 'bg-white shadow-md scale-110'
+              ? 'bg-white shadow-sm'
               : 'bg-white/80 hover:bg-white hover:shadow-sm'
           }`}
           aria-label={saved ? ui.removeWish : ui.addWish}
@@ -296,7 +296,7 @@ export default function ProductCard({
             rel="noopener noreferrer sponsored"
             data-cta="card_button"
             aria-label={buyCopy(locale).cta}
-            className="flex items-center justify-center gap-1 w-full h-10 whitespace-nowrap text-sm font-bold px-3 rounded-full transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97]"
+            className="flex items-center justify-center gap-1 w-full h-10 whitespace-nowrap text-sm font-bold px-3 rounded-full transition-opacity duration-150 hover:opacity-90"
             style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
           >
             {buyCopy(locale).ctaShort}

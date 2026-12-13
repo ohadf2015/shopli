@@ -121,10 +121,10 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
         key="surprise"
         type="button"
         onClick={reveal}
-        className="flex flex-col justify-between items-start text-start rounded-2xl p-4 min-h-[15rem]"
+        className="flex flex-col justify-between items-start text-start rounded-xl p-4 min-h-[15rem]"
         style={{ background: 'var(--shopli-ink)', color: 'var(--shopli-on-ink)' }}
       >
-        <span className="text-xs font-bold tracking-wider uppercase">{t.surprise}</span>
+        <span className="text-sm font-semibold">{t.surprise}</span>
         <span className="text-xl font-bold leading-tight">{t.surpriseLine}</span>
         <span aria-hidden="true" className="text-2xl leading-none">
           {rtl ? '←' : '→'}

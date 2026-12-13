@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 import { Assistant, Space_Grotesk, Space_Mono } from 'next/font/google';
 import '../styles/globals.css';
+import '../styles/polish.css';
 import { organizationJsonLd } from '../lib/seo';
 import { installClickTracking, landingContext, pageType } from '../lib/analytics';
 import { revealCards } from '../lib/reveal-cards';

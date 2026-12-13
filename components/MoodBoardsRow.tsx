@@ -29,7 +29,7 @@ export default function MoodBoardsRow({ links, region, rtl, lang }: { links: Moo
             key={l.slug}
             href={`/${region}/mood/${l.slug}`}
             data-track="mood-board-row"
-            className="px-5 py-4 rounded-2xl text-base font-semibold flex items-center justify-between gap-2 transition-transform hover:-translate-y-0.5"
+            className="px-5 py-4 rounded-xl text-base font-semibold flex items-center justify-between gap-2 hover:underline underline-offset-4"
             style={{ background: tileBg(l.slug), color: 'var(--shopli-ink)', textDecoration: 'none' }}
           >
             <span>{l.title}</span>

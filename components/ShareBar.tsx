@@ -91,7 +91,7 @@ export default function ShareBar({
 
   const sizeClasses = size === 'sm' ? 'text-xs px-3 py-1.5 gap-1.5' : 'text-sm px-4 py-2 gap-2';
   const base =
-    'inline-flex items-center rounded-full font-medium transition-all duration-200 hover:scale-105 active:scale-95';
+    'inline-flex items-center rounded-full font-medium transition-opacity duration-150 hover:opacity-90';
 
   const track = (network: ShareNetwork) => {
     trackShareClick({ page_type: pageType, network, region });

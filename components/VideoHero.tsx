@@ -91,13 +91,13 @@ export default function VideoHero({ item, rtl, eager = false, className = '' }: 
     <a
       href={item.href}
       className={`group relative block overflow-hidden ${className}`}
-      style={{ borderRadius: 28, background: 'var(--tile-butter)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
+      style={{ borderRadius: 12, background: 'var(--tile-butter)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
       aria-label={item.title}
     >
       <div className="relative aspect-[4/3]">
         <div
-          className="absolute overflow-hidden transition-transform duration-300 group-hover:rotate-0"
-          style={{ inset: '9% 11% 4%', borderRadius: 18, background: '#fff', transform: `rotate(${rtl ? 2 : -2}deg)`, boxShadow: '0 18px 40px rgba(80, 50, 0, 0.22)' }}
+          className="absolute overflow-hidden"
+          style={{ inset: '9% 11% 4%', borderRadius: 8, background: '#fff', transform: `rotate(${rtl ? 2 : -2}deg)`, boxShadow: '0 2px 8px rgba(80, 50, 0, 0.12)' }}
         >
         {poster && (
           // eslint-disable-next-line @next/next/no-img-element
