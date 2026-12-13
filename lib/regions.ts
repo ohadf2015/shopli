@@ -194,7 +194,7 @@ export const ALL_REGIONS = Object.entries(REGIONS).map(([code, config]) => ({
   localeLabel: LOCALE_LABELS[config.lang] || config.lang.toUpperCase(),
 }));
 /** Hebrew pages that live outside the /il prefix. The /how-to-* guides are in English. */
-export const isHebrewRootPath = (path: string) => /^\/(landed|popcorn-pens)/.test(path);
+export const isHebrewRootPath = (path: string) => /^\/(landed|popcorn-pens|tiktok)/.test(path);
 
 /** English copy is written in euros; US and UK readers see their own symbol on the same round thresholds. */
 export function localCurrency(text: string, region: string): string {
