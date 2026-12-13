@@ -19,8 +19,8 @@ export interface LivePage {
   source: string;
   liveOn: string;
   pushedOn: string | null;
-  /** Hours from the first TikTok video we saw to the page going live, for TikTok topics. */
-  hoursToLive: number | null;
+  /** Days from the day we first saw its TikTok video to the day the page went live, for TikTok topics. */
+  daysToLive: number | null;
 }
 
 export interface TrendMonitor {
@@ -85,7 +85,7 @@ export async function readTrendMonitor(sql: any, now = new Date()): Promise<Tren
     source: r.source || '',
     liveOn: day(r.live_on)!,
     pushedOn: day(r.sent_on),
-    hoursToLive: r.first_seen && r.live_on ? Math.max(0, Math.round((Date.parse(day(r.live_on)! + 'T23:59:59Z') - new Date(r.first_seen).getTime()) / 3600000)) : null,
+    daysToLive: r.first_seen && r.live_on ? Math.max(0, Math.round((Date.parse(day(r.live_on)!) - Date.parse(day(r.first_seen)!)) / 86400000)) : null,
   }));
   const m = {
     at: now.toISOString(),
@@ -104,7 +104,7 @@ export function digestText(m: TrendMonitor): string {
   const lines = [
     m.alerts.length ? `Needs a look:\n${m.alerts.map((a) => `- ${a}`).join('\n')}` : 'Every source recorded something on time.',
     wentLive.length
-      ? `Went live since yesterday:\n${wentLive.map((p) => `- ${SITE_URL}/${p.region}/trend/${p.slug} (${p.source}${p.hoursToLive != null ? `, ${p.hoursToLive}h after the first video` : ''}${p.pushedOn ? ', sent to IndexNow' : ', NOT sent to IndexNow'})`).join('\n')}`
+      ? `Went live since yesterday:\n${wentLive.map((p) => `- ${SITE_URL}/${p.region}/trend/${p.slug} (${p.source}${p.daysToLive != null ? (p.daysToLive ? `, ${p.daysToLive} day(s) after the first video` : ', the day we saw the first video') : ''}${p.pushedOn ? ', sent to IndexNow' : ', NOT sent to IndexNow'})`).join('\n')}`
       : 'No page went live since yesterday.',
     m.rising.length ? `Rising on TikTok this week:\n${m.rising.slice(0, 10).map((r) => `- ${r.keyword}: ${r.viewsPerDay.toLocaleString('en-US')} views a day ${r.url}`).join('\n')}` : 'No rising TikTok product this week.',
     m.newKeywords.length ? `New topics:\n${m.newKeywords.map((k) => `- ${k.keyword} (${k.source})`).join('\n')}` : '',
