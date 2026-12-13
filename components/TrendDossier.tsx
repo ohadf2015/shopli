@@ -96,6 +96,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
   const facts = pageFacts(body);
   const top = facts.top;
   const checked = when(body.checkedAt);
+  const rated = body.listings.some(rateShown);
   const faq = [
     { question: t.faq.costQ(body.name), answer: t.faq.costA(money(facts.min), money(facts.max), checked) },
     ...(facts.bestSeller ? [{ question: t.faq.bestQ(body.name), answer: t.faq.bestA(facts.bestSeller.title, num(facts.bestSeller.perDay)) }] : []),
@@ -112,8 +113,8 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
         canonical={url}
         hreflang={false}
         noindex={status !== 'live'}
-        title={t.title(body.name, config.currency)}
-        description={t.description(body.name, facts.count, config.currency)}
+        title={(rated ? t.title : t.titleNew)(body.name, config.currency)}
+        description={(rated ? t.description : t.descriptionNew)(body.name, facts.count, config.currency)}
         image={top?.imageUrl}
         jsonLd={[
           breadcrumbJsonLd([

@@ -285,3 +285,12 @@ test('TikTok topics come before every other candidate', () => {
   const out = orderCandidates({ tiktok: ['ice roller'], landed: ['heated vest'], radar: [], taken: new Set(), covered: () => false });
   assert.deepEqual(out.map((c) => [c.topic, c.source]), [['ice roller', 'tiktok'], ['heated vest', 'assistant-landing']]);
 });
+
+test('a page without readings yet has a title that promises no daily count', () => {
+  for (const lang of TREND_LANGS) {
+    const t = trendCopy(lang);
+    assert.notEqual(t.titleNew('X', 'USD'), t.title('X', 'USD'), lang);
+    assert.notEqual(t.descriptionNew('X', 3, 'USD'), t.description('X', 3, 'USD'), lang);
+    assert.doesNotMatch(t.titleNew('X', 'USD'), /per Day|ביום|pro Tag|par jour|al día|al giorno/, lang);
+  }
+});
