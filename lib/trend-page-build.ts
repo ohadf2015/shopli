@@ -71,7 +71,7 @@ export async function localName(topic: string, lang: string, gatewayToken?: stri
           messages: [
             {
               role: 'system',
-              content: `You name product types for an online shop. Reply with the ${LANGUAGE_NAME[lang] || 'English'} words a shopper would type for the product type you are given, one to four words, written entirely in that language's script, with no brand names, quotes or punctuation.`,
+              content: `You name product types for an online shop. Reply with the ${LANGUAGE_NAME[lang] || 'English'} words a shopper would type for the product type you are given, one to four words, written entirely in that language's script, with no brand names or quotes; keep the hyphens and apostrophes the language needs (like "Akku-Staubgebläse" or "souffleur d'air") and no other punctuation.`,
             },
             { role: 'user', content: topic },
           ],

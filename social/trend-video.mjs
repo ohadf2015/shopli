@@ -23,6 +23,8 @@ const run = (cmd, a, o = {}) => {
   try { return execFileSync(cmd, a, { encoding: 'utf8', maxBuffer: 64 << 20, ...o }); }
   catch (e) { throw new Error(`${cmd} failed: ${e.stderr || e.stdout || e.message}`.slice(0, 1500)); }
 };
+// A clip costs about 67 credits; until the Shopli TikTok handle is set, post.mjs could never post it.
+if (!existsSync(join(OUT_ROOT, 'handle'))) { console.log(JSON.stringify({ status: 'skipped', reason: `no ${join(OUT_ROOT, 'handle')}: no account to post to` })); process.exit(0); }
 const headers = { 'x-admin-token': run('security', ['find-generic-password', '-s', 'Shopli - ADMIN_TOKEN (Vercel prod)', '-w']).trim(), 'Content-Type': 'application/json' };
 const outDir = join(OUT_ROOT, 'out');
 mkdirSync(outDir, { recursive: true });
