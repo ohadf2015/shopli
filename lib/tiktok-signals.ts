@@ -31,7 +31,7 @@ export function risingVideos(videos: TikTokVideo[], nowSec: number): Array<TikTo
 }
 
 export function productTypePrompt(captions: string[]): string {
-  return `Each line below is the caption of a short shopping video. For each, name the product being shown as the plain English words a shopper would type into AliExpress search: two or three lower-case words, a product type, no brand, no colour, no adjectives like "viral" or "best". If the caption shows no single physical product, answer "".
+  return `Each line below is the caption of a short shopping video. For each, name the product being shown as the plain English words a shopper would type into AliExpress search: two or three lower-case words naming one specific product type (like "steam hair brush" or "cordless air duster"), never a category (like "beauty device", "kitchen gadget" or "car accessories"), no brand, no colour, no adjectives like "viral" or "best". If the caption shows no single physical product or names only a category, answer "".
 Return ONLY a JSON array of strings, one per line, in order.
 
 ${captions.map((c, i) => `${i + 1}. ${c.replace(/\s+/g, ' ')}`).join('\n')}`;
