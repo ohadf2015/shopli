@@ -7,6 +7,9 @@ import { getRegion } from './regions';
 import { coverageList, radarFor } from './trend-engine';
 import { coveredBy } from './trend-radar';
 import { landedProducts } from './trend-store';
+import { GEO_REGION } from './trend-radar';
+import { submitIndexNow } from './indexnow';
+import { SITE_URL } from './seo';
 import { landingPhrases, looksLikeProduct } from './trending-now';
 import { buildTrendBody } from './trend-page-build';
 import { listTrendPages, saveTrendPage, type StoredTrendPage } from './trend-page-store';
@@ -19,6 +22,39 @@ export const NEW_TRIES_PER_RUN = 3;
 export interface RunOutcome { region: string; slug: string; topic: string; was: TrendPageStatus | 'new'; now: TrendPageStatus; problems: string[] }
 
 export async function runTrendPages(
+  sql: any,
+  region: string,
+  opts: { gatewayToken?: string; dry?: boolean; deadline: number; landed?: string[] }
+): Promise<RunOutcome[]> {
+  const out = await settleRegion(sql, region, opts);
+  const wentLive = out.filter((o) => o.now === 'live' && o.was !== 'live');
+  if (!opts.dry && wentLive.length) await announce(sql, wentLive.map((o) => `${SITE_URL}/${region}/trend/${o.slug}`));
+  return out;
+}
+
+/** Tells IndexNow (Bing, Yandex and the engines that share it) about pages the moment they go live, instead of at the next daily push. */
+async function announce(sql: any, urls: string[]): Promise<void> {
+  const status = await submitIndexNow(urls).catch((e) => {
+    console.warn('[trend-pages] indexnow', String(e).slice(0, 120));
+    return 0;
+  });
+  console.log('[trend-pages] indexnow', status, urls.join(' '));
+  if (status !== 200 && status !== 202) return;
+  await sql`CREATE TABLE IF NOT EXISTS indexnow_sent (url TEXT PRIMARY KEY, sent_on DATE NOT NULL DEFAULT CURRENT_DATE)`;
+  for (const url of urls) await sql`INSERT INTO indexnow_sent (url) VALUES (${url}) ON CONFLICT (url) DO UPDATE SET sent_on = CURRENT_DATE`;
+}
+
+/** Product types found in TikTok videos from the last week, newest first, for the region's country. */
+export async function tiktokTopics(sql: any, region: string): Promise<string[]> {
+  const geo = Object.entries(GEO_REGION).find(([, r]) => r === region)?.[0];
+  if (!geo) return [];
+  const rows: Array<{ keyword: string }> = await sql`
+    SELECT keyword FROM trend_keywords WHERE geo = ${geo} AND source = 'tiktok' AND added_on >= CURRENT_DATE - 7
+    ORDER BY added_on DESC, keyword`.catch(() => []);
+  return rows.map((r) => r.keyword);
+}
+
+async function settleRegion(
   sql: any,
   region: string,
   opts: { gatewayToken?: string; dry?: boolean; deadline: number; landed?: string[] }
@@ -59,6 +95,7 @@ export async function runTrendPages(
   const coverage = coverageList();
   const landed = opts.landed ?? [];
   const candidates = orderCandidates({
+    tiktok: await tiktokTopics(sql, region),
     landed,
     radar,
     taken: new Set(pages.map((p) => p.slug)),

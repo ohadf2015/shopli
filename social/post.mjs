@@ -14,6 +14,7 @@ const outDir = join(OUT_ROOT, 'out');
 const dir = process.argv[2] || join(outDir, readdirSync(outDir).filter(d => existsSync(join(outDir, d, 'video.mp4')) && !existsSync(join(outDir, d, 'posted.json'))).sort().at(-1) || '');
 if (!existsSync(join(dir, 'video.mp4'))) { console.error('nothing new to post'); process.exit(0); }
 const isPublic = existsSync(join(OUT_ROOT, 'post-public'));
+const needsAiLabel = existsSync(join(dir, 'ai-generated'));
 const caption = readFileSync(join(dir, 'caption.txt'), 'utf8');
 const shot = join(dir, 'post.png');
 const handleFile = join(OUT_ROOT, 'handle');
@@ -54,6 +55,7 @@ if (wrong) {
     const want = pub ? /^(everyone|כולם|public)/i : /^(only me|רק אני|private)/i;
     return [...document.querySelectorAll('[role=combobox],button,[aria-haspopup]')].some(e => e.offsetParent && want.test(e.textContent.trim()));
   }, ${isPublic});
+  await page.evaluate(() => { const more = [...document.querySelectorAll('button,div[role=button],span')].find(e => e.children.length < 2 && /^(show more|more options|אפשרויות נוספות|הצג עוד)$/i.test(e.textContent.trim())); if (more) more.click(); });
   const aiLabel = await page.evaluate(() => {
     const row = [...document.querySelectorAll('div,label')].find(e => /AI-generated content|תוכן שנוצר באמצעות AI/i.test(e.textContent) && e.querySelector('[role=switch],input[type=checkbox]'));
     const sw = row && row.querySelector('[role=switch],input[type=checkbox]');
@@ -62,6 +64,7 @@ if (wrong) {
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => /^(post|פרסום|פרסם)$/i.test(b.textContent.trim()) && !b.disabled), undefined, { timeout: 300000 });
   await snap();
   if (!setVisibility || !shown) { out({ status: 4, reason: setVisibility ? "visibility not confirmed" : "visibility control not found" }); }
+  else if (${needsAiLabel} && !aiLabel) { out({ status: 4, reason: "AI-generated label not found; an AI clip is not posted without it" }); }
   else {
     await page.evaluate(() => [...document.querySelectorAll('button')].find(b => /^(post|פרסום|פרסם)$/i.test(b.textContent.trim())).click());
     await page.waitForURL(/tiktokstudio\\/content|manage/, { timeout: 120000 }).catch(() => {});

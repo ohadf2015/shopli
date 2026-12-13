@@ -2,6 +2,7 @@ import Head from 'next/head';
 import type { NextPage } from 'next';
 import { useState } from 'react';
 import type { EarningsSummary } from '../../lib/affiliate-orders';
+import type { TrendMonitor } from '../../lib/trend-monitor';
 
 /** robots.txt only asks crawlers not to fetch; this is what keeps it out of the index. */
 const NoIndex = () => (
@@ -252,6 +253,62 @@ function LearningPanel() {
   );
 }
 
+function TrendsPanel() {
+  const [token, setToken] = useState('');
+  const [data, setData] = useState<TrendMonitor | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const load = async (t: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/trend-monitor', { headers: { 'x-admin-token': t } });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) throw new Error('Token rejected.');
+      if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
+      setData(body);
+    } catch (e: any) {
+      setData(null);
+      setError(e?.message || 'Could not load trends.');
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <section className="mt-10 bg-white rounded-xl border border-[#141414] p-5">
+      <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>Trends</h2>
+      {!data && (
+        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); load(token); }}>
+          <input type="password" autoComplete="current-password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Admin token" aria-label="Admin token" className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <button type="submit" disabled={!token || loading} className="px-4 py-2 rounded-lg bg-[#141414] text-white text-sm disabled:opacity-50">{loading ? 'Loading' : 'Show'}</button>
+        </form>
+      )}
+      {error && <p className="mt-3 text-sm text-red-700">{error} {token && <button className="underline" onClick={() => load(token)}>Retry</button>}</p>}
+      {data && (
+        <div className="mt-3 text-sm">
+          {data.alerts.length > 0 && (
+            <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-red-800">
+              <ul className="list-disc pl-5">{data.alerts.map((a) => <li key={a} className="[overflow-wrap:anywhere]">{a}</li>)}</ul>
+            </div>
+          )}
+          <h3 className="mt-4 font-semibold">Sources</h3>
+          <table className="w-full"><tbody>
+            {data.sources.map((s) => <tr key={s.source} className="border-t border-gray-100"><td className="py-1">{s.source}</td><td className="text-right">{s.last ?? 'never'}</td><td className="text-right pl-2">{s.lastDay} / day</td><td className="text-right pl-2">{s.lastWeek} / week</td></tr>)}
+          </tbody></table>
+          <h3 className="mt-4 font-semibold">Rising on TikTok this week</h3>
+          {data.rising.length ? <ul className="mt-1">{data.rising.slice(0, 15).map((r) => <li key={r.keyword}><a className="underline" href={r.url} rel="noreferrer" target="_blank">{r.keyword}</a> <span className="text-gray-500">{r.viewsPerDay.toLocaleString('en-US')} views a day</span></li>)}</ul> : <p className="text-gray-500">None recorded.</p>}
+          <h3 className="mt-4 font-semibold">Live pages ({data.live.length})</h3>
+          <table className="w-full"><tbody>
+            {data.live.map((p) => <tr key={p.region + p.slug} className="border-t border-gray-100"><td className="py-1"><a className="underline" href={`/${p.region}/trend/${p.slug}`}>{p.region}/{p.slug}</a></td><td className="text-gray-500 pl-2">{p.source}</td><td className="text-right pl-2">{p.liveOn}</td><td className="text-right pl-2">{p.pushedOn ? `pushed ${p.pushedOn}` : <span className="text-red-700">not pushed</span>}</td><td className="text-right pl-2">{p.hoursToLive != null ? `${p.hoursToLive}h` : ''}</td></tr>)}
+          </tbody></table>
+          <h3 className="mt-4 font-semibold">Held pages ({data.held.count})</h3>
+          <ul className="mt-1 text-gray-700">{data.held.problems.map((p) => <li key={p.problem}>{p.pages} × {p.problem}</li>)}</ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 const AdminPage: NextPage = () => {
   return (
     <div className="min-h-screen bg-[#FFF4E4]" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
@@ -288,6 +345,7 @@ const AdminPage: NextPage = () => {
           ))}
         </div>
 
+        <TrendsPanel />
         <EarningsPanel />
         <LearningPanel />
       </main>
