@@ -50,39 +50,43 @@ export function reviewDigest(r: ProductReviews | null): TrendReview | null {
  * only when it passes localNameOk. No key, or a bad answer, leaves the page held.
  */
 export const NAME_MODEL = 'google/gemini-2.5-flash';
+/** The gateway's free tier allows 5 requests a minute per model, so a busy run moves on to the next one. */
+export const NAME_MODELS = [NAME_MODEL, 'google/gemini-2.5-flash-lite', 'openai/gpt-4.1-mini'];
 
 export async function localName(topic: string, lang: string, gatewayToken?: string, known?: string): Promise<string> {
   if (lang === 'en') return titleCase(topic);
   if (known && localNameOk(known, lang)) return known;
   const key = gatewayToken || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
   if (!key) return '';
-  try {
-    const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: NAME_MODEL,
-        temperature: 0,
-        max_tokens: 30,
-        reasoning: { enabled: false },
-        messages: [
-          {
-            role: 'system',
-            content: `You name product types for an online shop. Reply with the ${LANGUAGE_NAME[lang] || 'English'} words a shopper would type for the product type you are given, one to four words, written entirely in that language's script, with no brand names, quotes or punctuation.`,
-          },
-          { role: 'user', content: topic },
-        ],
-      }),
-      signal: AbortSignal.timeout(20_000),
-    });
-    const data: any = await res.json().catch(() => null);
-    const name = String(data?.choices?.[0]?.message?.content || '').trim().replace(/^["'«“]+|["'»”.]+$/g, '');
-    if (!localNameOk(name, lang)) console.warn('[trend-pages] no local name', lang, topic, res.status, JSON.stringify(name || data?.error?.message || '').slice(0, 160));
-    return localNameOk(name, lang) ? name.charAt(0).toUpperCase() + name.slice(1) : '';
-  } catch (e) {
-    console.warn('[trend-pages] local name call failed', lang, topic, String(e).slice(0, 120));
-    return '';
+  for (const model of NAME_MODELS) {
+    try {
+      const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          max_tokens: 30,
+          reasoning: { enabled: false },
+          messages: [
+            {
+              role: 'system',
+              content: `You name product types for an online shop. Reply with the ${LANGUAGE_NAME[lang] || 'English'} words a shopper would type for the product type you are given, one to four words, written entirely in that language's script, with no brand names, quotes or punctuation.`,
+            },
+            { role: 'user', content: topic },
+          ],
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      const data: any = await res.json().catch(() => null);
+      const name = String(data?.choices?.[0]?.message?.content || '').trim().replace(/^["'«“]+|["'»”.]+$/g, '');
+      if (localNameOk(name, lang)) return name.charAt(0).toUpperCase() + name.slice(1);
+      console.warn('[trend-pages] no local name', model, lang, topic, res.status, JSON.stringify(name || data?.error?.message || '').slice(0, 160));
+    } catch (e) {
+      console.warn('[trend-pages] local name call failed', model, lang, topic, String(e).slice(0, 120));
+    }
   }
+  return '';
 }
 
 /** Listings matched on English titles (they name the product the same way everywhere), then priced and titled for the region. */
