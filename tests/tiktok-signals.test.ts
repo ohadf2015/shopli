@@ -33,3 +33,11 @@ test('alerts name a silent source, a failing naming model and unpushed live page
   const quiet = alertsFor({ sources, held: { count: 0, problems: [] }, live: [{ ...live[0], pushedOn: '2026-12-14' }] }, '2026-12-14');
   assert.deepEqual(quiet, ['tiktok: nothing recorded ever']);
 });
+
+test('each video goes to the model as its caption, then its cover picture when there is one', () => {
+  const { productTypeContent } = require('../lib/tiktok-signals');
+  const parts = productTypeContent([{ caption: 'Die gehört\nin jede Küche ✂️' , cover: 'QUJD' }, { caption: 'no cover' }]);
+  assert.deepEqual(parts.slice(1).map((p: any) => p.type === 'text' ? p.text : p.image_url.url), ['Video 1: Die gehört in jede Küche ✂️', 'data:image/jpeg;base64,QUJD', 'Video 2: no cover']);
+  const out = risingVideos([{ ...v('9', 90_000, 1), cover: 'not base64!' }], NOW);
+  assert.equal(out[0].cover, undefined);
+});

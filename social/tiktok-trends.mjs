@@ -4,7 +4,7 @@
 // asks the site to build their trend pages right away. Keeps the URLs and numbers, never the footage.
 // usage: node social/tiktok-trends.mjs [--dry] [--no-pages]
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OUT_ROOT } from './paths.mjs';
 import { searchTikTok } from './trends.mjs';
@@ -23,7 +23,7 @@ const token = () => execFileSync('security', ['find-generic-password', '-s', 'Sh
 function meta(url) {
   try {
     const e = JSON.parse(execFileSync('yt-dlp', ['--no-update', '-q', '-J', '--skip-download', url], { encoding: 'utf8', maxBuffer: 32 << 20, timeout: 60000 }));
-    return e.timestamp && e.view_count ? { url, caption: e.description || e.title || '', views: e.view_count, postedAt: e.timestamp, duration: e.duration } : null;
+    return e.timestamp && e.view_count ? { url, caption: e.description || e.title || '', views: e.view_count, postedAt: e.timestamp, duration: e.duration, thumb: e.thumbnail } : null;
   } catch (err) {
     console.error(`  skip ${url}: ${String(err.stderr || err.message).split('\n')[0]}`);
     return null;
@@ -39,9 +39,22 @@ for (const u of urls) {
   if (m && now - m.postedAt <= MAX_AGE_SEC) videos.push(m);
 }
 console.error(`${videos.length} posted in the last 7 days`);
+// The cover picture shows the product when the caption only says "this belongs in every kitchen".
+const coverDir = join(OUT_ROOT, 'tiktok-signals', 'covers');
+mkdirSync(coverDir, { recursive: true });
+for (const v of videos) {
+  const thumb = v.thumb; delete v.thumb;
+  if (!thumb || v.views / Math.max((now - v.postedAt) / 86400, 0.5) < 5000) continue;
+  try {
+    const f = join(coverDir, 'c.jpg');
+    writeFileSync(f, Buffer.from(await (await fetch(thumb, { signal: AbortSignal.timeout(20000) })).arrayBuffer()));
+    execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '60', '-Z', '360', f, '--out', f], { stdio: 'ignore' });
+    v.cover = readFileSync(f).toString('base64');
+  } catch { /* the caption alone still goes */ }
+}
 const day = new Date().toISOString().slice(0, 10);
 mkdirSync(join(OUT_ROOT, 'tiktok-signals'), { recursive: true });
-writeFileSync(join(OUT_ROOT, 'tiktok-signals', `${day}.json`), JSON.stringify(videos, null, 1));
+writeFileSync(join(OUT_ROOT, 'tiktok-signals', `${day}.json`), JSON.stringify(videos.map(({ cover, ...v }) => v), null, 1));
 
 const headers = { 'x-admin-token': token(), 'Content-Type': 'application/json' };
 const r = await fetch(`${SITE}/api/admin/tiktok-signals${DRY ? '?dry=1' : ''}`, { method: 'POST', headers, body: JSON.stringify({ videos }), signal: AbortSignal.timeout(150000) });
