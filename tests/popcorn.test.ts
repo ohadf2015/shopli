@@ -28,7 +28,7 @@ test('links only a set buyers do not complain about', () => {
 });
 
 test('only the Hebrew root pages are served right to left', () => {
-  assert.ok(isHebrewRootPath('/popcorn-pens/ideas') && isHebrewRootPath('/landed'));
+  assert.ok(isHebrewRootPath('/popcorn-pens/ideas') && isHebrewRootPath('/landed') && isHebrewRootPath('/tiktok'));
   assert.ok(!isHebrewRootPath('/how-to-temu-israel'));
 });
 
