@@ -21,7 +21,7 @@ export function videoPromptInstructions(shape: SourceShape, product: { title: st
 
 1. Describe its structure in one short paragraph: the opening hook, each beat, camera framing and movement, setting type and pacing.
 2. Write a prompt for an AI video model (Seedance 2.0) that makes a NEW ${CLIP_SECONDS}-second vertical 9:16 video with that same structure, compressed to ${CLIP_SECONDS} seconds with a timestamp per beat, about this product: "${product.title}". The product's look comes from the reference photos given to the video model, so describe it only as "the product from the reference photos" plus its type.
-Rules for the prompt: no person from the frames (hands only, or a new generic person seen from behind); no on-screen text, captions, logos, watermarks or brand names; the product only does what its title says, with no invented feature, result or before-and-after claim; realistic phone-camera look; natural ambient sound, no speech. At most ${MAX_PROMPT_CHARS} characters.
+Rules for the prompt: no person from the frames (hands only, or a new generic person seen from behind); no on-screen text, captions, logos, watermarks or brand names; every use shown is one the product title names, word for word, so when the title names one use, the beats show that one use in different places; no invented feature, result or before-and-after claim; write the prompt in English and do not copy the title into it; realistic phone-camera look; natural ambient sound, no speech. At most ${MAX_PROMPT_CHARS} characters.
 
 Answer ONLY with JSON: {"structure": "...", "prompt": "..."}`;
 }

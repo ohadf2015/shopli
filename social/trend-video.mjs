@@ -14,6 +14,8 @@ const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
 const PROMPT_ONLY = args.includes('--prompt-only');
 const FRAMES = 6;
+/** Longer sources are compilations, not one format to follow. */
+const MAX_SOURCE_SEC = 60;
 /** Higgsfield credits below which no clip is rendered, so other work keeps its budget. */
 const MIN_CREDITS = 300;
 
@@ -32,8 +34,9 @@ const candidates = monitor.live
   .filter((p) => (!opt('--region') || p.region === opt('--region')) && (!opt('--slug') || p.slug === opt('--slug')))
   .filter((p) => sourceFor.has(p.topic) && !done.has(`${p.region}-${p.slug}`))
   .sort((a, b) => (b.region === 'il') - (a.region === 'il') || b.liveOn.localeCompare(a.liveOn));
-const page = candidates[0];
-if (!page) { console.log(JSON.stringify({ status: 'skipped', reason: 'no live trend page with a rising TikTok source left to film' })); process.exit(0); }
+const sourceSec = (url) => { try { return JSON.parse(run('yt-dlp', ['--no-update', '-q', '-J', '--skip-download', url])).duration || 0; } catch { return 0; } };
+const page = candidates.find((p) => { const d = sourceSec(sourceFor.get(p.topic)); return d > 0 && d <= MAX_SOURCE_SEC; });
+if (!page) { console.log(JSON.stringify({ status: 'skipped', reason: `no live trend page with a rising TikTok source under ${MAX_SOURCE_SEC}s left to film` })); process.exit(0); }
 
 const html = await (await fetch(`${SITE}/${page.region}/trend/${page.slug}`, { signal: AbortSignal.timeout(60000) })).text();
 const props = JSON.parse(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html)?.[1] || '{}')?.props?.pageProps;
@@ -52,6 +55,7 @@ const src = sourceFor.get(page.topic);
 run('yt-dlp', ['--no-update', '-q', '-o', join(tmp, 'v.%(ext)s'), src]);
 const v = join(tmp, readdirSync(tmp).find((f) => f.startsWith('v.')) || 'v.mp4');
 const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', v]).trim()) || 0;
+if (!duration) { rmSync(dir, { recursive: true, force: true }); console.error(`could not read ${src}`); process.exit(1); }
 const sc = spawnSync('ffmpeg', ['-hide_banner', '-i', v, '-vf', "select='gt(scene,0.3)',showinfo", '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }).stderr;
 const cuts = [...String(sc).matchAll(/pts_time:([\d.]+)/g)].map((m) => +(+m[1]).toFixed(1));
 const frames = [];
