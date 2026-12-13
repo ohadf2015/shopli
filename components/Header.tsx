@@ -278,7 +278,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               <Icon name="chevron-down" size={14} />
             </button>
             {catOpen && (
-              <div className="absolute top-full mt-2 start-0 bg-white border border-[#E6DAC6] rounded-2xl shadow-lg overflow-hidden min-w-[260px] max-h-[70vh] overflow-y-auto z-50">
+              <div className="absolute top-full mt-2 start-0 bg-white border border-[#E6DAC6] rounded-lg shadow-md overflow-hidden min-w-[260px] max-h-[70vh] overflow-y-auto z-50">
                 {themes.map((th) => (
                   <Link
                     key={th.key}
@@ -398,7 +398,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                  readable would also flip the anchor. Direction applies to the
                  contents; the anchoring stays with the page. */
               <div
-                className="absolute top-full mt-2 end-0 bg-white border border-[#E6DAC6] rounded-2xl shadow-lg overflow-hidden min-w-[200px] z-50"
+                className="absolute top-full mt-2 end-0 bg-white border border-[#E6DAC6] rounded-lg shadow-md overflow-hidden min-w-[200px] z-50"
               >
                 <div style={{ direction: 'ltr' }}>
                 {ALL_REGIONS.map((r) => (
@@ -470,7 +470,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
       {/* Mobile nav */}
       {menuOpen && (
-        <div className="border-t border-[#2a2a2a] bg-white px-3 pb-4 pt-2 space-y-0.5 max-h-[80vh] overflow-y-auto lg:absolute lg:end-6 lg:top-full lg:mt-2 lg:w-80 lg:rounded-2xl lg:border lg:border-[#E6DAC6] lg:shadow-lg" style={{ color: 'var(--shopli-ink)' }}>
+        <div className="border-t border-[#2a2a2a] bg-white px-3 pb-4 pt-2 space-y-0.5 max-h-[80vh] overflow-y-auto lg:absolute lg:end-6 lg:top-full lg:mt-2 lg:w-80 lg:rounded-lg lg:border lg:border-[#E6DAC6] lg:shadow-md" style={{ color: 'var(--shopli-ink)' }}>
           <Link
             href={`/${currentRegion}`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"

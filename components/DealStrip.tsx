@@ -36,11 +36,11 @@ export default function DealStrip({ cards, region, lang, sym, rtl }: Props) {
               href={`/${region}/product/${c.productId}`}
               data-rail="home_strip"
               data-pid={c.productId}
-              className="flex flex-col h-full rounded-[20px] p-2.5 pt-3"
+              className="flex flex-col h-full rounded-xl p-2.5 pt-3"
               style={{ textDecoration: 'none', color: 'var(--shopli-ink)', background: tileBg(c.productId) }}
             >
               <span className="relative block mx-auto" style={{ width: PHOTO, height: PHOTO }}>
-                <span className="block w-full h-full overflow-hidden rounded-xl bg-white" style={{ boxShadow: '0 2px 6px rgba(20,20,20,0.08)' }}>
+                <span className="block w-full h-full overflow-hidden rounded-lg bg-white" style={{ boxShadow: '0 1px 3px rgba(20,20,20,0.08)' }}>
                   {c.imageUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img {...productImage(c.imageUrl, PHOTO)} alt={c.title} className="w-full h-full object-cover" />

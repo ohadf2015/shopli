@@ -24,7 +24,7 @@ export default function SeasonalGuides({ guides, region, lang }: { guides?: Seas
             key={g.slug}
             href={`/${region}/blog/${g.slug}`}
             data-track="seasonal-guide"
-            className="guide-card rounded-2xl bg-white overflow-hidden flex flex-col"
+            className="guide-card rounded-xl bg-white overflow-hidden flex flex-col"
             style={{ border: '1px solid var(--shopli-line)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
           >
             {g.image && (
