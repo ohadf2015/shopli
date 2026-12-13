@@ -214,7 +214,7 @@ test('trend regions are the ones the radar scans, and each has full copy in its 
 
 test('the copy never promises more than the data shows', () => {
   for (const lang of TREND_LANGS) {
-    const text = JSON.stringify(trendCopy(lang)) + trendCopy(lang).intro(5) + trendCopy(lang).description('x', 5);
+    const text = JSON.stringify(trendCopy(lang)) + trendCopy(lang).intro(5) + trendCopy(lang).description('x', 5, 'GBP');
     assert.ok(!/guarantee|unbeatable|best price|lowest price|free shipping/i.test(text), lang);
   }
 });
