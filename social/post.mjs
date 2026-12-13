@@ -25,6 +25,7 @@ const task = await createTaskSpace(${JSON.stringify(`shopli-tiktok-post-${Date.n
 const page = task.page("p1");
 await page.cdp("Page.addScriptToEvaluateOnNewDocument",{source:"try{Notification.requestPermission=()=>Promise.resolve('denied');Object.defineProperty(Notification,'permission',{get:()=>'denied'});navigator.geolocation.getCurrentPosition=(s,e)=>e&&e({code:1});}catch(e){}"});
 const out = (o) => console.log("POST_JSON " + JSON.stringify(o));
+const snap = async () => { await page.waitForLoadState().catch(() => {}); await page.screenshot({ path: ${JSON.stringify(shot)} }).catch(() => {}); };
 await page.goto("https://www.tiktok.com/foryou");
 await page.waitForFunction(() => document.querySelector('[data-e2e=nav-profile] a, a[data-e2e=nav-profile]') || document.querySelector('a[href^="/@"]'), undefined, { timeout: 30000 }).catch(() => {});
 const me = await page.evaluate(() => { const a = document.querySelector('a[data-e2e=nav-profile], [data-e2e=nav-profile] a'); const h = a && a.getAttribute('href'); return h && h.startsWith('/@') ? h.slice(2).split(/[?/]/)[0].toLowerCase() : null; });
@@ -32,11 +33,11 @@ const wrong = me && me !== ${JSON.stringify(handle)};
 if (!wrong) await page.goto("https://www.tiktok.com/tiktokstudio/upload");
 await page.waitForFunction(() => document.querySelector('input[type=file]') || /log in|התחבר/i.test(location.href + document.body.innerText.slice(0, 400)), undefined, { timeout: 30000 }).catch(() => {});
 if (wrong) {
-  await page.screenshot({ path: ${JSON.stringify(shot)} }); out({ status: 5, signedInAs: me }); await task.finish({ keep: [] });
+  await snap(); out({ status: 5, signedInAs: me }); await task.finish({ keep: [] });
 } else if (!(await page.evaluate(() => !!document.querySelector('input[type=file]')))) {
-  await page.screenshot({ path: ${JSON.stringify(shot)} }); out({ status: 3 }); await task.finish({ keep: [] });
+  await snap(); out({ status: 3 }); await task.finish({ keep: [] });
 } else if (!me) {
-  await page.screenshot({ path: ${JSON.stringify(shot)} }); out({ status: 4, reason: "signed-in account not readable" }); await task.finish({ keep: [] });
+  await snap(); out({ status: 4, reason: "signed-in account not readable" }); await task.finish({ keep: [] });
 } else {
   await page.setInputFiles("input[type=file]", [${JSON.stringify(join(dir, 'video.mp4'))}]);
   await page.waitForSelector('[contenteditable=true]', { timeout: 120000 });
@@ -59,7 +60,7 @@ if (wrong) {
     if (!sw) return false; if (sw.getAttribute('aria-checked') !== 'true' && !sw.checked) sw.click(); return true;
   });
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => /^(post|פרסום|פרסם)$/i.test(b.textContent.trim()) && !b.disabled), undefined, { timeout: 300000 });
-  await page.screenshot({ path: ${JSON.stringify(shot)} });
+  await snap();
   if (!setVisibility || !shown) { out({ status: 4, reason: setVisibility ? "visibility not confirmed" : "visibility control not found" }); }
   else {
     await page.evaluate(() => [...document.querySelectorAll('button')].find(b => /^(post|פרסום|פרסם)$/i.test(b.textContent.trim())).click());
