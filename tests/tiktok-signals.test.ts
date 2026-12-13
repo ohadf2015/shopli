@@ -24,7 +24,7 @@ test('alerts name a silent source, a failing naming model and unpushed live page
     { source: 'google-trends', last: '2026-12-13', lastDay: 3, lastWeek: 9 },
     { source: 'trend-pages', last: '2026-12-14', lastDay: 9, lastWeek: 50 },
   ];
-  const live = [{ region: 'us', slug: 'a', topic: 'a', source: 'tiktok', liveOn: '2026-12-14', pushedOn: null, hoursToLive: 5 }];
+  const live = [{ region: 'us', slug: 'a', topic: 'a', source: 'tiktok', liveOn: '2026-12-14', pushedOn: null, daysToLive: 0 }];
   const a = alertsFor({ sources, held: { count: 10, problems: [{ problem: 'name: no product-type name', pages: 7 }] }, live }, '2026-12-14');
   assert.equal(a.length, 3);
   assert.match(a[0], /^tiktok: nothing recorded ever/);
