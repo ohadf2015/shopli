@@ -7,7 +7,7 @@ import { watchProduct } from '../../../lib/trend-velocity';
 import { GEO_REGION } from '../../../lib/trend-radar';
 import { addKeyword, db, ensureTrendTables } from '../../../lib/trend-store';
 import { listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS } from '../../../lib/trending-now';
-import { NAME_MODEL } from '../../../lib/trend-page-build';
+import { NAME_MODELS } from '../../../lib/trend-page-build';
 import { parseProductTypes, productTypePrompt, risingVideos, type TikTokVideo } from '../../../lib/tiktok-signals';
 
 export const config = { maxDuration: 120 };
@@ -17,15 +17,19 @@ const MAX_TYPES = 10;
 const DEADLINE_MS = 100_000;
 
 async function productTypes(captions: string[], key: string): Promise<string[]> {
-  const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: NAME_MODEL, temperature: 0, max_tokens: 1500, reasoning: { enabled: false }, messages: [{ role: 'user', content: productTypePrompt(captions) }] }),
-    signal: AbortSignal.timeout(45_000),
-  });
-  const data: any = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(`model ${res.status} ${String(data?.error?.message || '').slice(0, 120)}`);
-  return parseProductTypes(String(data?.choices?.[0]?.message?.content || ''), captions.length);
+  let last = '';
+  for (const model of NAME_MODELS) {
+    const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, temperature: 0, max_tokens: 1500, reasoning: { enabled: false }, messages: [{ role: 'user', content: productTypePrompt(captions) }] }),
+      signal: AbortSignal.timeout(45_000),
+    }).catch((e) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }) as any);
+    const data: any = await res.json().catch(() => null);
+    if (res.ok) return parseProductTypes(String(data?.choices?.[0]?.message?.content || ''), captions.length);
+    last = `${model} ${res.status} ${String(data?.error?.message || '').slice(0, 120)}`;
+  }
+  throw new Error(`model ${last}`);
 }
 
 /**

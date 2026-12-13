@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
-import { NAME_MODEL } from '../../../lib/trend-page-build';
+import { NAME_MODELS } from '../../../lib/trend-page-build';
 import { parseVideoPrompt, videoPromptInstructions, type SourceShape } from '../../../lib/video-prompt';
 
 export const config = { maxDuration: 90, api: { bodyParser: { sizeLimit: '4mb' } } };
@@ -21,26 +21,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const shape: SourceShape = { duration: Number(req.body?.shape?.duration) || 0, cuts: (req.body?.shape?.cuts || []).map(Number).filter(Number.isFinite).slice(0, 30), hook: String(req.body?.shape?.hook || '').slice(0, 300) };
   const title = String(req.body?.product?.title || '').slice(0, 200);
   if (!frames.length || !title) return res.status(400).json({ error: 'frames and product.title are required' });
-  const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: NAME_MODEL,
-      temperature: 0.3,
-      max_tokens: 2000,
-      reasoning: { enabled: false },
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'text', text: videoPromptInstructions(shape, { title, region: String(req.body?.product?.region || '') }) },
-          ...frames.map((f) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${f}` } })),
-        ],
-      }],
-    }),
-    signal: AbortSignal.timeout(80_000),
-  });
-  const data: any = await r.json().catch(() => null);
-  if (!r.ok) return res.status(502).json({ error: `model ${r.status} ${String(data?.error?.message || '').slice(0, 160)}` });
+  const content = [
+    { type: 'text', text: videoPromptInstructions(shape, { title, region: String(req.body?.product?.region || '') }) },
+    ...frames.map((f) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${f}` } })),
+  ];
+  let data: any = null;
+  let last = '';
+  for (const model of NAME_MODELS.slice(0, 2)) {
+    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, temperature: 0.3, max_tokens: 2000, reasoning: { enabled: false }, messages: [{ role: 'user', content }] }),
+      signal: AbortSignal.timeout(40_000),
+    }).catch((e) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }) as any);
+    const body: any = await r.json().catch(() => null);
+    if (r.ok) { data = body; break; }
+    last = `${model} ${r.status} ${String(body?.error?.message || '').slice(0, 160)}`;
+  }
+  if (!data) return res.status(502).json({ error: `model ${last}` });
   const out = parseVideoPrompt(String(data?.choices?.[0]?.message?.content || ''));
   if (!out) return res.status(502).json({ error: 'the model gave no usable prompt' });
   res.setHeader('Cache-Control', 'no-store');
