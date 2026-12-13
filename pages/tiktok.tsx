@@ -2,7 +2,8 @@ import type { GetServerSideProps } from 'next';
 import Header from '../components/Header';
 import SeoHead from '../components/SeoHead';
 import { formatDay } from '../lib/weekly';
-import { readTiktokPicks, TIKTOK_WINDOW_DAYS, type TiktokPick } from '../lib/tiktok-picks';
+import { TIKTOK_WINDOW_DAYS, type TiktokPick } from '../lib/tiktok-picks';
+import { readTiktokPicks } from '../lib/tiktok-picks-store';
 
 interface Props {
   days: Array<{ day: string; picks: TiktokPick[] }>;
