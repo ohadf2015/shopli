@@ -29,6 +29,7 @@ export interface TrendMonitor {
   newKeywords: Array<{ keyword: string; source: string; geos: number }>;
   rising: Array<{ keyword: string; url: string; viewsPerDay: number }>;
   live: LivePage[];
+  /** Held pages re-read in the last day, so a fixed cause stops counting once they are re-read. */
   held: { count: number; problems: Array<{ problem: string; pages: number }> };
   alerts: string[];
 }
@@ -67,9 +68,9 @@ export async function readTrendMonitor(sql: any, now = new Date()): Promise<Tren
         (SELECT min(v.first_seen) FROM trend_videos v WHERE v.keyword = p.topic) AS first_seen
       FROM trend_pages p LEFT JOIN indexnow_sent s ON s.url = ${SITE_URL + '/'} || p.region || '/trend/' || p.slug
       WHERE p.status = 'live' ORDER BY p.live_on DESC`, []),
-    safe(sql`SELECT regexp_replace(x, '[0-9.]+', 'N', 'g') AS problem, count(*) AS pages FROM trend_pages, jsonb_array_elements_text(problems) x WHERE status = 'held' GROUP BY 1 ORDER BY 2 DESC`, []),
+    safe(sql`SELECT regexp_replace(x, '[0-9.]+', 'N', 'g') AS problem, count(*) AS pages FROM trend_pages, jsonb_array_elements_text(problems) x WHERE status = 'held' AND refreshed_on >= CURRENT_DATE - 1 GROUP BY 1 ORDER BY 2 DESC`, []),
   ]);
-  const heldCount = Number(((await safe(sql`SELECT count(*) AS n FROM trend_pages WHERE status = 'held'`, [{ n: 0 }])) as any[])[0]?.n || 0);
+  const heldCount = Number(((await safe(sql`SELECT count(*) AS n FROM trend_pages WHERE status = 'held' AND refreshed_on >= CURRENT_DATE - 1`, [{ n: 0 }])) as any[])[0]?.n || 0);
   const health = (source: string, r: any): SourceHealth => ({ source, last: day(r?.last), lastDay: Number(r?.d || 0), lastWeek: Number(r?.w || 0) });
   const sources: SourceHealth[] = [
     health('tiktok', (videos as any[])[0]),
@@ -107,7 +108,7 @@ export function digestText(m: TrendMonitor): string {
       : 'No page went live since yesterday.',
     m.rising.length ? `Rising on TikTok this week:\n${m.rising.slice(0, 10).map((r) => `- ${r.keyword}: ${r.viewsPerDay.toLocaleString('en-US')} views a day ${r.url}`).join('\n')}` : 'No rising TikTok product this week.',
     m.newKeywords.length ? `New topics:\n${m.newKeywords.map((k) => `- ${k.keyword} (${k.source})`).join('\n')}` : '',
-    `Held pages: ${m.held.count}${m.held.problems.length ? `, mostly ${m.held.problems.slice(0, 3).map((p) => `${p.problem} (${p.pages})`).join('; ')}` : ''}`,
+    `Held pages re-read in the last day: ${m.held.count}${m.held.problems.length ? `, mostly ${m.held.problems.slice(0, 3).map((p) => `${p.problem} (${p.pages})`).join('; ')}` : ''}`,
     `Sources:\n${m.sources.map((s) => `- ${s.source}: last ${s.last ?? 'never'}, ${s.lastDay} in a day, ${s.lastWeek} in a week`).join('\n')}`,
   ];
   return lines.filter(Boolean).join('\n\n');
