@@ -3,7 +3,7 @@ import { goTarget, goProductId, goOfferId, isBotUserAgent, isTrackedExit, aliexp
 import { isStoreId } from '../../lib/stores';
 import { storeOfferLink } from '../../lib/store-offers';
 import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks } from '../../lib/aliexpress';
-import { fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
+import { countsAsOffsiteClick, fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -37,6 +37,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       refHost = req.headers.referer ? new URL(req.headers.referer).host : null;
     } catch {}
     const src = typeof req.query.src === 'string' && /^[a-z]{2,20}$/.test(req.query.src) ? req.query.src : null;
+    // Scripts and link checkers that send a browser user agent still get the
+    // redirect, but they are not shoppers, so they are not counted as clicks.
+    if (!countsAsOffsiteClick(req.headers, { agent, src })) {
+      console.info('[go] not counted', JSON.stringify({ mode: req.headers['sec-fetch-mode'] ?? null, user: req.headers['sec-fetch-user'] ?? null, country: req.headers['x-vercel-ip-country'] ?? null, ua: String(ua ?? '').slice(0, 160) }));
+      return redirectOut(res, id, target);
+    }
     const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : undefined;
     const productId = id || goProductId(req.query.pid) || undefined;
     const via = (agent && (!src || src === 'agent') ? agent : src) || refHost || 'direct';
@@ -47,6 +53,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ]);
   }
 
+  return redirectOut(res, id, target);
+}
+
+/** Sends the visitor on to AliExpress through a tracked link. */
+async function redirectOut(res: NextApiResponse, id: string | null, target: string | null) {
   if (target && isTrackedExit(target)) return res.redirect(302, target);
   // Anything else is an item without a promotion link (an old shared link, an
   // agent buy link, a saved item): ask for one now, so the visit is credited.
