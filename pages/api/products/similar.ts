@@ -34,16 +34,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     // 1. Resolve the source product (live catalog, then demo fallback).
     let source: SearchProduct | undefined;
+    let lookupFailed = false;
     try {
-      source = (await getProductsByIds([id], region as string))[0];
+      source = (await getProductsByIds([id], region as string, { throwOnFailure: true }))[0];
     } catch {
-      /* fall through to demo */
+      lookupFailed = true;
     }
     if (!source) {
       source = getDemoProductById(id, region as string, 'EUR') as unknown as SearchProduct | undefined;
     }
     if (!source) {
-      return res.status(404).json({ success: false, error: 'Product not found', results: [] });
+      return lookupFailed
+        ? res.status(503).json({ success: false, error: 'Product lookup failed', results: [] })
+        : res.status(200).json({ success: false, gone: true, error: 'Product not found', results: [] });
     }
 
     // 2. Candidate pool: search by the source's category and its top title tokens.
@@ -90,6 +93,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })),
     });
   } catch (error: any) {
-    return res.status(200).json({ success: false, error: error?.message || 'Unknown error', results: [] });
+    return res.status(500).json({ success: false, error: error?.message || 'Unknown error', results: [] });
   }
 }

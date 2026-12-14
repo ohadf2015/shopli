@@ -70,3 +70,27 @@ test('the ru region prices in shekels, not euros', () => {
   assert.equal(REGION_MAP.ru.currency, 'ILS');
   assert.equal(REGION_MAP.ru.shipToCountry, 'IL');
 });
+
+test('an outage is told apart from a product AliExpress no longer lists', async () => {
+  const empty = (code: number) => ({
+    aliexpress_affiliate_productdetail_get_response: { resp_result: { resp_code: code, resp_msg: '' } },
+    aliexpress_affiliate_product_query_response: { resp_result: { resp_code: code, resp_msg: '' } },
+  });
+  for (const code of [200, 405]) {
+    const gone = stubFetch([empty(code)]);
+    try {
+      assert.deepEqual(await getProductsByIds(['123'], 'us', { throwOnFailure: true }), [], `code ${code}`);
+    } finally {
+      gone.restore();
+    }
+  }
+  for (const body of [LIMITED, {}, empty(500)]) {
+    const down = stubFetch([body]);
+    try {
+      await assert.rejects(getProductsByIds(['123'], 'us', { throwOnFailure: true }));
+      assert.deepEqual(await getProductsByIds(['123'], 'us'), [], 'other callers keep the empty answer');
+    } finally {
+      down.restore();
+    }
+  }
+});
