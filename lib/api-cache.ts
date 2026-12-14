@@ -83,6 +83,28 @@ export async function readApiCache(key: string, method: string): Promise<{ body:
   })(), null);
 }
 
+// AliExpress answered "no such product", as opposed to throttling or timing out. Only card price checks
+// remember that; the product page never reads it, so a wrong one cannot turn a live product into a 404.
+export function confirmedEmpty(body: any): boolean {
+  if (!body || body.error_response || worthKeeping(body)) return false;
+  const answer = Object.entries<any>(body).find(([k]) => /_(productdetail_get|product_query)_response$/.test(k))?.[1]?.resp_result;
+  return [200, 405].includes(Number(answer?.resp_code));
+}
+
+export const missKey = (key: string) => `miss:${key}`;
+
+export async function writeApiMiss(key: string): Promise<void> {
+  const sql = db();
+  if (!sql) return;
+  await capped((async () => {
+    if (!(await ensureTable(sql))) return;
+    await sql`
+      INSERT INTO api_cache (key, body, expires_at)
+      VALUES (${missKey(key)}, '{}'::jsonb, now() + interval '10 minutes')
+      ON CONFLICT (key) DO UPDATE SET expires_at = EXCLUDED.expires_at`;
+  })(), undefined);
+}
+
 export async function writeApiCache(key: string, method: string, body: any): Promise<void> {
   const sql = db();
   if (!sql || !worthKeeping(body)) return;
