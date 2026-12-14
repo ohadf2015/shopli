@@ -55,6 +55,9 @@ const config = {
       },
       // The facts page moved to /ai-info.
       { source: '/entity-map', destination: '/ai-info', permanent: true },
+      // Thin guides folded into the full one on the same subject.
+      { source: '/:region/blog/:slug(best-wireless-earbuds-under-30|best-wireless-earbuds-under-20-compared)', destination: '/:region/blog/best-wireless-earbuds-2026', permanent: true },
+      { source: '/:region/blog/pet-care-essentials-budget', destination: '/:region/blog/pet-accessories-roundup', permanent: true },
       // Agents type the bare address; the root itself defaults to /eu.
       { source: '/:page(about|contact|privacy|terms)', destination: '/eu/:page', permanent: true },
       // Ended listings that AI answers still link to: a live search for the same kind of product.
