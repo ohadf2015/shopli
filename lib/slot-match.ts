@@ -73,3 +73,40 @@ export function pickDistinct<T extends { id: string }>(candidates: T[][], limit:
     return out;
   });
 }
+
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/**
+ * Drop listings priced far above the rest of the board. A slot's words can
+ * pull in a factory machine that names the ingredient ("fryer for seaweed or
+ * nori sheets processing", €4,355 on a board of €5 tools), and one such
+ * listing turns the board's "the set costs" line into nonsense.
+ *
+ * A listing goes when it costs more than `slotFactor` times its own slot's
+ * median, or, in a slot too small to have a median worth trusting, more than
+ * `boardFactor` times the median of every candidate on the board. The board
+ * factor is wide so a real centrepiece (a €200 rack among €5 accessories)
+ * stays.
+ */
+export function dropPriceOutliers<T extends { price?: number | null }>(
+  candidates: T[][],
+  slotFactor = 10,
+  boardFactor = 50,
+): T[][] {
+  const priced = (l: T[]) => l.map((p) => Number(p?.price)).filter((n) => Number.isFinite(n) && n > 0);
+  const all = priced(candidates.flat());
+  if (all.length < 3) return candidates;
+  const boardMedian = median(all);
+  return candidates.map((list) => {
+    const own = priced(list);
+    const cap = own.length >= 3 ? median(own) * slotFactor : boardMedian * boardFactor;
+    return list.filter((p) => {
+      const n = Number(p?.price);
+      return !Number.isFinite(n) || n <= 0 || n <= cap;
+    });
+  });
+}

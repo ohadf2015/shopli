@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inCategory, keepFitting, pickDistinct, slotMatches } from '../lib/slot-match';
+import { dropPriceOutliers, inCategory, keepFitting, pickDistinct, slotMatches } from '../lib/slot-match';
 import { MOOD_BOARDS, slotRules } from '../lib/moodboards';
 
 const slot = (slug: string, caption: string) => {
@@ -110,4 +110,29 @@ test('every mood board names its departments in lower case', () => {
       for (const c of r.cats || []) assert.equal(c, c.toLowerCase(), `${slug}: ${c}`);
     }
   }
+});
+
+test('a factory machine priced far above the board leaves its slot', () => {
+  const nori = slot('sushi-night', 'Nori Seaweed Sheets (50pk)');
+  assert.equal(slotMatches('Customize Good Quality Continue Oil Fryer Machine for Seaweed or Nori Sheets Processing', nori), false);
+
+  const p = (id: string, price: number) => ({ id, price });
+  const board = [
+    [p('mold1', 7.27), p('mold2', 3.74), p('mold3', 6.25)],
+    [p('mat1', 3.7), p('mat2', 6.51)],
+    [p('fryer', 4355.21)],
+    [p('spoon1', 4.57), p('spoon2', 3.15), p('spoon3', 4.31)],
+  ];
+  const out = dropPriceOutliers(board);
+  assert.deepEqual(out[2], []);
+  assert.equal(out[0].length, 3);
+  assert.equal(out[1].length, 2);
+
+  // A real centrepiece stays: a 200 rack on a board of 5 accessories is 40 times, under the board limit.
+  const gym = [[p('rack', 200)], [p('band', 5), p('band2', 6), p('band3', 4)], [p('grip', 5)]];
+  assert.equal(dropPriceOutliers(gym)[0].length, 1);
+
+  // Inside a slot with a few listings, one priced ten times the rest goes.
+  const slotOutlier = [[p('a', 5), p('b', 6), p('c', 7), p('d', 900)]];
+  assert.deepEqual(dropPriceOutliers(slotOutlier)[0].map((x) => x.id), ['a', 'b', 'c']);
 });

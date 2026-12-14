@@ -3,7 +3,7 @@
   "name": "com.tryshopli.www/shopli",
   "title": "Shopli: AliExpress price history",
   "description": "Is an AliExpress price a real deal? Daily price records, real price drops, unbranded alternatives.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "websiteUrl": "https://www.tryshopli.com",
   "remotes": [{ "type": "streamable-http", "url": "https://www.tryshopli.com/api/mcp" }]
 }

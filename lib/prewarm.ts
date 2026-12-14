@@ -8,7 +8,7 @@ import { GIFT_THEMES } from './gifts';
 /**
  * Pages whose first render is a slow chain of live AliExpress searches (mood
  * boards 16s, winter 17s, trending 13s, collections 6s, compare 5s measured
- * cold). Prices stay cached for ~40 minutes (PRICE_PAGE_CACHE), so a cron that
+ * cold). Prices stay cached for ~70 minutes (PRICE_PAGE_CACHE), so a cron that
  * re-requests them more often than that keeps visitors on the cached path
  * without lengthening the window. IL is the market that earns, so it gets
  * every page; the other regions get their home page, trending and winter hubs.
@@ -17,10 +17,15 @@ import { GIFT_THEMES } from './gifts';
  * warmed in every other region, after IL: measured cold on 2026-12-08, /eu/collection/home-gym
  * took 2.6 s and wireless-audio 4.1 s, against 0.6 s warm. Listed last, so the deadline
  * cuts them off before it cuts anything that earns.
+ * The CDN caches per edge region and this cron fetches from fra1, so only visitors served by
+ * fra1 see the warm copy; US and UK visitors arrive through iad1/lhr1 and were MISS on every
+ * warmed path, so their pages are left to the stale window.
  */
+const WARM_REGIONS = ALL_REGIONS.filter(({ code }) => code !== 'us' && code !== 'uk');
+
 export function prewarmPaths(): string[] {
   const paths: string[] = [];
-  for (const { code } of ALL_REGIONS) {
+  for (const { code } of WARM_REGIONS) {
     paths.push(`/${code}`, `/${code}/trending`, `/${code}/winter`);
   }
   paths.push('/deals');
@@ -31,11 +36,23 @@ export function prewarmPaths(): string[] {
     ...getAllComparisonSlugs().map((s) => `/il/compare/${s}`),
     ...getAllCollections().filter((c) => c.keywords && c.keywords.length > 0).map((c) => `/il/collection/${c.slug}`)
   );
-  for (const { code } of ALL_REGIONS) {
+  for (const { code } of WARM_REGIONS) {
     if (code === 'il') continue;
     paths.push(...Object.keys(COLLECTION_CONTENT).map((slug) => `/${code}/collection/${slug}`));
   }
   return paths;
+}
+
+/** A new deployment empties the CDN; a MISS on the first page means everything is cold again. */
+export async function cdnWasPurged(base: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const res = await fetcher(base + prewarmPaths()[0], { headers: { 'user-agent': 'ShopliPrewarm/1.0' }, signal: AbortSignal.timeout(40000) });
+    await res.arrayBuffer();
+    const cache = res.headers.get('x-vercel-cache');
+    return cache !== 'HIT' && cache !== 'STALE';
+  } catch {
+    return true;
+  }
 }
 
 /** Hits `paths` with a few requests in flight and stops starting new ones at `deadline` (epoch ms). */

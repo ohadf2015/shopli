@@ -1,4 +1,5 @@
 import { COLLECTIONS, type CollectionDef } from './collections';
+import { localCurrency } from './regions';
 
 /**
  * Seven themes over 78 collections.
@@ -30,7 +31,7 @@ export const THEMES: Theme[] = [
   {
     key: 'skin-body',
     icon: 'sun',
-    name: { en: 'Skin & Body', he: 'עור וגוף', fr: 'Peau & Corps', de: 'Haut & Körper', es: 'Piel y Cuerpo', it: 'Pelle e Corpo' },
+    name: { en: 'Skin & Body', he: 'עור וגוף', fr: 'Peau & Corps', de: 'Haut & Körper', es: 'Piel y Cuerpo', it: 'Pelle e Corpo', ru: 'Кожа и тело' },
     slugs: [
       'skincare-routine', 'korean-skincare', 'anti-aging', 'acne-care', 'facial-tools',
       'face-masks', 'gua-sha-facial', 'facial-cleansing', 'sun-care', 'sleep-beauty',
@@ -41,7 +42,7 @@ export const THEMES: Theme[] = [
   {
     key: 'makeup-nails',
     icon: 'heart',
-    name: { en: 'Makeup & Nails', he: 'איפור וציפורניים', fr: 'Maquillage & Ongles', de: 'Make-up & Nägel', es: 'Maquillaje y Uñas', it: 'Trucco e Unghie' },
+    name: { en: 'Makeup & Nails', he: 'איפור וציפורניים', fr: 'Maquillage & Ongles', de: 'Make-up & Nägel', es: 'Maquillaje y Uñas', it: 'Trucco e Unghie', ru: 'Макияж и ногти' },
     slugs: [
       'makeup-essentials', 'makeup-brushes', 'eye-makeup', 'lip-care', 'false-lashes',
       'makeup-organizers', 'cosmetic-bags', 'nail-care', 'manicure-pedicure', 'gel-nails',
@@ -51,7 +52,7 @@ export const THEMES: Theme[] = [
   {
     key: 'hair-grooming',
     icon: 'fashion',
-    name: { en: 'Hair & Grooming', he: 'שיער וטיפוח', fr: 'Cheveux & Soins', de: 'Haare & Pflege', es: 'Cabello y Cuidado', it: 'Capelli e Cura' },
+    name: { en: 'Hair & Grooming', he: 'שיער וטיפוח', fr: 'Cheveux & Soins', de: 'Haare & Pflege', es: 'Cabello y Cuidado', it: 'Capelli e Cura', ru: 'Волосы и уход' },
     slugs: [
       'hair-styling', 'hair-growth', 'curly-hair', 'hair-accessories', 'hair-coloring',
       'wigs-extensions', 'scalp-care', 'mens-grooming', 'beard-care', 'shavers-trimmers',
@@ -61,13 +62,13 @@ export const THEMES: Theme[] = [
   {
     key: 'fragrance',
     icon: 'moon',
-    name: { en: 'Fragrance & Wellness', he: 'ניחוחות ורוגע', fr: 'Parfums & Bien-être', de: 'Duft & Wohlbefinden', es: 'Fragancia y Bienestar', it: 'Profumi e Benessere' },
+    name: { en: 'Fragrance & Wellness', he: 'ניחוחות ורוגע', fr: 'Parfums & Bien-être', de: 'Duft & Wohlbefinden', es: 'Fragancia y Bienestar', it: 'Profumi e Benessere', ru: 'Ароматы и релакс' },
     slugs: ['perfume-fragrance', 'fragrance-oils', 'aromatherapy', 'essential-oils', 'desk-wellness'],
   },
   {
     key: 'home',
     icon: 'home',
-    name: { en: 'Home & Kitchen', he: 'בית ומטבח', fr: 'Maison & Cuisine', de: 'Haus & Küche', es: 'Hogar y Cocina', it: 'Casa e Cucina' },
+    name: { en: 'Home & Kitchen', he: 'בית ומטבח', fr: 'Maison & Cuisine', de: 'Haus & Küche', es: 'Hogar y Cocina', it: 'Casa e Cucina', ru: 'Дом и кухня' },
     slugs: [
       'kitchen', 'home-bar', 'lighting', 'smart-home', 'sleep-sanctuary', 'zero-waste',
       'balcony-garden', 'microgreens', 'tea-ceremony', 'coffee-ritual', 'home-office', 'dorm-room',
@@ -77,7 +78,7 @@ export const THEMES: Theme[] = [
   {
     key: 'tech',
     icon: 'bulb',
-    name: { en: 'Tech & Gaming', he: 'טכנולוגיה וגיימינג', fr: 'Tech & Gaming', de: 'Technik & Gaming', es: 'Tecnología y Gaming', it: 'Tech e Gaming' },
+    name: { en: 'Tech & Gaming', he: 'טכנולוגיה וגיימינג', fr: 'Tech & Gaming', de: 'Technik & Gaming', es: 'Tecnología y Gaming', it: 'Tech e Gaming', ru: 'Техника и игры' },
     slugs: [
       'wireless-audio', 'phone-accessories', 'gaming-gear', 'gadgets-under-10',
       'content-creator', 'maker-lab', 'car', 'instant-camera-gifts',
@@ -86,7 +87,7 @@ export const THEMES: Theme[] = [
   {
     key: 'outdoors',
     icon: 'package',
-    name: { en: 'Out & About', he: 'בחוץ ובדרכים', fr: 'Sorties & Voyages', de: 'Unterwegs', es: 'Aire Libre', it: 'Fuori Casa' },
+    name: { en: 'Out & About', he: 'בחוץ ובדרכים', fr: 'Sorties & Voyages', de: 'Unterwegs', es: 'Aire Libre', it: 'Fuori Casa', ru: 'В дорогу и на природу' },
     slugs: [
       'travel', 'camping', 'home-gym', 'pet', 'summer-essentials', 'back-to-school',
       'halloween', 'jewelry-making', 'advent-and-stocking-stuffers',
@@ -104,13 +105,13 @@ const collectionName = (c: CollectionDef, lang: string) =>
   (c.name || c.tag || {})[lang] || (c.name || c.tag || {}).en || c.slug;
 
 /** Themes with their collections resolved and localized, empty themes dropped. */
-export function getThemeGroups(lang = 'en'): ThemeGroup[] {
+export function getThemeGroups(lang = 'en', region = 'eu'): ThemeGroup[] {
   return THEMES.map((t) => ({
     ...t,
     collections: t.slugs
       .map((slug) => COLLECTIONS.find((c) => c.slug === slug))
       .filter((c): c is CollectionDef => Boolean(c))
-      .map((c) => ({ slug: c.slug, name: collectionName(c, lang), icon: c.icon ?? null })),
+      .map((c) => ({ slug: c.slug, name: localCurrency(collectionName(c, lang), region), icon: c.icon ?? null })),
   })).filter((t) => t.collections.length > 0);
 }
 

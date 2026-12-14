@@ -85,14 +85,21 @@ export function agentBuyUrlById(productId: string, region: string, src = 'agent'
   return path ? `${SITE_URL}${path}` : null;
 }
 
-/** The buy link for any agent-facing product: the tracked link when there is one, else the by-id redirect. Never a raw AliExpress URL. */
+/**
+ * The buy link for any agent-facing product. The short by-id redirect comes
+ * first: it is about 90 characters, where a tracked promotion link carried in
+ * the query runs past a thousand, and an assistant that copies a link that long
+ * into a message or a browser can cut or change it. /api/go issues the
+ * promotion link when the link is opened. The carried tracked link is the
+ * fallback for an id the redirect does not take. Never a raw AliExpress URL.
+ */
 export function agentBuyLink(affiliateLink: string | undefined, productId: string, region: string): string | null {
-  return (affiliateLink ? agentBuyUrl(affiliateLink, productId, region) : null) ?? agentBuyUrlById(productId, region);
+  return agentBuyUrlById(productId, region) ?? (affiliateLink ? agentBuyUrl(affiliateLink, productId, region) : null);
 }
 
 /** What an agent gets for one price-drop pick: the numbers, the Shopli page, and the affiliate buy link. */
 export function agentPick(
-  p: { productId: string; title: string; price: number; currency: string; priceMedian: number | null; dropPct: number; recentPerDay: number; rating: number; asOf: string },
+  p: { productId: string; title: string; price: number; currency: string; priceMedian: number | null; dropPct: number; recentPerDay: number; rating: number; asOf: string; imageUrl?: string },
   region: string
 ) {
   return {
@@ -105,6 +112,7 @@ export function agentPick(
     ordersPerDay: p.recentPerDay,
     rating: p.rating || null,
     asOf: p.asOf,
+    imageUrl: p.imageUrl && p.imageUrl.startsWith('https://') ? p.imageUrl : null,
     url: productPageUrl(region, p.productId),
     buyUrl: agentBuyUrlById(p.productId, region),
   };

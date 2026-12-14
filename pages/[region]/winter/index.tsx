@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { GetServerSideProps } from 'next';
-import Header from '../../components/Header';
-import ProductCard from '../../components/ProductCard';
-import ShareBar from '../../components/ShareBar';
-import DealAlertsForm from '../../components/DealAlertsForm';
-import SeoHead from '../../components/SeoHead';
-import { getRegion, isValidRegion, RegionCode } from '../../lib/regions';
-import { WINTER_SLOTS, WINTER_WATTS, distinct, kwh, winterCopy } from '../../lib/winter';
-import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../lib/cache';
-import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../lib/seo';
+import Header from '../../../components/Header';
+import ProductCard from '../../../components/ProductCard';
+import ShareBar from '../../../components/ShareBar';
+import DealAlertsForm from '../../../components/DealAlertsForm';
+import SeoHead from '../../../components/SeoHead';
+import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
+import { WINTER_SLOTS, WINTER_WATTS, distinct, kwh, winterCopy } from '../../../lib/winter';
+import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../../lib/cache';
+import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
+import { WINTER_GEAR_KINDS, WINTER_GEAR_SLOT, isWinterGearRegion, winterGearPath } from '../../../lib/winter-gear';
+import { winterGearCopy } from '../../../lib/winter-gear-copy';
 
 const art = (key: string) => `/winter/${key}.webp`;
 
@@ -45,6 +47,8 @@ export default function WinterPage({ region, config, sections }: any) {
   const rtl = config.direction === 'rtl';
   const pageUrl = `${SITE_URL}/${region}/winter`;
   const all = sections.flatMap((s: any) => s.products);
+  const guides = isWinterGearRegion(region) ? winterGearCopy(config.lang) : null;
+  const guideFor = (slot: string) => WINTER_GEAR_KINDS.find((k) => WINTER_GEAR_SLOT[k] === slot);
 
   return (
     <>
@@ -91,6 +95,16 @@ export default function WinterPage({ region, config, sections }: any) {
                   </a>
                 ))}
               </nav>
+              {guides && (
+                <nav aria-label={guides.guides} className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-bold">{guides.guides}:</span>
+                  {WINTER_GEAR_KINDS.map((k) => (
+                    <a key={k} href={winterGearPath(region, k)} className="rounded-full bg-white/90 px-3 py-1 font-semibold text-[color:var(--shopli-ink)] underline-offset-2 hover:underline">
+                      {guides.kinds[k].name}
+                    </a>
+                  ))}
+                </nav>
+              )}
             </div>
           </div>
         </section>
@@ -107,6 +121,11 @@ export default function WinterPage({ region, config, sections }: any) {
                       <h2 id={`${key}-h`} className="text-2xl font-extrabold">{t.names[key]}</h2>
                       <p className="text-sm mt-1">{t.lines[key]}</p>
                       <p className="winter-tip"><strong>{t.check}:</strong> {t.tips[key]}</p>
+                      {guides && guideFor(key) && (
+                        <a href={winterGearPath(region, guideFor(key)!)} className="mt-2 inline-block text-sm font-bold underline">
+                          {guides.readGuide(guides.kinds[guideFor(key)!].name)}
+                        </a>
+                      )}
                     </div>
                   </div>
                   {s.products.length ? (
@@ -149,7 +168,7 @@ export default function WinterPage({ region, config, sections }: any) {
 export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
   const region = params?.region as string;
   if (!isValidRegion(region)) return { notFound: true };
-  const { searchMoodSlots } = await import('../../lib/aliexpress');
+  const { searchMoodSlots } = await import('../../../lib/aliexpress');
   const found = await searchMoodSlots(region, WINTER_SLOTS, 10).catch(() => WINTER_SLOTS.map(() => []));
   const sections = WINTER_SLOTS.map((slot, i) => ({ key: slot.key, products: distinct(found[i] || []) }));
   cacheIfNotEmpty(

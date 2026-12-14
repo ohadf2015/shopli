@@ -110,6 +110,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
             region={region}
             locale={lang}
             rtl={rtl}
+            googleFavorites
           />
         </div>
 

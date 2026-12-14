@@ -102,31 +102,37 @@ export async function gatherFacts(topic: RadarTopic, takenSlugs: string[]): Prom
   };
 }
 
-/** One call to the AI Gateway. The cron's own OIDC token authenticates it; an API key also works. */
+/**
+ * One call to the AI Gateway, trying each model in turn. The cron's own OIDC token authenticates it; an API key also works.
+ * The free tier answers 5 requests a minute per model, and anthropic/* models returned nothing on it, so Gemini follows.
+ */
 export async function writeDraft(facts: ArticleFacts, gatewayToken?: string): Promise<string | null> {
   const key = gatewayToken || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
   if (!key) return null;
   const { system, user } = buildPrompt(facts);
-  const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: process.env.TREND_ARTICLE_MODEL || DEFAULT_MODEL,
-      temperature: 0.4,
-      max_tokens: 8000,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
-    signal: AbortSignal.timeout(120_000),
-  });
-  const data: any = await res.json().catch(() => null);
-  if (!res.ok) {
-    console.warn('[trend-engine] model call failed', res.status, String(data?.error?.message || '').slice(0, 200));
-    return null;
+  const models = [...new Set([process.env.TREND_ARTICLE_MODEL || DEFAULT_MODEL, 'google/gemini-2.5-flash', 'google/gemini-2.5-flash-lite'])];
+  for (const model of models) {
+    const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        temperature: 0.4,
+        max_tokens: 8000,
+        reasoning: { enabled: false },
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      }),
+      signal: AbortSignal.timeout(120_000),
+    }).catch((e) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }) as any);
+    const data: any = await res.json().catch(() => null);
+    const text = String(data?.choices?.[0]?.message?.content || '');
+    if (res.ok && text) return text;
+    console.warn('[trend-engine] model call failed', model, res.status, String(data?.error?.message || '').slice(0, 200));
   }
-  return String(data?.choices?.[0]?.message?.content || '');
+  return null;
 }
 
 /** Off only when TREND_ARTICLES_AUTOPUBLISH is "0": then checked drafts wait for /api/admin/trend-articles. */

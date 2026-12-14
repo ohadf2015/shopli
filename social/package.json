@@ -1,0 +1,11 @@
+{
+  "name": "shopli-social",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "research": "node research.mjs",
+    "make": "node make.mjs",
+    "post": "node post.mjs"
+  },
+  "dependencies": { "playwright-core": "^1.66.0" }
+}

@@ -30,6 +30,115 @@ interface SearchPageProps {
   ended?: { id: string; name: string } | null;
 }
 
+const SEARCH_COPY: Record<string, Record<string, string>> = {
+  en: {
+    home: "Home",
+    search: "Search",
+    heading: "Search products",
+    placeholder: "Search or paste an AliExpress link",
+    button: "Search",
+    none: "No products found",
+    tryAnother: "Try another query or browse categories",
+    browse: "Browse categories →",
+    results: "{n} results for \"{q}\"",
+    title: "Search: {q} | Shopli",
+    titleEmpty: "Search products | Shopli",
+    desc: "Search results for \"{q}\" on AliExpress — prices, ratings and deals.",
+    descEmpty: "Search AliExpress products. Compare prices and find deals.",
+  },
+  he: {
+    home: "דף הבית",
+    search: "חיפוש",
+    heading: "חיפוש מוצרים",
+    placeholder: "חפשו או הדביקו קישור מאליאקספרס",
+    button: "חפש",
+    none: "לא נמצאו מוצרים",
+    tryAnother: "נסו מילת חיפוש אחרת או עברו לקטגוריות",
+    browse: "לקטגוריות ←",
+    results: "{n} תוצאות עבור \"{q}\"",
+    title: "חיפוש: {q} | שופלי",
+    titleEmpty: "חיפוש מוצרים | שופלי",
+    desc: "תוצאות חיפוש עבור \"{q}\" מאליאקספרס — מחירים, דירוגים ודילים.",
+    descEmpty: "חפשו מוצרים מאליאקספרס. השוו מחירים ומצאו דילים.",
+  },
+  fr: {
+    home: "Accueil",
+    search: "Recherche",
+    heading: "Rechercher des produits",
+    placeholder: "Rechercher ou coller un lien AliExpress",
+    button: "Rechercher",
+    none: "Aucun produit trouvé",
+    tryAnother: "Essayez une autre recherche ou parcourez les catégories",
+    browse: "Voir les catégories →",
+    results: "{n} résultats pour « {q} »",
+    title: "Recherche : {q} | Shopli",
+    titleEmpty: "Rechercher des produits | Shopli",
+    desc: "Résultats pour « {q} » sur AliExpress : prix, notes et offres.",
+    descEmpty: "Cherchez des produits AliExpress. Comparez les prix et trouvez les bonnes offres.",
+  },
+  de: {
+    home: "Start",
+    search: "Suche",
+    heading: "Produkte suchen",
+    placeholder: "Suchen oder AliExpress-Link einfügen",
+    button: "Suchen",
+    none: "Keine Produkte gefunden",
+    tryAnother: "Versuchen Sie einen anderen Suchbegriff oder stöbern Sie in den Kategorien",
+    browse: "Zu den Kategorien →",
+    results: "{n} Ergebnisse für „{q}“",
+    title: "Suche: {q} | Shopli",
+    titleEmpty: "Produkte suchen | Shopli",
+    desc: "Suchergebnisse für „{q}“ auf AliExpress: Preise, Bewertungen und Angebote.",
+    descEmpty: "AliExpress-Produkte suchen. Preise vergleichen und Angebote finden.",
+  },
+  es: {
+    home: "Inicio",
+    search: "Búsqueda",
+    heading: "Buscar productos",
+    placeholder: "Busca o pega un enlace de AliExpress",
+    button: "Buscar",
+    none: "No se encontraron productos",
+    tryAnother: "Prueba otra búsqueda o explora las categorías",
+    browse: "Ver categorías →",
+    results: "{n} resultados para «{q}»",
+    title: "Búsqueda: {q} | Shopli",
+    titleEmpty: "Buscar productos | Shopli",
+    desc: "Resultados para «{q}» en AliExpress: precios, valoraciones y ofertas.",
+    descEmpty: "Busca productos de AliExpress. Compara precios y encuentra ofertas.",
+  },
+  it: {
+    home: "Home",
+    search: "Ricerca",
+    heading: "Cerca prodotti",
+    placeholder: "Cerca o incolla un link AliExpress",
+    button: "Cerca",
+    none: "Nessun prodotto trovato",
+    tryAnother: "Prova un’altra ricerca o sfoglia le categorie",
+    browse: "Vai alle categorie →",
+    results: "{n} risultati per «{q}»",
+    title: "Ricerca: {q} | Shopli",
+    titleEmpty: "Cerca prodotti | Shopli",
+    desc: "Risultati per «{q}» su AliExpress: prezzi, valutazioni e offerte.",
+    descEmpty: "Cerca prodotti AliExpress. Confronta i prezzi e trova le offerte.",
+  },
+  ru: {
+    home: "Главная",
+    search: "Поиск",
+    heading: "Поиск товаров",
+    placeholder: "Найдите товар или вставьте ссылку AliExpress",
+    button: "Найти",
+    none: "Товары не найдены",
+    tryAnother: "Попробуйте другой запрос или выберите категорию",
+    browse: "К категориям →",
+    results: "Найдено {n} по запросу «{q}»",
+    title: "Поиск: {q} | Shopli",
+    titleEmpty: "Поиск товаров | Shopli",
+    desc: "Результаты по запросу «{q}» на AliExpress: цены, оценки и скидки.",
+    descEmpty: "Ищите товары на AliExpress. Сравнивайте цены и находите скидки.",
+  },
+};
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
+
 export default function SearchPage({
   region,
   config,
@@ -43,6 +152,7 @@ export default function SearchPage({
   const [q, setQ] = useState(initialQuery);
   const [sort, setSort] = useState<SortKey>('default');
   const lang = config.lang || 'en';
+  const sc = SEARCH_COPY[lang] || SEARCH_COPY.en;
 
   useEffect(() => {
     if (!initialQuery) return;
@@ -59,25 +169,13 @@ export default function SearchPage({
   }, [ended, region, products.length]);
 
   const pageUrl = `${SITE_URL}/${region}/search${initialQuery ? `?q=${encodeURIComponent(initialQuery)}` : ''}`;
-  const title = initialQuery
-    ? rtl
-      ? `חיפוש: ${initialQuery} | שופלי`
-      : `Search: ${initialQuery} | Shopli`
-    : rtl
-      ? 'חיפוש מוצרים | שופלי'
-      : 'Search products | Shopli';
-  const description = initialQuery
-    ? rtl
-      ? `תוצאות חיפוש עבור "${initialQuery}" מאליאקספרס — מחירים, דירוגים ודילים.`
-      : `Search results for "${initialQuery}" on AliExpress — prices, ratings and deals.`
-    : rtl
-      ? 'חפשו מוצרים מאליאקספרס. השוו מחירים ומצאו דילים.'
-      : 'Search AliExpress products. Compare prices and find deals.';
+  const title = initialQuery ? fill(sc.title, { q: initialQuery }) : sc.titleEmpty;
+  const description = initialQuery ? fill(sc.desc, { q: initialQuery }) : sc.descEmpty;
 
   const structuredData: Record<string, unknown>[] = [
     breadcrumbJsonLd([
-      { name: rtl ? 'דף הבית' : 'Home', url: `${SITE_URL}/${region}` },
-      { name: rtl ? 'חיפוש' : 'Search', url: `${SITE_URL}/${region}/search` },
+      { name: sc.home, url: `${SITE_URL}/${region}` },
+      { name: sc.search, url: `${SITE_URL}/${region}/search` },
       ...(initialQuery
         ? [{ name: initialQuery, url: pageUrl }]
         : []),
@@ -144,11 +242,11 @@ export default function SearchPage({
           aria-label="Breadcrumb"
         >
           <a href={`/${region}`} className="hover:underline">
-            {rtl ? 'דף הבית' : 'Home'}
+            {sc.home}
           </a>
           <span>/</span>
           <span style={{ color: 'var(--shopli-navy)' }}>
-            {rtl ? 'חיפוש' : 'Search'}
+            {sc.search}
           </span>
           {initialQuery && (
             <>
@@ -164,7 +262,7 @@ export default function SearchPage({
           className="text-2xl md:text-3xl font-extrabold mb-4"
           style={{ color: 'var(--shopli-navy)' }}
         >
-          {rtl ? 'חיפוש מוצרים' : 'Search products'}
+          {sc.heading}
         </h1>
 
         {ended && products.length > 0 && (
@@ -184,14 +282,14 @@ export default function SearchPage({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={rtl ? 'חפשו או הדביקו קישור מאליאקספרס' : 'Search or paste an AliExpress link'}
+            placeholder={sc.placeholder}
             className="flex-1 min-w-0 px-4 py-3 text-sm rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
             style={{ color: 'var(--shopli-navy)' }}
             autoFocus
           />
           <button type="submit" className="btn-primary shrink-0">
             <Icon name="search" size={16} />
-            {rtl ? 'חפש' : 'Search'}
+            {sc.button}
           </button>
         </form>
 
@@ -203,9 +301,7 @@ export default function SearchPage({
 
         {initialQuery && (
           <p className="text-sm mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {rtl
-              ? `${products.length} תוצאות עבור "${initialQuery}"`
-              : `${products.length} results for "${initialQuery}"`}
+            {fill(sc.results, { n: products.length, q: initialQuery })}
           </p>
         )}
 
@@ -230,17 +326,17 @@ export default function SearchPage({
           <div className="text-center py-16 rounded-xl border border-dashed border-[#141414] bg-[#FFF4E4]/50">
             <Icon name="search" size={32} className="mx-auto mb-3 opacity-40" />
             <p className="font-semibold mb-1" style={{ color: 'var(--shopli-navy)' }}>
-              {rtl ? 'לא נמצאו מוצרים' : 'No products found'}
+              {sc.none}
             </p>
             <p className="text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {rtl ? 'נסו מילת חיפוש אחרת או עברו לקטגוריות' : 'Try another query or browse categories'}
+              {sc.tryAnother}
             </p>
             <a
               href={`/${region}#categories`}
               className="inline-block mt-4 text-sm font-semibold"
               style={{ color: 'var(--shopli-orange-text)' }}
             >
-              {rtl ? 'לקטגוריות ←' : 'Browse categories →'}
+              {sc.browse}
             </a>
           </div>
         ) : null}

@@ -16,6 +16,7 @@
 // (ph_session_id, replay_url) so a conversion in Growth Radar links to its recording.
 
 import { GO_PATH } from './out-link';
+import { viaFor } from './pdp-picks';
 
 export const POSTHOG_KEY = 'phc_m3X2YeaZ89r7m8yQYXfc6afyrygXmJG7TegJco5H9skD';
 export const POSTHOG_HOST = '/ingest';
@@ -46,9 +47,39 @@ type AnalyticsWindow = Pick<Window, 'posthog' | 'gr' | 'gtag'> & {
 
 export type PageType =
   | 'home' | 'product' | 'search' | 'guide' | 'compare' | 'mood' | 'collection' | 'wishlist'
-  | 'trending' | 'trend' | 'game' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'other';
+  | 'trending' | 'trend' | 'game' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'deck' | 'other';
 
 /** What kind of page a path is, so every event can be split by page type. */
+/**
+ * The visitor id before PostHog has loaded (it loads after the page is idle, and
+ * assistant visitors often click out sooner): the id handed to PostHog at init,
+ * else the one PostHog stored on an earlier visit.
+ */
+/** Growth Radar's visitor id: its tracker once loaded, else the id it stored, else the one pre-seeded at page start. */
+export function growthRadarId(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const id = (window as any).gr?.distinctId?.() || localStorage.getItem('gr_did');
+    return typeof id === 'string' && id ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function earlyDistinctId(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const boot = (window as any).__shopliVid;
+  if (typeof boot === 'string') return boot;
+  const m = /(?:^|; )ph_phc_[\w]+_posthog=([^;]+)/.exec(document.cookie);
+  if (!m) return undefined;
+  try {
+    const id = JSON.parse(decodeURIComponent(m[1]))?.distinct_id;
+    return typeof id === 'string' ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function pageType(path: string): PageType {
   const p = path.split(/[?#]/)[0].replace(/\/+$/, '');
   if (p === '' || /^\/[a-z]{2}$/.test(p)) return 'home';
@@ -67,6 +98,7 @@ export function pageType(path: string): PageType {
   if (rest === '/deals' || rest === '/sales' || rest === '/winter' || rest.startsWith('/aliexpress-12-12')) return 'deals';
   if (rest.startsWith('/landed')) return 'landed_cost';
   if (rest.startsWith('/popcorn')) return 'popcorn';
+  if (rest === '/surprise') return 'deck';
   return 'other';
 }
 
@@ -293,7 +325,7 @@ export function trackTrendingClick(props: {
 // ------------------------------------------------------------------
 
 export type SharePageType = 'mood' | 'collection' | 'compare' | 'blog' | 'product';
-export type ShareNetwork = 'whatsapp' | 'telegram' | 'native';
+export type ShareNetwork = 'whatsapp' | 'telegram' | 'native' | 'google_favorites';
 
 export function trackShareClick(props: {
   page_type: SharePageType;
@@ -323,8 +355,35 @@ export function trackCompareNextAction(props: {
 // list leads to an AliExpress visit.
 // ------------------------------------------------------------------
 
-export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit'; region?: string }) {
+export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit' | 'deck'; region?: string }) {
   trackConversion('wishlist_add', props);
+}
+
+// ------------------------------------------------------------------
+// "Surprise me" deal deck (/{region}/surprise): one event per action, so the
+// funnel deck_open > card_next > card_save / card_buy_click can be read per card kind.
+// ------------------------------------------------------------------
+
+export type DeckEvent = 'deck_open' | 'card_next' | 'card_save' | 'card_not_for_me' | 'card_buy_click';
+
+export interface DeckEventProps {
+  region: string;
+  /** Cards in today's deck (deck_open) */
+  pool_size?: number;
+  product_id?: string;
+  /** What the card's chip said: drop, sold or rated. */
+  chip?: 'drop' | 'sold' | 'rated';
+  /** 1-based place in this visitor's shuffled order. */
+  position?: number;
+  /** How the action was made. */
+  input?: 'button' | 'swipe' | 'key';
+  category?: string;
+  price?: number;
+  currency?: string;
+}
+
+export function trackDeck(event: DeckEvent, props: DeckEventProps) {
+  trackConversion(event, props as unknown as Record<string, unknown>);
 }
 
 export function trackBasketStep(props: { region: string; step: number; items_count: number; product_id: string }) {
@@ -333,7 +392,7 @@ export function trackBasketStep(props: { region: string; step: number; items_cou
 
 /** A product page was shown: the step between landing and the click out. */
 export function trackProductViewed(props: { product_id: string; category?: string; price?: number; currency?: string; region: string }) {
-  trackConversion('product_viewed', props);
+  trackConversion('product_viewed', { ...props, via: viaFor(props.product_id) });
 }
 
 /** A search results page was shown. The query itself is never sent, only its length. */
@@ -392,9 +451,13 @@ export function installClickTracking(): () => void {
     if (!anchor) return;
 
     let url: URL;
+    // Another store's offer (lib/stores.ts): the link is looked up at redirect time.
+    let store: string | null = null;
     try {
       url = new URL(anchor.href, window.location.origin);
-      if (url.origin === window.location.origin && url.pathname === GO_PATH) {
+      store = url.origin === window.location.origin && url.pathname === GO_PATH ? url.searchParams.get('store') : null;
+      // For another store, keep the redirect URL: the store name says where it goes.
+      if (!store && url.origin === window.location.origin && url.pathname === GO_PATH) {
         // ?id= links get their promotion link at redirect time, so the host is known.
         url = url.searchParams.get('id')
           ? new URL('https://s.click.aliexpress.com/')
@@ -406,7 +469,7 @@ export function installClickTracking(): () => void {
 
     const page = window.location.pathname;
 
-    if (isAffiliateUrl(url)) {
+    if (store || isAffiliateUrl(url)) {
       const card = anchor.closest('[data-product-id], .product-card') as HTMLElement | null;
       const attr = (el: HTMLElement | null, name: string) =>
         el?.getAttribute(name) || anchor.getAttribute(name) || undefined;
@@ -421,19 +484,24 @@ export function installClickTracking(): () => void {
         placement: anchor.getAttribute('data-cta') || undefined,
         position: cardPosition(card, anchor),
         page,
-        link_host: url.hostname,
+        link_host: store || url.hostname,
+        store: store || 'aliexpress',
+        // The product-page row (instead, with, surprise) that led to this product in this tab.
+        via: viaFor(attr(card, 'data-product-id')),
       };
       trackConversion('affiliate_click', baseProps);
       // Our own copy of the click, which the daily order sync matches purchases against;
       // the PostHog ids let an order event join the visit and its recording.
-      try {
+      // Only AliExpress orders are matched to these rows, so another store's click stays out.
+      if (!store) try {
         const ph = window.posthog;
         navigator.sendBeacon?.('/api/click', JSON.stringify({
           product_id: baseProps.product_id,
           path: page,
           placement: baseProps.placement,
           session_id: ph?.get_session_id?.(),
-          distinct_id: ph?.get_distinct_id?.(),
+          distinct_id: ph?.get_distinct_id?.() || earlyDistinctId(),
+          gr_id: growthRadarId(),
         }));
       } catch { /* analytics must never break the page */ }
       if (card?.getAttribute('data-trending-hub') === 'true') {
@@ -471,4 +539,26 @@ export function trackBecauseViewedClick(props: {
 
 export function trackNotForMeClick(props: { region: string; product_id: string; category: string; surface: 'recent' | 'because' }) {
   capture('not_for_me_click', props);
+}
+
+/** The product page's picks rows came into view: once per page. */
+export function trackPdpPicksView(props: { region: string; product_id: string; instead: number; with: number; surprise: number; personalized: boolean }) {
+  capture('pdp_picks_view', props);
+}
+
+export function trackPdpPickClick(props: {
+  region: string;
+  product_id: string;
+  source_product_id: string;
+  row: 'instead' | 'with' | 'surprise';
+  rank: number;
+  reason: string;
+  personalized: boolean;
+}) {
+  trackConversion('pdp_pick_click', props);
+}
+
+/** The Surprise me card was opened, or asked for another find. */
+export function trackSurpriseReveal(props: { region: string; source_product_id: string; product_id: string; n: number }) {
+  capture('surprise_reveal', props);
 }

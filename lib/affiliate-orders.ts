@@ -245,7 +245,7 @@ const CLICK_LIMIT = 10000;
 export async function loadClicks(sql: any): Promise<{ clicks: Click[]; since: string | null; truncated: boolean }> {
   await ensureClicksTable(sql);
   const rows = await sql`
-    SELECT product_id, clicked_at, path, placement, country, session_id, distinct_id FROM affiliate_clicks
+    SELECT product_id, clicked_at, path, placement, country, session_id, distinct_id, gr_id FROM affiliate_clicks
     WHERE clicked_at > now() - make_interval(days => ${SYNC_WINDOW_DAYS + CLICK_LOOKBACK_DAYS})
     ORDER BY clicked_at DESC
     LIMIT ${CLICK_LIMIT}`;
@@ -254,7 +254,7 @@ export async function loadClicks(sql: any): Promise<{ clicks: Click[]; since: st
   return {
     clicks: rows.map((r: any) => ({
       productId: r.product_id, at: iso(r.clicked_at), path: r.path, placement: r.placement, country: r.country,
-      sessionId: r.session_id ?? null, distinctId: r.distinct_id ?? null,
+      sessionId: r.session_id ?? null, distinctId: r.distinct_id ?? null, grId: r.gr_id ?? null,
     })),
     since: first?.at ? iso(first.at) : null,
     truncated: rows.length >= CLICK_LIMIT,
@@ -310,6 +310,7 @@ export async function ensureOrdersTable(sql: any): Promise<void> {
   await sql`ALTER TABLE affiliate_orders
     ADD COLUMN IF NOT EXISTS click_session_id TEXT,
     ADD COLUMN IF NOT EXISTS click_distinct_id TEXT,
+    ADD COLUMN IF NOT EXISTS click_gr_id TEXT,
     ADD COLUMN IF NOT EXISTS reported_at TIMESTAMPTZ`;
   await sql`CREATE INDEX IF NOT EXISTS affiliate_orders_created_at ON affiliate_orders (created_at)`;
 }
@@ -335,12 +336,12 @@ export async function upsertOrders(
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
         created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, click_checked,
-        click_session_id, click_distinct_id, raw)
+        click_session_id, click_distinct_id, click_gr_id, raw)
       SELECT sub_order_id, order_id, status, effect_detail_status, product_id, product_title, product_count,
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
         created_at::timestamptz, paid_at::timestamptz, finished_at::timestamptz, settled_at::timestamptz,
-        click_at::timestamptz, click_path, click_placement, click_checked, click_session_id, click_distinct_id, raw::jsonb
+        click_at::timestamptz, click_path, click_placement, click_checked, click_session_id, click_distinct_id, click_gr_id, raw::jsonb
       FROM unnest(
         ${col((o) => o.subOrderId)}::text[], ${col((o) => o.orderId)}::text[], ${col((o) => o.status)}::text[],
         ${col((o) => o.effectDetailStatus)}::text[], ${col((o) => o.productId)}::text[], ${col((o) => o.productTitle)}::text[],
@@ -351,13 +352,13 @@ export async function upsertOrders(
         ${col((o) => o.createdAt)}::text[], ${col((o) => o.paidAt)}::text[], ${col((o) => o.finishedAt)}::text[], ${col((o) => o.settledAt)}::text[],
         ${col((o) => click(o)?.at ?? null)}::text[], ${col((o) => click(o)?.path ?? null)}::text[], ${col((o) => click(o)?.placement ?? null)}::text[],
         ${col((o) => checked.has(o.subOrderId))}::boolean[],
-        ${col((o) => click(o)?.sessionId ?? null)}::text[], ${col((o) => click(o)?.distinctId ?? null)}::text[],
+        ${col((o) => click(o)?.sessionId ?? null)}::text[], ${col((o) => click(o)?.distinctId ?? null)}::text[], ${col((o) => click(o)?.grId ?? null)}::text[],
         ${col((o) => JSON.stringify(o.raw))}::text[]
       ) AS t(sub_order_id, order_id, status, effect_detail_status, product_id, product_title, product_count,
         currency, paid_cents, finished_cents, commission_paid_cents, commission_finished_cents, commission_rate_bp,
         ship_to_country, tracking_id, order_type, order_platform, is_new_buyer,
         created_at, paid_at, finished_at, settled_at, click_at, click_path, click_placement, click_checked,
-        click_session_id, click_distinct_id, raw)
+        click_session_id, click_distinct_id, click_gr_id, raw)
       ON CONFLICT (sub_order_id) DO UPDATE SET
         order_id = EXCLUDED.order_id,
         status = CASE WHEN COALESCE(array_position(${STATUS_ORDER}::text[], EXCLUDED.status), 0)
@@ -386,6 +387,7 @@ export async function upsertOrders(
         click_checked = affiliate_orders.click_checked OR EXCLUDED.click_checked,
         click_session_id = COALESCE(affiliate_orders.click_session_id, EXCLUDED.click_session_id),
         click_distinct_id = COALESCE(affiliate_orders.click_distinct_id, EXCLUDED.click_distinct_id),
+        click_gr_id = COALESCE(affiliate_orders.click_gr_id, EXCLUDED.click_gr_id),
         raw = EXCLUDED.raw,
         updated_at = now()`;
     written += b.length;
@@ -410,6 +412,7 @@ export interface ReportRow {
   click_placement: string | null;
   click_session_id: string | null;
   click_distinct_id: string | null;
+  click_gr_id?: string | null;
 }
 
 /** How the order was tied to a Shopli visit: the same product's click, the same checkout, or only the same country. */
@@ -436,6 +439,7 @@ export function orderEvent(r: ReportRow): ServerEvent {
   return {
     event: 'affiliate_order_placed',
     distinctId: (linked && r.click_distinct_id) || `order-${r.sub_order_id}`,
+    grDistinctId: (linked && r.click_gr_id) || undefined,
     timestamp: new Date(r.created_at).toISOString(),
     insertId: `order-${r.sub_order_id}`,
     props: {
@@ -458,7 +462,7 @@ export function orderEvent(r: ReportRow): ServerEvent {
 export async function reportNewOrders(sql: any, send: (events: ServerEvent[]) => Promise<boolean> = sendServerEvents): Promise<number> {
   const rows: ReportRow[] = await sql`
     SELECT sub_order_id, status, product_id, currency, paid_cents, commission_paid_cents, commission_finished_cents,
-           ship_to_country, created_at, click_path, click_placement, click_session_id, click_distinct_id
+           ship_to_country, created_at, click_path, click_placement, click_session_id, click_distinct_id, click_gr_id
     FROM affiliate_orders
     WHERE reported_at IS NULL AND status <> 'Invalid'
       AND created_at > now() - make_interval(days => ${REPORT_WINDOW_DAYS})
@@ -492,7 +496,43 @@ export interface SyncResult {
   attributed: number;
   /** Orders sent as affiliate_order_placed events in this run. */
   reported?: number;
+  watched?: number;
   errors: string[];
+}
+
+const SHIP_TO_REGION: Record<string, string> = { IL: 'il', UK: 'uk', GB: 'uk', FR: 'fr', DE: 'de', ES: 'es', IT: 'it', RU: 'ru', US: 'us' };
+const EU_SHIP_TO = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'GR', 'HU', 'IE', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'SE', 'NO', 'CH']);
+
+/** The site region a buyer of this order reads: the page they clicked, else their ship-to country. */
+export function regionForOrder(o: { click_path?: string | null; ship_to_country?: string | null }): string {
+  const fromClick = o.click_path && /^\/([a-z]{2})\//.exec(o.click_path)?.[1];
+  if (fromClick) return fromClick;
+  const cc = (o.ship_to_country || '').toUpperCase();
+  return SHIP_TO_REGION[cc] || (EU_SHIP_TO.has(cc) ? 'eu' : 'us');
+}
+
+/**
+ * Every product someone bought joins the daily price sweep in the buyer's region, so it
+ * gets a price history, a saved copy and a sitemap entry like a visited product does.
+ */
+export async function watchBoughtProducts(sql: any, days = SYNC_WINDOW_DAYS): Promise<number> {
+  const rows: Array<{ product_id: string; click_path: string | null; ship_to_country: string | null }> = await sql`
+    SELECT DISTINCT product_id, click_path, ship_to_country FROM affiliate_orders
+    WHERE status <> 'Invalid' AND product_id <> '' AND created_at > now() - make_interval(days => ${days})`;
+  const pairs = new Map<string, { id: string; region: string }>();
+  for (const r of rows) {
+    const region = regionForOrder(r);
+    pairs.set(`${r.product_id}|${region}`, { id: r.product_id, region });
+  }
+  if (!pairs.size) return 0;
+  const ids = [...pairs.values()].map((p) => p.id);
+  const regions = [...pairs.values()].map((p) => p.region);
+  const added = await sql`
+    INSERT INTO watched_products (product_id, region)
+    SELECT * FROM unnest(${ids}::text[], ${regions}::text[])
+    ON CONFLICT (product_id, region) DO NOTHING
+    RETURNING product_id`;
+  return added.length;
 }
 
 export async function syncAffiliateOrders(opts: { dryRun?: boolean; now?: Date; deadlineMs?: number } = {}): Promise<SyncResult> {
@@ -525,6 +565,11 @@ export async function syncAffiliateOrders(opts: { dryRun?: boolean; now?: Date; 
     result.written = await upsertOrders(sql, orders, clickFor, lookedUp(orders, log?.since ?? null));
   } catch (e: any) {
     errors.push(`write failed: ${String(e?.message || e).slice(0, 200)}`);
+  }
+  try {
+    result.watched = await watchBoughtProducts(sql);
+  } catch (e: any) {
+    errors.push(`bought products not watched: ${String(e?.message || e).slice(0, 200)}`);
   }
   try {
     result.reported = await reportNewOrders(sql);
@@ -564,6 +609,13 @@ function pageKey(r: Pick<EarningsRow, 'click_path' | 'click_placement' | 'click_
   return r.click_placement === SAME_COUNTRY ? `${page} (likely: same country, another product)` : page;
 }
 
+const ATTRIBUTION_LABEL = {
+  click: 'bought the product they clicked',
+  same_checkout: 'same checkout as a clicked product',
+  same_country: 'likely: same-country click, another product',
+  none: 'no Shopli click found',
+} as const;
+
 interface Bucket { orders: number; gmvCents: number; commissionCents: number }
 const bucket = (): Bucket => ({ orders: 0, gmvCents: 0, commissionCents: 0 });
 
@@ -576,16 +628,13 @@ export interface EarningsSummary {
   byCountry: Record<string, Bucket>;
   byTrackingId: Record<string, Bucket>;
   byPage: Record<string, Bucket>;
+  byAttribution: Record<string, Bucket>;
   topProducts: Array<Bucket & { productId: string; title: string; href: string }>;
 }
 
-const COUNTRY_REGION: Record<string, string> = { IL: 'il', US: 'us', GB: 'uk', FR: 'fr', DE: 'de', ES: 'es', IT: 'it' };
-
 /** The page the product was clicked from, else the regional PDP for the ship-to country. */
 export function productHref(r: Pick<EarningsRow, 'product_id' | 'ship_to_country' | 'click_path'>): string {
-  const m = r.click_path && /^\/([a-z]{2})\/product\//.exec(r.click_path);
-  const region = m ? m[1] : COUNTRY_REGION[r.ship_to_country] || 'eu';
-  return `/${region}/product/${r.product_id}`;
+  return `/${regionForOrder(r)}/product/${r.product_id}`;
 }
 
 /** GMV and commission leave out invalid orders; they still count in byStatus. */
@@ -597,7 +646,7 @@ export function summarizeEarnings(rows: EarningsRow[], days: number, now = new D
     if (new Date(r.created_at).getTime() < since) continue;
     let s = perCurrency.get(r.currency);
     if (!s) {
-      s = { days, currency: r.currency, total: bucket(), invalid: 0, byStatus: {}, byCountry: {}, byTrackingId: {}, byPage: {}, topProducts: [] };
+      s = { days, currency: r.currency, total: bucket(), invalid: 0, byStatus: {}, byCountry: {}, byTrackingId: {}, byPage: {}, byAttribution: {}, topProducts: [] };
       perCurrency.set(r.currency, s);
       products.set(r.currency, new Map());
     }
@@ -615,6 +664,7 @@ export function summarizeEarnings(rows: EarningsRow[], days: number, now = new D
     add(s.byCountry[r.ship_to_country || '?'] ||= bucket());
     add(s.byTrackingId[r.tracking_id || '?'] ||= bucket());
     add(s.byPage[pageKey(r)] ||= bucket());
+    add(s.byAttribution[ATTRIBUTION_LABEL[attributionOf(r)]] ||= bucket());
     const pm = products.get(r.currency)!;
     let p = pm.get(r.product_id);
     if (!p) { p = { ...bucket(), productId: r.product_id, title: r.product_title, href: productHref(r) }; pm.set(r.product_id, p); }

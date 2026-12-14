@@ -1,11 +1,11 @@
 // 'unsafe-inline' on scripts: _document inlines the PostHog and GA bootstraps.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.posthog.com https://growthradar.app https://server-production-14a9.up.railway.app https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.posthog.com https://growthradar.app https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.aliexpress-media.com https://*.alicdn.com https://oddities.app https://launchbuff.com https://newtool.site https://starterbest.com https://*.google-analytics.com https://*.googletagmanager.com",
+  "img-src 'self' data: blob: https://*.aliexpress-media.com https://*.alicdn.com https://oddities.app https://launchbuff.com https://*.google-analytics.com https://*.googletagmanager.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.posthog.com https://growthradar.app https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://server-production-14a9.up.railway.app",
+  "connect-src 'self' https://*.posthog.com https://growthradar.app https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
   "media-src 'self' blob: https://*.aliexpress-media.com",
   "worker-src 'self' blob:",
   "frame-src 'self' https://www.youtube-nocookie.com",
@@ -53,6 +53,10 @@ const config = {
         destination: '/:path',
         permanent: true,
       },
+      // The facts page moved to /ai-info.
+      { source: '/entity-map', destination: '/ai-info', permanent: true },
+      // Agents type the bare address; the root itself defaults to /eu.
+      { source: '/:page(about|contact|privacy|terms)', destination: '/eu/:page', permanent: true },
       // Ended listings that AI answers still link to: a live search for the same kind of product.
       ...endedProductRedirects(),
     ];

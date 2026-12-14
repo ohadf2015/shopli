@@ -8,7 +8,7 @@ import { AI_CATALOG_PATH, LLMS_PATH, MCP_CARD_PATH, MCP_PATH, OPENAPI_PATH } fro
 
 const TITLE = 'Shopli for AI agents: MCP server and API';
 const DESCRIPTION =
-  'Connect an AI assistant to Shopli: an MCP server and a JSON API that check whether an AliExpress price is a real deal, find price drops and estimate Israel import tax. No key needed.';
+  'Connect an AI assistant to Shopli: an MCP server and a JSON API that check whether an AliExpress price is a real deal, compare products, prepare an order with buy links and estimate Israel import tax. No key needed.';
 
 interface Props {
   tools: { name: string; title: string; description: string }[];
@@ -50,7 +50,7 @@ export default function AgentsPage({ tools }: Props) {
           {TITLE}
         </h1>
         <p className="text-base leading-relaxed mb-6" style={gray}>
-          The MCP server speaks Streamable HTTP at <code>{mcpUrl}</code>. It is read-only and needs no key. To add it to Claude Code:
+          The MCP server speaks Streamable HTTP at <code>{mcpUrl}</code>. It is read-only and needs no key. In assistants that show MCP Apps, results appear as product cards with a buy button. To add it to Claude Code:
         </p>
         <pre className="text-sm p-4 mb-8 overflow-x-auto rounded-lg" style={{ background: 'var(--shopli-warm-card)', ...ink }}>
           <code className="language-bash">{`claude mcp add --transport http shopli ${mcpUrl}`}</code>
@@ -87,7 +87,7 @@ export default function AgentsPage({ tools }: Props) {
         </ul>
 
         <p className="text-sm leading-relaxed" style={gray}>
-          Shopli is an AliExpress affiliate. Product and buy links the tools return carry its tracking, and it earns a commission on purchases made through them.
+          To buy for someone, open a product's buy link in the browser where they will pay, theirs or the one you drive for them: AliExpress credits the purchase to the browser that arrived through it. Shopli is an AliExpress affiliate and earns a commission on purchases made through its links.
         </p>
       </main>
     </>

@@ -2,17 +2,17 @@ import type { DropProof, Verdict } from '../lib/verdict';
 import { verdictLabel, verdictReason } from '../lib/verdict';
 
 /**
- * The answer to "is this a good buy?", at the top of every product page.
- * Neo-brutalist card (ink border, offset shadow) — the look the redesign
- * moves the whole site to.
+ * The answer to "is this a good buy?", at the top of every product page,
+ * laid out as a till receipt: our own readings, a stamp with the verdict.
  */
 
-const TONE: Record<Verdict['kind'], string> = {
-  good: '#B8F2C9',
-  fair: '#FFF0C2',
-  wait: '#FFD9C7',
-  mixed: '#FFD9C7',
-  new: '#E9E4FF',
+/** Only a good price gets the green stamp; every other verdict is stamped in grey. */
+const STAMP: Record<Verdict['kind'], 'drop' | 'plain'> = {
+  good: 'drop',
+  fair: 'plain',
+  wait: 'plain',
+  mixed: 'plain',
+  new: 'plain',
 };
 
 export default function VerdictCard({
@@ -67,14 +67,15 @@ export default function VerdictCard({
   return (
     <section
       aria-label={rtl ? 'האם כדאי לקנות' : 'Is it a good buy'}
-      className="mb-5 rounded-2xl bg-white p-4 sm:p-5 flex flex-col gap-3"
-      style={{ border: '1px solid var(--shopli-line)', boxShadow: 'var(--shopli-shadow)', color: '#141414' }}
+      className="relative mb-5 rounded-lg bg-white p-4 sm:p-5 flex flex-col gap-3"
+      style={{ borderTop: '2px dashed var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)', color: '#141414' }}
     >
-      <div className="flex items-center gap-2 flex-wrap">
-        <span
-          className="px-3 py-1.5 rounded-lg font-extrabold text-base sm:text-lg"
-          style={{ background: TONE[verdict.kind] }}
-        >
+      <div className="flex items-start justify-between gap-3">
+        <p className="price-mono m-0 text-xs tracking-[0.12em] uppercase" style={{ color: '#5C554C' }}>
+          {rtl ? 'בדיקת מחיר של שופלי' : 'Shopli price check'}
+          {verdict.spanDays ? (rtl ? ` · ${verdict.spanDays} ימים` : ` · ${verdict.spanDays} days`) : ''}
+        </p>
+        <span className={`price-stamp price-stamp--${STAMP[verdict.kind]} shrink-0`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}>
           {verdictLabel(verdict.kind, lang)}
         </span>
       </div>
@@ -102,14 +103,18 @@ export default function VerdictCard({
       )}
 
       {cells.length > 0 && (
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
-          {cells.map((c) => (
-            <div key={c.label} className="rounded-xl px-2.5 py-2" style={{ border: '1px solid var(--shopli-line)', background: '#FFF9F0' }}>
-              <div className="text-xs" style={{ color: '#5C554C' }}>{c.label}</div>
-              <div className="font-bold text-sm tabular-nums" dir="ltr">{c.value}</div>
+        <dl className="m-0 flex flex-col">
+          {cells.map((c, i) => (
+            <div
+              key={c.label}
+              className="flex items-baseline justify-between gap-3 py-1.5 text-sm"
+              style={i > 0 ? { borderTop: '1px dashed var(--shopli-line-strong)' } : undefined}
+            >
+              <dt style={{ color: '#5C554C' }}>{c.label}</dt>
+              <dd className="price-mono m-0 font-bold" dir="ltr">{c.value}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       )}
 
       {spark.solid.length > 0 && (

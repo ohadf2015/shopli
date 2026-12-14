@@ -30,5 +30,5 @@ export function offersChecked(products: object[]): boolean {
 }
 
 // Every page that prints a product price shares one window, so two pages can
-// differ by a stale render of at most ~40 minutes, not hours.
-export const PRICE_PAGE_CACHE = 'public, s-maxage=600, stale-while-revalidate=1800';
+// differ by a stale render of at most ~70 minutes, not hours.
+export const PRICE_PAGE_CACHE = 'public, s-maxage=600, stale-while-revalidate=3600';

@@ -58,10 +58,10 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
       <div
         dir={rtl ? 'rtl' : 'ltr'}
-        className="rounded-2xl p-8 md:p-10 text-center"
+        className="rounded-xl p-6 sm:p-8 md:p-10 text-center"
         style={{ background: 'var(--shopli-navy)', color: 'white' }}
       >
         <h2 className="text-xl md:text-2xl font-bold mb-2">{copy.form.heading}</h2>
@@ -84,7 +84,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
                 toolparamdescription="The email address that should receive deal alerts."
                 required
                 placeholder={copy.form.placeholder}
-                className="flex-1 min-w-0 px-4 py-2.5 rounded-xl text-sm text-gray-900 placeholder-gray-400 border-0 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                className="flex-1 min-w-0 px-4 py-2.5 rounded-lg text-sm text-gray-900 placeholder-gray-400 border-0 focus:outline-none focus:ring-2 focus:ring-orange-400"
               />
               {/* Honeypot: people never see or fill it; the server ignores sign-ups that do. */}
               <input
@@ -98,7 +98,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
               <button
                 type="submit"
                 disabled={state === 'saving'}
-                className="px-5 py-2.5 rounded-xl font-bold text-sm cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-lg font-bold text-sm whitespace-nowrap cursor-pointer disabled:opacity-50"
                 style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
               >
                 {copy.form.button}

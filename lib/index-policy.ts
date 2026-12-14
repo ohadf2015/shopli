@@ -1,5 +1,6 @@
 import { passesQualityGate } from './quality';
 import { MIN_READINGS } from './verdict';
+import { DECK_PATH } from './deck-nav';
 
 /**
  * Which product pages Google is invited to index, and which it is told to skip.
@@ -195,3 +196,12 @@ export function pageIndexDecision(page: IndexRow, family: Family | null, placeho
   };
   return decideIndexing(self, family.siblings);
 }
+
+/**
+ * Interactive pages that are tools, not landing pages: their content is a different shuffle for
+ * every visitor, so they say noindex and stay out of the sitemap. The products they show are
+ * indexed on their own pages, under the rules above.
+ */
+export const TOOL_PAGES: readonly string[] = [DECK_PATH];
+
+export const toolPageIndexable = (slug: string): boolean => !TOOL_PAGES.includes(slug);

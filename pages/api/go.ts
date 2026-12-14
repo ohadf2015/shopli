@@ -1,17 +1,34 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { goTarget, goProductId, isBotUserAgent, isTrackedExit, aliexpressItemId } from '../../lib/out-link';
+import { goTarget, goProductId, goOfferId, isBotUserAgent, isTrackedExit, aliexpressItemId, assistantAgent } from '../../lib/out-link';
+import { isStoreId } from '../../lib/stores';
+import { storeOfferLink } from '../../lib/store-offers';
 import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks } from '../../lib/aliexpress';
-import { fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
+import { countsAsOffsiteClick, fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const ua = req.headers['user-agent'];
+  // An assistant buying for a person is a shopper; crawlers are not.
+  const agent = assistantAgent(ua, req.headers['signature-agent']);
+
+  // Another store's offer: its tracked link comes from that store's feed, never from the request.
+  if (req.query.store !== undefined) {
+    const store = req.query.store;
+    const offerId = goOfferId(req.query.oid);
+    const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : '';
+    if (!isStoreId(store) || !offerId || !region) return res.status(400).send('Bad link');
+    if (!agent && isBotUserAgent(ua)) return res.status(403).send('Not for crawlers');
+    const link = await storeOfferLink(store, region, offerId);
+    if (!link) return res.redirect(302, `/${region}`);
+    return res.redirect(302, link);
+  }
+
   const id = goProductId(req.query.id);
   const target = id ? null : goTarget(req.query.u);
   if (!id && !target) return res.status(400).send('Bad link');
-  const ua = req.headers['user-agent'];
-  if (isBotUserAgent(ua)) return res.status(403).send('Not for crawlers');
+  if (!agent && isBotUserAgent(ua)) return res.status(403).send('Not for crawlers');
 
   // Clicks on our own pages are recorded by the page script; this catches links shared elsewhere.
   if (!fromOurPage(req.headers)) {
@@ -20,16 +37,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       refHost = req.headers.referer ? new URL(req.headers.referer).host : null;
     } catch {}
     const src = typeof req.query.src === 'string' && /^[a-z]{2,20}$/.test(req.query.src) ? req.query.src : null;
+    // Scripts and link checkers that send a browser user agent still get the
+    // redirect, but they are not shoppers, so they are not counted as clicks.
+    if (!countsAsOffsiteClick(req.headers, { agent, src })) {
+      console.info('[go] not counted', JSON.stringify({ mode: req.headers['sec-fetch-mode'] ?? null, user: req.headers['sec-fetch-user'] ?? null, country: req.headers['x-vercel-ip-country'] ?? null, ua: String(ua ?? '').slice(0, 160) }));
+      return redirectOut(res, id, target);
+    }
     const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : undefined;
     const productId = id || goProductId(req.query.pid) || undefined;
-    const via = src || refHost || 'direct';
-    const stored = parseClick({ product_id: productId, placement: `offsite_${via}` }, ua, req.headers['x-vercel-ip-country']);
+    const via = (agent && (!src || src === 'agent') ? agent : src) || refHost || 'direct';
+    const stored = parseClick({ product_id: productId, placement: `offsite_${via}` }, ua, req.headers['x-vercel-ip-country'], !!agent);
     await Promise.all([
       recordOffsiteClick({ via, productId, region, country: countryCode(req.headers['x-vercel-ip-country']) || undefined, linkHost: target ? new URL(target).hostname : 's.click.aliexpress.com' }, ua as string),
       stored && recordClick(stored),
     ]);
   }
 
+  return redirectOut(res, id, target);
+}
+
+/** Sends the visitor on to AliExpress through a tracked link. */
+async function redirectOut(res: NextApiResponse, id: string | null, target: string | null) {
   if (target && isTrackedExit(target)) return res.redirect(302, target);
   // Anything else is an item without a promotion link (an old shared link, an
   // agent buy link, a saved item): ask for one now, so the visit is credited.

@@ -1,8 +1,7 @@
 import type { GetServerSideProps } from 'next';
 import { TrendHub, type TrendLink } from '../../../components/TrendDossier';
-import { isTrendRegion } from '../../../lib/trend-page';
-import { isValidRegion } from '../../../lib/regions';
-import { getRegion } from '../../../lib/regions';
+import { isTrendRegion, pageFacts } from '../../../lib/trend-page';
+import { getRegion, isValidRegion } from '../../../lib/regions';
 import { starterCards, type StarterPick } from '../../../lib/starter-deals';
 import type { ExploreCard } from '../../../lib/explore-strip';
 
@@ -20,7 +19,16 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, re
   let links: TrendLink[] = [];
   if (isTrendRegion(region)) {
     const { liveTrendPages } = await import('../../../lib/trend-page-store');
-    links = (await liveTrendPages(region).catch(() => [])).map((p) => ({ slug: p.slug, name: p.body.name, imageUrl: p.body.listings[0]?.imageUrl || '' }));
+    links = (await liveTrendPages(region).catch(() => [])).map((p) => {
+      const facts = pageFacts(p.body);
+      return {
+        slug: p.slug,
+        name: p.body.name,
+        imageUrl: p.body.listings[0]?.imageUrl || '',
+        ...(facts.min > 0 ? { price: { min: facts.min, max: facts.max } } : {}),
+        perDay: facts.bestSeller?.perDay ?? null,
+      };
+    });
   }
   // While there are no trend pages, the hub shows what is rising today from our own
   // daily order records (the same picks the rest of the site reads), not an empty box.

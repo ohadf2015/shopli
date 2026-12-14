@@ -109,7 +109,7 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
           {heading('because-viewed', t.because(short(source.title)))}
           <div className={ROW}>
             {[0, 1, 2, 3].map((n) => (
-              <div key={n} className="rounded-2xl animate-pulse" style={{ background: '#F1ECE4' }} />
+              <div key={n} className="rounded-xl animate-pulse" style={{ background: '#F1ECE4' }} />
             ))}
           </div>
         </section>

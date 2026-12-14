@@ -1,0 +1,96 @@
+/*
+ * Calmer cards, tiles and buttons. Loaded after globals.css and overrides a few
+ * of its rules: corners at 12px or less, short soft shadows, no lift, zoom or
+ * tilt on hover, and no slide-in when cards and sections appear.
+ * Price stamps, pill buttons and the shop-window tile colours are unchanged.
+ */
+
+:root {
+  --shopli-shadow: 0 1px 2px rgba(60, 30, 0, 0.06), 0 2px 8px rgba(60, 30, 0, 0.06);
+  --shopli-shadow-hover: 0 1px 2px rgba(60, 30, 0, 0.08), 0 4px 12px rgba(60, 30, 0, 0.1);
+}
+
+/* Cards and shop-window tiles. */
+.product-card {
+  border-radius: 12px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.shop-tile {
+  border-radius: 12px;
+  transition: box-shadow 0.15s ease;
+}
+.shop-tile > img {
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(60, 40, 0, 0.1);
+  transition: none;
+}
+.guide-card {
+  border-radius: 12px;
+  transition: box-shadow 0.15s ease;
+}
+.guide-card img {
+  transition: none;
+}
+.gift-mini {
+  border-radius: 12px;
+  transition: none;
+}
+
+@media (hover: hover) {
+  .product-card:hover,
+  .guide-card:hover {
+    transform: none;
+    box-shadow: var(--shopli-shadow-hover);
+  }
+  .shop-card:hover .shop-tile {
+    transform: none;
+    box-shadow: inset 0 0 0 1px var(--shopli-line-strong);
+  }
+  .shop-card:hover .shop-tile > img,
+  .guide-card:hover img {
+    transform: none;
+  }
+  .gift-mini:hover {
+    transform: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.product-card:active,
+.guide-card:active {
+  transform: none;
+}
+
+/* Buttons keep their pill shape; hover darkens the fill instead of lifting and glowing. */
+.btn-primary {
+  transition: background-color 0.15s ease;
+}
+@media (hover: hover) {
+  .btn-primary:hover {
+    transform: none;
+    background-color: var(--shopli-orange-dark);
+    box-shadow: 0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+  }
+}
+.btn-primary:active,
+.btn-secondary:active,
+.btn-text:active {
+  transform: none;
+}
+.btn-secondary {
+  transition: background-color 0.15s ease;
+}
+.btn-text {
+  transition: color 0.15s ease;
+}
+
+/* Appearing content fades in place rather than rising and scaling. */
+.fade-in {
+  animation: none;
+}
+[data-rv='in'] {
+  animation-name: card-fade;
+}
+@keyframes card-fade {
+  from { opacity: 0; }
+}

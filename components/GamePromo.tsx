@@ -11,7 +11,6 @@ export default function GamePromo({ region, lang, rtl, placement }: { region: st
       data-track={`game_promo_${placement}`}
       onClick={() => trackConversion('game_promo_click', { region, placement })}
     >
-      <span aria-hidden="true" className="explore-tile-glyph">🎯</span>
       <span className="explore-tile-text">
         <span className="explore-tile-title">{t.heading}</span>
         <span className="explore-tile-body">{t.body}</span>

@@ -1,4 +1,6 @@
 // Directories that list Shopli for free on condition that their badge stays on the home page.
+// Only directories whose Shopli page is public belong here: a badge for a listing that is still
+// in review, or was never published, says something that isn't true.
 // Each checks for its own link, so href and rel are copied from the directory's snippet.
 // DailyPings serves its badge behind a bot challenge that blocks hotlinked images, so that one is a local copy.
 export interface FeaturedBadge {
@@ -16,26 +18,9 @@ export const FEATURED_ON: FeaturedBadge[] = [
     img: { src: 'https://launchbuff.com/badge-featured-light.svg', width: 256, height: 80 },
   },
   {
-    name: 'NewTool',
-    href: 'https://newtool.site/item/shopli?utm_source=tryshopli.com',
-    rel: 'noopener',
-    img: { src: 'https://newtool.site/badges/newtool-light.svg', width: 210, height: 54 },
-  },
-  {
     name: 'DailyPings',
     href: 'https://dailypings.com/p/shopli',
     rel: 'noopener',
     img: { src: '/badges/dailypings.svg', width: 179, height: 32 },
-  },
-  {
-    name: 'Starter Best',
-    href: 'https://starterbest.com',
-    rel: 'noopener noreferrer',
-    img: { src: 'https://starterbest.com/badages-awards.svg', width: 184, height: 54 },
-  },
-  {
-    name: 'Launchtory',
-    href: 'https://launchtory.com/projects/tryshopli',
-    rel: '',
   },
 ];

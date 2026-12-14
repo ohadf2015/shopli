@@ -40,6 +40,19 @@ export function outHref(link: string): string {
 export const railBuyHref = (productId: string, region: string) =>
   `${GO_PATH}?id=${encodeURIComponent(productId)}&region=${encodeURIComponent(region)}`;
 
+/**
+ * Buy exit for another store's offer (lib/stores.ts). /api/go looks the
+ * tracked link up from the store's own feed, so no outside URL rides in the link.
+ */
+export const storeBuyHref = (store: string, offerId: string, region: string) =>
+  `${GO_PATH}?store=${encodeURIComponent(store)}&oid=${encodeURIComponent(offerId)}&region=${encodeURIComponent(region)}`;
+
+/** An offer id from a store feed as /api/go accepts it, or null. */
+export function goOfferId(v: string | string[] | null | undefined): string | null {
+  const s = Array.isArray(v) ? v[0] : v;
+  return s && s.length <= 200 && /^[\w.:\-/]+$/.test(s) ? s : null;
+}
+
 /** Item id of an AliExpress item URL, or null. */
 export function aliexpressItemId(link: string | null | undefined): string | null {
   const url = aliexpressUrl(link);
@@ -63,6 +76,46 @@ const BOT_UA_RE =
 
 export function isBotUserAgent(ua: string | undefined): boolean {
   return !ua || BOT_UA_RE.test(ua);
+}
+
+/**
+ * Assistants that fetch or browse for one person at a time, by the user agent
+ * each publishes for those requests (not their crawlers). ChatGPT-User's agent
+ * string links openai.com/bot, so the crawler check alone would refuse it.
+ */
+const ASSISTANT_UAS: Array<[RegExp, string]> = [
+  [/ChatGPT-User\//i, 'chatgpt'],
+  [/Claude-User\//i, 'claude'],
+  [/Perplexity-User\//i, 'perplexity'],
+  [/MistralAI-User\//i, 'mistral'],
+];
+
+/** Hosts of agents that sign their requests (Web Bot Auth `Signature-Agent`). */
+const SIGNATURE_AGENTS: Array<[RegExp, string]> = [
+  [/(^|\.)chatgpt\.com$/i, 'chatgpt'],
+  [/(^|\.)openai\.com$/i, 'chatgpt'],
+  [/(^|\.)anthropic\.com$/i, 'claude'],
+  [/(^|\.)claude\.ai$/i, 'claude'],
+  [/(^|\.)perplexity\.ai$/i, 'perplexity'],
+];
+
+/**
+ * The assistant a request comes from when it acts for a person (following a buy
+ * link it was given, or a browser it drives), else null. Such a visit is a
+ * shopper, so the buy redirect lets it through and records which assistant.
+ */
+export function assistantAgent(ua: string | undefined, signatureAgent?: string | string[]): string | null {
+  for (const [re, name] of ASSISTANT_UAS) if (ua && re.test(ua)) return name;
+  const sig = String(Array.isArray(signatureAgent) ? signatureAgent[0] : signatureAgent ?? '').replace(/^"|"$/g, '').trim();
+  if (!sig) return null;
+  let host = '';
+  try {
+    host = new URL(/^https?:\/\//i.test(sig) ? sig : `https://${sig}`).hostname;
+  } catch {
+    return null;
+  }
+  for (const [re, name] of SIGNATURE_AGENTS) if (re.test(host)) return name;
+  return null;
 }
 
 /**

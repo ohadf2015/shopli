@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseClick, recordClick } from '../lib/click-log';
-import { fromOurPage } from '../lib/offsite-click';
+import { countsAsOffsiteClick, fromOurPage, personFollowedLink } from '../lib/offsite-click';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -12,6 +12,26 @@ test('a noreferrer buy link from our page is not counted a second time by the re
   for (const h of [{ host }, { host, 'sec-fetch-site': 'none' }, { host, 'sec-fetch-site': 'cross-site', referer: 'https://t.me/x' }, { host, referer: 'junk' }]) {
     assert.equal(fromOurPage(h), false, JSON.stringify(h));
   }
+});
+
+test('the redirect counts a person opening a buy link, not a script that sends a browser user agent', () => {
+  // A person clicking a shared link in another app or site, or opening one they pasted.
+  assert.equal(personFollowedLink({ 'sec-fetch-mode': 'navigate', 'sec-fetch-user': '?1' }), true);
+  assert.equal(personFollowedLink({ 'sec-fetch-mode': 'navigate', referer: 'https://www.reddit.com/' }), true);
+  // No Fetch Metadata at all: an HTTP client or link checker, whatever user agent it claims.
+  assert.equal(personFollowedLink({}), false);
+  assert.equal(personFollowedLink({ referer: 'https://www.reddit.com/' }), false);
+  // A headless browser loading hrefs it scraped: a navigation with no click and no page behind it.
+  assert.equal(personFollowedLink({ 'sec-fetch-mode': 'navigate' }), false);
+  // Prefetches and non-navigation fetches.
+  assert.equal(personFollowedLink({ 'sec-fetch-mode': 'navigate', 'sec-fetch-user': '?1', 'sec-purpose': 'prefetch' }), false);
+  assert.equal(personFollowedLink({ 'sec-fetch-mode': 'no-cors', referer: 'https://x.com/' }), false);
+});
+
+test('assistants and links we shared with a src are counted as before', () => {
+  assert.equal(countsAsOffsiteClick({}, { agent: 'chatgpt', src: null }), true);
+  assert.equal(countsAsOffsiteClick({}, { agent: null, src: 'telegram' }), true);
+  assert.equal(countsAsOffsiteClick({}, { agent: null, src: null }), false);
 });
 
 test('parseClick keeps a plausible click and drops bots and junk', () => {

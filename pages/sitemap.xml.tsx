@@ -1,3 +1,5 @@
+import { DESK_ROBOT_KINDS, deskRobotPath, isDeskRobotRegion } from '../lib/desk-robots';
+import { WINTER_GEAR_KINDS, isWinterGearRegion, winterGearPath } from '../lib/winter-gear';
 import { popcornPath } from '../lib/popcorn-path';
 import { GetServerSideProps } from 'next';
 import { REGIONS } from '../lib/regions';
@@ -110,7 +112,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   });
 
   urls.push({
-    loc: `${SITE_URL}/entity-map`,
+    loc: `${SITE_URL}/ai-info`,
     changefreq: 'monthly',
     priority: 0.5,
   });
@@ -161,11 +163,19 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         lastmod: today,
       });
     }
-    urls.push(
-      { loc: `${SITE_URL}${popcornPath(region)}`, changefreq: 'daily', priority: 0.8, images: [`${SITE_URL}/popcorn/hero.webp`] },
-      { loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 },
-    );
+    // Outside Israel the popcorn hub is noindex until a live pick exists (components/PopcornHubView.tsx).
+    if (region === 'il') urls.push({ loc: `${SITE_URL}${popcornPath(region)}`, changefreq: 'daily', priority: 0.8, images: [`${SITE_URL}/popcorn/hero.webp`] });
+    urls.push({ loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 });
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
+    // Winter gear guides are written in English and Hebrew only.
+    if (isWinterGearRegion(region)) {
+      for (const kind of WINTER_GEAR_KINDS) urls.push({ loc: `${SITE_URL}${winterGearPath(region, kind)}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+    }
+    // AI desk robot pages are written in English and Hebrew only.
+    if (isDeskRobotRegion(region)) {
+      urls.push({ loc: `${SITE_URL}${deskRobotPath(region)}`, changefreq: 'daily', priority: 0.8, lastmod: today });
+      for (const kind of DESK_ROBOT_KINDS) urls.push({ loc: `${SITE_URL}${deskRobotPath(region, kind)}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+    }
     // Trend pages that passed their gates, and their hub once it lists three (lib/trend-page-sitemap.ts).
     urls.push(...trendSitemapUrls(region, trendLive));
     // Gift edits are written in every site language, so every region lists them.

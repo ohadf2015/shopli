@@ -1,3 +1,4 @@
+import { kitUi } from '../lib/mood-i18n/ui';
 import { useState, useEffect } from 'react';
 import Icon from './icons';
 import WhatsAppShare from './WhatsAppShare';
@@ -10,6 +11,7 @@ import CouponChip from './CouponChip';
 import type { PromoCode } from '../lib/aliexpress';
 import { outHref } from '../lib/out-link';
 import { trackWishlistAdd } from '../lib/analytics';
+import { tileBg } from '../lib/tile';
 
 export interface ProductCardProduct {
   id: string;
@@ -57,12 +59,14 @@ interface ProductCardProps {
   directAffiliate?: boolean;
   /** Rail name for the discovery beacon (lib/rail-beacon.ts). */
   rail?: string;
+  /** Price verdict stamp, only from recorded prices (e.g. "Lowest in 14 days"). */
+  stamp?: { label: string; tone: 'drop' | 'plain' } | null;
 }
 
-function formatSold(n: number, rtl: boolean): string {
+function formatSold(n: number, lang: string): string {
   if (n <= 0) return '';
   const label = n > 999 ? `${(n / 1000).toFixed(1)}k` : String(n);
-  return rtl ? `${label} נמכרו` : `${label} sold`;
+  return kitUi(lang).sold(label);
 }
 
 function ratingStars(rating: number): number {
@@ -92,6 +96,7 @@ export default function ProductCard({
   trendingHub = false,
   directAffiliate = false,
   rail,
+  stamp = null,
 }: ProductCardProps) {
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -99,7 +104,8 @@ export default function ProductCard({
   }, [product.id]);
 
   const stars = ratingStars(product.rating || 0);
-  const sold = formatSold(product.volume || 0, rtl);
+  const ui = kitUi(locale && locale !== 'en' ? locale : rtl ? 'he' : 'en');
+  const sold = formatSold(product.volume || 0, locale && locale !== 'en' ? locale : rtl ? 'he' : 'en');
   const price = Number(product.price) || 0;
   const productPageUrl = region && product.id && !directAffiliate
     ? `/${region}/product/${encodeURIComponent(product.id)}`
@@ -144,7 +150,7 @@ export default function ProductCard({
 
   return (
     <article
-      className={`product-card group overflow-hidden flex flex-col h-full relative ${className}`}
+      className={`product-card shop-card group flex flex-col h-full relative ${className}`}
       data-product-id={product.id}
       data-product-title={product.title}
       data-price={price > 0 ? price.toFixed(2) : undefined}
@@ -164,12 +170,11 @@ export default function ProductCard({
         data-pid={rail ? product.id : undefined}
       />
 
-      <div className="aspect-square bg-[#FFF4E4] overflow-hidden relative pointer-events-none">
+      <div className="shop-tile pointer-events-none" style={{ background: tileBg(product.id) }}>
         {product.imageUrl ? (
           <img
             {...productImage(product.imageUrl, compact ? 200 : 400, '(max-width: 640px) 50vw, 400px')}
             alt={product.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
@@ -186,20 +191,24 @@ export default function ProductCard({
         {product.freeShipping && (
           <span className="badge-shipping absolute bottom-2 start-2 flex items-center gap-0.5">
             <Icon name="truck" size={10} />
-            {rtl ? 'משלוח חינם' : 'Free ship'}
+            {ui.freeShip}
           </span>
+        )}
+
+        {stamp && (
+          <span className={`price-stamp price-stamp--${stamp.tone} absolute top-3 end-3`}>{stamp.label}</span>
         )}
 
         {/* Wishlist heart toggle */}
         <button
           type="button"
           onClick={toggleWishlist}
-          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-all duration-200 ${
+          className={`absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center z-10 pointer-events-auto transition-[background-color,box-shadow] duration-150 ${
             saved
-              ? 'bg-white shadow-md scale-110'
+              ? 'bg-white shadow-sm'
               : 'bg-white/80 hover:bg-white hover:shadow-sm'
           }`}
-          aria-label={saved ? (rtl ? 'הסר מהמועדפים' : 'Remove from wishlist') : (rtl ? 'הוסף למועדפים' : 'Add to wishlist')}
+          aria-label={saved ? ui.removeWish : ui.addWish}
         >
           {saved ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--shopli-orange)" stroke="var(--shopli-orange)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -213,10 +222,10 @@ export default function ProductCard({
         </button>
       </div>
 
-      <div className={`flex flex-col flex-1 ${compact ? 'p-2' : 'p-3'}`}>
+      <div className={`flex flex-col flex-1 ${compact ? 'pt-2 px-0.5' : 'pt-3 px-1'}`}>
         <h3
           className={`font-semibold leading-tight line-clamp-2 mb-1.5 ${
-            compact ? 'text-[0.7rem]' : 'text-xs sm:text-sm'
+            compact ? 'text-xs' : 'text-sm'
           }`}
           style={{ color: 'var(--shopli-navy)' }}
           title={product.originalTitle || undefined}
@@ -227,8 +236,8 @@ export default function ProductCard({
         {price > 0 && (
           <div className="flex items-baseline gap-1.5 flex-wrap mb-1">
             <span
-              className={`font-bold tabular-nums ${compact ? 'text-xs' : 'text-sm sm:text-base'}`}
-              style={{ color: 'var(--shopli-teal)' }}
+              className={`price-mono font-bold ${compact ? 'text-sm' : 'text-base sm:text-lg'}`}
+              style={{ color: 'var(--shopli-ink)' }}
               dir="ltr"
             >
               {currencySymbol}
@@ -280,14 +289,14 @@ export default function ProductCard({
       {/* Explicit outbound CTA: the card itself links to the on-site PDP, so
           the money link gets its own unmissable button. */}
       {(!compact || dealButton) && product.affiliateLink && (
-        <div className="px-2 pb-2 relative z-10">
+        <div className="px-0.5 pt-2 relative z-10">
           <a
             href={outHref(product.affiliateLink)}
             target="_blank"
             rel="noopener noreferrer sponsored"
             data-cta="card_button"
             aria-label={buyCopy(locale).cta}
-            className="flex items-center justify-center gap-1 w-full whitespace-nowrap text-[0.75rem] font-bold px-3 py-2.5 rounded-lg transition-opacity hover:opacity-90"
+            className="flex items-center justify-center gap-1 w-full h-10 whitespace-nowrap text-sm font-bold px-3 rounded-full transition-opacity duration-150 hover:opacity-90"
             style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
           >
             {buyCopy(locale).ctaShort}
@@ -320,7 +329,7 @@ export default function ProductCard({
               className="ms-auto text-[0.7rem] font-semibold px-2 py-2 hover:underline underline-offset-2"
               style={{ color: 'var(--shopli-warm-gray)' }}
             >
-              {rtl ? 'השווה' : 'Compare'}
+              {ui.compare}
             </a>
           )}
         </div>

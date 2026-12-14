@@ -7,8 +7,8 @@ export default function HomeExploreTiles({ region, lang, rtl }: { region: string
   const game = promoCopy(lang);
   const arrow = rtl ? '←' : '→';
   const tiles = [
-    { key: 'trend', href: `/${region}/trend`, glyph: '📈', ...trend, track: 'home_trend_tile' },
-    { key: 'game', href: `/${region}/game?ref=home_tile`, glyph: '🎯', ...game, track: 'home_game_tile' },
+    { key: 'trend', href: `/${region}/trend`, ...trend, track: 'home_trend_tile' },
+    { key: 'game', href: `/${region}/game?ref=home_tile`, ...game, track: 'home_game_tile' },
   ];
   return (
     <section aria-label={`${trend.heading} · ${game.heading}`} className="grid gap-3 sm:grid-cols-2">
@@ -20,7 +20,6 @@ export default function HomeExploreTiles({ region, lang, rtl }: { region: string
           data-track={t.track}
           onClick={() => trackConversion(t.key === 'game' ? 'game_promo_click' : 'trend_tile_click', { region, placement: 'home' })}
         >
-          <span aria-hidden="true" className="explore-tile-glyph">{t.glyph}</span>
           <span className="explore-tile-text">
             <span className="explore-tile-title">{t.heading}</span>
             <span className="explore-tile-body">{t.body}</span>

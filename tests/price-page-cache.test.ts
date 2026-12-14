@@ -8,7 +8,7 @@ const walk = (d: string): string[] =>
   readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 
 test('price pages share one short stale window', () => {
-  assert.match(PRICE_PAGE_CACHE, /s-maxage=600, stale-while-revalidate=1800/);
+  assert.match(PRICE_PAGE_CACHE, /s-maxage=600, stale-while-revalidate=3600/);
 });
 
 test('no page that prices products keeps a long stale window of its own', () => {

@@ -347,6 +347,7 @@ export default function CollectionPage({ region, config, collection, content, se
               locale={lang}
               rtl={rtl}
               size="md"
+              googleFavorites
             />
           </div>
         </section>

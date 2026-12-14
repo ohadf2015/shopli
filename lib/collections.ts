@@ -1,3 +1,4 @@
+import { withLocalNames } from './collection-names';
 export interface CollectionDef {
   slug: string;
   keywords?: string[];
@@ -13,7 +14,7 @@ export interface CollectionDef {
   items?: Array<{ name: string; keyword: string; minPrice: number; maxPrice: number }>;
 }
 
-export const COLLECTIONS: CollectionDef[] = [
+const BASE_COLLECTIONS: CollectionDef[] = [
   {
     slug: 'halloween',
     keywords: ['halloween costume', 'cosplay wig', 'halloween accessories', 'halloween makeup'],
@@ -704,6 +705,8 @@ export const COLLECTIONS: CollectionDef[] = [
     icon: 'camera',
   },
 ];
+
+export const COLLECTIONS: CollectionDef[] = BASE_COLLECTIONS.map(withLocalNames);
 
 /**
  * Seasonal hero ordering: month (0-based) -> prioritized collection slugs.

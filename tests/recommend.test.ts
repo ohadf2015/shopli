@@ -152,7 +152,7 @@ test('stale rows are served while one refresh runs', () =>
     };
     const read = () => getRecommendationCatalogue('es', { capMs: 50, sql, now: () => clock });
     assert.equal((await read())![0].title, 'old');
-    clock += 11 * 60_000;
+    clock += 61 * 60_000;
     title = 'new';
     assert.equal((await read())![0].title, 'old', 'stale rows answer at once');
     assert.equal((await read())![0].title, 'old');

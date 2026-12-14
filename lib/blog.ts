@@ -28,6 +28,8 @@ export interface BlogPost {
   regions?: string[];
   /** Set when prices or review numbers were re-measured after publishing. */
   updatedDate?: string;
+  /** Last day the post's event runs; after it the homepage stops listing it as seasonal. */
+  seasonEnds?: string;
   /** At least 1200px wide: Google Discover only shows large cards for large images. */
   heroImage?: { src: string; width: number; height: number; alt: L };
   comparison?: Comparison;
@@ -182,6 +184,7 @@ export const blogPosts: BlogPost[] = [
     relatedPosts: ['aliexpress-israel-customs-vat', 'aliexpress-gift-guide-under-30-2026', 'best-power-bank-guide-2026'],
     publishDate: '2026-11-17',
     category: 'seasonal',
+    seasonEnds: '2026-12-01',
   },
   {
     slug: 'aliexpress-gift-guide-under-30-2026',

@@ -58,7 +58,7 @@ const product = {
 test('agent output never carries the raw tracked link', () => {
   const out = agentProduct(product, 'uk');
   assert.ok(!JSON.stringify(out).includes('"https://s.click'));
-  assert.ok(out.buyUrl!.startsWith('https://www.tryshopli.com/api/go?u='));
+  assert.equal(out.buyUrl, `https://www.tryshopli.com/api/go?id=${out.id}&src=agent&pid=${out.id}&region=uk`);
   assert.ok(out.url.includes('utm_source=shopli-agent'));
 });
 

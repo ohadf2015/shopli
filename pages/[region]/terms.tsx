@@ -10,9 +10,10 @@ interface TermsPageProps {
   rtl: boolean;
 }
 
-const CONTENT: Record<string, { title: string; heading: string; sections: Array<{ title: string; content: string[] }> }> = {
+const CONTENT: Record<string, { title: string; description: string; heading: string; sections: Array<{ title: string; content: string[] }> }> = {
   en: {
     title: 'Terms of Service',
+    description: "How Shopli's AliExpress affiliate links work, why to check the price on AliExpress before you buy, and what Shopli is not responsible for.",
     heading: 'Terms of Service',
     sections: [
       {
@@ -89,6 +90,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   he: {
     title: 'תנאי השירות',
+    description: "איך עובדים קישורי השותפים של שופלי לאליאקספרס, למה כדאי לבדוק את המחיר באליאקספרס לפני הקנייה, ועל מה שופלי לא אחראית.",
     heading: 'תנאי השירות',
     sections: [
       {
@@ -165,6 +167,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   fr: {
     title: 'Conditions de service',
+    description: "Le fonctionnement des liens affiliés AliExpress de Shopli, pourquoi vérifier le prix sur AliExpress avant d'acheter et ce dont Shopli ne répond pas.",
     heading: 'Conditions de service',
     sections: [
       {
@@ -241,6 +244,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   de: {
     title: 'Nutzungsbedingungen',
+    description: "Wie die AliExpress-Affiliate-Links von Shopli funktionieren, warum Sie den Preis vor dem Kauf auf AliExpress prüfen und wofür Shopli nicht haftet.",
     heading: 'Nutzungsbedingungen',
     sections: [
       {
@@ -317,6 +321,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   es: {
     title: 'Términos de servicio',
+    description: "Cómo funcionan los enlaces de afiliado de Shopli a AliExpress, por qué revisar el precio en AliExpress antes de comprar y de qué no responde Shopli.",
     heading: 'Términos de servicio',
     sections: [
       {
@@ -393,6 +398,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   it: {
     title: 'Termini di servizio',
+    description: "Come funzionano i link di affiliazione di Shopli verso AliExpress, perché controllare il prezzo su AliExpress prima di comprare e di cosa Shopli non risponde.",
     heading: 'Termini di servizio',
     sections: [
       {
@@ -469,6 +475,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   ru: {
     title: 'Условия обслуживания',
+    description: "Как работают партнёрские ссылки Shopli на AliExpress, почему стоит проверить цену на AliExpress перед покупкой и за что Shopli не отвечает.",
     heading: 'Условия обслуживания',
     sections: [
       {
@@ -556,7 +563,7 @@ export default function TermsPage({ region, config, rtl }: TermsPageProps) {
         region={region}
         path="/terms"
         title={content.title}
-        description="Read Shopli's terms of service."
+        description={content.description}
         canonical={pageUrl}
       />
       <Header currentRegion={region} dir={config.direction} />

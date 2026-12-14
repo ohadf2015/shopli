@@ -169,3 +169,81 @@ export function recommendFromCatalogue(
     })),
   };
 }
+
+/** Rows of the product page's picks: other versions of this item, things from its set, and a pool of surprise finds. */
+export interface PdpPickSets {
+  instead: Recommendation[];
+  with: Recommendation[];
+  surprise: Recommendation[];
+}
+
+/** Title overlap at which a pick is another version of the same item rather than something to use with it. */
+export const SAME_ITEM_OVERLAP = 0.15;
+export const PICKS_PER_ROW = 6;
+export const SURPRISE_POOL = 8;
+
+/**
+ * Groups the catalogue around one product. "Instead" shares the product's name words;
+ * "with" comes from the same themed set or aisle but is a different item; the surprise
+ * pool is well-rated and much-ordered, from elsewhere, one per category.
+ */
+export function pdpPicksFromCatalogue(
+  seed: Seed & { id: string; theme?: string },
+  catalogue: CatalogueRow[],
+  { spreadKey = seed.id, now = Date.now() }: { spreadKey?: string; now?: number } = {}
+): PdpPickSets {
+  const own = catalogue.find((r) => r.product_id === seed.id);
+  const tokens = new Set(tokenizeTitle(own?.title || seed.title));
+  const path = level2(own?.category_path || seed.categoryPath);
+  const top = (p: string) => p.split('>')[0].trim();
+  const theme = seed.theme || '';
+  const skip = new Set([seed.id, ...Object.keys(ENDED_PRODUCTS)]);
+  const eligible = catalogue.filter(
+    (r) => !skip.has(r.product_id) && r.price > 0 && passesQualityGate(r) && tokenOverlap(tokens, tokensOf(r)) < CLONE_OVERLAP
+  );
+
+  const instead: Array<{ row: CatalogueRow; title: string; overlap: number; distance: number }> = [];
+  const withRows: Array<{ row: CatalogueRow; title: string; category: string }> = [];
+  for (const r of eligible) {
+    const overlap = tokenOverlap(tokens, tokensOf(r));
+    const samePath = !!path && level2(r.category_path) === path;
+    const sameSet = !!theme && r.product_type === theme;
+    // Any collection, seasonal ones too, can hold another version of the item; only a themed set says what goes with it.
+    const sameShelf = sameSet || (!!seed.collection && r.product_type === seed.collection);
+    if (overlap >= STRONG_OVERLAP || ((samePath || sameShelf) && overlap >= SAME_ITEM_OVERLAP)) {
+      const distance = seed.currency === r.currency && seed.price > 0 ? Math.abs(Math.log(r.price / seed.price)) : Infinity;
+      instead.push({ row: r, title: r.title, overlap, distance });
+    } else if (samePath || sameSet) {
+      withRows.push({ row: r, title: r.title, category: '' });
+    }
+  }
+  instead.sort((a, b) => b.overlap - a.overlap || a.distance - b.distance || b.row.volume - a.row.volume || a.row.product_id.localeCompare(b.row.product_id));
+  withRows.sort((a, b) => b.row.volume - a.row.volume || a.row.product_id.localeCompare(b.row.product_id));
+
+  const insteadPicked = dedupePicks(instead, { maxPerCategory: Infinity, limit: PICKS_PER_ROW, overlap: CLONE_OVERLAP }).map((x) => x.row);
+  // Three kettles is one pick; the row is for the different things that go with this one.
+  const withPicked = dedupePicks(withRows, { maxPerCategory: Infinity, limit: PICKS_PER_ROW, overlap: STRONG_OVERLAP }).map((x) => x.row);
+
+  const taken = new Set([...insteadPicked, ...withPicked].map((r) => r.product_id));
+  const home = top(own?.category_path || seed.categoryPath || '') || own?.product_type || seed.collection || '';
+  const pool = eligible
+    .filter((r) => !taken.has(r.product_id) && passesFeaturedGate(r))
+    .map((row) => ({ row, title: row.title, category: top(row.category_path) || row.product_type }))
+    .filter((x) => x.category && x.category !== home && x.row.product_type !== theme)
+    .sort((a, b) => b.row.volume - a.row.volume || a.row.product_id.localeCompare(b.row.product_id))
+    .slice(0, POPULAR_POOL);
+  const at = spread(spreadKey, pool.length);
+  const surprise = dedupePicks([...pool.slice(at), ...pool.slice(0, at)], { maxPerCategory: 1, limit: SURPRISE_POOL }).map((x) => x.row);
+
+  const out = (r: CatalogueRow): Recommendation => ({
+    productId: r.product_id,
+    title: r.title,
+    imageUrl: r.image_url,
+    currency: r.currency,
+    price: now - Date.parse(r.updated_at) < PRICE_FRESH_MS ? r.price : null,
+    rating: r.rating,
+    volume: r.volume,
+    category: r.product_type || level2(r.category_path),
+  });
+  return { instead: insteadPicked.map(out), with: withPicked.map(out), surprise: surprise.map(out) };
+}

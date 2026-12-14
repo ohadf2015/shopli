@@ -1,29 +1,32 @@
 import type { GetServerSideProps, InferGetServerSidePropsType } from 'next';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
 import PdpRail from '../../../components/PdpRail';
-import ExploreStrip from '../../../components/ExploreStrip';
 import GamePromo from '../../../components/GamePromo';
+import PdpPicks, { hasPdpPicks } from '../../../components/PdpPicks';
 import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import LandedCostBadge from '../../../components/LandedCostBadge';
 import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
+import OtherStoreLine from '../../../components/OtherStoreLine';
+import { findOtherStoreOffer, type OtherStoreOffer } from '../../../lib/store-offers';
+import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
-import { getPriceHistory, getPriceHistories } from '../../../lib/trend-velocity';
-import { buildExploreStrip, EXPLORE_STRIP_SIZE, type ExploreStrip as Strip } from '../../../lib/explore-strip';
+import { getPriceHistory } from '../../../lib/trend-velocity';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
 import { productImage } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
-import { recommendFromCatalogue, type Recommendation, type RecommendTier } from '../../../lib/recommend';
+import { pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
+import { BROAD_SETS } from '../../../lib/pdp-picks';
 import { withHebrewTitles } from '../../../lib/hebrew-titles';
 import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
@@ -49,6 +52,8 @@ import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
 import { trackProductViewed } from '../../../lib/analytics';
+import { headlineTitle } from '../../../lib/titles';
+import { tileBg } from '../../../lib/tile';
 
 // Worst case of a cold render: two AliExpress attempts, then reviews and history.
 export const config = { maxDuration: 30 };
@@ -66,9 +71,9 @@ interface ProductPageProps {
   faq: FaqItem[];
   related: Array<{ slug: string; name: string }>;
   rail: { tier: RecommendTier; items: Recommendation[] };
-  /** Similar products with the one fact our records back about each; null when fewer than two can be shown. */
-  strip: Strip | null;
+  picks: PdpPickSets | null;
   reviews: ProductReviews | null;
+  otherStore: OtherStoreOffer | null;
   verdict: Verdict;
   drop: DropProof | null;
   sparkline: { solid: string[]; gaps: string[] };
@@ -99,8 +104,9 @@ export default function ProductPage({
   faq,
   related,
   rail,
-  strip,
+  picks,
   reviews,
+  otherStore,
   verdict,
   drop,
   sparkline,
@@ -108,6 +114,16 @@ export default function ProductPage({
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/product/${productId}`;
+
+  const mainBuyRef = useRef<HTMLAnchorElement>(null);
+  const [mainBuyInView, setMainBuyInView] = useState(true);
+  useEffect(() => {
+    const el = mainBuyRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return setMainBuyInView(false);
+    const io = new IntersectionObserver(([e]) => setMainBuyInView(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!product) return;
@@ -175,6 +191,8 @@ export default function ProductPage({
   const stars = ratingStars(product.rating);
   const about = buildPdpAbout(product, rtl);
   const copy = buyCopy(lang);
+  // Hebrew titles come from their own pipeline and are already short.
+  const headline = rtl ? product.title : headlineTitle(product.title);
   const locale = lang === 'he' ? 'he-IL' : lang;
   const trust = [
     product.rating > 0 ? `${Math.round(product.rating)}${copy.positive}` : '',
@@ -246,19 +264,20 @@ export default function ProductPage({
           </a>
           <span>/</span>
           <span className="line-clamp-1" style={{ color: 'var(--shopli-navy)' }}>
-            {product.title}
+            {headline}
           </span>
         </nav>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 fade-in">
           {/* Image */}
-          <div className="bg-white rounded-xl border border-[#141414] overflow-hidden self-start md:sticky md:top-24">
-            <div className="aspect-square bg-[#FFF4E4] flex items-center justify-center relative">
+          <div className="overflow-hidden self-start md:sticky md:top-24" style={{ borderRadius: 28, background: tileBg(product.id) }}>
+            <div className="aspect-square flex items-center justify-center relative">
               {product.imageUrl ? (
                 <img
                   {...productImage(product.imageUrl, 800, '(max-width: 768px) 100vw, 640px')}
                   alt={product.title}
-                  className="w-full h-full object-contain p-4 sm:p-8"
+                  className="object-contain bg-white"
+                  style={{ width: '80%', height: '80%', borderRadius: 18, transform: `rotate(${rtl ? 2 : -2}deg)`, boxShadow: '0 18px 40px rgba(80, 50, 0, 0.2)' }}
                   loading="eager"
                   // lowercase — React 18 drops the camelCase prop, see TrendingRail.
                   fetchpriority="high"
@@ -270,8 +289,8 @@ export default function ProductPage({
               )}
               {drop && (
                 <span
-                  className="absolute top-3 end-3 text-xs font-bold px-2.5 py-1 rounded-full"
-                  style={{ background: 'var(--shopli-drop-bg)', color: 'var(--shopli-drop)' }}
+                  className="price-stamp price-stamp--drop absolute top-4 end-4"
+                  style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}
                 >
                   <span dir="ltr">−{drop.pct}%</span> · {copy.verified}
                 </span>
@@ -282,12 +301,17 @@ export default function ProductPage({
           {/* Details */}
           <div className="flex flex-col">
             <h1
-              className="text-xl sm:text-3xl font-extrabold leading-tight mb-3 line-clamp-3 sm:line-clamp-none"
+              className="text-3xl sm:text-5xl font-bold leading-[1.05] tracking-tight mb-2"
               style={{ color: 'var(--shopli-navy)' }}
               title={product.originalTitle || undefined}
             >
-              {product.title}
+              {headline}
             </h1>
+            {headline !== product.title && (
+              <p className="text-xs leading-snug mb-3 line-clamp-2" style={{ color: 'var(--shopli-warm-gray)' }}>
+                {product.title}
+              </p>
+            )}
 
             <div className="flex items-center gap-2 mb-4 flex-wrap">
               {stars > 0 && (
@@ -310,17 +334,12 @@ export default function ProductPage({
                   {rtl ? 'דירוגים מקונים' : 'buyer ratings'})
                 </a>
               )}
-              {product.shopName && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#FFF4E4]" style={{ color: 'var(--shopli-warm-gray)' }}>
-                  {rtl ? 'מוכר: ' : 'Seller: '}{product.shopName}
-                </span>
-              )}
             </div>
 
             <div className="flex items-baseline gap-2 mb-1 flex-wrap">
               <span
-                className="text-3xl sm:text-4xl font-extrabold tabular-nums"
-                style={{ color: 'var(--shopli-teal)' }}
+                className="price-mono text-4xl sm:text-5xl font-bold"
+                style={{ color: 'var(--shopli-ink)' }}
                 dir="ltr"
               >
                 {config.currencySymbol}
@@ -353,6 +372,7 @@ export default function ProductPage({
                 href={outHref(product.affiliateLink)}
                 target="_blank"
                 rel="nofollow sponsored noopener noreferrer"
+                ref={mainBuyRef}
                 data-cta="pdp_main"
                 className="btn-primary w-full text-lg py-4"
                 data-product-id={product.id}
@@ -365,6 +385,16 @@ export default function ProductPage({
                 {copy.cta}
                 <Icon name="external" size={16} rtl={rtl} />
               </a>
+              {otherStore && (
+                <OtherStoreLine
+                  offer={otherStore}
+                  region={region}
+                  lang={lang}
+                  currencySymbol={config.currencySymbol}
+                  ourPrice={product.price}
+                  productId={product.id}
+                />
+              )}
               {trust.length > 0 && (
                 <p className="mt-3 text-sm font-medium flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--shopli-navy)' }}>
                   {trust.map((t) => (
@@ -380,8 +410,6 @@ export default function ProductPage({
               </p>
               <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
-
-            {strip && <ExploreStrip strip={strip} region={region} currencySymbol={config.currencySymbol} rtl={rtl} lang={lang} />}
 
             <RegionHint region={region} />
 
@@ -413,9 +441,10 @@ export default function ProductPage({
               currencySymbol={config.currencySymbol}
             />
 
-            <p className="text-sm sm:text-base leading-relaxed mb-6" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {about}
-            </p>
+            {hasPdpPicks(picks) && (
+              <PdpPicks region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} layout="phone" />
+            )}
+
 
             <div className="flex flex-wrap gap-3 mb-6">
               {product.freeShipping && (
@@ -449,6 +478,10 @@ export default function ProductPage({
           </div>
         </div>
 
+        {hasPdpPicks(picks) && (
+          <PdpPicks region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} layout="desktop" />
+        )}
+
         {/* What buyers say — real reviews, clearly attributed to AliExpress */}
         {reviews && (
           <div id="buyer-reviews" className="scroll-mt-24">
@@ -461,7 +494,10 @@ export default function ProductPage({
           <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
             {rtl ? 'מפרט' : 'Specifications'}
           </h2>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
+          <p className="text-sm leading-relaxed mb-3 max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
+            {about}
+          </p>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 bg-white rounded-2xl p-4 sm:p-6" style={{ boxShadow: 'var(--shopli-shadow)' }}>
             {specs.map((row) => (
               <div key={row.label} className="flex items-baseline justify-between gap-4 text-sm border-b border-gray-50 pb-2">
                 <dt style={{ color: 'var(--shopli-warm-gray)' }}>{row.label}</dt>
@@ -473,45 +509,17 @@ export default function ProductPage({
           </dl>
         </section>
 
-        {/* Pros / Cons */}
-        <section className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 fade-in">
-          <div className="bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
-            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-teal)' }}>
-              {rtl ? 'יתרונות' : 'Pros'}
-            </h2>
-            <ul className="space-y-2 text-sm" style={{ color: 'var(--shopli-navy)' }}>
-              {pros.map((pro) => (
-                <li key={pro} className="flex items-start gap-2">
-                  <span style={{ color: 'var(--shopli-teal)' }}>✓</span>
-                  <span>{pro}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="bg-white rounded-xl border border-[#141414]  p-4 sm:p-6">
-            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--shopli-orange-text)' }}>
-              {rtl ? 'חסרונות' : 'Cons'}
-            </h2>
-            <ul className="space-y-2 text-sm" style={{ color: 'var(--shopli-navy)' }}>
-              {cons.map((con) => (
-                <li key={con} className="flex items-start gap-2">
-                  <span style={{ color: 'var(--shopli-orange-text)' }}>✗</span>
-                  <span>{con}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <PdpRail
-          region={region}
-          tier={rail.tier}
-          items={rail.items}
-          heading={rail.tier === 'similar' ? copy.similar : copy.popular}
-          currencySymbol={config.currencySymbol}
-          rtl={rtl}
-          lang={lang}
-        />
+        {!hasPdpPicks(picks) && (
+          <PdpRail
+            region={region}
+            tier={rail.tier}
+            items={rail.items}
+            heading={rail.tier === 'similar' ? copy.similar : copy.popular}
+            currencySymbol={config.currencySymbol}
+            rtl={rtl}
+            lang={lang}
+          />
+        )}
 
         {/* FAQ */}
         <section className="mt-8 fade-in" aria-label="FAQ">
@@ -522,7 +530,7 @@ export default function ProductPage({
             {faq.map((item) => (
               <details
                 key={item.q}
-                className="bg-white rounded-xl border border-[#141414]  p-4"
+                className="bg-white rounded-2xl p-4" style={{ boxShadow: 'var(--shopli-shadow)' }}
               >
                 <summary className="text-sm font-semibold cursor-pointer" style={{ color: 'var(--shopli-navy)' }}>
                   {item.q}
@@ -546,8 +554,7 @@ export default function ProductPage({
                 <a
                   key={c.slug}
                   href={`/${region}/collection/${c.slug}`}
-                  className="text-sm px-3 py-1.5 rounded-full bg-white border border-[#141414]  hover:shadow transition-shadow"
-                  style={{ color: 'var(--shopli-navy)' }}
+                  className="text-sm px-3 py-1.5 rounded-full hover:shadow transition-shadow" style={{ background: tileBg(c.slug), color: 'var(--shopli-navy)' }}
                 >
                   {c.name}
                 </a>
@@ -559,8 +566,11 @@ export default function ProductPage({
         {/* Keep the footer's last lines clear of the fixed bar on phones. */}
         <style>{'@media (max-width: 767px) { footer { padding-bottom: 96px; } }'}</style>
         <div
-          className="md:hidden fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 px-4 pt-3"
+          className="md:hidden fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 px-4 pt-3 transition-transform duration-200 ease-out"
+          aria-hidden={mainBuyInView}
+          {...({ inert: mainBuyInView ? '' : undefined } as object)}
           style={{
+            transform: mainBuyInView ? 'translateY(110%)' : 'none',
             background: '#FFF4E4',
             borderTop: '1px solid var(--shopli-line)',
             boxShadow: '0 -8px 24px rgba(60, 30, 0, 0.08)',
@@ -568,7 +578,7 @@ export default function ProductPage({
           }}
         >
           <div className="flex flex-col leading-tight">
-            <span className="font-extrabold text-lg tabular-nums" dir="ltr" style={{ color: '#141414' }}>
+            <span className="price-mono font-bold text-lg" dir="ltr" style={{ color: '#141414' }}>
               {config.currencySymbol}
               {product.price.toFixed(2)}
             </span>
@@ -588,7 +598,7 @@ export default function ProductPage({
             target="_blank"
             rel="nofollow sponsored noopener noreferrer"
             data-cta="pdp_sticky"
-            className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-bold rounded-xl py-3 whitespace-nowrap"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-bold rounded-full py-3 whitespace-nowrap transition-transform duration-150 active:scale-[0.97]"
             style={{ background: 'var(--shopli-orange)', boxShadow: '0 1px 2px rgba(60, 30, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1)', color: '#141414' }}
             data-product-id={product.id}
             data-product-title={product.title}
@@ -676,7 +686,10 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   // pays a live fetch. Bounded tightly and null on any failure — this section
   // enriches the page, it must never be why the page is slow or blank.
   const related = relatedCollections(product);
-  const [reviews, history, rail, family] = await Promise.all([
+  const feedName = (c: CollectionDef) => c.name?.[lang] || c.name?.en || c.slug;
+  // A similar item at another store, only where that store's feed is set up (lib/stores.ts).
+  const otherStores = storesIn(region);
+  const [reviews, history, rail, family, otherStore] = await Promise.all([
     getProductReviews(productId, region, { timeoutMs: 2500 }),
     // Time-boxed: a cold database must not hold the page; no history just
     // means "new to our tracking".
@@ -688,21 +701,27 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     capped(
       getRecommendationCatalogue(region).then(async (catalogue) => {
         if (!catalogue) return null;
-        const { tier, items } = recommendFromCatalogue(
-          [{
-            id: productId,
-            title: product.title,
-            price: product.price,
-            currency: product.currency || config.currency,
-            categoryPath: product.categoryPath,
-            // The feed names a product's collection the way the daily sweep does.
-            collection: related[0] ? related[0].name?.[lang] || related[0].name?.en || related[0].slug : '',
-          }],
-          catalogue,
-          { spreadKey: productId }
-        );
-        const titled = await withHebrewTitles(region, items, (i) => i.productId);
-        return { tier, items: titled.map((i) => (i.currency === config.currency ? i : { ...i, price: null })) };
+        const seed = {
+          id: productId,
+          title: product.title,
+          price: product.price,
+          currency: product.currency || config.currency,
+          categoryPath: product.categoryPath,
+          // The feed names a product's collection the way the daily sweep does.
+          collection: related[0] ? feedName(related[0]) : '',
+        };
+        const { tier, items } = recommendFromCatalogue([seed], catalogue, { spreadKey: productId });
+        const set = related.find((c) => !BROAD_SETS.has(c.slug));
+        const found = pdpPicksFromCatalogue({ ...seed, theme: set ? feedName(set) : '' }, catalogue, { spreadKey: productId });
+        const local = (i: Recommendation) => (i.currency === config.currency ? i : { ...i, price: null });
+        const lists = [items, found.instead, found.with, found.surprise];
+        // One lookup for every list; then cut back at the same lengths.
+        const all = (await withHebrewTitles(region, lists.flat(), (i) => i.productId)).map(local);
+        const [titled, instead, withIt, surprise] = lists.map((l, n) => {
+          const at = lists.slice(0, n).reduce((sum, x) => sum + x.length, 0);
+          return all.slice(at, at + l.length);
+        });
+        return { tier, items: titled, picks: { instead, with: withIt, surprise } };
       }).catch((e) => {
         console.warn('pdp rail failed', region, String(e).slice(0, 300));
         return null;
@@ -713,6 +732,17 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     // Other listings of this item, to tell a thin or duplicate page from a real one.
     // Null (timed out or failed) leaves the page indexable: no answer is not a verdict.
     Promise.race([getFamily(productId, region), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))]),
+    otherStores.length
+      ? capped(
+          findOtherStoreOffer(
+            { title: product.originalTitle || product.title, price: product.price, currency: product.currency || config.currency },
+            region,
+            otherStores
+          ),
+          null,
+          800
+        )
+      : Promise.resolve(null),
   ]);
   // Cache at the edge so repeat views don't re-hit the AliExpress API — but
   // only once we actually have a product. This header used to be set before
@@ -738,21 +768,6 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
 
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
   const drop = priceDropProof({ priceNow: product.price, history });
-
-  // The strip's cards are the first similar products that have a fresh price; each is
-  // badged from its own daily records. One query, time-boxed: no records, no badge.
-  const stripIds = (rail?.items ?? []).filter((i) => i.price != null).slice(0, EXPLORE_STRIP_SIZE).map((i) => i.productId);
-  const stripHistories = stripIds.length
-    ? await Promise.race([
-        getPriceHistories(stripIds, region),
-        new Promise<Record<string, never>>((resolve) => setTimeout(() => resolve({}), 600)),
-      ])
-    : {};
-  const strip = rail ? buildExploreStrip(rail.items, stripHistories, lang) : null;
-  // The rail further down does not repeat what the strip already showed.
-  const inStrip = new Set(strip?.cards.map((c) => c.productId));
-  const rest = (rail?.items ?? []).filter((i) => !inStrip.has(i.productId));
-  const below = rail ? { tier: rail.tier, items: rest.length >= 2 ? rest : rail.items } : { tier: 'similar' as RecommendTier, items: [] as Recommendation[] };
 
   const indexDecision = pageIndexDecision(
     {
@@ -787,9 +802,10 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       cons,
       faq: product ? buildPdpFaq(product, rtl) : [],
       related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
-      rail: below,
-      strip,
+      rail: rail ? { tier: rail.tier, items: rail.items } : { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
+      picks: rail?.picks ?? null,
       reviews,
+      otherStore,
       verdict,
       drop,
       indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId },

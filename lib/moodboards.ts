@@ -1,3 +1,10 @@
+import { ES } from './mood-i18n/es';
+import { FR } from './mood-i18n/fr';
+import { DE } from './mood-i18n/de';
+import { IT } from './mood-i18n/it';
+import { RU } from './mood-i18n/ru';
+import type { MoodBoardText } from './mood-i18n/types';
+
 // Niche mood boards — ultra-specific "build this look/setup" pages
 // Each is a complete outfit, kit, room design, or setup with items that go together
 
@@ -26,12 +33,45 @@ export interface MoodBoard {
   tags: string[];
 }
 
+/**
+ * Each board's copy is written in English and Hebrew inline; the other
+ * languages live in lib/mood-i18n and are merged in here, so every reader of
+ * a board picks its language the same way, with English as the fallback.
+ */
+const TRANSLATIONS: Record<string, Record<string, MoodBoardText>> = { es: ES, fr: FR, de: DE, it: IT, ru: RU };
+
+function withTranslations(boards: Record<string, MoodBoard>): Record<string, MoodBoard> {
+  for (const [lang, table] of Object.entries(TRANSLATIONS)) {
+    for (const [slug, t] of Object.entries(table)) {
+      const b = boards[slug];
+      if (!b) continue;
+      b.metaTitle[lang] = t.metaTitle;
+      b.metaDesc[lang] = t.metaDesc;
+      b.h1[lang] = t.h1;
+      b.intro[lang] = t.intro;
+      b.items.forEach((item, i) => {
+        const ti = t.items[i];
+        if (!ti) return;
+        item.caption[lang] = ti.caption;
+        if (item.note && ti.note) item.note[lang] = ti.note;
+      });
+      b.faq?.forEach((f, i) => {
+        const tf = t.faq?.[i];
+        if (!tf) return;
+        f.q[lang] = tf.q;
+        f.a[lang] = tf.a;
+      });
+    }
+  }
+  return boards;
+}
+
 /** Each slot's rule, with the board's departments where the slot names none. */
 export function slotRules(board: MoodBoard): MoodBoardItem[] {
   return board.items.map((item) => ({ ...item, cats: item.cats ?? board.cats }));
 }
 
-export const MOOD_BOARDS: Record<string, MoodBoard> = {
+export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 // ====== PURIM / COSTUMES ======
   'jack-sparrow': {
     slug: 'jack-sparrow',
@@ -62,7 +102,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = {
     items: [
       { keywords: ['sushi maker kit', 'sushi making mold'], match: ['sushi maker', 'sushi mold', 'sushi mould', 'sushi making', 'sushi kit', 'sushi bazooka'], caption: { en: 'Sushi Maker / Mold', he: 'מכונת סושי / תבנית' } },
       { keywords: ['bamboo sushi mat', 'makisu'], match: ['sushi mat', 'rolling mat', 'makisu', 'bamboo mat', 'sushi roller', 'sushi rolling'], caption: { en: 'Bamboo Rolling Mat', he: 'מחצלת גלגול במבוק' } },
-      { keywords: ['nori seaweed sheets', 'sushi nori'], match: ['nori', 'seaweed'], not: ['punch', 'cutter', 'mold', 'mould', 'maker', 'press', 'packing', 'bag', 'wrapper', 'mat', 'aquarium', 'fish', 'algae', 'feeding', 'clip', 'magnetic'], caption: { en: 'Nori Seaweed Sheets (50pk)', he: 'דפי נורי (50 יחידות)' } },
+      { keywords: ['nori seaweed sheets', 'sushi nori'], match: ['nori', 'seaweed'], not: ['punch', 'cutter', 'mold', 'mould', 'maker', 'press', 'packing', 'bag', 'wrapper', 'mat', 'aquarium', 'fish', 'algae', 'feeding', 'clip', 'magnetic', 'machine', 'fryer', 'processing', 'equipment'], caption: { en: 'Nori Seaweed Sheets (50pk)', he: 'דפי נורי (50 יחידות)' } },
       { keywords: ['sushi rice paddle', 'rice spatula'], match: ['rice paddle', 'rice spoon', 'rice spatula', 'shamoji', 'rice scoop', 'rice shovel'], not: ['holder', 'rest', 'rack'], caption: { en: 'Rice Paddle (Shamoji)', he: 'מצקת אורז' } },
       { keywords: ['sushi chopsticks set', 'reusable chopsticks'], match: ['chopstick'], not: ['rest', 'holder', 'rack', 'helper', 'hinge', 'training'], caption: { en: 'Reusable Chopsticks', he: 'מקלות אכילה רב-פעמיים' }, note: { en: 'Get the dishwasher-safe ones', he: 'קחו כאלה שמתאימים למדיח' } },
       { keywords: ['soy sauce dish ceramic', 'dipping sauce bowl'], match: ['sauce dish', 'soy dish', 'dipping', 'sauce bowl', 'seasoning dish', 'soy sauce', 'sauce plate'], not: ['cat', 'dog', 'pet', 'feeding'], caption: { en: 'Soy Sauce Dishes (2-4pk)', he: 'צלוחיות סויה' } },
@@ -679,7 +719,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = {
       { q: { en: 'Where should I put the pet corner?', he: 'איפה למקם את פינת חיית המחמד?' }, a: { en: "A quiet corner of the kitchen or living room — away from heavy foot traffic and loud appliances. Make sure it's not in direct sunlight or drafty areas. Cats prefer elevated spots; dogs prefer ground level.", he: 'פינה שקטה במטבח או בסלון — הרחק מתנועה כבדה ומכשירים רועשים. וודאו שזה לא בשמש ישירה או בטיוטות.' } },
     ],
   },
-};
+});
 
 export function getMoodBoard(slug: string): MoodBoard | undefined {
   return MOOD_BOARDS[slug];
@@ -694,7 +734,8 @@ export interface MoodBoardLink {
   title: string;
 }
 
-const SEASONAL_TAGS = ['costume', 'summer', 'school'];
+
+export const SEASONAL_TAGS = ['costume', 'summer', 'school'];
 
 /** A few year-round boards, rotated by day so the row changes. */
 export function moodBoardLinks(lang: string, count: number, day = Math.floor(Date.now() / 86400000)): MoodBoardLink[] {

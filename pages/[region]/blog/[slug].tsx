@@ -238,6 +238,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
                 region={region}
                 locale={lang}
                 rtl={rtl}
+                googleFavorites
               />
             </div>
           </header>
@@ -343,7 +344,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
             />
 
             <div className="pt-8">
-              <MoodBoardsRow links={moodLinks} region={region} rtl={rtl} />
+              <MoodBoardsRow links={moodLinks} region={region} rtl={rtl} lang={lang} />
             </div>
           </div>
         </article>

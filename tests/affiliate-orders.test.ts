@@ -15,6 +15,8 @@ import {
   summarizeEarnings,
   toAeTime,
   type EarningsRow,
+  regionForOrder,
+  watchBoughtProducts,
 } from '../lib/affiliate-orders';
 
 const ROW = {
@@ -157,6 +159,7 @@ test('summarizeEarnings totals valid orders and windows by order date', () => {
 test('productHref prefers the clicked region, then the ship-to country', () => {
   assert.equal(productHref({ product_id: '5', ship_to_country: 'IL', click_path: '/es/product/5' }), '/es/product/5');
   assert.equal(productHref({ product_id: '5', ship_to_country: 'GB', click_path: null }), '/uk/product/5');
+  assert.equal(productHref({ product_id: '5', ship_to_country: 'UK', click_path: null }), '/uk/product/5');
   assert.equal(productHref({ product_id: '5', ship_to_country: 'LT', click_path: null }), '/eu/product/5');
 });
 
@@ -213,4 +216,43 @@ test('an order older than the click log reads as not looked up, never as no clic
     'click not looked up (before the click log)',
     'no Shopli click found',
   ]);
+});
+
+test('a bought product is watched in the region its buyer reads', () => {
+  assert.equal(regionForOrder({ click_path: '/fr/product/1', ship_to_country: 'HU' }), 'fr');
+  assert.equal(regionForOrder({ click_path: null, ship_to_country: 'UK' }), 'uk');
+  assert.equal(regionForOrder({ click_path: null, ship_to_country: 'NL' }), 'eu');
+  assert.equal(regionForOrder({ click_path: null, ship_to_country: 'AU' }), 'us');
+  assert.equal(regionForOrder({ click_path: null, ship_to_country: 'IL' }), 'il');
+});
+
+test('bought products go into the watch list once per product and region', async () => {
+  const calls: any[] = [];
+  const sql: any = (strings: TemplateStringsArray, ...values: any[]) => {
+    calls.push({ text: strings.join('?'), values });
+    if (strings[0].includes('SELECT DISTINCT')) {
+      return Promise.resolve([
+        { product_id: 'a', click_path: '/fr/product/a', ship_to_country: 'FR' },
+        { product_id: 'a', click_path: null, ship_to_country: 'FR' },
+        { product_id: 'b', click_path: null, ship_to_country: 'UK' },
+      ]);
+    }
+    return Promise.resolve([{ product_id: 'a' }, { product_id: 'b' }]);
+  };
+  assert.equal(await watchBoughtProducts(sql), 2);
+  const insert = calls.find((c) => c.text.includes('INSERT INTO watched_products'));
+  assert.deepEqual(insert.values, [['a', 'b'], ['fr', 'uk']]);
+});
+
+test('earnings split orders by how they tie to a Shopli visit', () => {
+  const base = { status: 'Payment Completed', currency: 'USD', paid_cents: 1000, commission_paid_cents: 70, commission_finished_cents: null, ship_to_country: 'FR', tracking_id: 'fish', product_title: 't', click_checked: true, created_at: '2026-12-08T00:00:00Z' };
+  const rows = [
+    { ...base, sub_order_id: '1', product_id: 'a', click_path: '/fr/product/a', click_placement: 'pdp_sticky' },
+    { ...base, sub_order_id: '2', product_id: 'b', click_path: '/fr/product/a', click_placement: 'same_country' },
+    { ...base, sub_order_id: '3', product_id: 'c', click_path: null, click_placement: null },
+  ] as any[];
+  const [s] = summarizeEarnings(rows, 30, new Date('2026-12-09T00:00:00Z'));
+  assert.equal(s.byAttribution['bought the product they clicked'].orders, 1);
+  assert.equal(s.byAttribution['likely: same-country click, another product'].orders, 1);
+  assert.equal(s.byAttribution['no Shopli click found'].orders, 1);
 });

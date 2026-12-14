@@ -10,9 +10,10 @@ interface PrivacyPageProps {
   rtl: boolean;
 }
 
-const CONTENT: Record<string, { title: string; heading: string; sections: Array<{ title: string; content: string[] }> }> = {
+const CONTENT: Record<string, { title: string; description: string; heading: string; sections: Array<{ title: string; content: string[] }> }> = {
   en: {
     title: 'Privacy Policy',
+    description: "What Shopli records when you browse and click through to AliExpress, what price alerts keep, and how to ask for your data to be deleted.",
     heading: 'Privacy Policy',
     sections: [
       {
@@ -56,7 +57,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       {
         title: 'Cookies',
         content: [
-          'We do not set cookies. However, PostHog and AliExpress may set their own cookies for analytics and tracking purposes. See their privacy policies for details.',
+          'Shopli sets one cookie of its own: a random visitor id, kept for a year, so our analytics count a returning visit once. It holds no name, email or payment details. PostHog and AliExpress may set their own cookies for analytics and tracking purposes. See their privacy policies for details.',
         ],
       },
       {
@@ -75,6 +76,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   he: {
     title: 'מדיניות פרטיות',
+    description: "מה שופלי שומר כשאתם גולשים ועוברים לאליאקספרס, מה נשמר כשנרשמים להתראות מחיר, ואיך מבקשים למחוק את המידע שלכם.",
     heading: 'מדיניות פרטיות',
     sections: [
       {
@@ -118,7 +120,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       {
         title: ' cookies',
         content: [
-          'אנחנו לא מציבים cookies. עם זאת, PostHog ואליאקספרס עשויים להגדיר cookies משלהם לצורכי ניתוח וניהול. ראו את מדיניות הפרטיות שלהם לפרטים.',
+          'שופלי מציב cookie אחד משלו: מזהה מבקר אקראי שנשמר לשנה, כדי שהסטטיסטיקה שלנו תספור ביקור חוזר פעם אחת. אין בו שם, אימייל או פרטי תשלום. גם PostHog ואליאקספרס עשויים להגדיר cookies משלהם לצורכי ניתוח וניהול. ראו את מדיניות הפרטיות שלהם לפרטים.',
         ],
       },
       {
@@ -137,6 +139,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   fr: {
     title: 'Politique de confidentialité',
+    description: "Ce que Shopli enregistre quand vous naviguez ou cliquez vers AliExpress, ce que gardent les alertes de prix et comment demander la suppression.",
     heading: 'Politique de confidentialité',
     sections: [
       {
@@ -180,7 +183,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       {
         title: 'Cookies',
         content: [
-          'Nous ne définissons pas de cookies. Cependant, PostHog et AliExpress peuvent définir leurs propres cookies à des fins d\'analyse et de suivi. Consultez leurs politiques de confidentialité pour plus de détails.',
+          'Shopli dépose un seul cookie : un identifiant de visiteur aléatoire, conservé un an, pour que nos statistiques comptent une visite répétée une seule fois. Il ne contient ni nom, ni e-mail, ni données de paiement. PostHog et AliExpress peuvent définir leurs propres cookies à des fins d\'analyse et de suivi. Consultez leurs politiques de confidentialité pour plus de détails.',
         ],
       },
       {
@@ -199,6 +202,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   de: {
     title: 'Datenschutzerklärung',
+    description: "Was Shopli speichert, wenn Sie surfen oder zu AliExpress weiterklicken, was Preisalarme behalten und wie Sie die Löschung beantragen.",
     heading: 'Datenschutzerklärung',
     sections: [
       {
@@ -242,7 +246,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       {
         title: 'Cookies',
         content: [
-          'Wir setzen keine Cookies. PostHog und AliExpress können jedoch ihre eigenen Cookies zu Analyse- und Tracking-Zwecken setzen. Weitere Details finden Sie in deren Datenschutzrichtlinien.',
+          'Shopli setzt ein eigenes Cookie: eine zufällige Besucherkennung, ein Jahr gespeichert, damit unsere Statistik einen wiederholten Besuch nur einmal zählt. Es enthält keinen Namen, keine E-Mail und keine Zahlungsdaten. PostHog und AliExpress können ihre eigenen Cookies zu Analyse- und Tracking-Zwecken setzen. Weitere Details finden Sie in deren Datenschutzrichtlinien.',
         ],
       },
       {
@@ -261,6 +265,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   es: {
     title: 'Política de privacidad',
+    description: "Qué registra Shopli cuando navegas o haces clic hacia AliExpress, qué guardan las alertas de precio y cómo pedir que se borren tus datos.",
     heading: 'Política de privacidad',
     sections: [
       {
@@ -304,7 +309,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       {
         title: 'Cookies',
         content: [
-          'No establecemos cookies. Sin embargo, PostHog y AliExpress pueden establecer sus propias cookies para fines de análisis y seguimiento. Consulta sus políticas de privacidad para más detalles.',
+          'Shopli guarda una sola cookie propia: un identificador de visitante aleatorio, durante un año, para que nuestras estadísticas cuenten una visita repetida una sola vez. No contiene nombre, correo ni datos de pago. PostHog y AliExpress pueden establecer sus propias cookies para fines de análisis y seguimiento. Consulta sus políticas de privacidad para más detalles.',
         ],
       },
       {
@@ -323,6 +328,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   it: {
     title: 'Politica sulla privacy',
+    description: "Cosa registra Shopli quando navighi o clicchi verso AliExpress, cosa conservano gli avvisi di prezzo e come chiedere la cancellazione.",
     heading: 'Politica sulla privacy',
     sections: [
       {
@@ -366,7 +372,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       {
         title: 'Cookie',
         content: [
-          'Non impostiamo cookie. Tuttavia, PostHog e AliExpress possono impostare i propri cookie a scopo di analisi e tracciamento. Consulta le loro politiche sulla privacy per ulteriori dettagli.',
+          'Shopli imposta un solo cookie proprio: un identificativo casuale del visitatore, conservato per un anno, così le nostre statistiche contano una sola volta una visita ripetuta. Non contiene nome, email o dati di pagamento. PostHog e AliExpress possono impostare i propri cookie a scopo di analisi e tracciamento. Consulta le loro politiche sulla privacy per ulteriori dettagli.',
         ],
       },
       {
@@ -385,6 +391,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
   },
   ru: {
     title: 'Политика конфиденциальности',
+    description: "Что Shopli записывает, когда вы смотрите сайт и переходите на AliExpress, что хранят ценовые оповещения и как попросить удалить данные.",
     heading: 'Политика конфиденциальности',
     sections: [
       {
@@ -428,7 +435,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
       {
         title: 'Файлы cookie',
         content: [
-          'Мы не устанавливаем файлы cookie. Однако PostHog и AliExpress могут устанавливать свои собственные файлы cookie в целях аналитики и отслеживания. Подробности см. в их политиках конфиденциальности.',
+          'Shopli сохраняет один собственный файл cookie: случайный идентификатор посетителя на год, чтобы наша статистика считала повторный визит один раз. В нём нет имени, почты или платёжных данных. PostHog и AliExpress могут устанавливать свои собственные файлы cookie в целях аналитики и отслеживания. Подробности см. в их политиках конфиденциальности.',
         ],
       },
       {
@@ -458,7 +465,7 @@ export default function PrivacyPage({ region, config, rtl }: PrivacyPageProps) {
         region={region}
         path="/privacy"
         title={content.title}
-        description="Learn how Shopli collects and uses your data."
+        description={content.description}
         canonical={pageUrl}
       />
       <Header currentRegion={region} dir={config.direction} />

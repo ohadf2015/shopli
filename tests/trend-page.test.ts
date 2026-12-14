@@ -9,6 +9,7 @@ import {
   orderCandidates,
   ordersPerDay,
   pageFacts,
+  rateShown,
   roomLeft,
   salesFrom,
   TREND_REGIONS,
@@ -214,7 +215,7 @@ test('trend regions are the ones the radar scans, and each has full copy in its 
 
 test('the copy never promises more than the data shows', () => {
   for (const lang of TREND_LANGS) {
-    const text = JSON.stringify(trendCopy(lang)) + trendCopy(lang).intro(5) + trendCopy(lang).description('x', 5);
+    const text = JSON.stringify(trendCopy(lang)) + trendCopy(lang).intro(5) + trendCopy(lang).description('x', 5, 'GBP');
     assert.ok(!/guarantee|unbeatable|best price|lowest price|free shipping/i.test(text), lang);
   }
 });
@@ -260,4 +261,36 @@ test('the sitemap lists live pages only, and the hub once it has three', () => {
   const three = trendSitemapUrls('us', [page('a'), page('b'), page('c')]);
   assert.equal(three[0].loc.replace(/^https?:\/\/[^/]+/, ''), '/us/trend');
   assert.deepEqual(trendSitemapUrls('eu', [page('a', 'eu')]), []);
+});
+
+test('a TikTok topic whose listings already sell skips the week of readings; others do not', () => {
+  const fresh = [1, 2, 3].map((i) => listing(String(i), { perDay: null, trackedDays: 0, volume: 400 }));
+  const tracked = (b: TrendPageBody) => gateProblems(b, 'en').some((p) => p.startsWith('tracked'));
+  assert.equal(tracked(body({ source: 'tiktok', listings: fresh })), false);
+  assert.equal(tracked(body({ source: 'radar', listings: fresh })), true);
+  assert.equal(tracked(body({ source: 'tiktok', listings: fresh.map((l) => ({ ...l, volume: 100 })) })), true, 'too few lifetime orders');
+  const slow = [1, 2, 3].map((i) => listing(String(i), { perDay: 1, volume: 900 }));
+  assert.ok(gateProblems(body({ source: 'tiktok', listings: slow }), 'en').some((p) => p.startsWith('selling')), 'once measured, the selling gate applies');
+});
+
+test('a fast-lane page prints no sales rate before a few days of readings', () => {
+  const b = body({ source: 'tiktok', listings: [1, 2, 3].map((i) => listing(String(i), { perDay: 40, trackedDays: 1, volume: 500 })) });
+  assert.equal(pageFacts(b).bestSeller, null);
+  assert.equal(rateShown(b.listings[0]), false);
+  assert.equal(rateShown(listing('1', { perDay: 4, trackedDays: 3 })), true);
+  assert.equal(rateShown(listing('1', { perDay: 0, trackedDays: 9 })), false);
+});
+
+test('TikTok topics come before every other candidate', () => {
+  const out = orderCandidates({ tiktok: ['ice roller'], landed: ['heated vest'], radar: [], taken: new Set(), covered: () => false });
+  assert.deepEqual(out.map((c) => [c.topic, c.source]), [['ice roller', 'tiktok'], ['heated vest', 'assistant-landing']]);
+});
+
+test('a page without readings yet has a title that promises no daily count', () => {
+  for (const lang of TREND_LANGS) {
+    const t = trendCopy(lang);
+    assert.notEqual(t.titleNew('X', 'USD'), t.title('X', 'USD'), lang);
+    assert.notEqual(t.descriptionNew('X', 3, 'USD'), t.description('X', 3, 'USD'), lang);
+    assert.doesNotMatch(t.titleNew('X', 'USD'), /per Day|ביום|pro Tag|par jour|al día|al giorno/, lang);
+  }
 });

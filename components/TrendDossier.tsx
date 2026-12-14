@@ -13,9 +13,16 @@ import { trendCopy } from '../lib/trend-page-copy';
 import RailCard from './RailCard';
 import { trendFallbackCopy } from '../lib/starter-deals';
 import type { ExploreCard } from '../lib/explore-strip';
-import { pageFacts, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
+import { MIN_RATE_DAYS, pageFacts, rateShown, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
 
-export interface TrendLink { slug: string; name: string; imageUrl: string }
+export interface TrendLink {
+  slug: string;
+  name: string;
+  imageUrl: string;
+  /** Hub cards only: the price range of the page's listings and its best seller's daily rate, when shown on the page itself. */
+  price?: { min: number; max: number };
+  perDay?: number | null;
+}
 
 export const trendPath = (region: string, slug = '') => `/${region}/trend${slug ? `/${slug}` : ''}`;
 
@@ -101,6 +108,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
   const facts = pageFacts(body);
   const top = facts.top;
   const checked = when(body.checkedAt);
+  const rated = body.listings.some(rateShown);
   const faq = [
     { question: t.faq.costQ(body.name), answer: t.faq.costA(money(facts.min), money(facts.max), checked) },
     ...(facts.bestSeller ? [{ question: t.faq.bestQ(body.name), answer: t.faq.bestA(facts.bestSeller.title, num(facts.bestSeller.perDay)) }] : []),
@@ -117,8 +125,8 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
         canonical={url}
         hreflang={false}
         noindex={status !== 'live'}
-        title={t.title(body.name)}
-        description={t.description(body.name, facts.count)}
+        title={(rated ? t.title : t.titleNew)(body.name, config.currency)}
+        description={(rated ? t.description : t.descriptionNew)(body.name, facts.count, config.currency)}
         image={top?.imageUrl}
         jsonLd={[
           breadcrumbJsonLd([
@@ -172,7 +180,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
                 <p className="text-4xl font-extrabold">{money(top.price)} <span className="text-sm font-normal text-[color:var(--shopli-warm-gray)]">{t.beforeShipping}</span></p>
                 <ul className="space-y-1 font-semibold">
                   <li>{t.checkedAt(checked)}</li>
-                  {top.perDay != null && top.perDay > 0 && <li>{t.perDay(num(top.perDay))}</li>}
+                  {rateShown(top) && <li>{t.perDay(num(top.perDay!))}</li>}
                   {top.volume > 0 && <li>{t.orders(num(top.volume))}</li>}
                   {top.reviews && <li>{t.rating(top.reviews.averageStars.toFixed(1), top.reviews.ratingCount)}</li>}
                 </ul>
@@ -212,7 +220,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
                   </Link>
                   <dl className="grid grid-cols-3 gap-1 text-sm">
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.price}</dt><dd className="font-bold">{money(l.price)}</dd></div>
-                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{l.perDay != null && l.trackedDays >= 3 ? num(l.perDay) : <span className="text-xs font-normal">{t.notYet}</span>}</dd></div>
+                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{l.perDay != null && l.trackedDays >= MIN_RATE_DAYS ? num(l.perDay) : <span className="text-xs font-normal">{t.notYet}</span>}</dd></div>
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.rating}</dt><dd className="font-bold">{l.reviews ? `${l.reviews.averageStars.toFixed(1)}★` : '–'}</dd></div>
                   </dl>
                   {(l.reviews?.praise || l.reviews?.complaint) && (
@@ -266,6 +274,8 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
 }
 
 export function TrendGrid({ region, links }: { region: string; links: TrendLink[] }) {
+  const { config, money, num } = useFormat(region);
+  const cols = trendCopy(config.lang).cols;
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {links.map((o) => (
@@ -273,6 +283,14 @@ export function TrendGrid({ region, links }: { region: string; links: TrendLink[
           <Link href={trendPath(region, o.slug)} className="block rounded-2xl border border-[color:var(--shopli-line)] bg-white p-3 font-bold hover:shadow-[var(--shopli-shadow)]">
             {o.imageUrl && <img {...productImage(o.imageUrl, 240, '(min-width: 1024px) 220px, 45vw')} alt="" className="mb-2 aspect-square w-full rounded-xl object-cover" />}
             {o.name}
+            {o.price && (
+              <span className="mt-1 block text-sm font-normal">
+                {cols.price}: <span className="price-mono">{o.price.min === o.price.max ? money(o.price.min) : `${money(o.price.min)} – ${money(o.price.max)}`}</span>
+              </span>
+            )}
+            {o.perDay != null && o.perDay > 0 && (
+              <span className="block text-sm font-normal">{cols.perDay}: {num(o.perDay)}</span>
+            )}
           </Link>
         </li>
       ))}
@@ -306,7 +324,8 @@ export function TrendHub({ region, links, risers = [] }: { region: string; links
       <TrendLayout region={region}>
         <h1 className="text-4xl font-extrabold sm:text-5xl">{t.hubH1}</h1>
         <p className="mt-3 max-w-2xl text-lg">{t.hubIntro}</p>
-        <div className="mt-8">{links.length ? <TrendGrid region={region} links={links} /> : <p className="rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">{t.hubEmpty}</p>}</div>
+        {links.length > 0 && <div className="mt-8"><TrendGrid region={region} links={links} /></div>}
+        {!links.length && !risers.length && <p className="mt-8 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">{t.hubEmpty}</p>}
         {!links.length && risers.length > 0 && (
           <section ref={risersRef} className="mt-10" aria-labelledby="trend-risers-h">
             <h2 id="trend-risers-h" className="text-2xl font-extrabold">{fb.heading}</h2>

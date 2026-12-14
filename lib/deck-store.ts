@@ -1,0 +1,63 @@
+import { ensureFeedProductsTable } from './feed-store';
+import { PRICE_SERIES_START } from './verdict';
+import { withHebrewTitles } from './hebrew-titles';
+import { buildDeckCards, type DeckRow } from './deck-build';
+import { DECK_WINDOW_DAYS, type DeckCard } from './deck';
+import type { PickSnapshot } from './picks';
+
+function db() {
+  const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+  if (!url) return null;
+  try {
+    const { neon } = require('@neondatabase/serverless');
+    return neon(url);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Today's deck for a region, from the same daily snapshots the picks read
+ * (product_volume_snapshots joined to feed_products). No AliExpress call; with
+ * no database or on any error the answer is an empty deck, which the page shows
+ * as an honest "check back later" instead of an error.
+ */
+export async function getDeckCards(region: string): Promise<DeckCard[]> {
+  const sql = db();
+  if (!sql || !(await ensureFeedProductsTable(sql))) return [];
+
+  let rows: Array<Record<string, any>>;
+  try {
+    rows = await sql`
+      SELECT s.product_id, s.seen_on, s.volume,
+             CASE WHEN s.seen_on >= ${PRICE_SERIES_START}::date THEN s.price END AS price,
+             f.title, f.image_url, f.rating, f.product_type
+      FROM product_volume_snapshots s
+      JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
+      WHERE s.region = ${region}
+        AND s.seen_on >= CURRENT_DATE - ${DECK_WINDOW_DAYS}::int
+      ORDER BY s.product_id, s.seen_on ASC`;
+  } catch {
+    return [];
+  }
+
+  const byProduct = new Map<string, DeckRow>();
+  for (const r of rows) {
+    const id = String(r.product_id);
+    let row = byProduct.get(id);
+    if (!row) {
+      row = { productId: id, title: String(r.title || ''), imageUrl: String(r.image_url || ''), category: String(r.product_type || ''), rating: Number(r.rating || 0), volume: 0, snaps: [] };
+      byProduct.set(id, row);
+    }
+    const snap: PickSnapshot = {
+      productId: id,
+      seenOn: new Date(r.seen_on).toISOString().slice(0, 10),
+      volume: Number(r.volume),
+      price: r.price == null ? null : Number(r.price),
+    };
+    row.snaps.push(snap);
+    row.volume = snap.volume;
+  }
+
+  return withHebrewTitles(region, buildDeckCards([...byProduct.values()]), (c) => c.id);
+}

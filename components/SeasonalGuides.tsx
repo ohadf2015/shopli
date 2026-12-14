@@ -1,12 +1,22 @@
 import Image from 'next/image';
 import type { SeasonalGuide } from '../lib/home-markdown';
 
-export default function SeasonalGuides({ guides, region, rtl }: { guides?: SeasonalGuide[]; region: string; rtl: boolean }) {
+const HEADING: Record<string, string> = {
+  en: 'Gift guides for the season',
+  he: 'מדריכי מתנות לעונה',
+  fr: 'Guides cadeaux de saison',
+  de: 'Geschenkideen für die Saison',
+  es: 'Guías de regalos de temporada',
+  it: 'Guide ai regali di stagione',
+  ru: 'Подборки подарков к сезону',
+};
+
+export default function SeasonalGuides({ guides, region, lang }: { guides?: SeasonalGuide[]; region: string; lang: string }) {
   if (!guides?.length) return null;
   return (
     <section aria-labelledby="seasonal-guides" className="flex flex-col gap-3">
       <h2 id="seasonal-guides" className="text-xl sm:text-2xl font-bold m-0">
-        {rtl ? 'מדריכי מתנות לעונה' : 'Gift guides for the season'}
+        {HEADING[lang] || HEADING.en}
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {guides.map((g) => (
@@ -14,7 +24,7 @@ export default function SeasonalGuides({ guides, region, rtl }: { guides?: Seaso
             key={g.slug}
             href={`/${region}/blog/${g.slug}`}
             data-track="seasonal-guide"
-            className="guide-card rounded-2xl bg-white overflow-hidden flex flex-col"
+            className="guide-card rounded-xl bg-white overflow-hidden flex flex-col"
             style={{ border: '1px solid var(--shopli-line)', color: 'var(--shopli-ink)', textDecoration: 'none' }}
           >
             {g.image && (

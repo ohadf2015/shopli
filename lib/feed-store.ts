@@ -217,7 +217,7 @@ export async function getFeedProduct(
   }
 }
 
-const CATALOGUE_MS = 10 * 60 * 1000;
+const CATALOGUE_MS = 60 * 60 * 1000;
 const CATALOGUE_RETRY_MS = 60 * 1000;
 interface CatalogueEntry {
   at: number;

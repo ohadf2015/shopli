@@ -5,6 +5,7 @@ import Icon from '../components/icons';
 import { productImage } from '../lib/img';
 import GamePromo from '../components/GamePromo';
 import { getRegion, isValidRegion, type RegionCode } from '../lib/regions';
+import { regionForVisitor } from '../lib/visitor-region';
 
 /**
  * The 404 a shopper actually lands on.
@@ -28,7 +29,7 @@ interface LivePick {
   rating: number;
 }
 
-const COPY = {
+const COPY: Record<string, Record<'title' | 'product' | 'page' | 'live' | 'home' | 'search' | 'placeholder', string>> = {
   en: {
     title: 'This deal has ended',
     product: 'The seller pulled this listing from AliExpress, or it is no longer available where you are.',
@@ -47,31 +48,80 @@ const COPY = {
     search: 'חפשו משהו דומה',
     placeholder: 'מה חיפשתם?',
   },
+  fr: {
+    title: 'Cette offre est terminée',
+    product: 'Le vendeur a retiré cette annonce d’AliExpress, ou elle n’est plus disponible chez vous.',
+    page: 'Nous n’avons pas trouvé cette page.',
+    live: 'Les offres du jour à la place',
+    home: 'Voir toutes les offres',
+    search: 'Chercher quelque chose de similaire',
+    placeholder: 'Que cherchiez-vous ?',
+  },
+  de: {
+    title: 'Dieses Angebot ist beendet',
+    product: 'Der Verkäufer hat das Angebot von AliExpress entfernt, oder es ist in Ihrer Region nicht mehr verfügbar.',
+    page: 'Diese Seite haben wir nicht gefunden.',
+    live: 'Stattdessen die Angebote von heute',
+    home: 'Alle Angebote ansehen',
+    search: 'Nach etwas Ähnlichem suchen',
+    placeholder: 'Wonach haben Sie gesucht?',
+  },
+  es: {
+    title: 'Esta oferta ha terminado',
+    product: 'El vendedor retiró este anuncio de AliExpress, o ya no está disponible donde estás.',
+    page: 'No encontramos esa página.',
+    live: 'Las ofertas de hoy, en su lugar',
+    home: 'Ver todas las ofertas',
+    search: 'Buscar algo parecido',
+    placeholder: '¿Qué buscabas?',
+  },
+  it: {
+    title: 'Questa offerta è terminata',
+    product: 'Il venditore ha ritirato questo annuncio da AliExpress, oppure non è più disponibile nella tua zona.',
+    page: 'Non abbiamo trovato questa pagina.',
+    live: 'Le offerte di oggi, invece',
+    home: 'Vedi tutte le offerte',
+    search: 'Cerca qualcosa di simile',
+    placeholder: 'Cosa stavi cercando?',
+  },
+  ru: {
+    title: 'Это предложение закончилось',
+    product: 'Продавец снял товар с AliExpress, или он больше не доступен в вашем регионе.',
+    page: 'Мы не нашли эту страницу.',
+    live: 'Вместо этого — предложения дня',
+    home: 'Все предложения',
+    search: 'Найти что-то похожее',
+    placeholder: 'Что вы искали?',
+  },
 };
 
-function regionFromPath(path: string): RegionCode {
-  const seg = path.match(/^\/([a-z]{2})(?:\/|$)/)?.[1] || 'eu';
-  return isValidRegion(seg) ? seg : 'eu';
+/** The region in the URL, else the one the visitor's device points to, else the root page's default. */
+function regionFor(path: string): RegionCode {
+  const seg = path.match(/^\/([a-z]{2})(?:\/|$)/)?.[1] || '';
+  if (isValidRegion(seg)) return seg;
+  return regionForVisitor(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language) || 'eu';
 }
 
 export default function NotFound() {
-  // Static page: the real URL is only known in the browser.
+  // Static page: the real URL and the visitor's device are only known in the browser.
   const [path, setPath] = useState('');
+  const [visitorRegion, setVisitorRegion] = useState<RegionCode | null>(null);
   const [picks, setPicks] = useState<LivePick[] | null>(null);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
     setPath(window.location.pathname);
+    setVisitorRegion(regionFor(window.location.pathname));
   }, []);
 
-  const region = regionFromPath(path);
+  const region = visitorRegion || 'eu';
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
-  const t = rtl ? COPY.he : COPY.en;
+  const t = COPY[config.lang || 'en'] || COPY.en;
   const isProduct = /\/product\//.test(path);
 
   useEffect(() => {
-    if (!path) return;
+    if (!visitorRegion) return;
     let cancelled = false;
     try {
       window.posthog?.capture('not_found_view', { region, is_product: isProduct });
@@ -89,7 +139,7 @@ export default function NotFound() {
     return () => {
       cancelled = true;
     };
-  }, [path, region, isProduct]);
+  }, [visitorRegion, region, isProduct]);
 
   const fmt = (n: number) =>
     `${config.currencySymbol}${n.toFixed(2)}`;
@@ -97,7 +147,7 @@ export default function NotFound() {
   return (
     <>
       <Head>
-        <title>{`${t.title} | Shopli`}</title>
+        <title>{`${isProduct ? t.title : t.page} | Shopli`}</title>
         <meta name="robots" content="noindex" />
       </Head>
       <Header currentRegion={region} dir={config.direction} />

@@ -1,8 +1,11 @@
 /** Words on the trend pages, per language. Every number is passed in from what we recorded. */
 
 export interface TrendCopy {
-  title: (name: string) => string;
-  description: (name: string, count: number) => string;
+  title: (name: string, currency: string) => string;
+  description: (name: string, count: number, currency: string) => string;
+  /** Before our readings span enough days to print a sales rate. */
+  titleNew: (name: string, currency: string) => string;
+  descriptionNew: (name: string, count: number, currency: string) => string;
   h1: (name: string) => string;
   intro: (count: number) => string;
   toPick: string;
@@ -48,8 +51,10 @@ export interface TrendCopy {
 }
 
 const en: TrendCopy = {
-  title: (name) => `${name}: Prices, Orders per Day and Buyer Reviews`,
-  description: (name, count) => `${count} ${name} listings on AliExpress compared: today's price, how many sell each day by our own count, and what buyers say.`,
+  title: (name, currency) => `${name}: Prices in ${currency}, Orders per Day and Buyer Reviews`,
+  description: (name, count, currency) => `${count} ${name} listings on AliExpress compared: today's price in ${currency}, how many sell each day by our own count, and what buyers say.`,
+  titleNew: (name, currency) => `${name}: Prices in ${currency}, Orders and Buyer Reviews`,
+  descriptionNew: (name, count, currency) => `${count} ${name} listings on AliExpress compared: today's price in ${currency}, how many orders each has had, and what buyers say.`,
   h1: (name) => `${name}: what is selling and what buyers say`,
   intro: (count) => `We record the price and order count of these listings every day. Here are the ${count} that sell most, starting with the one we would pick.`,
   toPick: 'See the top pick',
@@ -85,11 +90,11 @@ const en: TrendCopy = {
     sellQ: 'Does Shopli sell these products?',
     sellA: 'No. Shopli links to the listing on AliExpress, where you buy from the seller. If you buy through our link, Shopli may earn a commission.',
   },
-  more: 'Other things selling fast',
-  hubTitle: 'Trending on AliExpress: Selling Faster This Week',
-  hubDescription: 'Product types whose AliExpress listings are selling faster by our own daily order count, each with prices, a top pick and what buyers say.',
-  hubH1: 'Selling faster this week',
-  hubIntro: 'Each page is a product type whose listings we track every day: the price, how many sell each day and what buyers say.',
+  more: 'Other trending products',
+  hubTitle: 'Trending on AliExpress This Week',
+  hubDescription: 'Product types selling faster by our own daily order count on AliExpress, or taking off in shopping videos this week, each with prices, a top pick and what buyers say.',
+  hubH1: 'Trending this week',
+  hubIntro: 'Each page is a product type selling faster by our daily count or taking off in shopping videos. We record the price and orders of its listings every day and show what buyers say.',
   hubEmpty: 'No product type has enough readings yet. Pages appear here after a week of daily readings.',
   hubLink: 'Product types selling faster this week',
 };
@@ -97,6 +102,8 @@ const en: TrendCopy = {
 const he: TrendCopy = {
   title: (name) => `${name}: מחירים, הזמנות ביום וביקורות קונים`,
   description: (name, count) => `השוואה של ${count} מוצרים מסוג ${name} באליאקספרס: המחיר היום, כמה נמכרים כל יום לפי הספירה שלנו, ומה הקונים אומרים.`,
+  titleNew: (name) => `${name}: מחירים, הזמנות וביקורות קונים`,
+  descriptionNew: (name, count) => `השוואה של ${count} מוצרים מסוג ${name} באליאקספרס: המחיר היום, כמה הזמנות היו לכל אחד, ומה הקונים אומרים.`,
   h1: (name) => `${name}: מה נמכר ומה הקונים אומרים`,
   intro: (count) => `אנחנו רושמים כל יום את המחיר ואת מספר ההזמנות של המוצרים האלה. הנה ${count} הנמכרים ביותר, ובראשם זה שהיינו בוחרים.`,
   toPick: 'לבחירה שלנו',
@@ -132,11 +139,11 @@ const he: TrendCopy = {
     sellQ: 'האם שופלי מוכרת את המוצרים האלה?',
     sellA: 'לא. שופלי מקשרת לעמוד המוצר באליאקספרס, ושם קונים מהמוכר. אם קונים דרך הקישור שלנו, שופלי עשויה לקבל עמלה.',
   },
-  more: 'עוד דברים שנמכרים מהר',
-  hubTitle: 'טרנדים באליאקספרס: מה נמכר מהר יותר השבוע',
-  hubDescription: 'סוגי מוצרים שנמכרים מהר יותר באליאקספרס לפי הספירה היומית שלנו, עם מחירים, בחירה מובילה ומה הקונים אומרים.',
-  hubH1: 'מה נמכר מהר יותר השבוע',
-  hubIntro: 'כל עמוד הוא סוג מוצר שאנחנו עוקבים אחריו כל יום: המחיר, כמה נמכרים ביום ומה הקונים אומרים.',
+  more: 'עוד מוצרים בטרנד',
+  hubTitle: 'טרנדים באליאקספרס השבוע',
+  hubDescription: 'סוגי מוצרים שנמכרים מהר יותר באליאקספרס לפי הספירה היומית שלנו, או שתופסים תאוצה בסרטוני קניות השבוע, עם מחירים, בחירה מובילה ומה הקונים אומרים.',
+  hubH1: 'מה בטרנד השבוע',
+  hubIntro: 'כל עמוד הוא סוג מוצר שנמכר מהר יותר לפי הספירה היומית שלנו או שתופס תאוצה בסרטוני קניות. אנחנו רושמים כל יום את המחיר ואת מספר ההזמנות, ומראים מה הקונים אומרים.',
   hubEmpty: 'עדיין אין סוג מוצר עם מספיק רישומים. עמודים יופיעו כאן אחרי שבוע של רישום יומי.',
   hubLink: 'סוגי מוצרים שנמכרים מהר יותר השבוע',
 };
@@ -144,6 +151,8 @@ const he: TrendCopy = {
 const de: TrendCopy = {
   title: (name) => `${name}: Preise, Bestellungen pro Tag und Käuferbewertungen`,
   description: (name, count) => `${count} Angebote für ${name} auf AliExpress im Vergleich: der heutige Preis, wie viele täglich verkauft werden, nach unserer eigenen Zählung, und was Käufer sagen.`,
+  titleNew: (name) => `${name}: Preise, Bestellungen und Käuferbewertungen`,
+  descriptionNew: (name, count) => `${count} Angebote für ${name} auf AliExpress im Vergleich: der heutige Preis, wie oft jedes bestellt wurde, und was Käufer sagen.`,
   h1: (name) => `${name}: was sich verkauft und was Käufer sagen`,
   intro: (count) => `Wir erfassen jeden Tag Preis und Bestellzahl dieser Angebote. Hier sind die ${count}, die sich am besten verkaufen, angefangen mit unserer Empfehlung.`,
   toPick: 'Zur Empfehlung',
@@ -179,11 +188,11 @@ const de: TrendCopy = {
     sellQ: 'Verkauft Shopli diese Produkte?',
     sellA: 'Nein. Shopli verlinkt das Angebot auf AliExpress, wo du beim Verkäufer kaufst. Wenn du über unseren Link kaufst, erhält Shopli eventuell eine Provision.',
   },
-  more: 'Was sich sonst schnell verkauft',
-  hubTitle: 'Trends auf AliExpress: diese Woche schneller verkauft',
-  hubDescription: 'Produktarten, deren Angebote auf AliExpress nach unserer täglichen Bestellzählung schneller verkauft werden, jeweils mit Preisen, einer Empfehlung und Käuferstimmen.',
-  hubH1: 'Diese Woche schneller verkauft',
-  hubIntro: 'Jede Seite ist eine Produktart, deren Angebote wir täglich verfolgen: Preis, Verkäufe pro Tag und was Käufer sagen.',
+  more: 'Weitere Trendprodukte',
+  hubTitle: 'Trends auf AliExpress diese Woche',
+  hubDescription: 'Produktarten, deren Angebote auf AliExpress nach unserer täglichen Bestellzählung schneller verkauft werden oder die diese Woche in Shopping-Videos durchstarten, jeweils mit Preisen, einer Empfehlung und Käuferstimmen.',
+  hubH1: 'Diese Woche im Trend',
+  hubIntro: 'Jede Seite ist eine Produktart, die sich nach unserer täglichen Zählung schneller verkauft oder in Shopping-Videos durchstartet. Wir erfassen täglich Preis und Bestellungen der Angebote und zeigen, was Käufer sagen.',
   hubEmpty: 'Noch hat keine Produktart genug Messungen. Seiten erscheinen hier nach einer Woche täglicher Messungen.',
   hubLink: 'Produktarten, die sich diese Woche schneller verkaufen',
 };
@@ -191,6 +200,8 @@ const de: TrendCopy = {
 const fr: TrendCopy = {
   title: (name) => `${name} : prix, commandes par jour et avis des acheteurs`,
   description: (name, count) => `${count} annonces de ${name} sur AliExpress comparées : le prix du jour, combien se vendent chaque jour selon notre propre relevé, et ce que disent les acheteurs.`,
+  titleNew: (name) => `${name} : prix, commandes et avis des acheteurs`,
+  descriptionNew: (name, count) => `${count} annonces de ${name} sur AliExpress comparées : le prix du jour, le nombre de commandes de chacune, et ce que disent les acheteurs.`,
   h1: (name) => `${name} : ce qui se vend et ce qu'en disent les acheteurs`,
   intro: (count) => `Nous relevons chaque jour le prix et le nombre de commandes de ces annonces. Voici les ${count} qui se vendent le plus, en commençant par celle que nous choisirions.`,
   toPick: 'Voir notre choix',
@@ -226,11 +237,11 @@ const fr: TrendCopy = {
     sellQ: 'Shopli vend-il ces produits ?',
     sellA: "Non. Shopli renvoie vers l’annonce sur AliExpress, où vous achetez auprès du vendeur. Si vous achetez par notre lien, Shopli peut toucher une commission.",
   },
-  more: 'D’autres produits qui se vendent vite',
-  hubTitle: 'Tendances AliExpress : ce qui se vend plus vite cette semaine',
-  hubDescription: 'Les types de produits dont les annonces AliExpress se vendent plus vite selon notre relevé quotidien des commandes, avec les prix, notre choix et l’avis des acheteurs.',
-  hubH1: 'Ce qui se vend plus vite cette semaine',
-  hubIntro: 'Chaque page est un type de produit dont nous suivons les annonces chaque jour : le prix, les ventes par jour et ce que disent les acheteurs.',
+  more: 'D’autres produits tendance',
+  hubTitle: 'Tendances AliExpress de la semaine',
+  hubDescription: 'Les types de produits dont les annonces AliExpress se vendent plus vite selon notre relevé quotidien des commandes, ou qui décollent cette semaine dans les vidéos d’achat, avec les prix, notre choix et l’avis des acheteurs.',
+  hubH1: 'Les tendances de la semaine',
+  hubIntro: 'Chaque page est un type de produit qui se vend plus vite selon notre relevé quotidien ou qui décolle dans les vidéos d’achat. Nous relevons chaque jour le prix et les commandes de ses annonces, et montrons ce que disent les acheteurs.',
   hubEmpty: "Aucun type de produit n’a encore assez de relevés. Les pages apparaissent ici après une semaine de relevés quotidiens.",
   hubLink: 'Les produits qui se vendent plus vite cette semaine',
 };
@@ -238,6 +249,8 @@ const fr: TrendCopy = {
 const es: TrendCopy = {
   title: (name) => `${name}: precios, pedidos al día y opiniones de compradores`,
   description: (name, count) => `${count} anuncios de ${name} en AliExpress comparados: el precio de hoy, cuántos se venden cada día según nuestro propio recuento y qué dicen los compradores.`,
+  titleNew: (name) => `${name}: precios, pedidos y opiniones de compradores`,
+  descriptionNew: (name, count) => `${count} anuncios de ${name} en AliExpress comparados: el precio de hoy, cuántos pedidos tiene cada uno y qué dicen los compradores.`,
   h1: (name) => `${name}: qué se vende y qué dicen los compradores`,
   intro: (count) => `Registramos cada día el precio y el número de pedidos de estos anuncios. Estos son los ${count} que más se venden, empezando por el que elegiríamos.`,
   toPick: 'Ver nuestra elección',
@@ -273,11 +286,11 @@ const es: TrendCopy = {
     sellQ: '¿Shopli vende estos productos?',
     sellA: 'No. Shopli enlaza al anuncio en AliExpress, donde compras al vendedor. Si compras a través de nuestro enlace, Shopli puede recibir una comisión.',
   },
-  more: 'Otros productos que se venden rápido',
-  hubTitle: 'Tendencias en AliExpress: lo que se vende más rápido esta semana',
-  hubDescription: 'Tipos de producto cuyos anuncios en AliExpress se venden más rápido según nuestro recuento diario de pedidos, con precios, nuestra elección y opiniones de compradores.',
-  hubH1: 'Lo que se vende más rápido esta semana',
-  hubIntro: 'Cada página es un tipo de producto cuyos anuncios seguimos cada día: el precio, las ventas al día y lo que dicen los compradores.',
+  more: 'Otros productos en tendencia',
+  hubTitle: 'Tendencias en AliExpress esta semana',
+  hubDescription: 'Tipos de producto cuyos anuncios en AliExpress se venden más rápido según nuestro recuento diario de pedidos, o que despegan esta semana en vídeos de compras, con precios, nuestra elección y opiniones de compradores.',
+  hubH1: 'Tendencias de esta semana',
+  hubIntro: 'Cada página es un tipo de producto que se vende más rápido según nuestro recuento diario o que despega en vídeos de compras. Registramos cada día el precio y los pedidos de sus anuncios y mostramos lo que dicen los compradores.',
   hubEmpty: 'Todavía ningún tipo de producto tiene suficientes registros. Las páginas aparecen aquí tras una semana de registros diarios.',
   hubLink: 'Productos que se venden más rápido esta semana',
 };
@@ -285,6 +298,8 @@ const es: TrendCopy = {
 const it: TrendCopy = {
   title: (name) => `${name}: prezzi, ordini al giorno e recensioni degli acquirenti`,
   description: (name, count) => `${count} inserzioni di ${name} su AliExpress a confronto: il prezzo di oggi, quante se ne vendono ogni giorno secondo il nostro conteggio e cosa dicono gli acquirenti.`,
+  titleNew: (name) => `${name}: prezzi, ordini e recensioni degli acquirenti`,
+  descriptionNew: (name, count) => `${count} inserzioni di ${name} su AliExpress a confronto: il prezzo di oggi, quanti ordini ha ciascuna e cosa dicono gli acquirenti.`,
   h1: (name) => `${name}: cosa si vende e cosa dicono gli acquirenti`,
   intro: (count) => `Registriamo ogni giorno il prezzo e il numero di ordini di queste inserzioni. Ecco le ${count} più vendute, a partire da quella che sceglieremmo.`,
   toPick: 'Vedi la nostra scelta',
@@ -320,11 +335,11 @@ const it: TrendCopy = {
     sellQ: 'Shopli vende questi prodotti?',
     sellA: "No. Shopli rimanda all'inserzione su AliExpress, dove acquisti dal venditore. Se acquisti tramite il nostro link, Shopli può ricevere una commissione.",
   },
-  more: 'Altri prodotti che si vendono in fretta',
-  hubTitle: 'Tendenze su AliExpress: cosa si vende più in fretta questa settimana',
-  hubDescription: 'Tipi di prodotto le cui inserzioni su AliExpress si vendono più in fretta secondo il nostro conteggio giornaliero degli ordini, con prezzi, la nostra scelta e le opinioni degli acquirenti.',
-  hubH1: 'Cosa si vende più in fretta questa settimana',
-  hubIntro: 'Ogni pagina è un tipo di prodotto le cui inserzioni seguiamo ogni giorno: il prezzo, le vendite al giorno e cosa dicono gli acquirenti.',
+  more: 'Altri prodotti di tendenza',
+  hubTitle: 'Tendenze su AliExpress questa settimana',
+  hubDescription: 'Tipi di prodotto le cui inserzioni su AliExpress si vendono più in fretta secondo il nostro conteggio giornaliero degli ordini, o che decollano questa settimana nei video di shopping, con prezzi, la nostra scelta e le opinioni degli acquirenti.',
+  hubH1: 'Le tendenze della settimana',
+  hubIntro: 'Ogni pagina è un tipo di prodotto che si vende più in fretta secondo il nostro conteggio giornaliero o che decolla nei video di shopping. Registriamo ogni giorno il prezzo e gli ordini delle sue inserzioni e mostriamo cosa dicono gli acquirenti.',
   hubEmpty: 'Nessun tipo di prodotto ha ancora abbastanza registrazioni. Le pagine compaiono qui dopo una settimana di registrazioni giornaliere.',
   hubLink: 'Prodotti che si vendono più in fretta questa settimana',
 };
