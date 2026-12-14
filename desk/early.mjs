@@ -2,13 +2,14 @@
 // Finds product types that are only starting to appear, and measures the ones already being watched.
 // The model proposes and describes; this script opens every source it cites and counts the week's YouTube clips,
 // and the site checks the listings, keeps the readings and decides the stage.
-// usage: node desk/early.mjs [--dry] [--no-new] [--beats N]
+// usage: node desk/early.mjs [--dry] [--no-new] [--beats N] [--from BEAT]
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { ask, list, obj, quota, site, str } from './lib.mjs';
 
 const arg = (n) => process.argv.includes(n);
 const DRY = arg('--dry');
+const FROM = arg('--from') ? Number(process.argv[process.argv.indexOf('--from') + 1]) : null;
 const MAX_WATCHED = 60;
 const MAX_SOURCE_AGE_DAYS = 150;
 const LANGS = { en: 'English', he: 'Hebrew', fr: 'French', de: 'German', es: 'Spanish', it: 'Italian' };
@@ -24,15 +25,16 @@ const BEATS = [
   'clothing accessories, bags, jewellery and small fashion items',
 ];
 
+const SOURCES = list(obj({ url: str, says: str }));
 const languages = obj(Object.fromEntries(Object.keys(LANGS).map((l) => [l, str])));
-const SCHEMA = obj({ finds: list(obj({ term: str, names: languages, what: languages, sources: list(str) })) });
+const SCHEMA = obj({ finds: list(obj({ term: str, names: languages, what: languages, sources: SOURCES })) });
 
 const prompt = (beat, known, today) => `Today is ${today}. Use web search to find product types that are ONLY STARTING to get attention: first articles, first videos, searches just beginning to rise. Beat: ${beat}.
 Find up to 8. Each must be a physical product type under about 60 US dollars that generic makers sell on marketplaces such as AliExpress, safe and legal to sell everywhere (no medicine, weapons, vaping, adult items, or copies of a brand). Not a brand or a model. Skip anything that has been common for a year.
 Already known, do not repeat: ${known.join(', ')}.
 For each give:
 - term: two to four lower-case plain English words a shopper would type (letters only, no brand), the way marketplace listing titles word it.
-- sources: two to four page addresses on different sites, published in the last four months, that you opened and that name this product. Never invent an address.
+- sources: two to four page addresses on different sites, published in the last four months, that you opened and that name this product. Never invent an address. Each with "says": the words that page itself uses for the product type, copied exactly, in the page's own language (two or more words, or four or more characters in Chinese, Japanese or Korean). Not a brand or model name.
 - names: the product type as shoppers say it in ${Object.values(LANGS).join(', ')}; one to four words, singular, no brand. Hebrew in Hebrew letters only.
 - what: one or two plain sentences per language (60 to 220 characters) saying what it does and why people are starting to want it. Written natively in each language, not translated word for word. No digits, no brand or shop names, no promises, no exclamation marks, no slogans, no "game changer" talk.
 If you cannot find two real sources for something, leave it out. Fewer good finds beat eight weak ones.`;
@@ -48,8 +50,18 @@ export function publishedOn(html) {
   return m ? m[1] : null;
 }
 
+/** The page's own wording for the product: an exact quote that is specific, and in English shares a word with the term. */
+export function quoted(text, says, term) {
+  const flat = (t) => t.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const q = flat(says || '');
+  if (!q || !flat(text).includes(q)) return false;
+  if (/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u.test(q)) return q.replace(/\s/g, '').length >= 4;
+  const have = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return have.length >= 2 && (/[^\p{ASCII}]/u.test(q) || term.split(/\s+/).some((w) => have.map(stem).includes(stem(w))));
+}
+
 /** The page when it loads, names the product and is recent; otherwise why it does not count. */
-async function openSource(url, term) {
+async function openSource({ url, says }, term) {
   try {
     const u = new URL(url);
     const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/140 Safari/537.36' }, signal: AbortSignal.timeout(20000) });
@@ -57,17 +69,17 @@ async function openSource(url, term) {
     const html = await r.text();
     const text = html.replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
     const date = publishedOn(html);
-    if (!names(text, term)) return { url, why: `never says "${term}"` };
+    if (!names(text, term) && !quoted(text, says, term)) return { url, why: `never says "${says || term}"` };
     if (date && Date.now() - Date.parse(date) > MAX_SOURCE_AGE_DAYS * 86400000) return { url, why: `published ${date}, too old` };
     return { url: u.href, site: u.hostname.replace(/^www\./, ''), date };
   } catch { return { url, why: 'does not load' }; }
 }
 
-const SECOND = obj({ finds: list(obj({ term: str, sources: list(str) })) });
+const SECOND = obj({ finds: list(obj({ term: str, sources: SOURCES })) });
 const sitesOf = (sources) => new Set(sources.map((s) => s.site)).size;
 
 async function openAll(urls, term) {
-  const read = await Promise.all([...new Set(urls)].map((u) => openSource(u, term)));
+  const read = await Promise.all(urls.map((u) => openSource(u, term)));
   return { good: read.filter((s) => s.site), bad: read.filter((s) => s.why) };
 }
 
@@ -75,7 +87,7 @@ async function openAll(urls, term) {
 async function secondLook(finds) {
   const short = finds.filter((f) => sitesOf(f.sources) < 2);
   if (!short.length) return;
-  const { finds: again } = ask(`Today is ${new Date().toISOString().slice(0, 10)}. Use web search. Each product type below still needs pages from at least two different sites, published in the last four months, that use these exact words. For each, give up to five new addresses you opened and read. Return an empty list for any that has no such pages: that means it is not real yet. Never invent an address.
+  const { finds: again } = ask(`Today is ${new Date().toISOString().slice(0, 10)}. Use web search. Each product type below still needs pages from at least two different sites, published in the last four months, about this product type. For each, give up to five new addresses you opened and read, each with "says": the words that page uses for the product type, copied exactly in the page's own language, not a brand or model name. Return an empty list for any that has no such pages: that means it is not real yet. Never invent an address.
 ${short.map((f) => `- ${f.term}. Pages that did not count: ${f.bad.map((b) => `${b.url} (${b.why})`).join('; ') || 'none given'}. Already good: ${f.sources.map((s) => s.url).join(', ') || 'none'}.`).join('\n')}`, SECOND);
   for (const f of short) {
     const urls = again.find((a) => a.term.trim().toLowerCase() === f.term)?.sources ?? [];
@@ -120,7 +132,7 @@ async function main() {
   const known = new Set(finds.map((f) => f.term));
   const day = Math.floor(Date.now() / 86400000);
   for (let i = 0; i < beats; i++) {
-    const beat = BEATS[(day * 4 + i) % BEATS.length];
+    const beat = BEATS[((FROM ?? day * 4) + i) % BEATS.length];
     console.log(`-- ${beat}`);
     let proposed;
     try { proposed = ask(prompt(beat, [...known], new Date().toISOString().slice(0, 10)), SCHEMA).finds; } catch (e) { console.error(e.message); continue; }
