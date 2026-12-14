@@ -44,8 +44,8 @@ test('titleIncludes keeps only the named model, with no fallback', () => {
 
 test('a floored pick asks for a wider result page', () => {
   assert.equal(pickPageSize({ name: 'a', keyword: 'a' }), 6);
-  assert.equal(pickPageSize({ name: 'a', keyword: 'a', minPriceUsd: 10 }), 20);
-  assert.equal(pickPageSize({ name: 'a', keyword: 'a', titleIncludes: ['X1'] }), 20);
+  assert.equal(pickPageSize({ name: 'a', keyword: 'a', minPriceUsd: 10 }), 50);
+  assert.equal(pickPageSize({ name: 'a', keyword: 'a', titleIncludes: ['X1'] }), 50);
 });
 
 test('every guide links only to posts that exist, and every pick has a keyword', () => {
