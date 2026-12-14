@@ -1,14 +1,14 @@
 import type { GetServerSideProps } from 'next';
 import { TrendHub, type TrendLink } from '../../../components/TrendDossier';
 import { isTrendRegion, pageFacts } from '../../../lib/trend-page';
-import { getRegion, isValidRegion } from '../../../lib/regions';
-import { starterCards, type StarterPick } from '../../../lib/starter-deals';
-import type { ExploreCard } from '../../../lib/explore-strip';
+import { isValidRegion } from '../../../lib/regions';
+import type { HubFallback } from '../../../lib/starter-deals';
+import type { HomeCard } from '../../../lib/home-markdown';
 
 interface Props {
   region: string;
   links: TrendLink[];
-  risers: ExploreCard[];
+  fallback: { mode: HubFallback; cards: HomeCard[] } | null;
 }
 
 export const getServerSideProps: GetServerSideProps<Props> = async ({ params, res }) => {
@@ -16,36 +16,37 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, re
   // Every shop region has a hub, so no region's Trend link ends in a 404. Only the
   // regions the trend radar scans have trend pages to list.
   if (!isValidRegion(region)) return { notFound: true };
+  const { hubCache, loadHubFallback } = await import('../../../lib/starter-load');
   let links: TrendLink[] = [];
+  let failed = false;
   if (isTrendRegion(region)) {
-    const { liveTrendPages } = await import('../../../lib/trend-page-store');
-    links = (await liveTrendPages(region).catch(() => [])).map((p) => {
-      const facts = pageFacts(p.body);
-      return {
-        slug: p.slug,
-        name: p.body.name,
-        imageUrl: p.body.listings[0]?.imageUrl || '',
-        ...(facts.min > 0 ? { price: { min: facts.min, max: facts.max } } : {}),
-        perDay: facts.bestSeller?.perDay ?? null,
-      };
-    });
-  }
-  // While there are no trend pages, the hub shows what is rising today from our own
-  // daily order records (the same picks the rest of the site reads), not an empty box.
-  let risers: ExploreCard[] = [];
-  if (!links.length) {
     try {
-      const [{ getPickCandidates }, { rankPicks }] = await Promise.all([import('../../../lib/picks'), import('../../../lib/ranking')]);
-      let picks = rankPicks(await getPickCandidates(region, { reason: 'surging' }), { limit: 8, reason: 'surging' });
-      // No rising products today: today's picks of any kind are still somewhere to go.
-      if (!picks.length) picks = rankPicks(await getPickCandidates(region), { limit: 8 });
-      risers = starterCards(picks as unknown as StarterPick[], getRegion(region).lang || 'en', 8);
-    } catch {}
+      const [{ listTrendPages }, { db }] = await Promise.all([import('../../../lib/trend-page-store'), import('../../../lib/trend-store')]);
+      const sql = db();
+      links = (sql ? await listTrendPages(sql, region, 'live') : []).map((p) => {
+        const facts = pageFacts(p.body);
+        return {
+          slug: p.slug,
+          name: p.body.name,
+          imageUrl: p.body.listings[0]?.imageUrl || '',
+          ...(facts.min > 0 ? { price: { min: facts.min, max: facts.max } } : {}),
+          perDay: facts.bestSeller?.perDay ?? null,
+        };
+      });
+    } catch (err) {
+      failed = true;
+      console.warn('trend hub pages read failed', region, String(err).slice(0, 300));
+    }
   }
-  res.setHeader('Cache-Control', links.length || risers.length ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=60, must-revalidate');
-  return { props: { region, links, risers } };
+  if (links.length) {
+    res.setHeader('Cache-Control', hubCache({ pages: links.length, failed, checked: true }));
+    return { props: { region, links, fallback: null } };
+  }
+  const { mode, cards, checked } = await loadHubFallback(region).catch(() => ({ mode: 'empty' as const, cards: [], checked: false }));
+  res.setHeader('Cache-Control', hubCache({ pages: 0, failed, checked: checked && cards.length > 0 }));
+  return { props: { region, links, fallback: { mode, cards } } };
 };
 
-export default function Page({ region, links, risers }: Props) {
-  return <TrendHub region={region} links={links} risers={risers} />;
+export default function Page({ region, links, fallback }: Props) {
+  return <TrendHub region={region} links={links} fallback={fallback} />;
 }

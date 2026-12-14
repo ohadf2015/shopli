@@ -1,6 +1,7 @@
 import { PICK_WINDOW_DAYS, DUPLICATE_OVERLAP } from './ranking';
 import { titleTokenOverlap } from './similar';
 import { MIN_READINGS } from './verdict';
+import { ruSales } from './ru-plural';
 import { DECK_PATH, deckNavLabel, deckPath } from './deck-nav';
 
 export { DECK_PATH, deckPath };
@@ -394,7 +395,7 @@ const DECK_COPY: Record<DeckLang, DeckCopy> = {
     position: (i, n) => `Предложение ${i} из ${n}`,
     chip: {
       drop: (n) => `на ${n}% ниже обычной цены`,
-      sold: (n) => `в последнее время ${n} продаж в день`,
+      sold: (n) => `в последнее время ${n} ${ruSales(n)} в день`,
       rated: (n) => `${n}% положительных отзывов покупателей`,
     },
     line: (d) => `Цена за последние ${d} дн.`,

@@ -1,61 +1,147 @@
-import { exploreCopy, type ExploreCard } from './explore-strip';
-
 /**
- * Today's picks for a page that has nothing of the visitor's own to show yet
- * (an empty wishlist, an empty compare tray), so the page offers somewhere to
- * go instead of a dead end. The numbers are the pick's own, computed in
- * lib/picks.ts from the daily price and order records.
+ * Words for a page that has nothing of its own to show yet: an empty wishlist,
+ * an empty compare tray, a trend hub without trend pages. The browser loads this
+ * file; the products come from lib/starter-load.ts, which only the server may import.
  */
 
-export interface StarterPick {
-  productId: string;
-  title: string;
-  imageUrl?: string;
-  price: number;
-  reason: 'surging' | 'price_drop' | 'bestseller';
-  dropPct?: number;
-  recentPerDay?: number;
-  priceMedian?: number | null;
-}
-
 const COPY: Record<string, { heading: string; sub: string; note: string }> = {
-  en: { heading: "Start with today's picks", sub: 'Real price drops and fast sellers, from our daily records.', note: 'Prices are from our daily records; the product page shows the price on AliExpress when you open it.' },
-  he: { heading: 'מתחילים מהמומלצים של היום', sub: 'ירידות מחיר אמיתיות ומוצרים שנמכרים מהר, מתוך הרישום היומי שלנו.', note: 'המחירים מהרישום היומי שלנו. בעמוד המוצר מופיע המחיר באליאקספרס ברגע שפותחים אותו.' },
-  fr: { heading: 'Commencez par les sélections du jour', sub: 'Vraies baisses de prix et produits qui se vendent vite, d’après nos relevés quotidiens.', note: 'Les prix viennent de nos relevés quotidiens ; la page produit affiche le prix sur AliExpress à l’ouverture.' },
-  de: { heading: 'Starte mit den Tipps von heute', sub: 'Echte Preissenkungen und schnelle Verkäufer, aus unseren täglichen Aufzeichnungen.', note: 'Die Preise stammen aus unseren täglichen Aufzeichnungen; die Produktseite zeigt den AliExpress-Preis beim Öffnen.' },
-  es: { heading: 'Empieza por lo de hoy', sub: 'Bajadas de precio reales y productos que se venden rápido, según nuestros registros diarios.', note: 'Los precios vienen de nuestros registros diarios; la página del producto muestra el precio en AliExpress al abrirla.' },
-  it: { heading: 'Parti dai consigliati di oggi', sub: 'Veri cali di prezzo e prodotti che si vendono in fretta, dai nostri rilevamenti quotidiani.', note: 'I prezzi vengono dai nostri rilevamenti quotidiani; la pagina del prodotto mostra il prezzo su AliExpress all’apertura.' },
-  ru: { heading: 'Начните с подборки на сегодня', sub: 'Настоящие снижения цен и быстро продающиеся товары по нашим ежедневным записям.', note: 'Цены взяты из наших ежедневных записей; на странице товара показана цена на AliExpress в момент открытия.' },
+  en: { heading: "Start with today's picks", sub: 'Chosen from the prices and order counts we record every day.', note: 'Prices can change, so check the price on AliExpress before you pay.' },
+  he: { heading: 'מתחילים מהמומלצים של היום', sub: 'נבחרו לפי המחירים ומספרי ההזמנות שאנחנו רושמים כל יום.', note: 'המחירים עשויים להשתנות, אז כדאי לבדוק את המחיר באליאקספרס לפני התשלום.' },
+  fr: { heading: 'Commencez par les sélections du jour', sub: 'Choisies d’après les prix et les commandes que nous relevons chaque jour.', note: 'Les prix peuvent changer : vérifiez le prix sur AliExpress avant de payer.' },
+  de: { heading: 'Starte mit den Tipps von heute', sub: 'Ausgewählt nach den Preisen und Bestellzahlen, die wir jeden Tag erfassen.', note: 'Preise können sich ändern. Prüfe den Preis auf AliExpress, bevor du bezahlst.' },
+  es: { heading: 'Empieza por lo de hoy', sub: 'Elegidos según los precios y los pedidos que registramos cada día.', note: 'Los precios pueden cambiar: comprueba el precio en AliExpress antes de pagar.' },
+  it: { heading: 'Parti dai consigliati di oggi', sub: 'Scelti in base ai prezzi e agli ordini che registriamo ogni giorno.', note: 'I prezzi possono cambiare: controlla il prezzo su AliExpress prima di pagare.' },
+  ru: { heading: 'Начните с подборки на сегодня', sub: 'Выбраны по ценам и числу заказов, которые мы записываем каждый день.', note: 'Цены могут измениться, поэтому проверьте цену на AliExpress перед оплатой.' },
 };
 
 export const starterCopy = (lang: string) => COPY[lang] || COPY.en;
 
-/** Drops first (best first), then the rest in the order the picks API ranked them. */
-export function starterCards(picks: StarterPick[], lang: string, size = 4): ExploreCard[] {
-  const c = exploreCopy(lang);
-  const locale = lang === 'he' ? 'he-IL' : lang;
-  const usable = picks.filter((p) => p && p.productId && p.title && p.imageUrl && p.price > 0);
-  const isDrop = (p: StarterPick) => p.reason === 'price_drop' && Math.round(p.dropPct || 0) > 0;
-  const ordered = [...usable.filter(isDrop), ...usable.filter((p) => !isDrop(p))].slice(0, size);
-  return ordered.map((p): ExploreCard => {
-    const base = { productId: String(p.productId), title: p.title, imageUrl: p.imageUrl as string, price: p.price };
-    if (isDrop(p)) {
-      return { ...base, why: '', badge: `−${Math.round(p.dropPct as number)}%`, tone: 'drop', stars: 0, ...(p.priceMedian ? { usual: p.priceMedian } : {}) };
-    }
-    const perDay = Math.round(p.recentPerDay || 0);
-    return { ...base, why: perDay > 0 ? c.sold(perDay.toLocaleString(locale)) : '', badge: '', tone: 'hot', stars: 0 };
-  });
+/** What the trend hub lists while the region has no trend pages: rising products only, a mix of today's picks, or nothing. */
+export type HubFallback = 'rising' | 'picks' | 'empty';
+
+interface HubCopy {
+  title: string;
+  description: string;
+  h1: string;
+  intro: string;
 }
 
-const TREND: Record<string, { heading: string; all: string }> = {
-  en: { heading: 'Rising fast right now', all: 'See everything trending' },
-  he: { heading: 'מוצרים שעולים עכשיו', all: 'לכל המוצרים הטרנדיים' },
-  fr: { heading: 'En forte hausse en ce moment', all: 'Voir toutes les tendances' },
-  de: { heading: 'Gerade stark im Kommen', all: 'Alle Trends ansehen' },
-  es: { heading: 'Subiendo con fuerza ahora', all: 'Ver todas las tendencias' },
-  it: { heading: 'In forte crescita ora', all: 'Vedi tutte le tendenze' },
-  ru: { heading: 'Быстро набирают популярность', all: 'Все тренды' },
+const HUB: Record<string, { rising: HubCopy; picks: HubCopy; empty: string; all: string }> = {
+  en: {
+    rising: {
+      title: 'Products Rising Fast on AliExpress',
+      description: 'AliExpress products selling faster than they usually do, by our own daily order count, with the price of each one.',
+      h1: 'Rising fast right now',
+      intro: 'These products have sold faster in the last few days than they usually do, by our own daily order count.',
+    },
+    picks: {
+      title: "Today's Picks on AliExpress",
+      description: 'AliExpress products chosen from the prices and order counts we record every day.',
+      h1: "Today's picks",
+      intro: 'Chosen from the prices and order counts we record every day.',
+    },
+    empty: 'There is nothing to list here right now.',
+    all: 'See the products selling most',
+  },
+  he: {
+    rising: {
+      title: 'מוצרים שעולים מהר באליאקספרס',
+      description: 'מוצרים מאליאקספרס שנמכרים עכשיו מהר מהרגיל, לפי ספירת ההזמנות היומית שלנו, עם המחיר של כל אחד.',
+      h1: 'מוצרים שעולים עכשיו',
+      intro: 'המוצרים האלה נמכרו בימים האחרונים מהר מהרגיל, לפי ספירת ההזמנות היומית שלנו.',
+    },
+    picks: {
+      title: 'המומלצים של היום באליאקספרס',
+      description: 'מוצרים מאליאקספרס שנבחרו לפי המחירים ומספרי ההזמנות שאנחנו רושמים כל יום.',
+      h1: 'המומלצים של היום',
+      intro: 'נבחרו לפי המחירים ומספרי ההזמנות שאנחנו רושמים כל יום.',
+    },
+    empty: 'אין כרגע מוצרים להציג כאן.',
+    all: 'למוצרים הנמכרים ביותר',
+  },
+  fr: {
+    rising: {
+      title: 'Produits en forte hausse sur AliExpress',
+      description: 'Des produits AliExpress qui se vendent plus vite que d’habitude selon notre relevé quotidien des commandes, avec le prix de chacun.',
+      h1: 'En forte hausse en ce moment',
+      intro: 'Ces produits se sont vendus plus vite que d’habitude ces derniers jours, selon notre relevé quotidien des commandes.',
+    },
+    picks: {
+      title: 'Les sélections du jour sur AliExpress',
+      description: 'Des produits AliExpress choisis d’après les prix et les commandes que nous relevons chaque jour.',
+      h1: 'Les sélections du jour',
+      intro: 'Choisies d’après les prix et les commandes que nous relevons chaque jour.',
+    },
+    empty: 'Il n’y a rien à afficher ici pour le moment.',
+    all: 'Voir les produits les plus vendus',
+  },
+  de: {
+    rising: {
+      title: 'Stark gefragte Produkte auf AliExpress',
+      description: 'AliExpress-Produkte, die sich nach unserer täglichen Bestellzählung schneller verkaufen als sonst, jeweils mit Preis.',
+      h1: 'Gerade stark im Kommen',
+      intro: 'Diese Produkte haben sich in den letzten Tagen schneller verkauft als sonst, nach unserer täglichen Bestellzählung.',
+    },
+    picks: {
+      title: 'Die Tipps von heute auf AliExpress',
+      description: 'AliExpress-Produkte, ausgewählt nach den Preisen und Bestellzahlen, die wir jeden Tag erfassen.',
+      h1: 'Die Tipps von heute',
+      intro: 'Ausgewählt nach den Preisen und Bestellzahlen, die wir jeden Tag erfassen.',
+    },
+    empty: 'Hier gibt es gerade nichts anzuzeigen.',
+    all: 'Die meistverkauften Produkte ansehen',
+  },
+  es: {
+    rising: {
+      title: 'Productos que suben con fuerza en AliExpress',
+      description: 'Productos de AliExpress que se venden más rápido de lo habitual según nuestro recuento diario de pedidos, con el precio de cada uno.',
+      h1: 'Subiendo con fuerza ahora',
+      intro: 'Estos productos se han vendido más rápido de lo habitual en los últimos días, según nuestro recuento diario de pedidos.',
+    },
+    picks: {
+      title: 'Los elegidos de hoy en AliExpress',
+      description: 'Productos de AliExpress elegidos según los precios y los pedidos que registramos cada día.',
+      h1: 'Los elegidos de hoy',
+      intro: 'Elegidos según los precios y los pedidos que registramos cada día.',
+    },
+    empty: 'Ahora mismo no hay nada que mostrar aquí.',
+    all: 'Ver los productos más vendidos',
+  },
+  it: {
+    rising: {
+      title: 'Prodotti in forte crescita su AliExpress',
+      description: 'Prodotti AliExpress che si vendono più in fretta del solito secondo il nostro conteggio giornaliero degli ordini, con il prezzo di ciascuno.',
+      h1: 'In forte crescita ora',
+      intro: 'Negli ultimi giorni questi prodotti si sono venduti più in fretta del solito, secondo il nostro conteggio giornaliero degli ordini.',
+    },
+    picks: {
+      title: 'I consigliati di oggi su AliExpress',
+      description: 'Prodotti AliExpress scelti in base ai prezzi e agli ordini che registriamo ogni giorno.',
+      h1: 'I consigliati di oggi',
+      intro: 'Scelti in base ai prezzi e agli ordini che registriamo ogni giorno.',
+    },
+    empty: 'Al momento non c’è nulla da mostrare qui.',
+    all: 'Vedi i prodotti più venduti',
+  },
+  ru: {
+    rising: {
+      title: 'Товары AliExpress, которые быстро набирают популярность',
+      description: 'Товары с AliExpress, которые сейчас продаются быстрее обычного по нашему ежедневному подсчёту заказов, с ценой каждого.',
+      h1: 'Быстро набирают популярность',
+      intro: 'В последние дни эти товары продавались быстрее обычного по нашему ежедневному подсчёту заказов.',
+    },
+    picks: {
+      title: 'Подборка товаров AliExpress на сегодня',
+      description: 'Товары с AliExpress, выбранные по ценам и числу заказов, которые мы записываем каждый день.',
+      h1: 'Подборка на сегодня',
+      intro: 'Товары выбраны по ценам и числу заказов, которые мы записываем каждый день.',
+    },
+    empty: 'Сейчас здесь нечего показать.',
+    all: 'Посмотреть самые продаваемые товары',
+  },
 };
 
-/** Copy for the trend hub while no trend pages have been built for the region. */
-export const trendFallbackCopy = (lang: string) => TREND[lang] || TREND.en;
+export function hubFallbackCopy(lang: string, mode: HubFallback): HubCopy & { all: string } {
+  const c = HUB[lang] || HUB.en;
+  return { ...(mode === 'rising' ? c.rising : c.picks), ...(mode === 'empty' ? { intro: c.empty } : {}), all: c.all };
+}

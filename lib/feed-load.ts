@@ -35,6 +35,11 @@ export function getFeedPool(region: string): Promise<Pick[]> {
   if (hit && Date.now() - hit.at < POOL_TTL_MS) return hit.value;
   const value = getPickCandidates(region)
     .then(buildFeedPool)
+    .then((pool) => {
+      // Empty is also what a failed read returns, so it is asked for again.
+      if (!pool.length) pools.delete(region);
+      return pool;
+    })
     .catch(() => {
       pools.delete(region);
       return [] as Pick[];
@@ -46,7 +51,7 @@ export function getFeedPool(region: string): Promise<Pick[]> {
 const prices = new Map<string, { at: number; price: number }>();
 
 /** Live offer price for one product, remembered briefly so a chip switch does not re-ask. */
-async function offerPrice(id: string, region: string): Promise<number | undefined> {
+export async function offerPrice(id: string, region: string): Promise<number | undefined> {
   const key = `${region}:${id}`;
   const hit = prices.get(key);
   if (hit && Date.now() - hit.at < PRICE_TTL_MS) return hit.price;

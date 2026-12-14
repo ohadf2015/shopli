@@ -5,7 +5,6 @@ import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
 import PdpRail from '../../../components/PdpRail';
-import GamePromo from '../../../components/GamePromo';
 import PdpPicks, { hasPdpPicks } from '../../../components/PdpPicks';
 import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
@@ -170,7 +169,6 @@ export default function ProductPage({
           <a href={`/${region}`} className="btn-primary text-sm">
             {rtl ? 'חזרה לדף הבית' : 'Back to home'}
           </a>
-          <GamePromo region={region} lang={config.lang || 'en'} rtl={rtl} placement="ended_deal" />
         </main>
       </>
     );

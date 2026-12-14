@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import RailCard from './RailCard';
 import { trackRails } from '../lib/rail-beacon';
-import { starterCards, starterCopy, type StarterPick } from '../lib/starter-deals';
-import type { ExploreCard } from '../lib/explore-strip';
+import { starterCopy } from '../lib/starter-deals';
+import type { HomeCard } from '../lib/home-markdown';
 
 interface Props {
   region: string;
@@ -13,22 +13,22 @@ interface Props {
   rail: string;
 }
 
-/** Today's picks under an empty page. Reads the same cached picks endpoint as the rest of the site, and only once the empty state is on screen. */
+/** Today's picks under an empty page. Read from a cached endpoint that checks the prices, and only once the empty state is on screen. */
 export default function StarterDeals({ region, lang, sym, rtl, rail }: Props) {
   const ref = useRef<HTMLElement>(null);
-  const [cards, setCards] = useState<ExploreCard[]>([]);
+  const [cards, setCards] = useState<HomeCard[]>([]);
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/products/picks?region=${encodeURIComponent(region)}&limit=12`)
+    fetch(`/api/products/starter?region=${encodeURIComponent(region)}`)
       .then((r) => r.json())
-      .then((d: { picks?: StarterPick[] }) => {
-        if (!cancelled && Array.isArray(d?.picks)) setCards(starterCards(d.picks, lang));
+      .then((d: { cards?: HomeCard[] }) => {
+        if (!cancelled && Array.isArray(d?.cards)) setCards(d.cards);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [region, lang]);
+  }, [region]);
   useEffect(() => (ref.current ? trackRails(ref.current, region) : undefined), [region, cards]);
   if (!cards.length) return null;
   const t = starterCopy(lang);

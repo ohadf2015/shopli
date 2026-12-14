@@ -20,12 +20,24 @@ export interface ThumbSource {
 
 export const GIFT_THUMBS_PER_THEME = 4;
 export const GIFT_THUMBS_MIN = 2;
+/** Matching runs on the request thread, so it reads only the most-ordered products of a catalogue that holds up to 9,400. */
+export const GIFT_THUMBS_POOL = 3000;
+
+const byCatalogue = new WeakMap<ThumbSource[], Record<string, string[]>>();
+
+/** Thumbs for one loaded catalogue, matched once: the rows stay the same array until the hourly refresh. */
+export function catalogueThumbs(rows: ThumbSource[] | null | undefined, region: string): Record<string, string[]> {
+  if (!rows?.length) return {};
+  let thumbs = byCatalogue.get(rows);
+  if (!thumbs) byCatalogue.set(rows, (thumbs = giftThumbs(rows, region)));
+  return thumbs;
+}
 
 /** Most-ordered first; one product shows on one card only; a theme with fewer than two pictures gets none. */
 export function giftThumbs(rows: ThumbSource[] | null | undefined, region: string, perTheme = GIFT_THUMBS_PER_THEME): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   if (!rows?.length) return out;
-  const pool = rows.filter((r) => r.title && r.image_url).sort((a, b) => (b.volume || 0) - (a.volume || 0));
+  const pool = rows.filter((r) => r.title && r.image_url).sort((a, b) => (b.volume || 0) - (a.volume || 0)).slice(0, GIFT_THUMBS_POOL);
   const used = new Set<string>();
   for (const theme of GIFT_THEMES as GiftTheme[]) {
     const cap = priceCapFor(theme, region);

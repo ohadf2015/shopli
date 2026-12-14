@@ -7,7 +7,7 @@ import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import { GIFT_REGIONS, GIFT_THEMES, giftCopy, gt, isGiftLang } from '../../../lib/gifts';
 import { productImage } from '../../../lib/img';
-import { giftThumbs } from '../../../lib/gift-thumbs';
+import { catalogueThumbs } from '../../../lib/gift-thumbs';
 
 export default function GiftsHub({ region, config, thumbs = {} }: any) {
   const lang = config.lang;
@@ -88,7 +88,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   if (!isGiftLang(config.lang)) return { notFound: true };
   // Thumbnails from our own cached catalogue: no live search, and the hub renders without them if the read is slow or fails.
   const thumbs = await Promise.race([
-    import('../../../lib/feed-store').then((m) => m.getRecommendationCatalogue(region, { capMs: 600 })).then((rows) => giftThumbs(rows, region)).catch(() => ({})),
+    import('../../../lib/feed-store').then((m) => m.getRecommendationCatalogue(region, { capMs: 600 })).then((rows) => catalogueThumbs(rows, region)).catch(() => ({})),
     new Promise<Record<string, string[]>>((resolve) => setTimeout(() => resolve({}), 700)),
   ]);
   res.setHeader('Cache-Control', Object.keys(thumbs).length ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=300, stale-while-revalidate=3600');
