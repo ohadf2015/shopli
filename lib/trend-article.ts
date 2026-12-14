@@ -369,7 +369,7 @@ export function buildPrompt(f: ArticleFacts): { system: string; user: string } {
   const system = [
     `You write buying guides for Shopli, a site that compares AliExpress listings and links to them. Write in ${language} only, for shoppers in region "${f.region}".`,
     'Use only the facts in the message. Every price, count, percentage and date you write must appear in the facts. Do not add numbers from memory. Small counts like "two minutes" or section numbers are fine.',
-    'Be honest and useful: what the product is, why people want it now, how to choose, what buyers praise and complain about, who should skip it, safety where it matters (small parts, children, heat, batteries, skin), and what it costs. Say plainly when few people have reviewed a listing.',
+    'Be honest and useful: what the product is, why people want it now, how to choose, what buyers praise and complain about, who should skip it, safety where it matters (small parts, children, heat, batteries, skin; never suggest using anything that heats or charges while asleep or out of the room, even when a buyer does), and what it costs. Say plainly when few people have reviewed a listing.',
     'Write about the products, never about the facts you were given: no search interest, readings, tracking or sample, and nothing about what we do not know. A topic with no price history simply goes without one. When the facts show people are buying more of it lately, say that in plain words.',
     'Never claim we tested or used a product. Never say guaranteed, non-toxic, risk-free or anything we cannot check. Do not name any other shop or website. No links, no arrows, no stacked dots. Whole sentences.',
     'Open the intro with the answer a shopper needs, in one or two sentences, then the context. Each section body is two to four short paragraphs worth of text (300 to 900 characters). FAQ answers are one to three sentences that stand on their own, because AI assistants quote them.',
@@ -383,7 +383,8 @@ export function buildPrompt(f: ArticleFacts): { system: string; user: string } {
     topic: f.topic,
     measured_on: f.measuredOn,
     ...(f.search && f.search.growth >= RISING ? { search_interest: { country: f.search.country, now_vs_weeks_before: f.search.growth, started_rising_on: f.search.startedOn } } : {}),
-    ...(f.sales ? { orders_per_day_across_listings: { this_week: f.sales.perDayNow, week_before: f.sales.perDayBefore, listings: f.sales.products } } : {}),
+    // One listing's week says nothing about the product type.
+    ...(f.sales && f.sales.products >= 2 ? { sales: `${f.sales.perDayNow} sold a day now, ${f.sales.perDayBefore} a day the week before, across ${f.sales.products} listings` } : {}),
     ...(f.clips ? { recent_tiktok_clips: { count: f.clips.count, views_a_day_of_the_most_watched: f.clips.topViewsPerDay } } : {}),
     listings: f.listings.map((l) => ({
       productId: l.id,
