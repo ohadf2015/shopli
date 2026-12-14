@@ -94,7 +94,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
         title={title}
         description={description}
         ogType="article"
-        noindex={listingGone}
+        noindex={deadLanding || listingGone}
         hreflang={c.listings ? Object.keys(c.listings) : undefined}
         jsonLd={structuredData}
       />
@@ -129,7 +129,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
               return (
                 <a
                   key={prod.keyword}
-                  href={pick ? `/${region}/product/${encodeURIComponent(pick.id!)}` : `/${region}/search?q=${encodeURIComponent(prod.keyword)}`}
+                  href={pick ? `/${region}/product/${encodeURIComponent(pick.id!)}` : `/${region}/search?q=${encodeURIComponent(COMPARE_SIDES[c.slug]?.[i].keywords[0] ?? prod.keyword)}`}
                   onClick={() =>
                     trackCompareNextAction({
                       region,
@@ -148,7 +148,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
                       <Icon name="search" size={28} />
                     </span>
                   )}
-                  <span className="text-sm font-bold leading-tight" style={{ color: 'var(--shopli-navy)' }}>{prod.name}</span>
+                  <span className="flex flex-1 items-center text-sm font-bold leading-tight" style={{ color: 'var(--shopli-navy)' }}>{prod.name}</span>
                   {pick ? (
                     <>
                       <span className="text-xs line-clamp-1" style={{ color: 'var(--shopli-warm-gray)' }}>{pick.title}</span>

@@ -87,6 +87,7 @@ test('a side with no match keeps the same rows as its neighbour', async () => {
   const { box } = await open('il', 'french-press-vs-drip');
   const cards = box.split('data-compare-exit=').slice(1, 3);
   assert.equal(cards.length, 2);
+  assert.ok(box.includes(`/il/search?q=${encodeURIComponent(COMPARE_SIDES['french-press-vs-drip'][1].keywords[0])}`), 'the search card uses words that find the product');
   for (const card of cards) {
     assert.equal((card.match(/h-16 w-16/g) || []).length, 1);
     assert.equal((card.match(/text-xs line-clamp-1/g) || []).length, 1);
