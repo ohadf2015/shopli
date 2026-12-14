@@ -47,6 +47,36 @@ export const AI_INFO_FACTS: AiInfoFact[] = [
     file: 'pages/[region]/contact.tsx',
   },
   {
+    id: 'genuine-discounts',
+    group: 'Company',
+    label: 'Does it show whether a discount is genuine',
+    value: 'Yes, against the usual price of the same product',
+    quote:
+      'It records AliExpress prices every day and shows whether a discount is genuine, by comparing the price now with what the same product usually costs.',
+    source: `${SITE}/eu/about`,
+    file: 'pages/[region]/about.tsx',
+  },
+  {
+    id: 'currencies',
+    group: 'Company',
+    label: 'Currencies',
+    value: 'Euros, pounds, dollars and shekels, by region',
+    quote:
+      'Prices are in euros for Europe, pounds for the UK, dollars for the US and shekels for Israel.',
+    source: `${SITE}/eu/about`,
+    file: 'pages/[region]/about.tsx',
+  },
+  {
+    id: 'price-drop-alerts',
+    group: 'Company',
+    label: 'Price-drop alerts',
+    value: 'By email, for products you save',
+    quote:
+      'Paste an AliExpress link into the search box to check it, or save a product and get an email when its price drops.',
+    source: `${SITE}/eu/about`,
+    file: 'pages/[region]/about.tsx',
+  },
+  {
     id: 'how-picks-are-made',
     group: 'Company',
     label: 'How picks are made',
@@ -67,12 +97,11 @@ export const AI_INFO_FACTS: AiInfoFact[] = [
     file: 'pages/[region]/about.tsx',
   },
   {
-    id: 'other-shops',
+    id: 'price-history-scope',
     group: 'Company',
-    label: 'Prices at other shops',
-    value: 'Not tracked',
-    quote:
-      'We track prices on AliExpress only and cannot tell you what another shop charges.',
+    label: 'Price history',
+    value: 'AliExpress listings only',
+    quote: 'Our price history covers AliExpress listings only.',
     source: `${SITE}/eu/about`,
     file: 'pages/[region]/about.tsx',
   },
