@@ -3,27 +3,27 @@ import type { BlogPost } from '../blog';
 export const post: BlogPost = {
   slug: 'zero-waste-kitchen-swaps',
   title: {
-    en: 'Zero-Waste Kitchen Swaps: Which Ones Pay Back, and After How Many Uses',
-    he: 'מטבח עם פחות פסולת: אילו החלפות משתלמות, ואחרי כמה שימושים',
+    en: 'Zero-Waste Kitchen Swaps: Which Beat Single-Use Plastic, and After How Many Uses',
+    he: 'מטבח עם פחות פסולת: מה עדיף על פלסטיק חד-פעמי, ואחרי כמה שימושים',
   },
   metaDesc: {
-    en: 'Lifecycle studies put numbers on reusable bags, forks, wraps and cups. See which swaps pay back, which may never do so, and what is safe with hot food.',
-    he: 'מחקרי מחזור חיים נותנים מספרים לשקיות רב-פעמיות, מזלגות, עטיפות וכוסות. אילו החלפות משתלמות, אילו אולי אף פעם לא, ומה בטוח עם אוכל חם.',
+    en: 'Which reusables beat single-use plastic when washed after every use, which did not in one study, how many uses a bag needs, and what is safe with hot food.',
+    he: 'אילו כלים רב-פעמיים עדיפים על פלסטיק חד-פעמי גם כששוטפים אחרי כל שימוש, אילו לא לפי מחקר אחד, כמה שימושים צריך תיק קניות, ומה בטוח עם אוכל חם.',
   },
   intro: {
-    en: "The swaps that pay back fastest are the dull ones: metal forks, the mug you already own and a sturdy shopping bag you use every week. Silicone bags and beeswax wraps, which fill most zero-waste lists, came out worse than disposable plastic in one university study because of the energy and water it takes to wash them. The biggest saving in most kitchens is throwing away less food. Below are the reuse counts behind that, and what to check before buying.",
-    he: 'ההחלפות שמשתלמות הכי מהר הן דווקא המשעממות: מזלג מתכת, הספל שכבר יש לכם ותיק קניות חזק שמשתמשים בו כל שבוע. שקיות סיליקון ועטיפות שעוות דבורים, שמופיעות כמעט בכל רשימה של מטבח ירוק, יצאו במחקר אוניברסיטאי אחד פחות טובות מפלסטיק חד-פעמי, בגלל המים והאנרגיה שהשטיפה דורשת. ברוב המטבחים החיסכון הגדול הוא לזרוק פחות אוכל. הנה מספרי השימושים, ומה לבדוק לפני שקונים.',
+    en: "The swaps that pay back fastest are the dull ones: metal forks, the mug you already own and a sturdy shopping bag you use every week. Silicone bags and beeswax wraps, which fill most zero-waste lists, came out worse than single-use plastic in one university study when washed after every use, because of the energy and water that takes. The biggest saving in most kitchens is throwing away less food. Below are the reuse counts behind that, and what to check before buying.",
+    he: 'ההחלפות שמשתלמות הכי מהר הן דווקא המשעממות: מזלג מתכת, הספל שכבר יש לכם ותיק קניות חזק שמשתמשים בו כל שבוע. שקיות סיליקון ועטיפות שעוות דבורים, שמופיעות כמעט בכל רשימה של מטבח ירוק, יצאו פחות טובות מפלסטיק חד-פעמי במחקר אוניברסיטאי אחד כששוטפים אותן אחרי כל שימוש, בגלל המים והאנרגיה שהשטיפה דורשת. ברוב המטבחים החיסכון הגדול הוא לזרוק פחות אוכל. הנה מספרי השימושים, ומה לבדוק לפני שקונים.',
   },
   sections: [
     {
-      heading: { en: 'What the payback studies found', he: 'מה מצאו מחקרי ההחזר' },
+      heading: { en: 'What one study of 12 reusables found', he: 'מה מצא מחקר אחד על 12 מוצרים רב-פעמיים' },
       body: {
-        en: `Researchers at the University of Michigan counted how many times a reusable has to be used before its impact per use drops to that of the plastic version. They looked at energy, greenhouse gases and water. Nine of the 12 reusables got there even when washed after every use, and bamboo, plastic and metal forks all did it in under 12 uses. Bamboo straws, beeswax wraps and silicone bags never did, in any of the three categories, because washing them took more than making the disposable one [1].
+        en: `Researchers at the University of Michigan counted how many times a reusable has to be used before its impact per use drops to that of the single-use plastic version. They looked at energy, greenhouse gases and water. Nine of the 12 reusables got there on all three [8], even when washed after every use, and bamboo, plastic and metal forks all did it in under 12 uses [1]. Bamboo straws and beeswax wraps didn't get there in any scenario, because of the washing by hand [8]. The university's summary adds silicone bags to that list [1].
 
-That result covers those three measures only. It doesn't count litter or plastic in the sea, so you may still have a good reason to prefer a reusable. The same team gives the practical advice: use each item for as long as it lasts, and choose the dishwasher over washing by hand, which in most cases has the higher impact [1].`,
-        he: `חוקרים מאוניברסיטת מישיגן בדקו כמה פעמים צריך להשתמש במוצר רב-פעמי עד שההשפעה שלו לכל שימוש יורדת לזו של הגרסה מפלסטיק. הם בדקו אנרגיה, גזי חממה ומים. תשעה מתוך 12 המוצרים הרב-פעמיים הגיעו לשם גם כששטפו אותם אחרי כל שימוש, ומזלגות מבמבוק, מפלסטיק וממתכת הגיעו לזה בפחות מ-12 שימושים. קשיות במבוק, עטיפות שעוות דבורים ושקיות סיליקון לא הגיעו לשם אף פעם, באף אחד משלושת המדדים, כי השטיפה שלהן דרשה יותר מייצור המוצר החד-פעמי [1].
+This is one study, and it covers those three measures only. It doesn't count litter or plastic in the sea, so you may still have a good reason to prefer a reusable. The same team gives the practical advice: use each item for as long as it lasts, and choose the dishwasher over washing by hand, which in most cases has the higher impact [1].`,
+        he: `חוקרים מאוניברסיטת מישיגן בדקו כמה פעמים צריך להשתמש במוצר רב-פעמי עד שההשפעה שלו לכל שימוש יורדת לזו של הגרסה החד-פעמית מפלסטיק. הם בדקו אנרגיה, גזי חממה ומים. תשעה מתוך 12 המוצרים הרב-פעמיים הגיעו לשם בכל שלושת המדדים [8], גם כששטפו אותם אחרי כל שימוש, ומזלגות מבמבוק, מפלסטיק וממתכת הגיעו לזה בפחות מ-12 שימושים [1]. קשיות במבוק ועטיפות שעוות דבורים לא הגיעו לשם באף תרחיש, בגלל השטיפה ביד [8]. בסיכום של האוניברסיטה גם שקיות סיליקון נמצאות ברשימה הזאת [1].
 
-התוצאה הזאת נוגעת רק לשלושת המדדים האלה. היא לא סופרת פסולת ברחוב או פלסטיק בים, כך שעדיין יכולה להיות לכם סיבה טובה להעדיף רב-פעמי. העצה של אותו צוות פשוטה: להשתמש בכל מוצר כל עוד הוא מחזיק, ולהעדיף מדיח על שטיפה ביד, שברוב המקרים משפיעה יותר על הסביבה [1].`,
+זה מחקר אחד, והוא נוגע רק לשלושת המדדים האלה. היא לא סופרת פסולת ברחוב או פלסטיק בים, כך שעדיין יכולה להיות לכם סיבה טובה להעדיף רב-פעמי. העצה של אותו צוות פשוטה: להשתמש בכל מוצר כל עוד הוא מחזיק, ולהעדיף מדיח על שטיפה ביד, שברוב המקרים משפיעה יותר על הסביבה [1].`,
       },
     },
     {
@@ -62,10 +62,10 @@ Silicone has no specific rule of its own at EU level [5], so "food grade" in a l
     {
       heading: { en: 'Coffee filters: a trade-off with paper', he: 'פילטר לקפה: מה מפסידים בלי נייר' },
       body: {
-        en: `A stainless cone filter replaces hundreds of paper ones. Paper does one useful job, though: it holds back cafestol, an oily compound in coffee that raises cholesterol. A 2025 Swedish study measured a median of 12 mg per litre in paper-filtered coffee, about 90 in French press and percolator coffee, and 176 in coffee from workplace brewing machines [7]. It didn't test metal cones.
+        en: `A stainless cone filter replaces hundreds of paper ones. Paper does one useful job, though: it holds back cafestol, an oily compound in coffee that raises cholesterol. A 2025 Swedish study measured a median of 12 mg per litre in paper-filtered coffee, about 90 in French press and percolator coffee, and 176 in coffee from workplace brewing machines. It didn't test metal cones, but earlier work it cites puts brews made with metal filters in between [7].
 
 If you drink several cups a day, or your doctor is watching your cholesterol, stay with paper and compost it with the grounds. Otherwise choose a cone with a fine double mesh and no plastic ring, and rinse it straight after use, because dried oils clog it.`,
-        he: `פילטר חרוט מנירוסטה מחליף מאות פילטרים מנייר. אבל לנייר יש תפקיד אחד מועיל: הוא עוצר קפסטול, חומר שומני בקפה שמעלה כולסטרול. מחקר שוודי מ-2025 מדד חציון של 12 מ״ג לליטר בקפה שעבר פילטר נייר, בערך 90 בפרנץ׳ פרס ובפרקולטור, ו-176 בקפה ממכונות במקומות עבודה [7]. פילטר מתכת חרוט הוא לא בדק.
+        he: `משפך קפה מנירוסטה מחליף מאות פילטרים מנייר. אבל לנייר יש תפקיד אחד מועיל: הוא עוצר קפסטול, חומר שומני בקפה שמעלה כולסטרול. מחקר שוודי מ-2025 מדד חציון של 12 מ״ג לליטר בקפה שעבר פילטר נייר, בערך 90 בפרנץ׳ פרס ובפרקולטור, ו-176 בקפה ממכונות במקומות עבודה. משפך קפה מנירוסטה הוא לא בדק, אבל לפי מחקרים קודמים שהוא מצטט, קפה שעבר פילטר מתכת נמצא באמצע [7].
 
 אם אתם שותים כמה כוסות ביום, או שהרופא עוקב אחרי הכולסטרול שלכם, הישארו עם נייר וזרקו אותו לקומפוסט יחד עם הקפה. אחרת, בחרו פילטר עם רשת כפולה וצפופה ובלי טבעת פלסטיק, ושטפו אותו מיד אחרי השימוש, כי שמנים שהתייבשו סותמים אותו.`,
       },
@@ -75,10 +75,10 @@ If you drink several cups a day, or your doctor is watching your cholesterol, st
       body: {
         en: `Keep the plastic tubs, bags and bottles you have until they break. Their manufacture is already paid for. Put a plate over a bowl before you buy stretch lids.
 
-If you own silicone bags, get the most from them with dry food such as bread, nuts and crackers, where a wipe is enough. Beeswax wraps can't take hot water, so keep them off raw meat and fish. Buy one thing at a time, and only after you've caught yourself using up its disposable version every week.`,
+If you own silicone bags, use them for dry food such as bread, nuts and crackers, and wipe them instead of washing. That likely improves their numbers, but the study above doesn't prove it. Beeswax wraps can't take hot water, so keep them off raw meat and fish. Buy one thing at a time, and only after you've caught yourself using up its disposable version every week.`,
         he: `השתמשו בקופסאות הפלסטיק, בשקיות ובבקבוקים שכבר יש לכם עד שהם נשברים, כי הם כבר יוצרו. לפני שקונים מכסי סיליקון נמתחים, שימו צלחת על הקערה.
 
-אם כבר יש לכם שקיות סיליקון, הכי משתלם להשתמש בהן לאוכל יבש כמו לחם, אגוזים וקרקרים, כשמספיק לנגב אותן. עטיפות שעווה לא עומדות במים חמים, ולכן לא עוטפים בהן בשר או דגים נאים. קנו דבר אחד בכל פעם, ורק אחרי ששמתם לב שאתם גומרים את הגרסה החד-פעמית שלו כל שבוע.`,
+אם כבר יש לכם שקיות סיליקון, השתמשו בהן לאוכל יבש כמו לחם, אגוזים וקרקרים, ונגבו במקום לשטוף. סביר שזה משפר את המאזן שלהן, אבל המחקר שלמעלה לא מוכיח את זה. עטיפות שעווה לא עומדות במים חמים, ולכן לא עוטפים בהן בשר או דגים נאים. קנו דבר אחד בכל פעם, ורק אחרי ששמתם לב שאתם גומרים את הגרסה החד-פעמית שלו כל שבוע.`,
       },
     },
   ],
@@ -86,8 +86,8 @@ If you own silicone bags, get the most from them with dry food such as bread, nu
     {
       q: { en: 'Are silicone food bags better for the environment?', he: 'שקיות סיליקון טובות יותר לסביבה?' },
       a: {
-        en: 'On energy, climate and water, the Michigan study says no if you wash them after every use. They do cut down on plastic litter, and wiping instead of washing helps.',
-        he: 'באנרגיה, באקלים ובמים, לפי המחקר ממישיגן לא, אם שוטפים אותן אחרי כל שימוש. הן כן מקטינות את כמות פסולת הפלסטיק, וניגוב במקום שטיפה עוזר.',
+        en: 'Compared with single-use plastic bags, one University of Michigan study says no on energy, climate and water if you wash them after every use. They do cut down on plastic litter. Wiping instead of washing likely helps, but that is not proven.',
+        he: 'לעומת שקיות פלסטיק חד-פעמיות, לפי מחקר אחד מאוניברסיטת מישיגן לא, במדדי אנרגיה, אקלים ומים, אם שוטפים אותן אחרי כל שימוש. הן כן מקטינות את כמות פסולת הפלסטיק. סביר שניגוב במקום שטיפה עוזר, אבל זה לא הוכח.',
       },
     },
     {
@@ -111,7 +111,7 @@ If you own silicone bags, get the most from them with dry food such as bread, nu
     { name: 'Woven Shopping Bag', label: { en: 'Woven shopping bag', he: 'תיק קניות ארוג' }, keyword: 'reusable grocery shopping bag large foldable', minPriceUsd: 1.5, titleIncludes: ['shopping bag', 'grocery bag', 'tote bag', 'shopping tote'], titleExcludes: ['paper', 'gift', 'trolley', 'cart', 'leather', 'canvas', 'cotton', 'plush', 'crochet', 'mesh', 'straw', 'luxury', 'women', 'boutique', 'jewelry', 'custom logo'] },
     { name: 'Produce Bags', label: { en: 'Mesh produce bags', he: 'שקיות רשת לירקות' }, keyword: 'reusable mesh produce bags polyester', minPriceUsd: 2, titleIncludes: ['produce bag', 'mesh bag', 'vegetable bag', 'mesh produce'], titleExcludes: ['ginger', 'hanging', 'laundry', 'shoe', 'toy', 'golf', 'ball', 'soap'] },
     { name: 'Travel Cutlery', label: { en: 'Steel travel cutlery', he: 'סכו״ם נירוסטה לדרך' }, keyword: 'stainless steel travel cutlery set case', minPriceUsd: 3, titleIncludes: ['cutlery', 'tableware', 'utensil', 'flatware'], titleExcludes: ['children', 'kids', 'toddler', 'baby', 'plastic', 'wheat', 'gold', 'knife set', '24pcs', 'dinner set', 'titanium'] },
-    { name: 'Pour-Over Filter', label: { en: 'Steel coffee filter', he: 'פילטר קפה מנירוסטה' }, keyword: 'reusable stainless steel pour over coffee filter cone', minPriceUsd: 3, titleIncludes: ['coffee filter', 'coffee dripper', 'pour over filter', 'filter cone'], titleExcludes: ['paper', 'capsule', 'nespresso', 'ceramic', 'glass', 'holder', 'stand', 'basket', 'crystal eye', 'espresso', '51mm', '58mm', '53mm', 'portafilter', 'vietnam', 'cold brew'] },
+    { name: 'Pour-Over Filter', label: { en: 'Steel coffee filter', he: 'משפך קפה מנירוסטה' }, keyword: 'reusable stainless steel pour over coffee filter cone', minPriceUsd: 3, titleIncludes: ['coffee filter', 'coffee dripper', 'pour over filter', 'filter cone'], titleExcludes: ['paper', 'capsule', 'nespresso', 'ceramic', 'glass', 'holder', 'stand', 'basket', 'crystal eye', 'espresso', '51mm', '58mm', '53mm', 'portafilter', 'vietnam', 'cold brew'] },
   ],
   relatedPosts: ['coffee-gear-guide-beginners'],
   sources: [
@@ -122,6 +122,7 @@ If you own silicone bags, get the most from them with dry food such as bread, nu
     { title: 'BfR recommendations on food contact materials: questions and answers', publisher: 'German Federal Institute for Risk Assessment (BfR)', url: 'https://www.bfr.bund.de/en/service/frequently-asked-questions/topic/detailed-explanation-bfr-recommendations-on-food-contact-materials/' },
     { title: 'BfR activities on silicone', publisher: 'European Food Safety Authority, network meeting 2022', url: 'https://www.efsa.europa.eu/sites/default/files/2023-01/24%20%E2%80%93%20DE%2C%20BfR%20activities%20on%20silicone%2C%20S.%20Merkel.pdf' },
     { title: 'Cafestol and kahweol concentrations in workplace machine coffee compared with conventional brewing methods', publisher: 'Chalmers University of Technology', url: 'https://research.chalmers.se/publication/545621/file/545621_Fulltext.pdf' },
+    { title: 'Environmental payback periods of reusable alternatives to single-use plastic kitchenware products', publisher: 'The International Journal of Life Cycle Assessment', url: 'https://doi.org/10.1007/s11367-021-01946-6' },
   ],
   publishDate: '2026-08-08',
   updatedDate: '2026-12-15',

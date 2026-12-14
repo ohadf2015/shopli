@@ -73,12 +73,13 @@ function ShopThePicks({
       {resolved.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {resolved.map((product) => (
-            <div key={product.id}>
+            <div key={product.id} className="flex flex-col">
               <div className="text-xs font-semibold mb-1.5 truncate" style={{ color: 'var(--shopli-orange-text)' }}>
                 {product.pickName}
               </div>
               <ProductCard
                 product={product}
+                className="flex-1 !h-auto"
                 currencySymbol={currencySymbol}
                 rtl={rtl}
                 locale={lang}
@@ -123,13 +124,9 @@ const MORE: Record<string, string> = { en: 'Read more', he: 'להמשך קריא
 
 const SOURCES: Record<string, string> = { en: 'Sources', he: 'מקורות', fr: 'Sources', de: 'Quellen', es: 'Fuentes', it: 'Fonti', ru: 'Источники' };
 
-/**
- * A section's paragraphs; past the first one, long sections fold behind
- * "Read more" so the page scans. Folded text stays in the HTML for search.
- */
 function cited(text: string, sources?: BlogSource[]): ReactNode {
   if (!sources?.length) return text;
-  return text.split(/(\[\d+\])/).map((part, i) => {
+  return text.split(/\s*(\[\d+\])/).map((part, i) => {
     const n = i % 2 ? Number(part.slice(1, -1)) : 0;
     if (!sources[n - 1]) return part;
     return (
@@ -140,6 +137,10 @@ function cited(text: string, sources?: BlogSource[]): ReactNode {
   });
 }
 
+/**
+ * A section's paragraphs; past the first one, long sections fold behind
+ * "Read more" so the page scans. Folded text stays in the HTML for search.
+ */
 function SectionBody({ text, more, sources }: { text: string; more: string; sources?: BlogSource[] }) {
   const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const cls = 'text-base leading-relaxed mb-3';
@@ -333,8 +334,8 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
                 <ol className="list-decimal ps-5 space-y-2 text-sm">
                   {p.sources.map((s: BlogSource, i: number) => (
                     <li key={s.url} id={`source-${i + 1}`} className="scroll-mt-24">
-                      <a href={s.url} target="_blank" rel="noopener" className="text-orange-700 hover:underline"><bdi>{s.title}</bdi></a>{' '}
-                      <span style={{ color: 'var(--shopli-warm-gray)' }}>(<bdi>{s.publisher}</bdi>)</span>
+                      <a href={s.url} target="_blank" rel="noopener" className="text-orange-700 hover:underline"><bdi>{s.title}</bdi></a>,{' '}
+                      <span style={{ color: 'var(--shopli-warm-gray)' }}><bdi>{s.publisher}</bdi></span>
                     </li>
                   ))}
                 </ol>

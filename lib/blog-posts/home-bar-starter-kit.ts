@@ -29,10 +29,10 @@ That is the usual pattern. Drinks made only of spirits and vermouth are stirred 
     {
       heading: { en: 'The jigger: look for markings inside', he: 'ג׳יגר: חפשו סימונים בפנים' },
       body: {
-        en: `Pouring by eye drifts, even for professionals. When researchers bought 480 drinks in Northern California bars and restaurants, straight shots averaged one US standard drink, while mixed drinks averaged 42% more alcohol than that. The authors pointed out that bartenders do pour consistently when they use a measure [4]. At home that is the difference between two drinks and nearly three.
+        en: `Pouring by eye drifts, even for professionals. When researchers bought 480 drinks in Northern California bars and restaurants, straight shots averaged one US standard drink, while mixed drinks averaged 42% more alcohol than that. The authors pointed out that bartenders do pour consistently when they use a measure [4]. Two such mixed drinks held nearly three standard drinks of alcohol.
 
 The recipes above need 10, 15, 20, 30, 50 and 60 ml. Choose a jigger with engraved lines for most of those, in the unit your recipes use: 1 US fluid ounce is 29.6 ml, so an ounce-only jigger is awkward with a metric recipe. Tall, narrow jiggers are easier to read than wide ones. Printed markings wear off in the dishwasher. Check yours once with a kitchen scale: 30 ml of water weighs 30 g.`,
-        he: `מזיגה בעין לא מדויקת, גם אצל מקצוענים. חוקרים קנו 480 משקאות בברים ובמסעדות בצפון קליפורניה. בצ׳ייסרים הייתה בממוצע מנה אחת לפי התקן האמריקאי, ובמשקאות מעורבבים היה בממוצע 42% יותר אלכוהול מזה. החוקרים ציינו שברמנים כן מוזגים בעקביות כשהם משתמשים בכלי מדידה [4]. בבית זה ההבדל בין שני משקאות לכמעט שלושה.
+        he: `מזיגה בעין לא מדויקת, גם אצל מקצוענים. חוקרים קנו 480 משקאות בברים ובמסעדות בצפון קליפורניה. בשוטים של משקה חריף הייתה בממוצע מנה אחת לפי התקן האמריקאי, ובמשקאות מעורבבים היה בממוצע 42% יותר אלכוהול מזה. החוקרים ציינו שברמנים כן מוזגים בעקביות כשהם משתמשים בכלי מדידה [4]. בשני משקאות מעורבבים כאלה היו כמעט שלוש מנות אלכוהול.
 
 במתכונים שלמעלה צריך 10, 15, 20, 30, 50 ו-60 מ״ל. בחרו ג׳יגר עם קווים חרוטים לרוב הכמויות האלה, ובמיליליטרים: אונקיה אמריקאית היא 29.6 מ״ל, וג׳יגר שמסומן רק באונקיות לא נוח למתכון מטרי. בג׳יגר גבוה וצר קל יותר לקרוא את הקו. סימון מודפס נמחק במדיח. בדקו אותו פעם אחת על משקל מטבח: 30 מ״ל מים שוקלים 30 גרם.`,
       },
@@ -47,7 +47,7 @@ On a listing, look for 18/8 or 304 stainless steel, the weight of both tins, and
 A bar spoon of about 30 cm reaches the bottom of the large tin, which also works as your mixing glass.`,
         he: `שייקר בוסטון הוא שתי כוסות שננעלות זו בתוך זו. זוג של 800 ו-500 מ״ל בערך מספיק לשתי מרגריטות עם קרח. עדיף שתי כוסות מתכת ולא מתכת וזכוכית, כי אין מה שיישבר. בשייקר קוברלר, עם שלושה חלקים ומסננת במכסה, קל יותר להשתמש בערב הראשון, אבל המכסה נוטה להיתקע כשהמתכת מתקררת.
 
-במודעה חפשו נירוסטה 18/8 או 304, את המשקל של שתי הכוסות, ותמונה שלהן נעולות יחד. כוסות קלות מדי מתעקמות ונוזלות. במסננת הותורן, זו עם הקפיץ, הקפיץ צריך להיות צפוף והמסננת צריכה לשבת יציב על הכוס. אם אתם מנערים משקאות עם הדרים, מסננת תה קטנה ודקה מתחת תתפוס ציפה ושברי קרח.
+במודעה חפשו נירוסטה 18/8 או 304, את המשקל של שתי הכוסות, ותמונה שלהן נעולות יחד. כוסות קלות מדי מתעקמות ונוזלות. במסננת הותורן, זו עם הקפיץ, הקפיץ צריך להיות צפוף והמסננת צריכה לשבת יציב על הכוס. אם אתם מנערים משקאות עם הדרים, מסננת תה קטנה ודקה מתחת תתפוס את עיסת הפרי ושברי קרח.
 
 כף בר של 30 ס״מ בערך מגיעה לתחתית הכוס הגדולה, שיכולה לשמש גם ככוס ערבוב.`,
       },
@@ -68,12 +68,12 @@ A 5 cm cube has less surface for its weight than a handful of small ones, so it 
       body: {
         en: `Copper mugs look good and belong with a Moscow Mule, but lime juice is acidic. Minnesota's food code, for one, bars restaurants from using copper with food that has a pH below 6, naming fruit juice and wine [6]. Buy a mug lined with stainless steel or nickel. If a listing says "100% pure copper" with no lining, keep it for decoration.
 
-Old or second-hand crystal may contain lead. In a study published in The Lancet, port kept in crystal decanters went from 89 to 3,518 micrograms of lead per litre over four months [7]. Store spirits in their own bottle, and look for glasses described as lead-free.
+Lead crystal leaches lead into what it holds. In a study published in The Lancet, port kept in crystal decanters went from 89 to 3,518 micrograms of lead per litre over four months [7]. Store spirits in their own bottle, and look for glasses described as lead-free.
 
 Some sours call for egg white. The US FDA advises pasteurised eggs or egg products for anything served raw or undercooked [8].`,
         he: `ספלי נחושת נראים טוב והולכים עם מוסקו מיול, אבל מיץ ליים הוא חומצי. תקנות המזון של מינסוטה, למשל, אוסרות על מסעדות להשתמש בנחושת עם מזון שה-pH שלו נמוך מ-6, ומזכירות מיץ פירות ויין [6]. קנו ספל עם ציפוי פנימי מנירוסטה או מניקל. אם כתוב ״100% נחושת״ ואין ציפוי, השאירו אותו לקישוט.
 
-בקריסטל ישן או מיד שנייה יכולה להיות עופרת. במחקר שפורסם ב-The Lancet, יין פורט שנשמר בקראפות קריסטל עלה מ-89 ל-3,518 מיקרוגרם עופרת לליטר בתוך ארבעה חודשים [7]. שמרו את האלכוהול בבקבוק המקורי, וחפשו כוסות שכתוב עליהן שהן ללא עופרת.
+קריסטל עופרת משחרר עופרת לתוך המשקה שבתוכו. במחקר שפורסם ב-The Lancet, יין פורט שנשמר בקראפות קריסטל עלה מ-89 ל-3,518 מיקרוגרם עופרת לליטר בתוך ארבעה חודשים [7]. שמרו את האלכוהול בבקבוק המקורי, וחפשו כוסות שכתוב עליהן שהן ללא עופרת.
 
 בחלק מקוקטיילי הסאוור יש חלבון ביצה. ה-FDA האמריקאי ממליץ על ביצים מפוסטרות או על מוצרי ביצה מפוסטרים לכל דבר שמוגש חי או לא מבושל עד הסוף [8].`,
       },

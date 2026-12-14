@@ -8,11 +8,11 @@ export const post: BlogPost = {
   },
   metaDesc: {
     en: 'Bowls, litter boxes, harnesses, toys, GPS trackers and life jackets: what vets and studies say, what to check on a listing, and what you can skip.',
-    he: 'קערות, ארגזי חול, רתמות, צעצועים, מעקב GPS ואפודי ציפה: מה אומרים וטרינרים ומחקרים, מה לבדוק במודעה ועל מה אפשר לוותר.',
+    he: 'קערות, ארגזי חול, רתמות, צעצועים, מכשירי מעקב GPS ואפודי ציפה: מה אומרים וטרינרים ומחקרים, מה לבדוק במודעה ועל מה אפשר לוותר.',
   },
   intro: {
     en: "Spend first on the things your pet uses every day: a bowl that is easy to wash, a litter box that is big enough, a harness that fits and a few toys too large to swallow. Cheap versions of all of these are fine if the size is right. Gadgets such as fountains, self-cleaning litter boxes and GPS trackers help some animals and do little for others, and several are sold on promises the studies don't back up.",
-    he: 'קודם משקיעים במה שהחיה משתמשת בו כל יום: קערה שקל לשטוף, ארגז חול גדול מספיק, רתמה שיושבת טוב וכמה צעצועים שאי אפשר לבלוע. גרסה זולה של כל אלה מספיקה, אם המידה נכונה. גאדג׳טים כמו מזרקת מים, ארגז חול שמנקה את עצמו או מעקב GPS עוזרים לחלק מהחיות ולאחרות כמעט לא, וחלקם נמכרים עם הבטחות שהמחקרים לא תומכים בהן.',
+    he: 'קודם משקיעים במה שהחיה משתמשת בו כל יום: קערה שקל לשטוף, ארגז חול גדול מספיק, רתמה שיושבת טוב וכמה צעצועים שאי אפשר לבלוע. גרסה זולה של כל אלה מספיקה, אם המידה נכונה. גאדג׳טים כמו מזרקת מים, ארגז חול שמנקה את עצמו או מכשיר מעקב GPS עוזרים לחלק מהחיות ולאחרות כמעט לא, וחלקם נמכרים עם הבטחות שהמחקרים לא תומכים בהן.',
   },
   sections: [
     {
@@ -23,7 +23,7 @@ export const post: BlogPost = {
 Fountains are sold as a way to make cats drink. In a study of 13 pet cats in their own homes, the cats drank only slightly more from a fountain, their urine was no more dilute, and one cat refused it altogether [2]. Buy one if your cat likes running taps. Adding water to the food, or feeding wet food, is the surer route. If you get a fountain, pick one that comes apart completely, because slime builds up in the pump, and check what replacement filters cost.`,
         he: `קערות מנירוסטה או מקרמיקה מזוגגת קל יותר לקרצף מפלסטיק, שנשרט. את קערת האוכל שמים על הרצפה. מרכז בריאות הכלב של אוניברסיטת קורנל מונה אכילה מהירה מדי, ארוחה אחת גדולה ביום וקערה מוגבהת בין הדברים שעלולים להגדיל את הסיכון להיפוך קיבה, מצב שהורג בלי ניתוח [1]. הסיכון הגבוה ביותר הוא אצל כלבים גדולים עם חזה עמוק. קערה להאטת אכילה, עם בליטות שהכלב צריך לאכול סביבן, היא דרך זולה להאריך את הארוחה. לא הוכח שהיא מונעת היפוך קיבה, ולכן כדאי גם לחלק את האוכל לשתי ארוחות. בטן נפוחה עם ניסיונות הקאה פירושה וטרינר מיד.
 
-מזרקות מים נמכרות כדרך לגרום לחתולים לשתות. במחקר על 13 חתולי בית, בבתים שלהם, החתולים שתו מהמזרקה רק קצת יותר, השתן שלהם לא היה מדולל יותר, וחתול אחד סירב לשתות ממנה בכלל [2]. קנו מזרקה אם החתול שלכם אוהב ברז פתוח. להוסיף מים לאוכל או לתת אוכל רטוב זו דרך בטוחה יותר. אם קונים, בחרו דגם שמתפרק לגמרי, כי במשאבה מצטבר ריר, ובדקו כמה עולים מסננים חלופיים.`,
+מזרקות מים נמכרות כדרך לגרום לחתולים לשתות. במחקר על 13 חתולי בית, בבתים שלהם, החתולים שתו מהמזרקה רק קצת יותר, השתן שלהם לא היה מדולל יותר, וחתול אחד סירב לשתות ממנה בכלל [2]. קנו מזרקה אם החתול שלכם אוהב ברז פתוח. להוסיף מים לאוכל או לתת אוכל רטוב זו דרך בטוחה יותר. אם קונים, בחרו דגם שמתפרק לגמרי, כי במשאבה מצטבר ציפוי רירי, ובדקו כמה עולים מסננים חלופיים.`,
       },
     },
     {
@@ -40,10 +40,10 @@ A self-cleaning box saves you scooping, and it has limits. One well-known manufa
     {
       heading: { en: 'Harness, collar and leash', he: 'רתמה, קולר ורצועה' },
       body: {
-        en: `A 2025 review of 23 studies and abstracts on dog restraints concluded that for dogs that pull, a front-clip harness that doesn't tighten offers the best balance between comfort and less pulling. Harnesses that tighten, martingale collars and head collars need more caution. For dogs that don't pull, a flat collar is fine [5].
+        en: `A 2025 review of 23 studies and abstracts on dog restraints concluded that for dogs that pull, a front-clip harness that doesn't tighten offers the best balance between comfort and less pulling. Harnesses that tighten, martingale collars and head collars need more caution. For dogs that don't pull, a flat collar is fine. Flat-faced breeds such as pugs and bulldogs are the exception: a Y-shaped or chest-strap harness that clips at the back suits them [5].
 
 So look for a ring on the chest as well as one on the back, and read the description for words like "tightens" or "no-choke loop". Measure the girth just behind the front legs and order by that number, not by breed or weight. You should be able to slide two fingers under every strap. Plastic buckles are the usual weak point: tug each one hard before the first walk, and check the stitching around the rings. Reflective stitching helps at night. A clip-on light helps more.`,
-        he: `סקירה מ-2025 של 23 מחקרים ותקצירים על ציוד הולכה לכלבים הגיעה למסקנה שלכלב שמושך, רתמה עם טבעת קדמית שלא מתהדקת נותנת את האיזון הטוב ביותר בין נוחות לפחות משיכה. ברתמות שמתהדקות, בקולר מרטינגייל ובקולר ראש צריך יותר זהירות. לכלב שלא מושך, קולר שטוח מספיק [5].
+        he: `סקירה מ-2025 של 23 מחקרים ותקצירים על ציוד הולכה לכלבים הגיעה למסקנה שלכלב שמושך, רתמה עם טבעת קדמית שלא מתהדקת נותנת את האיזון הטוב ביותר בין נוחות לפחות משיכה. ברתמות שמתהדקות, בקולר מרטינגייל ובקולר ראש צריך יותר זהירות. לכלב שלא מושך, קולר שטוח מספיק. היוצאים מן הכלל הם גזעים עם פנים שטוחות, כמו פאג ובולדוג: להם מתאימה רתמה בצורת Y או עם רצועת חזה, שמתחברת בגב [5].
 
 לכן חפשו טבעת על החזה בנוסף לזו שעל הגב, ובדקו בתיאור שהרתמה לא מתהדקת במשיכה. מדדו את היקף החזה ממש מאחורי הרגליים הקדמיות והזמינו לפי המספר הזה, לא לפי גזע או משקל. מתחת לכל רצועה צריכות להיכנס שתי אצבעות. האבזמים מפלסטיק הם בדרך כלל החלק החלש: משכו חזק כל אחד לפני הטיול הראשון, ובדקו את התפרים סביב הטבעות. תפר מחזיר אור עוזר בלילה, ופנס קטן שנתלה על הקולר עוזר יותר.`,
       },
@@ -60,12 +60,12 @@ Treat puzzles, snuffle mats and treat balls give a bored dog something to do wit
       },
     },
     {
-      heading: { en: 'GPS trackers: check for a SIM card', he: 'מעקב GPS: בדקו אם יש כרטיס SIM' },
+      heading: { en: 'GPS trackers: check for a SIM card', he: 'מכשיר מעקב GPS: בדקו אם יש כרטיס SIM' },
       body: {
         en: `A real GPS tracker has to send its position to your phone, and that takes a mobile network. Tractive, a large maker, explains that its trackers have a built-in SIM card, that the subscription pays for the data, and that they work where there is 2G or LTE coverage [7]. A small tag sold as a "GPS tracker, no subscription" is usually a Bluetooth tag. It shows a place only when a compatible phone passes near it, which is fine in a city and close to useless in open country.
 
 Before buying, look for the words SIM, LTE or 4G, check that the bands work in your country, and compare the weight with your pet's. Whichever you choose, keep the microchip registration and a tag with your phone number up to date. Neither needs a battery.`,
-        he: `מעקב GPS אמיתי צריך לשלוח את המיקום לטלפון שלכם, ובשביל זה צריך רשת סלולרית. חברת Tractive, יצרנית גדולה בתחום, מסבירה שבמכשירים שלה יש כרטיס SIM מובנה, שהמנוי מכסה את הגלישה, ושהם עובדים איפה שיש קליטת 2G או LTE [7]. תג קטן שנמכר בתור ״GPS בלי מנוי״ הוא בדרך כלל תג Bluetooth. הוא מראה מיקום רק כשטלפון מתאים עובר לידו, וזה בסדר בעיר וכמעט חסר ערך בשטח פתוח.
+        he: `מכשיר מעקב GPS אמיתי צריך לשלוח את המיקום לטלפון שלכם, ובשביל זה צריך רשת סלולרית. חברת Tractive, יצרנית גדולה בתחום, מסבירה שבמכשירים שלה יש כרטיס SIM מובנה, שהמנוי מכסה את הגלישה, ושהם עובדים איפה שיש קליטת 2G או LTE [7]. תג קטן שנמכר בתור ״GPS בלי מנוי״ הוא בדרך כלל תג Bluetooth. הוא מראה מיקום רק כשטלפון מתאים עובר לידו, וזה בסדר בעיר וכמעט חסר ערך בשטח פתוח.
 
 לפני שקונים, חפשו במודעה SIM או LTE או 4G, בדקו שהתדרים עובדים בארץ, והשוו את משקל המכשיר למשקל החיה. בכל מקרה, ודאו שהפרטים בשבב מעודכנים ושעל הקולר יש תג עם מספר הטלפון שלכם. לאלה לא צריך סוללה.`,
       },
@@ -91,7 +91,7 @@ For grooming, match the tool to the coat. A deshedding blade is for dogs with a 
       },
     },
     {
-      q: { en: 'Do pet GPS trackers need a subscription?', he: 'צריך מנוי למעקב GPS לחיות?' },
+      q: { en: 'Do pet GPS trackers need a subscription?', he: 'צריך מנוי למכשיר מעקב GPS לחיות?' },
       a: {
         en: 'If it reports live location over a mobile network, someone pays for the data, so expect a monthly or yearly plan. Bluetooth tags have no fee and a much shorter reach.',
         he: 'אם המכשיר משדר מיקום חי ברשת סלולרית, מישהו משלם על הגלישה, אז צפו למנוי חודשי או שנתי. לתג Bluetooth אין תשלום קבוע, אבל הטווח שלו קצר בהרבה.',
@@ -111,7 +111,7 @@ For grooming, match the tool to the coat. A deshedding blade is for dogs with a 
     { name: 'Front-Clip Harness', label: { en: 'Front-clip harness', he: 'רתמה עם טבעת קדמית' }, keyword: 'no pull dog harness front clip reflective', minPriceUsd: 5, titleIncludes: ['harness'], titleExcludes: ['cat', 'car', 'leash only', 'seat belt', 'costume', 'life', 'lift'] },
     { name: 'Interactive Treat Puzzle', label: { en: 'Treat puzzle', he: 'משחק חשיבה עם חטיפים' }, keyword: 'dog treat puzzle interactive', minPriceUsd: 3, titleIncludes: ['puzzle'], titleExcludes: ['jigsaw', 'kids', 'wooden', 'child'] },
     { name: 'Pet Water Fountain', label: { en: 'Water fountain', he: 'מזרקת מים' }, keyword: 'pet water fountain stainless', minPriceUsd: 10, titleIncludes: ['fountain'], titleExcludes: ['replacement', 'filters for', 'filter for', 'pump', 'cotton', 'mat'] },
-    { name: 'GPS Tracker', label: { en: 'GPS tracker with SIM', he: 'מעקב GPS עם SIM' }, keyword: '4g pet gps tracker dog collar', minPriceUsd: 15, titleIncludes: ['gps'], titleExcludes: ['case', 'holder', 'collar only', 'obd', 'airtag', 'smart watch', 'battery for', '2g'] },
+    { name: 'GPS Tracker', label: { en: 'GPS tracker with SIM', he: 'מכשיר מעקב GPS עם SIM' }, keyword: '4g pet gps tracker dog collar', minPriceUsd: 15, titleIncludes: ['gps'], titleExcludes: ['case', 'holder', 'collar only', 'obd', 'airtag', 'smart watch', 'battery for', '2g'] },
     { name: 'Pet Life Jacket', label: { en: 'Dog life jacket', he: 'אפוד ציפה לכלב' }, keyword: 'dog life jacket buoyancy', minPriceUsd: 8, titleIncludes: ['life jacket', 'life vest', 'swimming vest', 'lifejacket'], titleExcludes: ['child', 'kids', 'adult', 'human', 'inflatable boat'] },
   ],
   sources: [

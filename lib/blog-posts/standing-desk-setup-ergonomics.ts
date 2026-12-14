@@ -18,8 +18,8 @@ export const post: BlogPost = {
     {
       heading: { en: 'Desk height: measure your elbows', he: 'גובה השולחן: מודדים את המרפקים' },
       body: {
-        en: "The US workplace safety agency, OSHA, says your elbows should be at about the same height as the keyboard, with shoulders relaxed and wrists straight [1]. Its range for the elbow bend is 90 to 120 degrees [2]. That works for sitting and for standing, so you need two numbers.\n\nPut on the shoes you work in, let your upper arms hang, bend your elbows and have someone measure from the floor to the underside of your forearm. Do it once sitting and once standing. Take off the thickness of the keyboard, usually 2 to 4 cm (about 1 to 1.5 in), and you have the two desk heights you need.\n\nCompare them with the range on the listing. Many frames start too high for a short person sitting down, and simple ones stop too low for a tall person standing. Check whether the range includes the desktop, because some sellers quote the frame alone. If the lowest setting is still too high for you, raise the chair and use a footrest.",
-        he: `לפי OSHA, רשות הבטיחות בעבודה האמריקאית, המרפקים צריכים להיות בערך בגובה המקלדת, עם כתפיים רפויות ופרקי ידיים ישרים [1]. הזווית המומלצת במרפק היא 90 עד 120 מעלות [2]. זה נכון גם בישיבה וגם בעמידה, ולכן צריך שני מספרים.
+        en: "The US workplace safety agency, OSHA, says your elbows should be at about the same height as the keyboard, with shoulders relaxed and wrists straight [1]. In its neutral posture the elbows bend 90 to 120 degrees [2]. The same angles are a sensible target standing, so you need two numbers.\n\nPut on the shoes you work in, let your upper arms hang, bend your elbows and have someone measure from the floor to the underside of your forearm. Do it once sitting and once standing. Take off the thickness of the keyboard, usually 2 to 4 cm (about 1 to 1.5 in), and you have the two desk heights you need.\n\nCompare them with the range on the listing. Many frames start too high for a short person sitting down, and simple ones stop too low for a tall person standing. Check whether the range includes the desktop, because some sellers quote the frame alone. If the lowest setting is still too high for you, raise the chair and use a footrest.",
+        he: `לפי OSHA, רשות הבטיחות בעבודה האמריקאית, המרפקים צריכים להיות בערך בגובה המקלדת, עם כתפיים רפויות ופרקי ידיים ישרים [1]. בתנוחה הניטרלית שהם מתארים המרפק כפוף ב-90 עד 120 מעלות [2]. הגיוני לכוון לאותן זוויות גם בעמידה, ולכן צריך שני מספרים.
 
 תנעלו את הנעליים שאתם עובדים איתן, תשאירו את הזרועות רפויות, תכופפו את המרפקים ותבקשו ממישהו למדוד מהרצפה עד הצד התחתון של האמה. פעם אחת בישיבה ופעם אחת בעמידה. תורידו את עובי המקלדת, בדרך כלל 2 עד 4 ס״מ, ואלה שני הגבהים שהשולחן צריך להגיע אליהם.
 
@@ -43,7 +43,7 @@ export const post: BlogPost = {
         en: "Cornell suggests about 20 minutes sitting, 8 standing and 2 moving, then starting again. It adds that the exact minutes aren't critical and that standing without moving isn't enough [4]. Walking to fill a glass of water counts.\n\nThere is a sensible upper limit too. A review of 26 laboratory papers found that people reached a meaningful level of low back discomfort after 71 minutes of standing without a break on average, and after 42 minutes if they were prone to it. The authors recommend staying under 40 minutes at a stretch [5]. If you are new to it, start with ten minutes at a time and sit down when your feet or back complain.",
         he: `ההמלצה של קורנל היא בערך 20 דקות ישיבה, 8 דקות עמידה ו-2 דקות תנועה, וחוזר חלילה. הם מוסיפים שהדקות המדויקות לא קריטיות, ושעמידה בלי תנועה לא מספיקה [4]. גם ללכת למלא כוס מים נחשב.
 
-יש גם גבול עליון הגיוני. סקירה של 26 מאמרים מהמעבדה מצאה שאנשים הגיעו לאי נוחות משמעותית בגב התחתון אחרי 71 דקות עמידה רצופה בממוצע, ומי שנוטה לזה כבר אחרי 42. החוקרים ממליצים לא לעבור 40 דקות ברצף [5]. אם אתם רק מתחילים, עשר דקות בכל פעם מספיקות, ויושבים כשהרגליים או הגב מתלוננים. אין כאן מה להוכיח.`,
+יש גם גבול עליון הגיוני. סקירה של 26 מאמרים מהמעבדה מצאה שאנשים הגיעו לאי נוחות משמעותית בגב התחתון אחרי 71 דקות עמידה רצופה בממוצע, ומי שנוטה לזה כבר אחרי 42. החוקרים ממליצים לא לעבור 40 דקות ברצף [5]. אם אתם רק מתחילים, עשר דקות בכל פעם מספיקות, ויושבים כשהרגליים או הגב מתלוננים.`,
       },
     },
     {
@@ -59,7 +59,7 @@ export const post: BlogPost = {
       heading: { en: 'What goes under your feet', he: 'מה שמים מתחת לרגליים' },
       body: {
         en: "On a hard floor a mat is worth having. A review of ten studies found moderate evidence that cushioned flooring or insoles reduce discomfort in people who stand at work [7]. Thicker isn't automatically better. Canada's occupational health centre advises a mat with some give that isn't so soft you feel unsteady, with sloped edges so you don't trip, and one that doesn't slide [8]. Shoes matter as well: it recommends arch and heel support with cushioning [8].\n\nPick a mat wide enough to shift your feet on and light enough to push aside with a foot when you sit, because a chair won't roll over it.",
-        he: `על רצפה קשה, ובארץ זה כמעט תמיד אריחים, כדאי שטיח נגד עייפות. סקירה של עשרה מחקרים מצאה ראיות ברמה בינונית לכך שמשטח רך או מדרסים מקטינים את אי הנוחות אצל אנשים שעובדים בעמידה [7]. עבה יותר הוא לא בהכרח טוב יותר. המרכז הקנדי לבריאות תעסוקתית ממליץ על שטיח קצת גמיש, אבל לא רך עד שמרגישים לא יציבים, עם שוליים משופעים שלא נתקלים בהם, וכזה שלא מחליק [8]. גם הנעליים חשובות: מומלצת תמיכה בקשת ובעקב, עם ריפוד [8].
+        he: `על רצפה קשה, כמו אריחים, כדאי שטיח נגד עייפות. סקירה של עשרה מחקרים מצאה ראיות ברמה בינונית לכך שמשטח רך או מדרסים מקטינים את אי הנוחות אצל אנשים שעובדים בעמידה [7]. עבה יותר הוא לא בהכרח טוב יותר. המרכז הקנדי לבריאות תעסוקתית ממליץ על שטיח קצת גמיש, אבל לא רך עד שמרגישים לא יציבים, עם שוליים משופעים שלא נתקלים בהם, וכזה שלא מחליק [8]. גם הנעליים חשובות: מומלצת תמיכה בקשת ובעקב, עם ריפוד [8].
 
 קחו שטיח רחב מספיק כדי להזיז עליו את הרגליים, וקל מספיק כדי לדחוף אותו הצידה עם הרגל כשיושבים, כי הכיסא לא יתגלגל עליו.`,
       },
@@ -67,10 +67,10 @@ export const post: BlogPost = {
     {
       heading: { en: 'Cables and stability', he: 'כבלים ויציבות' },
       body: {
-        en: "Before the first trip up, raise the desk slowly with one hand on the cables. Every lead has to reach at full height with slack to spare. The tidy way is to fix the power strip under the desktop, so that only one cable runs down to the wall. A tray or sleeve holds the rest.\n\nCheck the rated load against what you will put on it, the desktop included. If buyers mention wobble at full height, believe them, because that is when you will be typing on it. On an electric frame, look for a setting that stops and reverses when the desk meets an obstacle, which matters with children or a window sill nearby.",
+        en: "Before the first trip up, raise the desk slowly with one hand on the cables. Every lead has to reach at full height with slack to spare. Fix the power strip under the desktop so only one cable runs to the wall. A tray or sleeve holds the rest.\n\nCheck the rated load against what you will put on it, the desktop included. If buyers mention wobble at full height, believe them: you will be typing there. On an electric frame, look for a setting that stops and reverses when the desk meets an obstacle, such as a child or a window sill. Check that the plug and voltage fit if you order from abroad.",
         he: `לפני שמרימים בפעם הראשונה, תעלו את השולחן לאט כשיד אחת על הכבלים. כל כבל צריך להגיע עד הגובה המלא ולהישאר קצת רפוי. הפתרון המסודר הוא לקבע את המפצל מתחת לפלטה, כך שרק כבל אחד יורד לקיר. תעלה או שרוול מחזיקים את השאר.
 
-תשוו את העומס המרבי למה שתשימו על השולחן, כולל הפלטה עצמה. אם קונים כותבים שהשולחן מתנדנד בגובה המלא, תאמינו להם, כי בדיוק שם תקלידו. בשלדה חשמלית חפשו מנגנון שעוצר וחוזר אחורה כשהשולחן נתקל במשהו. זה חשוב כשיש ילדים בבית או אדן חלון קרוב. תוודאו גם שהספק מיועד ל-230 וולט.`,
+תשוו את העומס המרבי למה שתשימו על השולחן, כולל הפלטה עצמה. אם קונים כותבים שהשולחן מתנדנד בגובה המלא, תאמינו להם, כי בדיוק שם תקלידו. בשלדה חשמלית חפשו מנגנון שעוצר וחוזר אחורה כשהשולחן נתקל במשהו. זה חשוב כשיש ילדים בבית או אדן חלון קרוב. אם מזמינים מחו״ל, בדקו שהתקע והמתח מתאימים.`,
       },
     },
   ],

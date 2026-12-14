@@ -11,8 +11,8 @@ export const post: BlogPost = {
     he: 'מאוורר צוואר, מגבת קירור, שמשייה ובקבוק מבודד: מה המחקרים מצאו, אילו נתונים לבדוק במודעה, ומאיזו טמפרטורה מאוורר כבר לא עוזר.',
   },
   intro: {
-    en: "Without air conditioning, the things that help most are shade, water on your skin and enough to drink. A cheap fan is a good addition up to somewhere between 32 and 40°C (90 to 104°F), depending on which health body you ask, and above that it can make you hotter. Most cooling gadgets change how hot you feel more than how hot you are. That is worth paying for on a commute, but it won't protect you in a heatwave.",
-    he: 'בלי מזגן, מה שהכי עוזר הוא צל, מים על העור ושתייה מספקת. מאוורר זול הוא תוספת טובה עד טמפרטורה מסוימת, בין 32 ל-40 מעלות, תלוי איזה גוף בריאות שואלים. מעל זה הוא עלול דווקא לחמם. רוב גאדג׳טי הקירור משנים את ההרגשה יותר משהם משנים את חום הגוף. בדרך לעבודה זה שווה את הכסף, אבל בגל חום זה לא מגן עליכם.',
+    en: "Without air conditioning, the things that help most are shade, water on your skin and enough to drink. A cheap fan helps up to about 35°C or 95°F (the CDC is stricter at 32°C, the WHO allows up to 40°C), and above that it can make you hotter. Most cooling gadgets change how hot you feel more than how hot you are. That is worth paying for on a commute, but it won't protect you in a heatwave.",
+    he: 'בלי מזגן, מה שהכי עוזר הוא צל, מים על העור ושתייה מספקת. מאוורר זול עוזר עד 35 מעלות בערך (ה-CDC האמריקאי מחמיר יותר, 32 מעלות, וארגון הבריאות העולמי מתיר עד 40). מעל זה הוא עלול דווקא לחמם. רוב גאדג׳טי הקירור משנים את ההרגשה יותר משהם משנים את חום הגוף. בדרך לעבודה זה שווה את הכסף, אבל בגל חום זה לא מגן עליכם.',
   },
   sections: [
     {
@@ -22,27 +22,27 @@ export const post: BlogPost = {
 
 A 2024 review in The Lancet Planetary Health went through the studies behind the 40°C figure. It found that above 35°C the extra evaporation is too small to bring core temperature down in any meaningful way, and advised against relying on fans past that point, especially from age 65, when people sweat less [4].
 
-So read the room temperature, not the forecast. A basic room thermometer costs little and tells you when to switch from the fan to a cool shower, or to a few hours somewhere air conditioned.`,
+So treat 35°C as the limit, and read the room temperature, not the forecast. A basic thermometer costs little. Past 35°C, switch from the fan to a cool shower or a few hours somewhere air conditioned.`,
         he: `מאוורר לא מקרר את האוויר. הוא עוזר לזיעה להתאדות, וכשהאוויר חם יותר מהעור הוא גם נושף עליכם חום. גופי הבריאות לא מסכימים איפה עובר הקו. ארגון הבריאות העולמי ממליץ להשתמש במאוורר חשמלי רק מתחת ל-40 מעלות, כי מעל זה הוא מחמם את הגוף [1]. שירות הבריאות הבריטי כותב שמאוורר יכול לעזור מתחת ל-35 מעלות [2]. ה-CDC האמריקאי מחמיר יותר מכולם: רק כשבחדר פחות מ-90 פרנהייט, בערך 32 מעלות [3].
 
 סקירה מ-2024 בכתב העת The Lancet Planetary Health בדקה את המחקרים שמאחורי המספר 40. המסקנה: מעל 35 מעלות תוספת האידוי קטנה מכדי להוריד את חום הגוף באופן משמעותי, ולכן לא כדאי לסמוך על מאוורר מעל הטמפרטורה הזאת, בעיקר מגיל 65, כשמזיעים פחות [4].
 
-לכן מסתכלים על הטמפרטורה בחדר ולא על התחזית. מדחום חדר פשוט עולה מעט, והוא יגיד לכם מתי לעבור מהמאוורר למקלחת קרירה או לכמה שעות במקום ממוזג.`,
+לכן הגבול הוא 35 מעלות, ומסתכלים על הטמפרטורה בחדר ולא על התחזית. מדחום חדר פשוט עולה מעט. כשהוא עובר את 35, עוברים מהמאוורר למקלחת פושרת או קרה, או לכמה שעות במקום ממוזג.`,
       },
     },
     {
       heading: { en: 'Neck fans and small USB fans', he: 'מאוורר צוואר ומאוורר USB קטן' },
       body: {
-        en: `A neck fan leaves your hands free and moves air over your face and throat. The temperature limits above apply to it too, and a promise of a set number of degrees cooler is advertising unless the listing says how it was measured.
+        en: `A neck fan leaves your hands free and moves air over your face and throat. The 35°C limit applies to it too, and a promise of a set number of degrees cooler is advertising unless the listing says how it was measured.
 
 On the listing, look at battery capacity next to power draw. A 4,000 mAh cell holds about 15 watt-hours, so a fan that pulls 5 W on high runs for less than three hours, whatever the headline says. That headline is usually the lowest speed. Look for the weight as well, since anything much over 300 g gets tiring on the neck, and for closed or bladeless vents if you have long hair.
 
-Cheap ones tend to fail at the battery. In October 2025 about 48,000 rechargeable waist fans were recalled in the US because the lithium-ion batteries can overheat while charging, after four reports of fans melting or catching fire [5]. Charge yours where you can see it, unplug it when it's full, and stop using it if the case swells or gets hot. For a desk, a USB fan with no battery avoids the problem.`,
-        he: `מאוורר צוואר משאיר את הידיים פנויות ומזיז אוויר על הפנים והצוואר. גם עליו חלות מגבלות הטמפרטורה שלמעלה, והבטחה למספר מדויק של מעלות פחות היא פרסום, אלא אם כתוב במודעה איך מדדו.
+The main risk with cheap rechargeable fans is the battery. In October 2025 about 48,000 rechargeable waist fans were recalled in the US because the lithium-ion batteries can overheat while charging, after four reports of fans melting or catching fire [5]. Charge yours where you can see it, unplug it when it's full, and stop using it if the case swells or gets hot. For a desk, a USB fan with no battery avoids the problem.`,
+        he: `מאוורר צוואר משאיר את הידיים פנויות ומזיז אוויר על הפנים והצוואר. גם עליו חל הגבול של 35 מעלות, והבטחה למספר מדויק של מעלות פחות היא סיסמה שיווקית, אלא אם כתוב במודעה איך מדדו.
 
 במודעה בודקים את קיבולת הסוללה ביחד עם ההספק. בסוללה של 4,000 מיליאמפר-שעה יש בערך 15 ואט-שעה, כך שמאוורר שצורך 5 ואט במהירות גבוהה יעבוד פחות משלוש שעות. זמן העבודה שכתוב בכותרת הוא בדרך כלל במהירות הנמוכה. בדקו גם משקל, כי מעל 300 גרם בערך זה כבר מעיק על הצוואר, ואם יש לכם שיער ארוך חפשו פתחים סגורים או דגם בלי להבים.
 
-בדגמים זולים הבעיה היא לרוב הסוללה. באוקטובר 2025 הוחזרו בארה״ב כ-48,000 מאווררי מותן נטענים, כי סוללות הליתיום עלולות להתחמם יותר מדי בטעינה. היו ארבעה דיווחים על מאווררים שנמסו או נדלקו [5]. טענו במקום שאתם רואים, נתקו כשהטעינה מסתיימת, והפסיקו להשתמש אם הגוף מתנפח או מתחמם. לשולחן עדיף מאוורר USB בלי סוללה, וכך הבעיה לא קיימת.`,
+הסיכון העיקרי במאווררים נטענים זולים הוא הסוללה. באוקטובר 2025 הוחזרו בארה״ב כ-48,000 מאווררי מותן נטענים, כי סוללות הליתיום עלולות להתחמם יותר מדי בטעינה. היו ארבעה דיווחים על מאווררים שנמסו או נדלקו [5]. טענו במקום שאתם רואים, נתקו כשהטעינה מסתיימת, והפסיקו להשתמש אם הגוף מתנפח או מתחמם. לשולחן עדיף מאוורר USB בלי סוללה, וכך הבעיה לא קיימת.`,
       },
     },
     {
@@ -77,7 +77,7 @@ Check the listing for a UPF 50+ rating, an opaque coated canopy and a diameter o
         en: `The WHO suggests a cup of water an hour and at least 2 to 3 litres a day in the heat [1]. With a 500 ml bottle you'd refill it four to six times, so a 1 litre (34 oz) vacuum-insulated one makes more sense if taps are scarce. Choose a mouth wide enough for ice cubes and a lid that comes apart for washing, because mould grows under fixed seals.
 
 Hours of cold on a listing are measured by the seller under conditions you don't know, often full of ice and never opened. To check yours, fill it with boiling water, leave the lid off and wait ten minutes. If the outside wall gets hot, the vacuum has failed and you should ask for a refund.`,
-        he: `ארגון הבריאות העולמי ממליץ בחום על כוס מים בשעה, ולפחות 2 עד 3 ליטר ביום [1]. בקבוק של חצי ליטר תצטרכו למלא ארבע עד שש פעמים, ולכן אם אין ברז בסביבה עדיף בקבוק ואקום של ליטר. חפשו פתח רחב שקוביות קרח נכנסות דרכו, ומכסה שמתפרק לשטיפה, כי מתחת לאטמים קבועים מצטבר עובש.
+        he: `ארגון הבריאות העולמי ממליץ לשתות כוס מים בשעה כשחם, ולפחות 2 עד 3 ליטר ביום [1]. בקבוק של חצי ליטר תצטרכו למלא ארבע עד שש פעמים, ולכן אם אין ברז בסביבה עדיף בקבוק ואקום של ליטר. חפשו פתח רחב שקוביות קרח נכנסות דרכו, ומכסה שמתפרק לשטיפה, כי מתחת לאטמים קבועים מצטבר עובש.
 
 את שעות הקור שבמודעה מדד המוכר, בתנאים שאתם לא מכירים, ולרוב כשהבקבוק מלא קרח ולא נפתח. כדי לבדוק את שלכם, מלאו אותו במים רותחים, השאירו פתוח וחכו עשר דקות. אם הדופן החיצונית מתחממת, הוואקום לא תקין וכדאי לבקש החזר.`,
       },
@@ -98,8 +98,8 @@ If you do have an air conditioner, a fan earns its keep there too. The WHO says 
     {
       q: { en: 'Do neck fans actually cool you down?', he: 'מאוורר צוואר באמת מקרר?' },
       a: {
-        en: 'They help sweat evaporate from your face and neck, so you feel cooler. Expect comfort in warm weather, not protection in extreme heat, and expect less when it is humid.',
-        he: 'הוא עוזר לזיעה להתאדות מהפנים ומהצוואר, ולכן מרגישים קריר יותר. זה נוח ביום חם, אבל זה לא מגן בחום קיצוני, ובלחות ההשפעה קטנה יותר.',
+        en: 'They help sweat evaporate from your face and neck, so you feel cooler. Expect comfort in warm weather, and less of it when it is humid. Above about 35°C, do not rely on one, because it can make you hotter.',
+        he: 'הוא עוזר לזיעה להתאדות מהפנים ומהצוואר, ולכן מרגישים קריר יותר. זה נוח ביום חם, ובלחות ההשפעה קטנה יותר. מעל 35 מעלות בערך לא סומכים עליו, כי הוא עלול דווקא לחמם.',
       },
     },
     {
