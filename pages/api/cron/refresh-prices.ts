@@ -7,7 +7,8 @@ const DEADLINE_MS = 240_000;
 /** Below the in-flight cap in lib/aliexpress.ts, and gentle on the app key that live page views share. */
 const CONCURRENCY = 4;
 const PER_RUN = 3000;
-const PER_CALL = 4;
+/** AliExpress quotes about a fifth of products lower when ids share a call; the product page asks for one, so this does too. */
+const PER_CALL = 1;
 /** This many unanswered calls in a row means AliExpress is refusing us, so the run stops and the next one resumes. */
 const MAX_FAILURES = 8;
 
