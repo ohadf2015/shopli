@@ -1,6 +1,7 @@
 import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE } from './landed-cost';
 import { MAX_LOW_SHARE, MIN_WRITTEN } from './trend-pick';
 import { MIN_ORDERS, MIN_RATE, type DeskRobotKind } from './desk-robots';
+import { NAV_LABELS } from './nav-labels';
 
 /** The day the sources below were last read. Pages print it; move it when they are re-read. */
 export const DESK_ROBOT_SOURCES_CHECKED = '2026-12-09';
@@ -66,7 +67,7 @@ const howEn = `every listing here has at least ${MIN_ORDERS} orders and ${MIN_RA
 const howHe = `כל מוצר כאן עם ${MIN_ORDERS} הזמנות לפחות ו-${MIN_RATE}% משוב חיובי. הבחירה שלנו היא המדורג ביותר מביניהם, עם ${MIN_WRITTEN} ביקורות כתובות לפחות, לא יותר מ-${Math.round(MAX_LOW_SHARE * 100)}% דירוגים של כוכב או שניים, ובמחיר של עד פי שניים מהמחיר האמצעי.`;
 
 const EN: DeskRobotCopy = {
-  crumb: 'AI desk robots',
+  crumb: NAV_LABELS.deskRobots.en,
   hub: {
     title: 'AI Desk Robots on AliExpress: Which Kind to Buy | Shopli',
     description: 'Desk pet robots, AI voice chat robots and AI robot toys for kids compared: what each one does, what it needs, where your voice goes, and the listing we would buy today.',
@@ -173,7 +174,7 @@ const EN: DeskRobotCopy = {
 };
 
 const HE: DeskRobotCopy = {
-  crumb: 'רובוטים שולחניים עם בינה מלאכותית',
+  crumb: NAV_LABELS.deskRobots.he,
   hub: {
     title: 'רובוט שולחני עם בינה מלאכותית מאליאקספרס: איזה לקנות | Shopli',
     description: 'רובוט חיית מחמד לשולחן, רובוט שיחה קולי וצעצוע רובוט לילדים: מה כל אחד עושה, מה הוא צריך, לאן הקול שלכם הולך, ואיזה מוצר היינו קונים היום.',

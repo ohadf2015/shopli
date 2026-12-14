@@ -1,11 +1,8 @@
 import { deskRobotPath, isDeskRobotRegion } from '../lib/desk-robots';
-import { deskRobotCopy } from '../lib/desk-robot-copy';
 import { popcornPath } from '../lib/popcorn-path';
-import { popcornCopy } from '../lib/popcorn-copy';
+import { NAV_LABELS } from '../lib/nav-labels';
 import Link from 'next/link';
 import { getRegion, RegionCode } from '../lib/regions';
-import { winterCopy } from '../lib/winter';
-import { giftCopy, isGiftLang } from '../lib/gifts';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 
@@ -165,15 +162,15 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
   const base = `/${region.code}`;
 
   const links = [
-    { href: `${base}/winter`, label: winterCopy(lang).nav },
-    ...(isGiftLang(lang) ? [{ href: `${base}/gifts`, label: giftCopy(lang).nav }] : []),
+    { href: `${base}/winter`, label: NAV_LABELS.winter[lang] },
+    { href: `${base}/gifts`, label: NAV_LABELS.gifts[lang] },
     { href: `${base}/trending`, label: t.trending },
     { href: `${base}/compare`, label: t.compare },
     { href: `${base}/blog`, label: t.guides },
     { href: `/deals?region=${currentRegion}`, label: t.deals },
     { href: `${base}/wishlist`, label: t.wishlist },
-    { href: popcornPath(region.code), label: popcornCopy(lang).name },
-    ...(isDeskRobotRegion(region.code) ? [{ href: deskRobotPath(region.code), label: deskRobotCopy(lang).crumb }] : []),
+    { href: popcornPath(region.code), label: NAV_LABELS.popcorn[lang] },
+    ...(isDeskRobotRegion(region.code) ? [{ href: deskRobotPath(region.code), label: NAV_LABELS.deskRobots[lang === 'he' ? 'he' : 'en'] }] : []),
   ];
 
   const legalLinks = [

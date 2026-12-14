@@ -1,5 +1,6 @@
 import type { SlotRule } from './slot-match';
 import { inWindow } from './trend-calendar';
+import { NAV_LABELS } from './nav-labels';
 
 /** Gift edits are written in all seven site languages, so every region gets the pages. */
 export type GiftLang = 'en' | 'he' | 'fr' | 'de' | 'es' | 'it' | 'ru';
@@ -580,7 +581,7 @@ export const GIFT_COPY: Record<GiftLang, {
   homeRow: string; homeRowSub: string;
 }> = {
   en: {
-    nav: 'Gift edits',
+    nav: NAV_LABELS.gifts.en,
     hubTitle: 'Gift edits by theme, with real AliExpress prices | Shopli',
     hubMeta: 'Cameras, projectors, winter comfort, small toys, lights, beauty tools, pet toys and creator gear. Every pick links to AliExpress with the price record Shopli keeps.',
     hubH1: 'Gift edits',
@@ -603,7 +604,7 @@ export const GIFT_COPY: Record<GiftLang, {
     homeRowSub: 'Themed pages with live AliExpress picks',
   },
   he: {
-    nav: 'מתנות לפי נושא',
+    nav: NAV_LABELS.gifts.he,
     hubTitle: 'מתנות לפי נושא, עם מחירים אמיתיים מאליאקספרס | שופלי',
     hubMeta: 'מצלמות, מקרנים, חורף חם, צעצועים קטנים, אורות, כלי יופי, צעצועי חיות וציוד יוצרים. כל בחירה מקשרת לאליאקספרס עם היסטוריית המחיר ששופלי שומרת.',
     hubH1: 'מתנות לפי נושא',
@@ -626,7 +627,7 @@ export const GIFT_COPY: Record<GiftLang, {
     homeRowSub: 'דפי נושא עם בחירות חיות מאליאקספרס',
   },
   fr: {
-    nav: 'Idées cadeaux par thème',
+    nav: NAV_LABELS.gifts.fr,
     hubTitle: 'Idées cadeaux par thème, aux prix réels AliExpress | Shopli',
     hubMeta: 'Appareils photo, projecteurs, confort d’hiver, petits jouets, lumières, outils beauté, jouets pour animaux et matériel de créateur. Chaque sélection renvoie vers AliExpress avec l’historique de prix que Shopli conserve.',
     hubH1: 'Idées cadeaux par thème',
@@ -649,7 +650,7 @@ export const GIFT_COPY: Record<GiftLang, {
     homeRowSub: 'Des pages thématiques avec des sélections AliExpress en direct',
   },
   de: {
-    nav: 'Geschenkideen',
+    nav: NAV_LABELS.gifts.de,
     hubTitle: 'Geschenkideen nach Thema, mit echten AliExpress-Preisen | Shopli',
     hubMeta: 'Kameras, Projektoren, Winterkomfort, kleines Spielzeug, Lichter, Beauty-Tools, Tierspielzeug und Creator-Ausrüstung. Jede Auswahl verlinkt zu AliExpress mit dem Preisverlauf, den Shopli führt.',
     hubH1: 'Geschenkideen',
@@ -672,7 +673,7 @@ export const GIFT_COPY: Record<GiftLang, {
     homeRowSub: 'Themenseiten mit aktuellen AliExpress-Auswahlen',
   },
   es: {
-    nav: 'Ideas de regalo',
+    nav: NAV_LABELS.gifts.es,
     hubTitle: 'Ideas de regalo por tema, con precios reales de AliExpress | Shopli',
     hubMeta: 'Cámaras, proyectores, confort de invierno, juguetes pequeños, luces, herramientas de belleza, juguetes para mascotas y equipo de creador. Cada elección enlaza a AliExpress con el historial de precios que guarda Shopli.',
     hubH1: 'Ideas de regalo',
@@ -695,7 +696,7 @@ export const GIFT_COPY: Record<GiftLang, {
     homeRowSub: 'Páginas temáticas con elecciones en directo de AliExpress',
   },
   it: {
-    nav: 'Idee regalo',
+    nav: NAV_LABELS.gifts.it,
     hubTitle: 'Idee regalo per tema, con prezzi reali di AliExpress | Shopli',
     hubMeta: 'Fotocamere, proiettori, comfort invernale, piccoli giochi, luci, strumenti di bellezza, giochi per animali e attrezzatura da creator. Ogni scelta rimanda ad AliExpress con lo storico dei prezzi che Shopli conserva.',
     hubH1: 'Idee regalo',
@@ -718,7 +719,7 @@ export const GIFT_COPY: Record<GiftLang, {
     homeRowSub: 'Pagine tematiche con scelte live da AliExpress',
   },
   ru: {
-    nav: 'Идеи подарков',
+    nav: NAV_LABELS.gifts.ru,
     hubTitle: 'Идеи подарков по темам, с реальными ценами AliExpress | Shopli',
     hubMeta: 'Камеры, проекторы, уют на зиму, маленькие игрушки, огни, бьюти-гаджеты, игрушки для питомцев и оборудование для блогеров. Каждая подборка ведёт на AliExpress с историей цен, которую ведёт Shopli.',
     hubH1: 'Идеи подарков',

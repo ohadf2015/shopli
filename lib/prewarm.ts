@@ -4,6 +4,7 @@ import { comparisonServes, comparisons } from './comparisons';
 import { ALL_REGIONS } from './regions';
 import { COLLECTION_CONTENT } from './collection-content';
 import { liveGiftThemes } from './gifts';
+import { allBlogPostsLive, blogPostNativeRegions } from './blog';
 
 /**
  * Pages whose first render is a slow chain of live AliExpress searches (mood
@@ -54,6 +55,18 @@ const TICK_MS = 15 * 60_000;
 export function answerWarmPaths(now: number): string[] {
   const tick = Math.floor(now / TICK_MS);
   return tick % 5 === 0 ? US_UK_PATHS.map((p) => `${p}?warm=${tick}`) : [];
+}
+
+const GUIDES_PER_TICK = 6;
+
+/**
+ * Guides are static pages that rebuild behind a visit, so a quiet one would keep its prices for weeks.
+ * A few per tick walks every guide in its own language a few times a day.
+ */
+export async function guideWarmPaths(now: number): Promise<string[]> {
+  const all = (await allBlogPostsLive()).flatMap((p) => blogPostNativeRegions(p).map((r) => `/${r}/blog/${p.slug}`));
+  const start = (Math.floor(now / TICK_MS) * GUIDES_PER_TICK) % all.length;
+  return [...all, ...all].slice(start, start + GUIDES_PER_TICK);
 }
 
 /** A new deployment empties the CDN; a MISS on the first page means everything is cold again. */

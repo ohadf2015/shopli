@@ -121,3 +121,30 @@ export async function writeApiCache(key: string, method: string, body: any): Pro
     if (Math.random() < 0.01) await sql`DELETE FROM api_cache WHERE expires_at < now() - interval '1 day'`;
   })(), undefined);
 }
+
+/**
+ * A page's resolved listings as of its last complete render, so a build can ship the page with its
+ * products in it without asking AliExpress. Same table; kept for `days`, then the cleanup above removes it.
+ */
+export async function writeSnapshot(key: string, body: unknown, days = 1): Promise<void> {
+  const sql = db();
+  if (!sql) return;
+  await capped((async () => {
+    if (!(await ensureTable(sql))) return;
+    await sql`
+      INSERT INTO api_cache (key, body, expires_at)
+      VALUES (${key}, ${JSON.stringify(body)}::jsonb, now() + make_interval(days => ${days}))
+      ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, expires_at = EXCLUDED.expires_at`;
+  })(), undefined, 2000);
+}
+
+/** Unexpired snapshots whose key starts with `prefix`. */
+export async function readSnapshots(prefix: string): Promise<Map<string, any>> {
+  const sql = db();
+  if (!sql) return new Map();
+  const rows: Array<{ key: string; body: any }> = await capped((async () => {
+    if (!(await ensureTable(sql))) return [];
+    return sql`SELECT key, body FROM api_cache WHERE starts_with(key, ${prefix}) AND expires_at > now()`;
+  })(), [], 5000);
+  return new Map(rows.map((r) => [r.key, r.body]));
+}
