@@ -28,8 +28,12 @@ export interface SlotRule {
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // A digit counts as a boundary too, so "mah" matches "20000mAh".
+const patterns = new Map<string, RegExp>();
+
 function hasWordStart(title: string, needle: string): boolean {
-  return new RegExp(`(^|[^a-z])${escape(needle.toLowerCase())}`).test(title);
+  let re = patterns.get(needle);
+  if (!re) patterns.set(needle, (re = new RegExp(`(^|[^a-z])${escape(needle.toLowerCase())}`)));
+  return re.test(title);
 }
 
 export function slotMatches(title: string | undefined, rule: SlotRule): boolean {

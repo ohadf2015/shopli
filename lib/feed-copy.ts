@@ -6,6 +6,8 @@
  * from the module that computes with it, see `FeedNumbers` in lib/feed.ts.
  */
 
+import { ruSales } from './ru-plural';
+
 export type FeedLang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 export type FeedChipId = 'all' | 'drops' | 'fast' | 'under' | 'top';
 
@@ -40,7 +42,8 @@ export interface FeedCopy {
   shown: (count: number) => string;
   /** Card text */
   usually: (amount: string) => string;
-  soldDay: (n: string) => string;
+  /** The formatted number, and the number itself for languages whose noun depends on it. */
+  soldDay: (n: string, count: number) => string;
   surge: (x: string) => string;
   bestSeller: string;
   lowest: (days: number) => string;
@@ -225,7 +228,7 @@ const COPY: Record<FeedLang, FeedCopy> = {
     empty: 'Сейчас нет предложений для этого фильтра. Попробуйте другой.',
     shown: (c) => `Показано предложений: ${c}`,
     usually: (a) => `Обычно ~${a}`,
-    soldDay: (n) => `${n} продаж в день`,
+    soldDay: (n, count) => `${n} ${ruSales(count)} в день`,
     surge: (x) => `в ${x} раза больше заказов`,
     bestSeller: 'Бестселлер',
     lowest: (d) => `Минимум за ${d} дн.`,

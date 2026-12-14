@@ -47,7 +47,7 @@ type AnalyticsWindow = Pick<Window, 'posthog' | 'gr' | 'gtag'> & {
 
 export type PageType =
   | 'home' | 'product' | 'search' | 'guide' | 'compare' | 'mood' | 'collection' | 'wishlist'
-  | 'trending' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'deck' | 'other';
+  | 'trending' | 'trend' | 'game' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'deck' | 'other';
 
 /** What kind of page a path is, so every event can be split by page type. */
 /**
@@ -92,6 +92,8 @@ export function pageType(path: string): PageType {
   if (rest.startsWith('/collection')) return 'collection';
   if (rest === '/wishlist') return 'wishlist';
   if (rest === '/trending') return 'trending';
+  if (rest === '/game') return 'game';
+  if (rest === '/trend' || rest.startsWith('/trend/')) return 'trend';
   if (rest.startsWith('/weekly')) return 'weekly';
   if (rest === '/deals' || rest === '/sales' || rest === '/winter' || rest.startsWith('/aliexpress-12-12')) return 'deals';
   if (rest.startsWith('/landed')) return 'landed_cost';

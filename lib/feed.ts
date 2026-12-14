@@ -140,7 +140,7 @@ export function toFeedCard(p: Pick, lang: string, sym: string, locale: string, s
     imageUrl: p.imageUrl || '',
     ...(p.videoUrl ? { videoUrl: p.videoUrl } : {}),
     price: p.price,
-    why: drop ? t.usually(`${sym}${usual.toFixed(2)}`) : t.soldDay(nf(p.recentPerDay)),
+    why: drop ? t.usually(`${sym}${usual.toFixed(2)}`) : t.soldDay(nf(p.recentPerDay), Math.round(p.recentPerDay)),
     badge: drop ? `−${p.dropPct}%` : p.reason === 'surging' ? t.surge(p.surge.toFixed(1)) : t.bestSeller,
     tone: drop ? 'drop' : 'hot',
     stars,

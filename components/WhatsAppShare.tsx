@@ -16,6 +16,8 @@ interface WhatsAppShareProps {
   /** Visual weight: filled (green primary-weight) or text (secondary link) */
   variant?: 'filled' | 'text';
   iconOnly?: boolean;
+  /** Called when the share link is tapped, for the page's own analytics. */
+  onShare?: () => void;
 }
 
 const LABELS: Record<string, string> = {
@@ -37,6 +39,7 @@ export default function WhatsAppShare({
   size = 'sm',
   variant = 'filled',
   iconOnly = false,
+  onShare,
 }: WhatsAppShareProps) {
   const text = description
     ? `${title} — ${description}\n\n${url}`
@@ -65,6 +68,7 @@ export default function WhatsAppShare({
       style={filledStyle}
       aria-label={iconOnly ? LABELS[locale] || LABELS.en : undefined}
       onClick={(e) => {
+        try { onShare?.(); } catch {}
         // Track share event
         try {
           if (typeof window !== 'undefined' && (window as any).gtag) {

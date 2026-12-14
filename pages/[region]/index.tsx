@@ -20,6 +20,7 @@ import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 import { tileBg } from '../../lib/tile';
 import GiftEditsRow from '../../components/GiftEditsRow';
+import HomeExploreTiles from '../../components/HomeExploreTiles';
 import HomeFeed, { type HomeFeedProps } from '../../components/HomeFeed';
 import DealStrip from '../../components/DealStrip';
 import { headlineTitle } from '../../lib/titles';
@@ -384,6 +385,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         )}
 
         <GiftEditsRow region={region} lang={config.lang} rtl={rtl} />
+        <HomeExploreTiles region={region} lang={config.lang} rtl={rtl} />
 
         {chips.length > 0 && (
           <section aria-labelledby="browse" className="flex flex-col gap-3">
