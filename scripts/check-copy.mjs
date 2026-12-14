@@ -86,7 +86,8 @@ for (const dir of SCAN) {
     if (SKIP.some((re) => re.test(file))) continue;
     const src = readFileSync(full, 'utf8');
     scanLines(file, stripComments(src), TEXT_RULES);
-    scanLines(file, src, FILE_RULES);
+    // An escaped line break is whitespace, not a Latin "n" glued to the next Hebrew word.
+    scanLines(file, src.replace(/\\n/g, '  '), FILE_RULES);
 
     const budget = LINE_BUDGETS[file];
     const lines = src.split('\n').length;

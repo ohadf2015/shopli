@@ -10,8 +10,8 @@ test('a post written in en and he is native only where those are the language', 
 });
 
 test('a title-only translation does not count as the post being in that language', () => {
-  const p = getBlogPost('best-power-bank-guide-2026')!;
-  assert.ok(p.title.de);
+  const full = getBlogPost('best-power-bank-guide-2026')!;
+  const p = { ...full, title: { ...full.title, de: 'Titel' }, intro: { ...full.intro, de: 'Einleitung' } };
   assert.ok(!blogPostNativeRegions(p).includes('de'));
 });
 
