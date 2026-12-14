@@ -33,6 +33,7 @@ import {
 } from './trend-store';
 import {
   buildPrompt,
+  RISING,
   checkDraft,
   chooseListings,
   parseDraft,
@@ -171,7 +172,7 @@ const takenSlugs = async (sql: any, except?: string) =>
 
 /** A topic can carry a comparison: a product type, seen rising in search or across two or more listings. */
 export const worthWriting = (t: RadarTopic) =>
-  t.action === 'write' && !deviceOnly(t.topic) && looksLikeProduct(t.topic, new Set()) && (!!t.search || t.sales.products >= 2);
+  t.action === 'write' && !deviceOnly(t.topic) && looksLikeProduct(t.topic, new Set()) && ((t.search?.growth ?? 0) >= RISING || t.sales.products >= 2);
 
 /** The best unwritten topics in each region, best score first. */
 async function nextTopics(sql: any, perRegion = 1): Promise<RadarTopic[]> {
@@ -183,11 +184,11 @@ async function nextTopics(sql: any, perRegion = 1): Promise<RadarTopic[]> {
   return ranked.sort((a, b) => b.score - a.score);
 }
 
-/** The published guide most in need of fresh numbers: past REFRESH_DAYS, most clicked first. */
-async function nextRefresh(sql: any): Promise<{ topic: RadarTopic; slug: string } | null> {
+/** The published guide most in need of fresh numbers: past REFRESH_DAYS, most clicked first. Or the one named by `slug`. */
+async function nextRefresh(sql: any, slug?: string): Promise<{ topic: RadarTopic; slug: string } | null> {
   const clicks = await articleClicks(sql);
   const next = (await listArticles(sql))
-    .filter((a) => a.status === 'published' && Date.now() - new Date(a.refreshedAt || a.publishedAt || a.createdAt).getTime() > REFRESH_DAYS * 86400000)
+    .filter((a) => a.status === 'published' && (slug ? a.slug === slug : Date.now() - new Date(a.refreshedAt || a.publishedAt || a.createdAt).getTime() > REFRESH_DAYS * 86400000))
     .sort((a, b) => (clicks.get(`${b.region}/${b.slug}`) ?? 0) - (clicks.get(`${a.region}/${a.slug}`) ?? 0))[0];
   if (!next) return null;
   const found = (await radarFor(sql, next.region, 200)).find((t) => t.topic === next.topic);
@@ -208,18 +209,18 @@ const publishedSince = async (sql: any, days: number) =>
 export interface DeskJob { topic: string; region: string; slug?: string; why: string[]; facts: ArticleFacts; system: string; user: string }
 
 /** The next guide for the writing desk (desk/guides.mjs): the facts, and the instruction to write from them. Null when today's guides are done. */
-export async function deskJob(sql: any): Promise<DeskJob | null> {
+export async function deskJob(sql: any, redo?: string): Promise<DeskJob | null> {
   const job = async (topic: RadarTopic, slug?: string): Promise<DeskJob | null> => {
     const facts = await gatherFacts(sql, topic, await takenSlugs(sql, slug));
     return facts.listings.length < 3 ? null : { topic: topic.topic, region: topic.region, slug, why: topic.why, facts, ...buildPrompt(facts) };
   };
-  if ((await publishedSince(sql, 0.9)) < MAX_GUIDES_PER_DAY) {
+  if (!redo && (await publishedSince(sql, 0.9)) < MAX_GUIDES_PER_DAY) {
     for (const topic of (await nextTopics(sql, 3)).slice(0, 6)) {
       const j = await job(topic);
       if (j) return j;
     }
   }
-  const due = await nextRefresh(sql);
+  const due = await nextRefresh(sql, redo);
   return due && job(due.topic, due.slug);
 }
 

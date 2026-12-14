@@ -99,6 +99,10 @@ export const BANNED: RegExp[] = [
   /we (tested|tried|used)/i, /hands[- ]on/i, /in our (test|testing)/i,
   /מובטח/, /הכי טוב בעולם/, /לא רעיל/, /garanti/i, /garantiert/i, /garantizado/i, /garantito/i, /гарант/i,
 ];
+/** Search this many times its usual level is a rise worth writing about. */
+export const RISING = 1.2;
+/** Talk about our own measuring, which a shopper has no use for. */
+export const DATA_TALK = /\b(sample reviews?|search interest|(daily|price) readings?|price history|order tracking|our data|the (facts|dataset)|times (prior|previous|the (prior|previous)) weeks)\b/i;
 /** Other shops are not named; the guide states the rule and links the listing. */
 export const OTHER_SHOPS = /\b(amazon|temu|shein|ebay|etsy|walmart|target|wish\.com|five below|tiktok shop)\b/i;
 
@@ -247,6 +251,8 @@ export function checkDraft(d: ArticleDraft, f: ArticleFacts): GateResult {
   if (unknown.length) p.push(`numbers not in the measurements: ${[...new Set(unknown)].slice(0, 6).join(', ')}`);
   for (const re of BANNED) if (re.test(prose)) p.push(`uses a claim we cannot check: ${re.source}`);
   if (OTHER_SHOPS.test(prose)) p.push('names another shop');
+  const talk = DATA_TALK.exec(prose);
+  if (talk) p.push(`talks about our measurements instead of the product: "${talk[0]}"`);
   // Review counts in prose would be the model's own tally; the table carries ours.
   if (/\b\d+ (of|out of) (the )?\d+ (recent )?(written )?(reviews|reviewers|buyers)\b/i.test(prose)) p.push('counts reviews in the text');
   if (/https?:\/\/|www\./i.test(prose)) p.push('contains a link');
@@ -352,7 +358,8 @@ export function buildPrompt(f: ArticleFacts): { system: string; user: string } {
   const system = [
     `You write buying guides for Shopli, a site that compares AliExpress listings and links to them. Write in ${language} only, for shoppers in region "${f.region}".`,
     'Use only the facts in the message. Every price, count, percentage and date you write must appear in the facts. Do not add numbers from memory. Small counts like "two minutes" or section numbers are fine.',
-    'Be honest and useful: what the product is, why people want it now, how to choose, what buyers praise and complain about, who should skip it, safety where it matters (small parts, children, heat, batteries, skin), and what it costs. Say plainly when the evidence is thin.',
+    'Be honest and useful: what the product is, why people want it now, how to choose, what buyers praise and complain about, who should skip it, safety where it matters (small parts, children, heat, batteries, skin), and what it costs. Say plainly when few people have reviewed a listing.',
+    'Write about the products, never about the facts you were given: no search interest, readings, tracking or sample, and nothing about what we do not know. A topic with no price history simply goes without one. When the facts show people are buying more of it lately, say that in plain words.',
     'Never claim we tested or used a product. Never say guaranteed, non-toxic, risk-free or anything we cannot check. Do not name any other shop or website. No links, no arrows, no stacked dots. Whole sentences.',
     'Open the intro with the answer a shopper needs, in one or two sentences, then the context. Each section body is two to four short paragraphs worth of text (300 to 900 characters). FAQ answers are one to three sentences that stand on their own, because AI assistants quote them.',
     'Do not count reviews in the text ("5 of 20 reviewers"): say what buyers raise in words, because the comparison table shows our own counts.',
@@ -364,19 +371,17 @@ export function buildPrompt(f: ArticleFacts): { system: string; user: string } {
   const facts = {
     topic: f.topic,
     measured_on: f.measuredOn,
-    search_interest: f.search
-      ? { country: f.search.country, now_vs_weeks_before: f.search.growth, started_rising_on: f.search.startedOn }
-      : null,
-    orders_per_day_across_listings: f.sales ? { this_week: f.sales.perDayNow, week_before: f.sales.perDayBefore, listings: f.sales.products } : null,
-    recent_tiktok_clips: f.clips ? { count: f.clips.count, views_a_day_of_the_most_watched: f.clips.topViewsPerDay } : null,
+    ...(f.search && f.search.growth >= RISING ? { search_interest: { country: f.search.country, now_vs_weeks_before: f.search.growth, started_rising_on: f.search.startedOn } } : {}),
+    ...(f.sales ? { orders_per_day_across_listings: { this_week: f.sales.perDayNow, week_before: f.sales.perDayBefore, listings: f.sales.products } } : {}),
+    ...(f.clips ? { recent_tiktok_clips: { count: f.clips.count, views_a_day_of_the_most_watched: f.clips.topViewsPerDay } } : {}),
     listings: f.listings.map((l) => ({
       productId: l.id,
       title: l.title,
       price: formatPrice(l.price, l.currency, f.lang),
       orders_lifetime: l.volume,
-      our_daily_readings: l.tracked
-        ? { days: l.tracked.days, lowest_price: formatPrice(l.tracked.lowest, l.currency, f.lang), highest_price: formatPrice(l.tracked.highest, l.currency, f.lang), sold_a_day: l.tracked.perDay }
-        : null,
+      ...(l.tracked
+        ? { last_month: { days: l.tracked.days, lowest_price: formatPrice(l.tracked.lowest, l.currency, f.lang), highest_price: formatPrice(l.tracked.highest, l.currency, f.lang), sold_a_day: l.tracked.perDay } }
+        : {}),
       seller: l.shopName,
       ratings: l.reviews ? { count: l.reviews.ratingCount, average_stars: l.reviews.avgStars, stars_1_to_5: l.reviews.histogram, percent_4_or_5_stars: goodShare(l) } : null,
       sample_reviews: (l.reviews?.sample ?? []).map((r) => ({ id: r.id, stars: r.stars, text: r.text.slice(0, 400) })),

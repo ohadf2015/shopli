@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Writes the site's next buying guides from the facts it measured. The site picks the topic and runs the publishing gate;
 // one model writes, another family reads it against the facts, and every gate problem goes back to the writer.
-// usage: node desk/guides.mjs [--dry] [--max N]
+// usage: node desk/guides.mjs [--dry] [--max N] [--redo slug]
 import { ask, CRITIC, list, obj, quota, site, str } from './lib.mjs';
 
 const DRY = process.argv.includes('--dry');
 const MAX = process.argv.includes('--max') ? Number(process.argv[process.argv.indexOf('--max') + 1]) : 2;
+const REDO = process.argv.includes('--redo') ? process.argv[process.argv.indexOf('--redo') + 1] : '';
 const TRIES = 3;
 
 const theme = list(obj({ text: str, reviewIds: list(str) }));
@@ -22,7 +23,7 @@ const STYLE = `How it should read:
 - Like a friend who looked at the listings and the reviews and tells you which one to get and what to watch for. Concrete: name the listing, the price, the complaint.
 - The title says what the shopper gets, under 75 characters. The meta description is 90 to 160 characters. The intro is at least 260 characters and gives the pick in its first sentence.
 - No "X is not Y, it is Z", no rhetorical questions, no slogans, no groups of three for rhythm, no closing paragraph that sums everything up, no dashes as pauses.
-- If the reviews disagree or are few, say so. Use the price readings over time when they show a shopper should wait or buy.
+- If the reviews disagree or are few, say so. Use last month's prices when they show a shopper should wait or buy.
 - A buyer quote is copied character by character from one sample review, in its own language, or left out.
 - Every number must be in the facts exactly. Do no arithmetic of your own.
 - Specs come from the listing titles only. Write "not stated" in the article's language when a title does not say.`;
@@ -47,8 +48,8 @@ async function passing(job, draft) {
 }
 
 if ((quota().gemini ?? 0) < 15) { console.log('agy signed out or under 15% left, nothing written'); process.exit(0); }
-for (let n = 0; n < MAX; n++) {
-  const { job } = await site('/api/admin/trend-desk');
+for (let n = 0; n < (REDO ? 1 : MAX); n++) {
+  const { job } = await site(`/api/admin/trend-desk${REDO ? `?slug=${REDO}` : ''}`);
   if (!job) { console.log('no guide due'); break; }
   console.log(`${job.region} "${job.topic}"${job.slug ? ` refresh ${job.slug}` : ''}: ${job.why.join(', ')}`);
   let best = await passing(job, write(job));
