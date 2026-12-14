@@ -67,7 +67,7 @@ Airlines can be stricter. El Al's battery table allows one power bank per passen
         en: `A magnetic bank snaps onto the back of the phone, needs no cable and lets you keep using the screen. The cost is heat. University of Warwick researchers charged a phone three ways: with a cable it stayed at 27°C (81°F) or below, while on a wireless pad it peaked at 30.5°C (87°F), and it stayed hot for more than twice as long when the coils were badly aligned [8]. Energy lost as heat never reaches your battery, and batteries kept above 30°C risk a shorter life [8].
 
 So treat a magnetic bank as a top-up you will really carry, make sure the magnets line up with your phone or its case, and pick one that also has a USB-C port for days when you need every bit of the capacity.`,
-        he: `מטען מגנטי נצמד לגב הטלפון, לא צריך כבל, ואפשר להמשיך להשתמש במסך. המחיר הוא חום. חוקרים מאוניברסיטת Warwick טענו טלפון בשלוש דרכים: עם כבל הוא לא עבר 27 מעלות, ובטעינה אלחוטית הגיע ל-30.5 מעלות. כשהטלפון לא ישב במקום הנכון על המשטח, הוא נשאר חם יותר מפי שניים זמן [8]. אנרגיה שהופכת לחום לא מגיעה לסוללה, וסוללה שנמצאת מעל 30 מעלות עלולה להחזיק פחות שנים [8].
+        he: `מטען מגנטי נצמד לגב הטלפון, לא צריך כבל, ואפשר להמשיך להשתמש במסך. המחיר הוא חום. חוקרים מאוניברסיטת Warwick טענו טלפון בשלוש דרכים: עם כבל הוא לא עבר 27 מעלות, ובטעינה אלחוטית הגיע ל-30.5 מעלות. כשהטלפון לא היה מיושר על המשטח, הוא נשאר חם למשך יותר מפי שניים זמן: 125 דקות לעומת 55 [8]. אנרגיה שהופכת לחום לא מגיעה לסוללה, וסוללה שנמצאת מעל 30 מעלות עלולה להחזיק פחות שנים [8].
 
 לכן מטען מגנטי טוב בעיקר לתוספת קטנה באמצע היום. תוודאו שהמגנטים מתאימים לטלפון או לכיסוי שלכם, וקחו דגם עם יציאת USB-C לימים שבהם צריך את כל הקיבולת.`,
       },
@@ -90,7 +90,7 @@ Safety is the other reason to buy from a brand's official store: you can look th
     {
       heading: { en: 'What it costs', he: 'כמה זה עולה' },
       body: {
-        en: 'On November 15, 2026, 20,000 mAh, 22.5 W banks from brand stores (Toocki, Essager and QOOVI) listed between ₪50 and ₪82 shipped to Israel, roughly $14-23. Laptop-grade 65 W banks and magnetic banks cost more. The cards below show the current price for your region.',
+        en: 'On November 15, 2026, 20,000 mAh, 22.5 W banks from brand stores (Toocki, Essager and QOOVI) listed between ₪50 and ₪82 shipped to Israel, roughly $15-25. Laptop-grade 65 W banks and magnetic banks cost more. The cards below show the current price for your region.',
         he: `ב-15 בנובמבר 2026 מטענים של 20,000mAh ו-22.5W מחנויות של מותגים (Toocki, Essager ו-QOOVI) הוצעו ב-50 עד 82 ש״ח כולל משלוח לישראל, הרבה מתחת לרף הפטור ממע״מ של ${DUTY_FREE_THRESHOLD_USD}$. מטענים של 65W למחשב ומטענים מגנטיים עולים יותר. בכרטיסים כאן מופיע המחיר הנוכחי.`,
       },
     },

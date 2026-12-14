@@ -34,7 +34,7 @@ That is why the part that stores power matters. 70mai fits the A810S with a supe
       body: {
         en: `It records 2560×1440 at 30 frames per second with a 143° view and an f/1.55 lens, takes microSD cards up to 256 GB and sends clips to your phone over Wi-Fi [3]. There is no screen, so you aim it and watch footage in the 70mai app. The lens rotates 360°, which lets you mount it on the rear windshield instead, though some cars need an extension cable for that [3]. GPS is not in the specification.
 
-It listed at ₪104 (about $29) on November 15, 2026. Buy the 2K by its full name, because 70mai also sells 3K and 4K versions of the M310 Plus.`,
+It listed at ₪104 (about $31) on November 15, 2026. Buy the 2K by its full name, because 70mai also sells 3K and 4K versions of the M310 Plus.`,
         he: `היא מצלמת ב-2560×1440 וב-30 פריימים לשנייה, עם זווית של 143° ועדשת f/1.55, מקבלת כרטיסי microSD עד 256GB ומעבירה קטעים לטלפון ב-Wi-Fi [3]. אין לה מסך, אז מכוונים אותה וצופים בצילומים דרך האפליקציה של 70mai. העדשה מסתובבת 360°, ואפשר להתקין אותה גם על השמשה האחורית, אבל בחלק מהרכבים צריך לזה כבל מאריך [3]. GPS לא מופיע במפרט.
 
 ב-15 בנובמבר 2026 היא הוצעה ב-104 ש״ח. שימו לב לשם המלא, 2K, כי 70mai מוכרת גם גרסאות 3K ו-4K של ה-M310 Plus.`,
@@ -45,7 +45,7 @@ It listed at ₪104 (about $29) on November 15, 2026. Buy the 2K by its full nam
       body: {
         en: `The A210 films 1080p with a 132° view, at 60 frames per second, or at 30 with HDR switched on for tunnels and low sun. It has GPS, Wi-Fi 6 and a small 1.9 inch screen [4]. The RC21 rear camera is sold separately [4], so you can start with the front and add the back later. After a collision it keeps up to 190 seconds from before the impact and 30 seconds after it [4].
 
-GPS is the reason to choose it over the cheaper camera: it ties a clip to a place and a speed, and without it the video shows only what the lens saw. The A210 listed at ₪146-150 (about $40) on November 15, 2026.`,
+GPS is the reason to choose it over the cheaper camera: it ties a clip to a place and a speed, and without it the video shows only what the lens saw. The A210 listed at ₪146-150 (about $44) on November 15, 2026.`,
         he: `ה-A210 מצלמת ב-1080p בזווית של 132°, ב-60 פריימים לשנייה, או ב-30 כשמפעילים HDR למנהרות ולשמש נמוכה. יש בה GPS, Wi-Fi 6 ומסך קטן של 1.9 אינץ' [4]. המצלמה האחורית RC21 נמכרת בנפרד [4], כך שאפשר להתחיל מקדימה ולהוסיף אותה אחר כך. אחרי התנגשות נשמרות עד 190 שניות מלפני המכה ועוד 30 שניות אחריה [4].
 
 ה-GPS הוא הסיבה לבחור בה ולא בזולה יותר: הוא מחבר את הקטע למקום ולמהירות, ובלעדיו יש לכם רק את מה שהעדשה ראתה. ב-15 בנובמבר 2026 היא הוצעה ב-146-150 ש״ח.`,
@@ -56,7 +56,7 @@ GPS is the reason to choose it over the cheaper camera: it ties a clip to a plac
       body: {
         en: `The front camera records 3840×2160 on a Sony STARVIS 2 IMX678 sensor. The matching RC24 rear camera records 1080p with HDR at 30 frames per second. You also get GPS, Wi-Fi 6, a 3 inch screen, up to 3 minutes saved from before a collision and cards up to 512 GB [2]. The extra pixels earn their price when you need to read a plate further up the road.
 
-The front-and-rear set listed at ₪350 (about $97) on November 15, 2026. Check that the listing says A810S and not A810, which is the older model with the lithium battery, and that the rear camera is in the box. 70mai runs an official store on AliExpress, and that is the safest seller to choose.`,
+The front-and-rear set listed at ₪350 (about $105) on November 15, 2026. Check that the listing says A810S and not A810, which is the older model with the lithium battery, and that the rear camera is in the box. 70mai runs an official store on AliExpress, and that is the safest seller to choose.`,
         he: `המצלמה הקדמית מצלמת ב-3840×2160 על חיישן Sony STARVIS 2 IMX678. המצלמה האחורית שלה, RC24, מצלמת ב-1080p עם HDR וב-30 פריימים לשנייה. יש גם GPS, Wi-Fi 6, מסך של 3 אינץ', שמירה של עד 3 דקות מלפני התנגשות וכרטיסים עד 512GB [2]. הפיקסלים הנוספים מצדיקים את המחיר כשצריך לקרוא לוחית רישוי רחוקה.
 
 ב-15 בנובמבר 2026 הסט עם שתי המצלמות הוצע ב-350 ש״ח, מעל רף הפטור של ${DUTY_FREE_THRESHOLD_USD}$, כך שמתווסף מע״מ של ${VAT_PCT}%. תוודאו שכתוב במודעה A810S ולא A810, הדגם הקודם עם סוללת הליתיום, ושהמצלמה האחורית כלולה בקופסה. ל-70mai יש חנות רשמית באליאקספרס, ושם הכי בטוח לקנות.`,

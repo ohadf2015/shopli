@@ -40,10 +40,10 @@ export const post: BlogPost = {
     {
       heading: { he: 'איפה הכללים עומדים היום', en: 'Where the rules stand now' },
       body: {
-        he: `הפטור הוא עד ${FREE}$ [1]. בתוך שנה הוא הועלה פעמיים ובשתיהן חזר, ולכן מסתובבים ברשת גם מספרים אחרים. צו אחד של שר האוצר העלה אותו ל-150$ החל מ-24 בדצמבר 2025 [2], וצו שני, מ-24 בפברואר 2026, החליף את ה-${FREE}$ ב-130$ [3]. הפטור של 130$ היה בתוקף מ-25 בפברואר עד 1 ביוני 2026, ומאז חזרנו ל-${FREE}$ [1]. חבילה של 100$ שהייתה פטורה באביב חייבת היום במע״מ.
+        he: `הפטור הוא עד ${FREE}$ [1]. בתוך שנה הוא הועלה פעמיים, ולכן מסתובבים ברשת גם מספרים אחרים. צו אחד של שר האוצר העלה אותו ל-150$ החל מ-24 בדצמבר 2025 [2], אבל הצו הבא, מ-24 בפברואר 2026, כבר יוצא שוב מ-${FREE}$ ומעלה אותו ל-130$ [3]. הפטור של 130$ היה בתוקף מ-25 בפברואר עד 1 ביוני 2026, ומאז חזרנו ל-${FREE}$ [1]. חבילה של 100$ שהייתה פטורה באביב חייבת היום במע״מ.
 
 אם קראתם מדריך שמדבר על 130$ או 150$, הוא ישן. לפני הזמנה גדולה כדאי לבדוק שוב את המספר, כי הוא כבר השתנה יותר מפעם אחת.`,
-        en: `The exemption covers goods up to $${FREE} [1]. Within a year it was raised twice and reversed both times, which is why other figures are still going around. One order by the finance minister raised it to $150 from 24 December 2025 [2], and a second, dated 24 February 2026, replaced $${FREE} with $130 [3]. The $130 exemption applied from 25 February to 1 June 2026, and since then the figure has been $${FREE} again [1]. A $100 parcel that was exempt in spring 2026 now carries VAT.
+        en: `The exemption covers goods up to $${FREE} [1]. Within a year it was raised twice, which is why other figures are still going around. One order by the finance minister raised it to $150 from 24 December 2025 [2], but the next order, dated 24 February 2026, starts from $${FREE} again and raises it to $130 [3]. The $130 exemption applied from 25 February to 1 June 2026, and since then the figure has been $${FREE} again [1]. A $100 parcel that was exempt in spring 2026 now carries VAT.
 
 A guide that still quotes $130 or $150 is out of date. Check the figure again before a large order, since it has already changed more than once.`,
       },
@@ -147,8 +147,8 @@ Some goods need approval whatever they cost. The Ministry of Communications hand
     {
       q: { he: 'מה קורה אם המוצר הגיע פגום אחרי ששילמתי מע״מ?', en: 'What if the item arrives damaged after I have paid VAT?' },
       a: {
-        he: 'את הכסף על המוצר מבקשים מהמוכר, ואת המס מרשות המסים בבקשה מקוונת. אם החבילה הגיעה בשילוח בינלאומי, מגישים אותה בבית המכס בנתב״ג. החזר המס ניתן אם לא השתמשתם במוצר מעבר למה שהיה צריך כדי לגלות את הפגם, ואם החזרתם אותו לספק תוך 6 חודשים מהיבוא. תשמרו את קבלת המס, את ההתכתבות ואת אישור הזיכוי. להחזרה ששווה יותר מ-250 דולר צריך גם טופס יצוא.',
-        en: 'Ask the seller for the price of the item and the Tax Authority, through an online request, for the tax (for courier parcels, the request goes to the customs house at Ben Gurion Airport). The tax comes back if you used the item no more than was needed to find the fault and returned it to the supplier within 6 months of import. Keep the tax receipt, the messages and the proof of credit. Returns worth over 250 dollars also need an export form.',
+        he: 'את הכסף על המוצר מבקשים מהמוכר, ואת המס מרשות המסים בבקשה מקוונת. אם החבילה הגיעה בשילוח בינלאומי, מגישים אותה בבית המכס בנתב״ג. אפשר לקבל החזר מס רק אם המוצר פגום או לא תואם להזמנה, לא השתמשתם בו מעבר למה שהיה צריך כדי לגלות את זה, והחזרתם אותו לספק תוך 6 חודשים מהיבוא. תשמרו את קבלת המס, את ההתכתבות ואת אישור הזיכוי. להחזרה ששווה יותר מ-250 דולר צריך גם טופס יצוא.',
+        en: 'Ask the seller for the price of the item and the Tax Authority, through an online request, for the tax (for courier parcels, the request goes to the customs house at Ben Gurion Airport). You can get the tax back only if the item was faulty or not what you ordered, you used it no more than was needed to find that out, and you returned it to the supplier within 6 months of import. Keep the tax receipt, the messages and the proof of credit. Returns worth over 250 dollars also need an export form.',
       },
     },
     {

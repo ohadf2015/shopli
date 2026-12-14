@@ -15,7 +15,7 @@ export const post: BlogPost = {
   },
   intro: {
     en: 'A cheap mini projector is worth buying if you have a dark room and are happy with a picture of 60-80 inches. It will not replace a TV in a bright living room, whatever the title says. One of the best-selling models on AliExpress, the Magcubic HY300 Pro, is sold under titles with "8K" and "8000 lumens" in them. The same titles also say "1280*720P" and "290ANSI", and that second pair is much closer to what arrives. This guide explains which numbers to trust and when to spend more.',
-    he: 'מקרן קטן וזול הוא קנייה טובה אם יש לכם חדר חשוך ומספיקה לכם תמונה של 60-80 אינץ\'. טלוויזיה בסלון מואר הוא לא יחליף, לא משנה מה כתוב בכותרת. אחד הדגמים הנמכרים באליאקספרס, Magcubic HY300 Pro, מופיע בכותרות עם "8K" ו-"8000 לומן". באותן כותרות כתוב גם "1280*720P" ו-"290ANSI", והצמד השני קרוב הרבה יותר למה שמגיע בקופסה. המדריך הזה מסביר לאילו מספרים להאמין ומתי שווה להוסיף כסף.',
+    he: 'מקרן קטן וזול הוא קנייה טובה אם יש לכם חדר חשוך ומספיקה לכם תמונה של 60-80 אינץ\'. הוא לא יחליף טלוויזיה בסלון מואר, לא משנה מה כתוב בכותרת. אחד הדגמים הנמכרים באליאקספרס, Magcubic HY300 Pro, מופיע בכותרות עם "8K" ו-"8000 לומן". באותן כותרות כתוב גם "1280*720P" ו-"290ANSI", והצמד השני קרוב הרבה יותר למה שמגיע בקופסה. המדריך הזה מסביר לאילו מספרים להאמין ומתי שווה להוסיף כסף.',
   },
   sections: [
     {
@@ -54,7 +54,7 @@ Magcubic מדרגת את ה-HY300 Pro ב-200 לומן ANSI [1], פחות מה-29
         en: `Magcubic aims the HY300 series at dorms and small rooms, recommends 60-80 inches, and says daytime use is limited unless the room is heavily darkened [6]. Taken that way it makes sense: a film in a kids' bedroom, a picture on the ceiling, a show in bed with the lights off. For sport on a sunny afternoon or a family living room, look elsewhere.
 
 Expect small compromises. Focus on the HY300 Pro is manual, so you set it again each time you move it, while the HY300 Max, HY320 Pro and HY350 Max focus by themselves [1][2][6]. The speaker is a single 3 W unit, but Bluetooth audio is supported [1], so a speaker you already own will improve the sound more than anything else.`,
-        he: `Magcubic מכוונת את סדרת HY300 למעונות ולחדרים קטנים, ממליצה על 60-80 אינץ', ואומרת שביום השימוש מוגבל אם לא מחשיכים את החדר היטב [6]. בתור כזה הוא הגיוני: סרט בחדר הילדים, תמונה על התקרה, סדרה במיטה כשהאור כבוי. לכדורגל בשבת אחר הצהריים או לסלון של כל המשפחה צריך משהו אחר.
+        he: `Magcubic מכוונת את סדרת HY300 למעונות ולחדרים קטנים, ממליצה על 60-80 אינץ', ואומרת שביום השימוש מוגבל אם לא מחשיכים את החדר היטב [6]. לשימוש כזה הוא הגיוני: סרט בחדר הילדים, תמונה על התקרה, סדרה במיטה כשהאור כבוי. לכדורגל בשבת אחר הצהריים או לסלון של כל המשפחה צריך משהו אחר.
 
 יש גם פשרות קטנות. ב-HY300 Pro הפוקוס ידני ומכוונים אותו מחדש בכל פעם שמזיזים, ואילו ה-HY300 Max, ה-HY320 Pro וה-HY350 Max עושים את זה לבד [1][2][6]. הרמקול הוא יחידה אחת של 3W, אבל יש חיבור Bluetooth לשמע [1], ורמקול שכבר יש לכם בבית ישפר את הסאונד יותר מכל דבר אחר.`,
       },
@@ -64,10 +64,10 @@ Expect small compromises. Focus on the HY300 Pro is manual, so you set it again 
       body: {
         en: `These projectors run Android, but that is no promise that every app works. Netflix says its app only works on projectors from brands that have partnered with it, and for the rest it suggests connecting a computer or a streaming stick by HDMI [7]. Magcubic was not on the Netflix list of supported projector brands when we read it in December 2026 [7].
 
-The HY300 Pro has one HDMI input and a USB port [1]. A streaming stick takes up that HDMI input, so a games console would have to swap places with it.`,
+The HY300 Pro has one HDMI input [1], and the listing should say whether it has USB. A streaming stick takes up that HDMI input, so a games console would have to swap places with it.`,
         he: `המקרנים האלה מריצים אנדרואיד, אבל זה לא מבטיח שכל אפליקציה תעבוד. לפי נטפליקס, האפליקציה שלה עובדת רק במקרנים של מותגים שיש לה איתם שיתוף פעולה. לכל השאר היא מציעה לחבר מחשב או סטרימר ב-HDMI [7]. כשקראנו את רשימת המותגים הנתמכים של נטפליקס בדצמבר 2026, Magcubic לא הופיעה בה [7].
 
-ב-HY300 Pro יש כניסת HDMI אחת וחיבור USB [1]. סטרימר תופס את ה-HDMI היחיד, אז אם יש לכם גם קונסולה תצטרכו להחליף ביניהם.`,
+ב-HY300 Pro יש כניסת HDMI אחת [1], ואת חיבור ה-USB כדאי לוודא במודעה. סטרימר תופס את ה-HDMI היחיד, אז אם יש לכם גם קונסולה תצטרכו להחליף ביניהם.`,
       },
     },
     {
@@ -84,7 +84,7 @@ With this little light the surface matters. A smooth matte white wall works. Tex
     {
       heading: { en: 'What it costs', he: 'כמה זה עולה' },
       body: {
-        en: "On November 15, 2026, the HY300 Pro listed at ₪171-220 from the Magcubic Flagship Store shipped to Israel, and at $47-67 across the top listings in the US. The native 1080p models with autofocus we found started near ₪700 (about $190) and came from stores with little or no sales history, so check the seller before paying that much. The cards below show the current price for your region.",
+        en: "On November 15, 2026, the HY300 Pro listed at ₪171-220 from the Magcubic Flagship Store shipped to Israel, and at $47-67 across the top listings in the US. The native 1080p models with autofocus we found started near ₪700 (about $210) and came from stores with little or no sales history, so check the seller before paying that much. The cards below show the current price for your region.",
         he: `ב-15 בנובמבר 2026 ה-HY300 Pro הוצע ב-171-220 ש״ח בחנות Magcubic Flagship עם משלוח לישראל, מתחת לרף הפטור ממע״מ של ${DUTY_FREE_THRESHOLD_USD}$. הדגמים עם 1080p מקורי ופוקוס אוטומטי שמצאנו התחילו בסביבות 700 ש״ח. זה כבר מעל הרף, כך שמתווסף מע״מ של ${VAT_PCT}%, והם נמכרו בחנויות עם מעט מכירות או בלי מכירות בכלל. לפני שמשלמים סכום כזה, תבדקו את המוכר. בכרטיסים כאן מופיע המחיר הנוכחי.`,
       },
     },
