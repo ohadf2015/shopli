@@ -36,6 +36,8 @@ export interface FactListing {
     histogram: [number, number, number, number, number];
     sample: FactReview[];
   } | null;
+  /** Our own daily readings of the listing over the last month, when there are a few. */
+  tracked?: { days: number; lowest: number; highest: number; perDay: number | null } | null;
 }
 
 export interface ArticleFacts {
@@ -46,6 +48,8 @@ export interface ArticleFacts {
   measuredOn: string;
   search: { growth: number; startedOn: string | null; country: string } | null;
   sales: { perDayNow: number; perDayBefore: number; products: number } | null;
+  /** Recent TikTok clips showing the product, as our daily search recorded them. */
+  clips?: { count: number; topViewsPerDay: number } | null;
   listings: FactListing[];
   /** Slugs already taken, so a draft cannot overwrite another guide. */
   takenSlugs: string[];
@@ -150,11 +154,16 @@ export function allowedNumbers(f: ArticleFacts): Set<number> {
     add(f.sales.perDayBefore);
     add(f.sales.products);
   }
+  if (f.clips) {
+    add(f.clips.count);
+    add(f.clips.topViewsPerDay);
+  }
   add(f.listings.length);
   for (const l of f.listings) {
     add(l.price);
     add(l.volume);
     if (l.volume >= 1000) add(l.volume / 1000);
+    if (l.tracked) [l.tracked.days, l.tracked.lowest, l.tracked.highest, l.tracked.perDay ?? NaN].forEach(add);
     if (l.reviews) {
       add(l.reviews.ratingCount);
       add(l.reviews.avgStars);
@@ -359,11 +368,15 @@ export function buildPrompt(f: ArticleFacts): { system: string; user: string } {
       ? { country: f.search.country, now_vs_weeks_before: f.search.growth, started_rising_on: f.search.startedOn }
       : null,
     orders_per_day_across_listings: f.sales ? { this_week: f.sales.perDayNow, week_before: f.sales.perDayBefore, listings: f.sales.products } : null,
+    recent_tiktok_clips: f.clips ? { count: f.clips.count, views_a_day_of_the_most_watched: f.clips.topViewsPerDay } : null,
     listings: f.listings.map((l) => ({
       productId: l.id,
       title: l.title,
       price: formatPrice(l.price, l.currency, f.lang),
       orders_lifetime: l.volume,
+      our_daily_readings: l.tracked
+        ? { days: l.tracked.days, lowest_price: formatPrice(l.tracked.lowest, l.currency, f.lang), highest_price: formatPrice(l.tracked.highest, l.currency, f.lang), sold_a_day: l.tracked.perDay }
+        : null,
       seller: l.shopName,
       ratings: l.reviews ? { count: l.reviews.ratingCount, average_stars: l.reviews.avgStars, stars_1_to_5: l.reviews.histogram, percent_4_or_5_stars: goodShare(l) } : null,
       sample_reviews: (l.reviews?.sample ?? []).map((r) => ({ id: r.id, stars: r.stars, text: r.text.slice(0, 400) })),

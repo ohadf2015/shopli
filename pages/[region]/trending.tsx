@@ -1,3 +1,4 @@
+import { earlyCopy } from '../../lib/early-copy';
 import { GetServerSideProps } from 'next';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
@@ -36,6 +37,7 @@ interface TrendingPageProps {
   risers: ShownRiser[];
   /** Live trend pages in this region; the hub link shows only when there is one. */
   trendPages: number;
+  earlyPage: boolean;
   rtl: boolean;
   generatedAt: string;
 }
@@ -148,7 +150,7 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
   return (await withProductPageOffers(shortlist, region)).slice(0, limit);
 }
 
-export default function TrendingPage({ region, config, products, risers, trendPages = 0, rtl, generatedAt }: TrendingPageProps) {
+export default function TrendingPage({ region, config, products, risers, trendPages = 0, earlyPage = false, rtl, generatedAt }: TrendingPageProps) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/trending`;
   const ogImage = getCollectionOgImage('trending', rtl ? 'מוצרים טרנדיים 2026' : 'Trending Products 2026', lang);
@@ -326,6 +328,13 @@ export default function TrendingPage({ region, config, products, risers, trendPa
               </a>
             </p>
           )}
+          {earlyPage && (
+            <p className="text-sm font-semibold mt-2">
+              <a href={`/${region}/early`} className="underline underline-offset-2" style={{ color: 'var(--shopli-orange-text)' }}>
+                {earlyCopy(config.lang).link}
+              </a>
+            </p>
+          )}
         </div>
 
         {risers.length > 0 && (
@@ -420,7 +429,8 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
 
-  const [products, risers, trendPages] = await Promise.all([
+  const [earlyIn, products, risers, trendPages] = await Promise.all([
+    import('../../lib/early-store').then((m) => m.earlyListedRegions()).catch(() => new Set<string>()),
     fetchTrendingProducts(region, 30),
     readRisers(region),
     isTrendRegion(region) ? import('../../lib/trend-page-store').then((m) => m.liveTrendPages(region)).then((p) => p.length).catch(() => 0) : Promise.resolve(0),
@@ -440,6 +450,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       products: JSON.parse(JSON.stringify(products)),
       risers,
       trendPages,
+      earlyPage: earlyIn.has(region),
       rtl,
       generatedAt,
     },

@@ -14,6 +14,7 @@ import { isWeeklyRegion, issueDates } from '../lib/weekly';
 import { liveCoupons } from '../lib/coupons';
 import { COUPONS_MIN_INDEXED, COUPONS_PATH, lastCheck } from '../lib/coupon-view';
 import { liveTrendPagesForSitemap, trendSitemapUrls } from '../lib/trend-page-sitemap';
+import { earlyListedRegions } from '../lib/early-store';
 import { listIndexableProductPages } from '../lib/index-pages';
 import { SALE_REPORT } from '../lib/sale-report';
 import { SALE_REPORT_INDEXED_REGIONS, saleReportPath } from '../lib/sale-report-copy';
@@ -80,7 +81,8 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const collections = listedCollections(getAllCollections());
   const moodSlugs = getAllMoodboardSlugs();
   // Time-boxed: a slow read leaves its pages out, and the route does not cache that.
-  const [promos, trendLive, products, blogPosts] = await Promise.all([
+  const [earlyIn, promos, trendLive, products, blogPosts] = await Promise.all([
+    capped(earlyListedRegions(), new Set<string>(), READ_CAP_MS),
     capped(getFeaturedPromos(), [], READ_CAP_MS),
     capped(liveTrendPagesForSitemap(), [], READ_CAP_MS),
     capped(listIndexableProductPages(), [], READ_CAP_MS),
@@ -165,6 +167,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     }
     // Trend pages that passed their gates, and their hub once it lists three (lib/trend-page-sitemap.ts).
     urls.push(...trendSitemapUrls(region, trendLive));
+    if (earlyIn.has(region)) urls.push({ loc: `${SITE_URL}/${region}/early`, changefreq: 'daily', priority: 0.8, lastmod: today });
     // Gift edits are written in every site language, so every region lists them.
     if ((GIFT_REGIONS as readonly string[]).includes(region)) {
       urls.push({ loc: `${SITE_URL}/${region}/gifts`, changefreq: 'weekly', priority: 0.8, lastmod: today });
