@@ -30,7 +30,7 @@ export async function getDeckCards(region: string): Promise<DeckCard[]> {
   try {
     rows = await sql`
       SELECT s.product_id, s.seen_on, s.volume,
-             CASE WHEN s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
+             CASE WHEN ${region}::text = 'us' OR s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
              f.title, f.image_url, f.rating, f.product_type
       FROM product_volume_snapshots s
       JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region

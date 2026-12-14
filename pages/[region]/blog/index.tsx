@@ -177,7 +177,7 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
   }));
 
   return {
-    props: { region, config, posts, rtl: config.direction === 'rtl', hasWeekly: isWeeklyRegion(region), saleReport: saleReportPromoVisible(todayUtc()) },
+    props: { region, config, posts, rtl: config.direction === 'rtl', hasWeekly: isWeeklyRegion(region), saleReport: saleReportPromoVisible(todayUtc(), region) },
     // Guides change on deploy, and when the trend engine publishes one.
     revalidate: 3600,
   };

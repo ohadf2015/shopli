@@ -27,7 +27,7 @@ export function buildPdpDescription(p: SearchProduct, rtl: boolean): string {
   parts.push(
     p.freeShipping
       ? t(rtl, 'משלוח חינם', 'free shipping')
-      : t(rtl, 'בתוספת דמי משלוח', 'plus shipping')
+      : t(rtl, 'לפני דמי משלוח, אם יש', 'before any shipping fee')
   );
   if (p.categoryPath) {
     parts.push(t(rtl, `בקטגוריית ${p.categoryPath}`, `in ${p.categoryPath}`));
@@ -75,7 +75,7 @@ export function buildPdpSpecs(p: SearchProduct, rtl: boolean): SpecRow[] {
   if (p.shopName) rows.push({ label: t(rtl, 'מוכר', 'Seller'), value: p.shopName });
   rows.push({
     label: t(rtl, 'משלוח', 'Shipping'),
-    value: p.freeShipping ? t(rtl, 'חינם', 'Free') : t(rtl, 'בתשלום', 'Paid'),
+    value: p.freeShipping ? t(rtl, 'חינם', 'Free') : t(rtl, 'לפי הקופה באלי אקספרס', 'Shown at AliExpress checkout'),
   });
   if (p.volume > 0) {
     rows.push({
@@ -101,8 +101,6 @@ export function buildPdpProsCons(
   }
   if (p.freeShipping) {
     pros.push(t(rtl, 'משלוח חינם', 'Free shipping'));
-  } else {
-    cons.push(t(rtl, 'המשלוח בתשלום', 'Shipping is not free'));
   }
   if (p.volume >= 10000) {
     pros.push(

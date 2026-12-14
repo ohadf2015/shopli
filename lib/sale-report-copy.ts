@@ -22,8 +22,8 @@ export type SaleReportLang = 'en' | 'he' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 export const SALE_REPORT_SLUG = 'aliexpress-12-12-fake-discounts';
 export const saleReportPath = `/${SALE_REPORT_SLUG}`;
 
-/** Regions whose report is indexed and listed in the sitemap even before it has figures. */
-export const SALE_REPORT_INDEXED_REGIONS = ['il', 'eu', 'us', 'uk'] as const;
+/** Regions whose report is indexed and listed in the sitemap even before it has figures: the ones that were not withdrawn. */
+export const SALE_REPORT_INDEXED_REGIONS = ['us'] as const;
 
 interface Days {
   baselineFrom: string;
@@ -44,6 +44,7 @@ export interface SaleReportCopy {
   h1: string;
   lead: string;
   statusWaiting: string;
+  withdrawn: { title: string; body: (from: string, to: string) => string };
   waitingBody: (baselined: number, d: Days) => string;
   statusLive: (asOf: string, d: Days) => string;
   statusFinal: (asOf: string) => string;
@@ -80,6 +81,11 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     eyebrow: 'Sale report',
     h1: 'AliExpress 12.12: which discounts were real',
     lead: 'The red percentage on a sale listing is measured against a price the seller chooses. We measure something else: each product against the prices we recorded for it every day before the sale.',
+    withdrawn: {
+      title: 'We withdrew the figures for this region',
+      body: (a, b) =>
+        `The prices we recorded from ${a} to ${b} were not the prices shown to buyers in this region, so they cannot tell which discounts were real here. We now record the price each region's buyers see.`,
+    },
     statusWaiting: 'The report fills in as sale-day prices are recorded',
     waitingBody: (n, d) =>
       `12.12 itself is on ${d.main}, and the report is complete once ${d.saleTo} is recorded. Until enough products have a sale-day price, we show no figures rather than guess. ${n > 0 ? `So far ${n} products have the ${MIN_BASELINE_READINGS} or more priced days before the sale that we need to judge them.` : ''}`.trim(),
@@ -147,6 +153,11 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     eyebrow: 'דוח מבצע',
     h1: 'מבצע 12.12 באליאקספרס: אילו הנחות היו אמיתיות',
     lead: 'אחוז ההנחה האדום במודעה נמדד מול מחיר שהמוכר בחר. אנחנו מודדים משהו אחר: כל מוצר מול המחירים שרשמנו לו בכל יום לפני המבצע.',
+    withdrawn: {
+      title: 'הסרנו את הנתונים של הדוח לאזור הזה',
+      body: (a, b) =>
+        `המחירים שרשמנו בין ${a} ל-${b} לא היו המחירים שהוצגו לקונים באזור הזה, ולכן אי אפשר ללמוד מהם אילו הנחות היו אמיתיות כאן. עכשיו אנחנו רושמים את המחיר שהקונים בכל אזור רואים בפועל.`,
+    },
     statusWaiting: 'הדוח מתמלא ככל שמחירי ימי המבצע נרשמים',
     waitingBody: (n, d) =>
       `12.12 עצמו ב-${d.main}, והדוח יושלם אחרי שיירשמו מחירי היום האחרון, ${d.saleTo}. עד שיהיה מחיר ביום מבצע לכמות מספיקה של מוצרים, לא נציג מספרים ולא ננחש. ${n > 0 ? `בינתיים ל-${n} מוצרים יש ${MIN_BASELINE_READINGS} ימי מחיר או יותר לפני המבצע, כמה שצריך כדי לשפוט אותם.` : ''}`.trim(),
@@ -214,6 +225,11 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     eyebrow: 'Rapport des soldes',
     h1: 'AliExpress 12.12 : quelles réductions étaient réelles',
     lead: 'Le pourcentage rouge d’une annonce se calcule par rapport à un prix choisi par le vendeur. Nous mesurons autre chose : chaque produit face aux prix que nous avons relevés chaque jour avant les soldes.',
+    withdrawn: {
+      title: 'Nous avons retiré les chiffres pour cette région',
+      body: (a, b) =>
+        `Les prix relevés du ${a} au ${b} n'étaient pas ceux affichés aux acheteurs de cette région. Ils ne permettent donc pas de dire quelles réductions étaient réelles ici. Nous relevons désormais le prix que voient les acheteurs de chaque région.`,
+    },
     statusWaiting: 'Le rapport se remplit à mesure que les prix des jours de soldes sont relevés',
     waitingBody: (n, d) =>
       `Le 12.12 tombe le ${d.main} et le rapport est complet une fois le ${d.saleTo} relevé. Tant que trop peu de produits ont un prix en période de soldes, nous n’affichons aucun chiffre plutôt que de deviner. ${n > 0 ? `Pour l’instant, ${n} produits ont au moins ${MIN_BASELINE_READINGS} jours de prix avant les soldes, le minimum pour les juger.` : ''}`.trim(),
@@ -281,6 +297,11 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     eyebrow: 'Sale-Bericht',
     h1: 'AliExpress 12.12: Welche Rabatte waren echt',
     lead: 'Der rote Prozentwert in einer Anzeige misst gegen einen Preis, den der Verkäufer selbst wählt. Wir messen etwas anderes: jedes Produkt gegen die Preise, die wir vor dem Sale jeden Tag erfasst haben.',
+    withdrawn: {
+      title: 'Wir haben die Zahlen für diese Region zurückgezogen',
+      body: (a, b) =>
+        `Die Preise, die wir vom ${a} bis ${b} erfasst haben, waren nicht die Preise, die Käufer in dieser Region gesehen haben. Daraus lässt sich nicht ableiten, welche Rabatte hier echt waren. Inzwischen erfassen wir den Preis, den Käufer in der jeweiligen Region sehen.`,
+    },
     statusWaiting: 'Der Bericht füllt sich, sobald Preise von Sale-Tagen erfasst sind',
     waitingBody: (n, d) =>
       `Der 12.12 selbst ist am ${d.main}, und der Bericht ist vollständig, sobald der ${d.saleTo} erfasst ist. Solange zu wenige Produkte einen Preis an einem Sale-Tag haben, zeigen wir keine Zahlen, statt zu raten. ${n > 0 ? `Bisher haben ${n} Produkte mindestens ${MIN_BASELINE_READINGS} Preistage vor dem Sale, die wir zum Beurteilen brauchen.` : ''}`.trim(),
@@ -348,6 +369,11 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     eyebrow: 'Informe de ofertas',
     h1: 'AliExpress 12.12: qué descuentos eran reales',
     lead: 'El porcentaje rojo de un anuncio se mide contra un precio que elige el vendedor. Nosotros medimos otra cosa: cada producto frente a los precios que registramos cada día antes de las ofertas.',
+    withdrawn: {
+      title: 'Hemos retirado las cifras de esta región',
+      body: (a, b) =>
+        `Los precios que registramos del ${a} al ${b} no eran los que veían los compradores de esta región, así que no sirven para saber qué descuentos eran reales aquí. Ahora registramos el precio que ven los compradores de cada región.`,
+    },
     statusWaiting: 'El informe se completa a medida que se registran precios de los días de oferta',
     waitingBody: (n, d) =>
       `El 12.12 cae el ${d.main} y el informe queda completo cuando se registre el ${d.saleTo}. Mientras haya pocos productos con precio en días de oferta, no mostramos cifras en vez de adivinar. ${n > 0 ? `Por ahora ${n} productos tienen al menos ${MIN_BASELINE_READINGS} días de precio antes de las ofertas, lo mínimo para juzgarlos.` : ''}`.trim(),
@@ -415,6 +441,11 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     eyebrow: 'Rapporto sui saldi',
     h1: 'AliExpress 12.12: quali sconti erano veri',
     lead: 'La percentuale rossa di un annuncio si misura rispetto a un prezzo scelto dal venditore. Noi misuriamo altro: ogni prodotto rispetto ai prezzi che abbiamo registrato ogni giorno prima dei saldi.',
+    withdrawn: {
+      title: 'Abbiamo ritirato i dati per questa regione',
+      body: (a, b) =>
+        `I prezzi registrati dal ${a} al ${b} non erano quelli mostrati agli acquirenti di questa regione, quindi non dicono quali sconti fossero reali qui. Ora registriamo il prezzo che vedono gli acquirenti di ogni regione.`,
+    },
     statusWaiting: 'Il rapporto si compila man mano che vengono registrati i prezzi dei giorni di saldo',
     waitingBody: (n, d) =>
       `Il 12.12 cade il ${d.main} e il rapporto è completo quando viene registrato il ${d.saleTo}. Finché pochi prodotti hanno un prezzo in un giorno di saldo, non mostriamo cifre invece di tirare a indovinare. ${n > 0 ? `Per ora ${n} prodotti hanno almeno ${MIN_BASELINE_READINGS} giorni di prezzo prima dei saldi, il minimo per giudicarli.` : ''}`.trim(),
@@ -482,6 +513,11 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     eyebrow: 'Отчёт о распродаже',
     h1: 'AliExpress 12.12: какие скидки были настоящими',
     lead: 'Красный процент в объявлении считается от цены, которую выбирает продавец. Мы измеряем другое: каждый товар сравнивается с ценами, которые мы записывали для него каждый день до распродажи.',
+    withdrawn: {
+      title: 'Мы убрали данные по этому региону',
+      body: (a, b) =>
+        `Цены, которые мы записывали с ${a} по ${b}, отличались от тех, что видели покупатели в этом регионе, поэтому по ним нельзя судить, какие скидки здесь были настоящими. Теперь мы записываем цену, которую видят покупатели каждого региона.`,
+    },
     statusWaiting: 'Отчёт заполняется по мере записи цен в дни распродажи',
     waitingBody: (n, d) =>
       `Сама распродажа 12.12 приходится на ${d.main}, а отчёт будет полным, когда запишется ${d.saleTo}. Пока слишком мало товаров имеют цену в день распродажи, мы не показываем цифры и не гадаем. ${n > 0 ? `Пока у ${n} товаров есть не меньше ${MIN_BASELINE_READINGS} дней цен до распродажи, этого достаточно, чтобы их оценить.` : ''}`.trim(),

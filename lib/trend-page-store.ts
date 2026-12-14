@@ -102,7 +102,7 @@ export async function readTracked(sql: any, region: string, ids: string[]): Prom
   if (!ids.length) return out;
   const rows: Array<{ product_id: string; s: Array<[string, number, number | null]> }> = await sql`
     SELECT product_id, json_agg(json_build_array(to_char(seen_on, 'YYYY-MM-DD'), volume,
-             CASE WHEN seen_on < ${MISPRICED_FROM}::date OR seen_on >= ${MISPRICED_UNTIL}::date THEN price END) ORDER BY seen_on) AS s
+             CASE WHEN ${region}::text = 'us' OR seen_on < ${MISPRICED_FROM}::date OR seen_on >= ${MISPRICED_UNTIL}::date THEN price END) ORDER BY seen_on) AS s
     FROM product_volume_snapshots
     WHERE region = ${region} AND product_id = ANY(${ids}::text[]) AND seen_on >= CURRENT_DATE - 30
     GROUP BY product_id`;

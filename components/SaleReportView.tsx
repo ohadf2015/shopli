@@ -5,7 +5,8 @@ import ProductCard from './ProductCard';
 import ShareBar from './ShareBar';
 import type { RegionCode, RegionConfig } from '../lib/regions';
 import { breadcrumbJsonLd, SITE_URL } from '../lib/seo';
-import { emptyReport, INFLATED_LIMIT, REAL_DROP_MIN_PCT, RAISE_MIN_PCT, VISIBLE_CUT_PCT, type SaleReport } from '../lib/sale-report';
+import { MISPRICED_FROM, MISPRICED_UNTIL } from '../lib/verdict';
+import { emptyReport, saleReportWithdrawn, INFLATED_LIMIT, REAL_DROP_MIN_PCT, RAISE_MIN_PCT, VISIBLE_CUT_PCT, type SaleReport } from '../lib/sale-report';
 import {
   fmtSaleDay,
   fmtSaleMoney,
@@ -15,7 +16,7 @@ import {
   saleReportJsonLd,
   saleReportPath,
 } from '../lib/sale-report-copy';
-import { DROP_MIN_RATING, isWeeklyRegion } from '../lib/weekly';
+import { addDays, DROP_MIN_RATING, isWeeklyRegion } from '../lib/weekly';
 
 export interface SaleReportPageProps {
   region: RegionCode;
@@ -34,7 +35,8 @@ export default function SaleReportView({ region, config, report: loaded }: SaleR
   const days = saleReportDays(locale);
   const ready = report.status !== 'waiting';
   const pageUrl = `${SITE_URL}/${region}${saleReportPath}`;
-  const description = c.description(report);
+  const withdrawn = saleReportWithdrawn(region) ? { title: c.withdrawn.title, body: c.withdrawn.body(fmtSaleDay(MISPRICED_FROM, locale), fmtSaleDay(addDays(MISPRICED_UNTIL, -1), locale)) } : null;
+  const description = withdrawn ? withdrawn.body : c.description(report);
   const indexed = (SALE_REPORT_INDEXED_REGIONS as readonly string[]).includes(region);
   const s = report.stats;
   const money = (n: number, currency: string) => fmtSaleMoney(n, currency, config.currency, locale);
@@ -45,7 +47,7 @@ export default function SaleReportView({ region, config, report: loaded }: SaleR
       { name: c.breadcrumbBlog, url: `${SITE_URL}/${region}/blog` },
       { name: c.name, url: pageUrl },
     ]),
-    ...saleReportJsonLd({ report, copy: c, url: pageUrl, description, title: c.title.split(' | ')[0] }),
+    ...(withdrawn ? [] : saleReportJsonLd({ report, copy: c, url: pageUrl, description, title: c.title.split(' | ')[0] })),
   ];
 
   const tiles: Array<[string, number, string]> = [
@@ -64,7 +66,7 @@ export default function SaleReportView({ region, config, report: loaded }: SaleR
         title={c.title}
         description={description}
         ogType="article"
-        noindex={!ready && !indexed}
+        noindex={Boolean(withdrawn) || (!ready && !indexed)}
         hreflang={indexed ? [...SALE_REPORT_INDEXED_REGIONS] : false}
         jsonLd={jsonLd}
       />
@@ -96,10 +98,10 @@ export default function SaleReportView({ region, config, report: loaded }: SaleR
         {!ready && (
           <section className="rounded-2xl border border-[#141414] bg-orange-50/60 p-5 sm:p-6 mb-10" aria-live="polite">
             <h2 className="text-lg font-bold mb-2" style={navy}>
-              {c.statusWaiting}
+              {withdrawn ? withdrawn.title : c.statusWaiting}
             </h2>
             <p className="text-[15px] leading-relaxed" style={navy}>
-              {c.waitingBody(s.baselined, days)}
+              {withdrawn ? withdrawn.body : c.waitingBody(s.baselined, days)}
             </p>
           </section>
         )}

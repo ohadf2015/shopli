@@ -156,9 +156,10 @@ test('the report is deterministic', () => {
 });
 
 test('home and blog link to the report until the end of the promo window', () => {
-  assert.equal(saleReportPromoVisible('2026-12-08'), true);
-  assert.equal(saleReportPromoVisible(R.promoUntil), true);
-  assert.equal(saleReportPromoVisible(addDays(R.promoUntil, 1)), false);
+  assert.equal(saleReportPromoVisible('2026-12-08', 'us'), true);
+  assert.equal(saleReportPromoVisible(R.promoUntil, 'us'), true);
+  assert.equal(saleReportPromoVisible(addDays(R.promoUntil, 1), 'us'), false);
+  assert.equal(saleReportPromoVisible('2026-12-08', 'il'), false);
 });
 
 test('every language has copy, and each sentence carries the report numbers it is given', () => {

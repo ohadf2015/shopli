@@ -464,7 +464,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   return {
     props: {
       ...props,
-      saleReport: saleReportPromoVisible(todayUtc()),
+      saleReport: saleReportPromoVisible(todayUtc(), region),
       openGiftThemes: liveGiftThemes().map((t) => t.slug),
       feed: feed ? feed.block : null,
       coupons: region === 'il' ? liveCoupons('IL').slice(0, 3) : [],

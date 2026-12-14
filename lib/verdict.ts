@@ -39,8 +39,8 @@ export interface Verdict {
 export const PRICE_SERIES_START = '2026-11-18';
 
 /**
- * Days whose recorded prices were quoted without the buyer's country, so outside the US they ran well above
- * what buyers paid. Readings before and after agree with the AliExpress page; `MISPRICED_UNTIL` itself is good.
+ * Days whose recorded prices were the US price in every region, so outside the US they were not what buyers
+ * paid. Readings before and after agree with the AliExpress page; `MISPRICED_UNTIL` itself is good.
  */
 export const MISPRICED_FROM = '2026-11-18';
 export const MISPRICED_UNTIL = '2026-12-15';

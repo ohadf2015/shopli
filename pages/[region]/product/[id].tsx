@@ -4,6 +4,7 @@ import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
 import ShareBar from '../../../components/ShareBar';
+import ProductGallery from '../../../components/ProductGallery';
 import PdpRail from '../../../components/PdpRail';
 import PdpPicks, { hasPdpPicks } from '../../../components/PdpPicks';
 import CheaperListing from '../../../components/CheaperListing';
@@ -20,7 +21,7 @@ import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type
 import { getPriceHistory } from '../../../lib/trend-velocity';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
-import { productImage } from '../../../lib/img';
+import { galleryPhotos } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
@@ -51,8 +52,8 @@ import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
 import { trackProductViewed } from '../../../lib/analytics';
-import { headlineTitle } from '../../../lib/titles';
 import { tileBg } from '../../../lib/tile';
+import { headlineTitle } from '../../../lib/titles';
 
 // Worst case of a cold render: two AliExpress attempts, then reviews and history.
 export const config = { maxDuration: 30 };
@@ -212,6 +213,7 @@ export default function ProductPage({
   // are AliExpress buyers' reviews republished with attribution, and marking up
   // third-party review content as this site's own is a manual-action pattern
   // (docs/PDP-V1-SPEC.md). Displayed, not claimed.
+  const photos = galleryPhotos(product.imageUrl, product.images);
   const structuredData = [
     breadcrumbJsonLd([
       { name: rtl ? 'דף הבית' : 'Home', url: `${SITE_URL}/${region}` },
@@ -220,7 +222,7 @@ export default function ProductPage({
     productJsonLd({
       title: product.title,
       description: about,
-      image: product.imageUrl,
+      image: photos,
       url: pageUrl,
       seller: product.shopName,
       price: product.price,
@@ -271,24 +273,7 @@ export default function ProductPage({
         </nav>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 fade-in">
-          {/* Image */}
-          <div className="overflow-hidden self-start md:sticky md:top-24" style={{ borderRadius: 28, background: tileBg(product.id) }}>
-            <div className="aspect-square flex items-center justify-center relative">
-              {product.imageUrl ? (
-                <img
-                  {...productImage(product.imageUrl, 800, '(max-width: 768px) 100vw, 640px')}
-                  alt={product.title}
-                  className="object-contain bg-white"
-                  style={{ width: '80%', height: '80%', borderRadius: 18, transform: `rotate(${rtl ? 2 : -2}deg)`, boxShadow: '0 18px 40px rgba(80, 50, 0, 0.2)' }}
-                  loading="eager"
-                  // lowercase — React 18 drops the camelCase prop, see TrendingRail.
-                  fetchpriority="high"
-                />
-              ) : (
-                <div style={{ color: 'var(--shopli-warm-gray)' }}>
-                  <Icon name="package" size={64} />
-                </div>
-              )}
+          <ProductGallery key={product.id} photos={photos} title={product.title} region={region} productId={product.id} rtl={rtl} labels={copy.photos}>
               {drop && (
                 <span
                   className="price-stamp price-stamp--drop absolute top-4 end-4"
@@ -297,8 +282,7 @@ export default function ProductPage({
                   <span dir="ltr">−{drop.pct}%</span> · {copy.verified}
                 </span>
               )}
-            </div>
-          </div>
+          </ProductGallery>
 
           {/* Details */}
           <div className="flex flex-col">
@@ -638,7 +622,7 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
     originalPrice: null,
     currency: row.currency,
     imageUrl: row.imageUrl,
-    images: row.imageUrl ? [row.imageUrl] : [],
+    images: copy?.images ?? [],
     affiliateLink: trackedBuyLink(row.id),
     rating: row.rating,
     reviewCount: 0,
