@@ -228,3 +228,10 @@ test('deterministic: same input, same issue', () => {
   assert.deepEqual(one, two);
   assert.deepEqual(one.sellers.map((s) => s.id), ['a', 'b']);
 });
+
+test('weekly prices print the symbol each region reads elsewhere on the site', async () => {
+  const { fmtMoney } = await import('../lib/weekly');
+  assert.equal(fmtMoney(0.79, 'USD', 'en'), '$0.79');
+  assert.equal(fmtMoney(0.79, 'GBP', 'en'), '£0.79');
+  assert.equal(fmtMoney(0.79, 'EUR', 'en'), '€0.79');
+});

@@ -67,8 +67,14 @@ export interface RadarTopic {
   why: string[];
 }
 
-/** Google Trends country code to site region. */
-export const GEO_REGION: Record<string, string> = { US: 'us', GB: 'uk', DE: 'de', IL: 'il', FR: 'fr', ES: 'es', IT: 'it' };
+/**
+ * Keyword geo to site region. EU is ours, not Google's: the /eu site takes visitors from every
+ * country without its own region (Sweden, Australia, Hungary), and no Google feed covers them.
+ */
+export const GEO_REGION: Record<string, string> = { US: 'us', GB: 'uk', DE: 'de', IL: 'il', FR: 'fr', ES: 'es', IT: 'it', EU: 'eu' };
+
+/** The geos Google and YouTube publish trends for. */
+export const FEED_GEOS = Object.keys(GEO_REGION).filter((g) => g !== 'EU');
 
 /** Sales speed-ups this small are noise at AliExpress order counts. */
 export const MIN_UNITS_PER_DAY = 5;
@@ -149,7 +155,8 @@ interface Acc {
 
 /**
  * Rank topics for one region. `topics` is the keyword list the scan reads,
- * so a product title can only join a topic someone is searching for.
+ * so a product title can only join a topic someone is searching for, and a
+ * keyword taken off the list stops ranking on its old search readings.
  */
 export function rankTopics(input: {
   region: string;
@@ -161,6 +168,7 @@ export function rankTopics(input: {
   limit?: number;
 }): RadarTopic[] {
   const { region, topics } = input;
+  const listed = new Set(topics);
   const acc = new Map<string, Acc>();
   const get = (t: string) => {
     let a = acc.get(t);
@@ -174,7 +182,7 @@ export function rankTopics(input: {
   // Latest reading per keyword, remembering the first day it started.
   const byKeyword = new Map<string, SearchReading[]>();
   for (const s of input.search) {
-    if (GEO_REGION[s.geo] !== region) continue;
+    if (GEO_REGION[s.geo] !== region || !listed.has(s.keyword)) continue;
     byKeyword.set(s.keyword, [...(byKeyword.get(s.keyword) ?? []), s]);
   }
   for (const [keyword, rows] of byKeyword) {

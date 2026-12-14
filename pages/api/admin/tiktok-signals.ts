@@ -7,30 +7,14 @@ import { watchProduct } from '../../../lib/trend-velocity';
 import { GEO_REGION } from '../../../lib/trend-radar';
 import { addKeyword, db, ensureTrendTables } from '../../../lib/trend-store';
 import { listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS } from '../../../lib/trending-now';
-import { NAME_MODELS } from '../../../lib/trend-page-build';
-import { parseProductTypes, productTypeContent, risingVideos, type TikTokVideo } from '../../../lib/tiktok-signals';
+import { askProductTypes } from '../../../lib/name-types';
+import { productTypeContent, risingVideos, type TikTokVideo } from '../../../lib/tiktok-signals';
 
 export const config = { maxDuration: 120, api: { bodyParser: { sizeLimit: '8mb' } } };
 
 const MAX_VIDEOS = 40;
 const MAX_TYPES = 10;
 const DEADLINE_MS = 100_000;
-
-async function productTypes(videos: TikTokVideo[], key: string): Promise<string[]> {
-  let last = '';
-  for (const model of NAME_MODELS) {
-    const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, temperature: 0, max_tokens: 1500, reasoning: { enabled: false }, messages: [{ role: 'user', content: productTypeContent(videos) }] }),
-      signal: AbortSignal.timeout(45_000),
-    }).catch((e) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }) as any);
-    const data: any = await res.json().catch(() => null);
-    if (res.ok) return parseProductTypes(String(data?.choices?.[0]?.message?.content || ''), videos.length);
-    last = `${model} ${res.status} ${String(data?.error?.message || '').slice(0, 120)}`;
-  }
-  throw new Error(`model ${last}`);
-}
 
 /**
  * POST { videos: TikTokVideo[] } from the local social runner. Keeps videos from the last week gaining
@@ -54,7 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   let types: string[];
   try {
-    types = await productTypes(rising, key);
+    types = await askProductTypes(productTypeContent(rising), rising.length, key);
   } catch (e) {
     return res.status(502).json({ error: String((e as Error).message) });
   }

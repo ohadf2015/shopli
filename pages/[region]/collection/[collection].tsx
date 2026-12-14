@@ -17,11 +17,11 @@ import { themeForCollection, themeName as themeLabel } from '../../../lib/collec
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { getComparison } from '../../../lib/comparisons';
 import SeoHead from '../../../components/SeoHead';
-import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
+import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
 import { dedupePageSections } from '../../../lib/trending';
 import { winterCopy } from '../../../lib/winter';
-import { COLLECTION_CONTENT, collectionByline } from '../../../lib/collection-content';
+import { COLLECTION_CONTENT, collectionByline, guideCopy, promisedBudget } from '../../../lib/collection-content';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 import {
   articleJsonLd,
@@ -67,7 +67,7 @@ export default function CollectionPage({ region, config, collection, content, se
     );
   }
   const lang = config?.lang || 'en';
-  const get = (obj: any) => obj?.[lang] || obj?.en || '';
+  const get = (obj: any) => guideCopy(obj, lang, region);
 
   const pageUrl = `${SITE_URL}/${region}/collection/${collection.slug}`;
   // Prefer editorial Hebrew/locale titles; fall back to collection name
@@ -365,7 +365,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     const slug = params?.collection as string;
     const config = getRegion(region);
     const lang = config?.lang || 'en';
-    const get = (obj: any) => localCurrency(obj?.[lang] || obj?.en || '', region);
+    const get = (obj: any) => guideCopy(obj, lang, region);
     const coll = getCollection(slug);
     if (!coll) return { notFound: true };
 
@@ -380,6 +380,10 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       metaDesc: coll.metaDesc || null,
     };
     const sections: any[] = [];
+    const budget = content
+      ? promisedBudget(get(content.h1), get(content.metaTitle))
+      : promisedBudget(resolvedCollection.name, resolvedCollection.desc);
+    const affordable = (products: any[]) => (budget == null ? products : products.filter((p) => p.price > 0 && p.price <= budget));
 
     if (content) {
       // Sections are independent searches: run them together (lib/aliexpress
@@ -389,10 +393,10 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       const { searchCollection: sc } = await import('../../../lib/aliexpress');
       const results = await Promise.all(
         // Two spare per section, so dropping a repeat still leaves four to show.
-        content.sections.map((section) => sc(region, section.keywords, 6).catch(() => []))
+        content.sections.map((section) => sc(region, section.keywords, 6, budget).catch(() => []))
       );
       // The same listing (or a relisting under another id) used to show in two sections.
-      const distinct = dedupePageSections(results, (p) => p.id, (p) => p.title || '');
+      const distinct = dedupePageSections(results.map(affordable), (p) => p.id, (p) => p.title || '');
       content.sections.forEach((section, i) => {
         sections.push({
           heading: get(section.heading),
@@ -403,7 +407,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     } else if (coll.keywords?.length) {
       // Collections without editorial content still show products
       const { searchCollection: sc } = await import('../../../lib/aliexpress');
-      const [products] = dedupePageSections([await sc(region, coll.keywords, 14)], (p) => p.id, (p) => p.title || '').map((l) => l.slice(0, 12));
+      const [products] = dedupePageSections([affordable(await sc(region, coll.keywords, 14, budget))], (p) => p.id, (p) => p.title || '').map((l) => l.slice(0, 12));
       if (products.length > 0) {
         // The H1 and intro above already carry the name and description;
         // repeating both as this section's H2 was the whole page twice.
@@ -451,7 +455,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
 };
 /** Guides, comparisons and same-theme collections to link from a collection page. */
 function buildRelated(slug: string, region: string, lang: string) {
-  const pick = (obj: any) => obj?.[lang] || obj?.en || '';
+  const pick = (obj: any) => guideCopy(obj, lang, region);
   const { blog, compare } = relatedForCollection(slug);
   const links: RelatedLink[] = [];
   for (const b of blog) {

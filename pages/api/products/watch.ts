@@ -14,8 +14,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const src = String(req.query.src || '');
   const sql = db();
   if (sql && /^[a-z.]{2,20}$/.test(src)) await recordLanding(sql, region, id, src).catch((e) => console.warn('landing not stored', String(e).slice(0, 200)));
-  const result = await livePriceCheck(id, region, { watch: true });
+  const result = await livePriceCheck(id, region, { watch: true, via: 'landing' });
   // A slow or failed live lookup still puts the page on the daily sweep.
-  if (!result.ok) await watchProduct(region, { id });
+  if (!result.ok) await watchProduct(region, { id }, 'id', 'landing');
   res.status(200).json({ ok: result.ok });
 }

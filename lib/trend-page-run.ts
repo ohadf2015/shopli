@@ -6,14 +6,15 @@
 import { getRegion } from './regions';
 import { coverageList, radarFor } from './trend-engine';
 import { coveredBy } from './trend-radar';
-import { landedProducts } from './trend-store';
 import { GEO_REGION } from './trend-radar';
 import { submitIndexNow } from './indexnow';
 import { SITE_URL } from './seo';
-import { landingPhrases, looksLikeProduct } from './trending-now';
+import { looksLikeProduct } from './trending-now';
+import { SEEDS } from './trend-signals';
+import { regionKeywords } from './trend-store';
 import { buildTrendBody } from './trend-page-build';
 import { listTrendPages, saveTrendPage, type StoredTrendPage } from './trend-page-store';
-import { gateProblems, isDue, nextStatus, orderCandidates, roomLeft, trendSlug, type TrendPageStatus } from './trend-page';
+import { gateProblems, isDue, nextStatus, orderCandidates, roomLeft, topicProblems, trendSlug, type TrendPageStatus } from './trend-page';
 
 /** Pages re-read and new topics tried per region per run, to stay inside the function's time. */
 export const RECHECKS_PER_RUN = 4;
@@ -67,6 +68,12 @@ async function settleRegion(
   const live = () => pages.filter((p) => p.status === 'live');
   const others = (slug: string) => live().filter((p) => p.slug !== slug).map((p) => ({ slug: p.slug, topic: p.topic, ids: p.body.listings.map((l) => l.id) }));
 
+  const listed = await regionKeywords(sql, region).then((k) => new Set([...SEEDS, ...k])).catch((e) => {
+    console.warn('[trend-pages] keyword list', region, String(e).slice(0, 160));
+    return null;
+  });
+  const tiktok = await tiktokTopics(sql, region);
+
   const settle = async (prev: StoredTrendPage | null, slug: string, topic: string, source: StoredTrendPage['body']['source']) => {
     const body = await buildTrendBody(sql, { topic, region, source, gatewayToken: opts.gatewayToken, knownName: prev?.body.name, dry: opts.dry });
     const problems = gateProblems(body, lang, others(slug));
@@ -80,14 +87,27 @@ async function settleRegion(
     out.push({ region, slug, topic, was: prev ? prev.status : 'new', now: status, problems });
   };
 
+  // Such a page is never re-read, so it cannot go live and takes no turn from the others. It expires as usual.
+  const offList = (p: StoredTrendPage) => topicProblems(p.status, p.topic, listed).length > 0;
+  if (listed) {
+    for (const p of pages.filter(offList)) {
+      const problems = topicProblems(p.status, p.topic, listed);
+      const status = nextStatus(p, problems, { today: 0, week: 0 }, today);
+      if (status === p.status && p.problems.join() === problems.join()) continue;
+      if (!opts.dry) await saveTrendPage(sql, { ...p, status, problems });
+      out.push({ region, slug: p.slug, topic: p.topic, was: p.status, now: status, problems });
+      Object.assign(p, { status, problems });
+    }
+  }
+
   // Live pages past their refresh date first, then held pages, oldest first.
   const due = pages
-    .filter((p) => isDue(p, today))
+    .filter((p) => isDue(p, today) && !offList(p))
     .sort((a, b) => (a.status === b.status ? a.refreshedOn.localeCompare(b.refreshedOn) : a.status === 'live' ? -1 : 1))
     .slice(0, RECHECKS_PER_RUN);
   for (const p of due) {
     if (Date.now() > opts.deadline) return out;
-    await settle(p, p.slug, p.topic, p.body.source).catch((e) => console.warn('[trend-pages] recheck', p.slug, String(e).slice(0, 160)));
+    await settle(p, p.slug, p.topic, tiktok.includes(p.topic) ? 'tiktok' : p.body.source).catch((e) => console.warn('[trend-pages] recheck', p.slug, String(e).slice(0, 160)));
   }
 
   if (roomLeft(liveOn, today).week <= 0) return out;
@@ -95,7 +115,7 @@ async function settleRegion(
   const coverage = coverageList();
   const landed = opts.landed ?? [];
   const candidates = orderCandidates({
-    tiktok: await tiktokTopics(sql, region),
+    tiktok,
     landed,
     radar,
     taken: new Set(pages.map((p) => p.slug)),
@@ -107,10 +127,4 @@ async function settleRegion(
     await settle(null, trendSlug(c.topic), c.topic, c.source).catch((e) => console.warn('[trend-pages] new', c.topic, String(e).slice(0, 160)));
   }
   return out;
-}
-
-/** Phrases shared by product pages assistants sent visitors to in the last two weeks. */
-export async function landedTopics(sql: any): Promise<string[]> {
-  const landed = await landedProducts(sql).catch(() => []);
-  return landingPhrases(landed).filter((p) => looksLikeProduct(p, new Set()));
 }
