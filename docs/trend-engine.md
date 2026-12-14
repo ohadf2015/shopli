@@ -63,3 +63,20 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 - `GET /api/cron/trend-pages?dry=1` (admin token): build and check without saving.
 
 **Env**: no new required secret. Optional `YOUTUBE_API_KEY` + `TREND_YOUTUBE=1`.
+
+## The desk: Antigravity on the owner's Mac
+
+`desk/run.sh` runs from launchd (`com.ohad.agy.shopli-desk`) and uses the owner's Antigravity licence (`agy`, headless).
+The site keeps the facts, the gates and the publishing; the Mac only asks the model and posts what it answers, so a
+sleeping Mac stops new content and breaks nothing. `agy` gets no tool approval, because it reads web pages nobody vetted.
+
+- `desk/early.mjs` finds product types that are only starting to appear, for `/{region}/early`. The model proposes; the
+  script opens each source and checks that it names the product, and counts the week's YouTube clips; the site requires
+  two sites, three AliExpress listings naming it and under `MAX_ORDERS_AT_FIND` orders (`lib/early.ts`). Stages come from
+  the daily readings, never from the model. A kept find joins the daily keyword scan and the sales watch, so it can earn
+  a trend page and a guide.
+- `desk/guides.mjs` writes guides. `GET /api/admin/trend-desk` hands out the next topic with its facts, a second model
+  family edits the draft, and `POST` runs the same gate as `checkDraft` before publishing. At most `MAX_GUIDES_PER_DAY`.
+  The AI Gateway writer in `runEngine` steps in only after three days without a new guide.
+
+Take a find down: `DELETE /api/admin/early?term=...`. Take a guide down: `POST /api/admin/trend-articles` with `retire`.

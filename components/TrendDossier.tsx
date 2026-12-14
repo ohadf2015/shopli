@@ -9,6 +9,7 @@ import { SITE_URL, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '../lib/se
 import { productImage, cdnImage } from '../lib/img';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { sparklineSegments } from '../lib/verdict';
+import { earlyCopy } from '../lib/early-copy';
 import { trendCopy } from '../lib/trend-page-copy';
 import RailCard from './RailCard';
 import { hubFallbackCopy, type HubFallback } from '../lib/starter-deals';
@@ -298,7 +299,7 @@ export function TrendGrid({ region, links }: { region: string; links: TrendLink[
   );
 }
 
-export function TrendHub({ region, links, fallback = null }: { region: string; links: TrendLink[]; fallback?: { mode: HubFallback; cards: HomeCard[] } | null }) {
+export function TrendHub({ region, links, early = false, fallback = null }: { region: string; links: TrendLink[]; early?: boolean; fallback?: { mode: HubFallback; cards: HomeCard[] } | null }) {
   const config = getRegion(region);
   const t = trendCopy(config.lang);
   const fb = hubFallbackCopy(config.lang || 'en', fallback?.mode ?? 'empty');
@@ -326,6 +327,7 @@ export function TrendHub({ region, links, fallback = null }: { region: string; l
       <TrendLayout region={region}>
         <h1 className="text-4xl font-extrabold sm:text-5xl">{c.h1}</h1>
         <p className="mt-3 max-w-2xl text-lg">{c.intro}</p>
+        {early && <p className="mt-3"><Link href={`/${region}/early`} className="font-semibold underline">{earlyCopy(config.lang).link}</Link></p>}
         {links.length > 0 && <div className="mt-8"><TrendGrid region={region} links={links} /></div>}
         {cards.length > 0 && (
           <ul ref={cardsRef} className="mt-8 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4">
