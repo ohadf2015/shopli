@@ -95,7 +95,7 @@ export function pageType(path: string): PageType {
   if (rest === '/game') return 'game';
   if (rest === '/trend' || rest.startsWith('/trend/')) return 'trend';
   if (rest.startsWith('/weekly')) return 'weekly';
-  if (rest === '/deals' || rest === '/sales' || rest === '/winter' || rest.startsWith('/aliexpress-12-12')) return 'deals';
+  if (rest === '/deals' || rest === '/sales' || rest === '/winter' || rest === '/coupons' || rest.startsWith('/aliexpress-12-12')) return 'deals';
   if (rest.startsWith('/landed')) return 'landed_cost';
   if (rest.startsWith('/popcorn')) return 'popcorn';
   if (rest === '/surprise') return 'deck';

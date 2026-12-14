@@ -2,6 +2,9 @@ import { GetServerSideProps } from 'next';
 import { blogHeroSrcSet } from '../../../lib/img';
 import Link from 'next/link';
 import Header from '../../../components/Header';
+import PageCouponsRow from '../../../components/PageCouponsRow';
+import { couponsForPage } from '../../../lib/coupon-topics';
+import { couponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
@@ -146,7 +149,7 @@ function SectionBody({ text, more }: { text: string; more: string }) {
   );
 }
 
-export default function BlogPostPage({ region, config, post, rtl, regionOnly, nativeRegions, pickProducts, cheapest, relatedLinks, moodLinks, error }: any) {
+export default function BlogPostPage({ region, config, post, rtl, regionOnly, nativeRegions, pickProducts, cheapest, relatedLinks, moodLinks, pageCoupons, error }: any) {
   if (error) {
     return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
   }
@@ -200,7 +203,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
         region={region as RegionCode}
         path={`/blog/${p.slug}`}
         title={title}
-        description={description}
+        description={pageCoupons ? `${description} ${couponNote(pageCoupons.coupons.length)}` : description}
         ogType="article"
         image={hero}
         articlePublishedTime={p.publishDate}
@@ -287,6 +290,8 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
                 )}
               </section>
             ))}
+
+            {pageCoupons && <PageCouponsRow {...pageCoupons} placement="guide" />}
 
             {/* FAQ */}
             {p.faq?.length > 0 && (
@@ -462,6 +467,6 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
     // locales where this post 404s.
     // A region whose language the post isn't written in shows the English text,
     // so it points search engines at the version it duplicates.
-    props: { region, config, post, rtl, regionOnly: !!post.regions, nativeRegions: blogPostNativeRegions(post), pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4) },
+    props: { region, config, post, rtl, regionOnly: !!post.regions, nativeRegions: blogPostNativeRegions(post), pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4), pageCoupons: couponsForPage(region, post.slug) },
   };
 };

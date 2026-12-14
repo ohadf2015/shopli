@@ -1,5 +1,7 @@
 import { isPromotionLink, type SearchProduct } from './aliexpress';
 import { GO_PATH } from './out-link';
+import { isCheckedCode } from './coupons';
+import { getRegion } from './regions';
 import { capped } from './api-cache';
 import { ttlMemo } from './memo';
 
@@ -74,7 +76,9 @@ export async function getProductCopy(productId: string, region: string, sql: any
     })(),
     null,
   );
-  return p ? { ...p, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) } : null;
+  if (!p) return null;
+  const promoCode = p.promoCode && isCheckedCode(p.promoCode.code, getRegion(region).defaultShipTo) ? p.promoCode : null;
+  return { ...p, promoCode, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) };
 }
 
 /** Watched products whose copy is missing or a week old, for the daily refresh. */

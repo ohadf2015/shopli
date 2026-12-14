@@ -97,6 +97,7 @@ const config = {
       },
       // Markdown mirror of the Israel weekly deals page.
       { source: '/il/aliexpress-deals.md', destination: '/api/il-deals-markdown' },
+      { source: '/il/coupons.md', destination: '/api/coupons-markdown' },
       { source: '/:region/product/:id(\\d+).md', destination: '/api/products/markdown?region=:region&id=:id' },
       {
         source: '/:region/product/:id(\\d+)',

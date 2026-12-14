@@ -1,4 +1,7 @@
 import { GetServerSideProps } from 'next';
+import CouponTicket from '../../components/CouponTicket';
+import { liveCoupons } from '../../lib/coupons';
+import type { CheckedCoupon } from '../../lib/coupon-view';
 import Header from '../../components/Header';
 import SeoHead from '../../components/SeoHead';
 import DealAlertsForm from '../../components/DealAlertsForm';
@@ -221,7 +224,7 @@ function recordedOn(isoDay: string, lang: string): string {
   return d.toLocaleDateString(lang === 'he' ? 'he-IL' : lang, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, openGiftThemes, feed }: HomePageProps & { saleReport?: boolean; openGiftThemes: string[]; feed?: FeedBlock | null }) {
+export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, openGiftThemes, feed, coupons = [] }: HomePageProps & { saleReport?: boolean; openGiftThemes: string[]; feed?: FeedBlock | null; coupons?: CheckedCoupon[] }) {
   const t = homeCopy(config.lang);
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
@@ -271,8 +274,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
       <SeoHead
         region={region}
         path=""
-        title={config.meta.title}
-        description={config.meta.description}
+        title={coupons.length ? 'שופלי: מוצרים שווים מאליאקספרס וקופונים שעובדים בישראל' : config.meta.title}
+        description={coupons.length ? `${config.meta.description} כולל קודי קופון שנבדקו בקופה.` : config.meta.description}
         jsonLd={structuredData}
         noindex={!!feed && feed.chip !== 'all'}
       >
@@ -360,6 +363,17 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           <p className="m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
             {t.empty}
           </p>
+        )}
+        {coupons.length > 0 && (
+          <section aria-labelledby="coupons" className="flex flex-col gap-3">
+            <div className="flex items-end justify-between gap-4">
+              <h2 id="coupons" className="text-xl sm:text-2xl font-bold m-0">קופונים שעובדים בישראל</h2>
+              <a href="/il/coupons" className="text-sm font-semibold shrink-0 underline" style={{ color: 'var(--shopli-ink)' }}>לכל הקופונים</a>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {coupons.map((c) => <CouponTicket key={c.code} c={c} placement="home" />)}
+            </div>
+          </section>
         )}
         {feed ? (
           <HomeFeed region={region} lang={config.lang} rtl={rtl} sym={sym} {...feed} />
@@ -456,6 +470,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       saleReport: saleReportPromoVisible(todayUtc()),
       openGiftThemes: liveGiftThemes().map((t) => t.slug),
       feed: feed ? feed.block : null,
+      coupons: region === 'il' ? liveCoupons('IL').slice(0, 3) : [],
     },
   };
 };

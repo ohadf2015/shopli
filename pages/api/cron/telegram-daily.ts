@@ -1,10 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPicks } from '../../../lib/picks';
 import { getProductReviews } from '../../../lib/review-store';
-import { buildPickPost, sendPickPost } from '../../../lib/telegram';
+import { buildCouponPost, buildPickPost, sendPickPost } from '../../../lib/telegram';
+import { couponFor, liveCoupons } from '../../../lib/coupons';
+import { markSent, sentLately } from '../../../lib/telegram-log';
 import { generatePromotionLinks } from '../../../lib/aliexpress';
 import { getHebrewTitles } from '../../../lib/hebrew-titles';
 import { getRegion, ALL_REGIONS } from '../../../lib/regions';
+
+/** A product or code waits this long before the channel sees it again. */
+const REPEAT_AFTER_DAYS = 14;
+/** How far down the ranking to look for products the channel has not had yet. */
+const PICK_POOL = 60;
 
 /**
  * The daily Telegram post, on a schedule.
@@ -27,7 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const dry = req.query.dry === '1';
   const only = String(req.query.region || '').toLowerCase();
-  const count = Math.min(parseInt(String(req.query.count || '4'), 10) || 4, 10);
+  const count = Math.min(parseInt(String(req.query.count || '3'), 10) || 3, 10);
 
   /**
    * A region posts only if it declares its own channel, and each channel is
@@ -52,8 +59,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const out: Record<string, string> = {};
   const previews: Record<string, unknown> = {};
   for (const { code, chatId } of targets) {
-    const picks = (await getPicks(code, { limit: 12 }).catch(() => [])).slice(0, count);
-    if (!picks.length) {
+    const sentBefore = (await sentLately(chatId, REPEAT_AFTER_DAYS)) ?? new Set<string>();
+    const coupon = code === 'il' ? liveCoupons('IL').find((c) => !sentBefore.has(`code:${c.code}`) && !sentBefore.has(c.productId)) : undefined;
+    const picks = (await getPicks(code, { limit: PICK_POOL }).catch(() => [])).filter((p) => !sentBefore.has(p.productId)).slice(0, count);
+    if (!picks.length && !coupon) {
       out[code] = 'skipped: no picks';
       continue;
     }
@@ -66,24 +75,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const reviews = await Promise.all(
       ids.map((id) => getProductReviews(id, code, { timeoutMs: 3000 }).catch(() => null))
     );
-    const posts = picks.map((p, i) =>
-      buildPickPost(code, p, {
+    const posts = picks.map((p, i) => ({
+      items: [p.productId],
+      post: buildPickPost(code, p, {
         currencySymbol: getRegion(code).currencySymbol,
-        reviews: reviews[i]?.writtenCount,
+        ratings: reviews[i] ? { stars: reviews[i]!.averageStars, count: reviews[i]!.ratingCount } : null,
         buyLink: links.get(p.productId),
         title: titles.get(p.productId),
-      })
-    );
+        coupon: code === 'il' ? couponFor(p.productId, 'IL') : null,
+      }),
+    }));
+    if (coupon) posts.unshift({ items: [`code:${coupon.code}`, coupon.productId], post: buildCouponPost(coupon) });
 
     if (dry) {
-      previews[code] = posts;
+      previews[code] = posts.map((p) => p.post);
       out[code] = `dry: ${posts.length} posts`;
       continue;
     }
 
     const errors: string[] = [];
     let target = chatId;
-    for (const post of posts) {
+    for (const { post, items } of posts) {
       let sent = await sendPickPost(post, target);
       // Whether @handle or the numeric id works depends on how the bot was added.
       const fallback = process.env.TELEGRAM_CHANNEL_ID;
@@ -94,7 +106,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           sent = retry;
         }
       }
-      if (!sent.ok) errors.push(sent.error || 'unknown');
+      if (sent.ok) await Promise.all(items.map((i) => markSent(chatId, i)));
+      else errors.push(sent.error || 'unknown');
       // Telegram throttles a bot at roughly one message a second per chat.
       await new Promise((r) => setTimeout(r, 1500));
     }

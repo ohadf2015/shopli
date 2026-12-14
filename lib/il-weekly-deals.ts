@@ -164,8 +164,8 @@ export function weekRangeHe(page: { weekFrom: string; asOf: string }): string {
   return `${formatDay(page.weekFrom, 'he')} עד ${formatDay(page.asOf, 'he')}`;
 }
 
-export function ilDealsTitle(page: { weekFrom: string; asOf: string }): string {
-  return `מבצעים עלי אקספרס השבוע: ${weekRangeHe(page)} | שופלי`;
+export function ilDealsTitle(page: { weekFrom: string; asOf: string }, withCoupons = false): string {
+  return `מבצעים עלי אקספרס השבוע${withCoupons ? ' וקופונים' : ''}: ${weekRangeHe(page)} | שופלי`;
 }
 
 export function landedTextHe(l: LandedLine | null): string {

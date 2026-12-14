@@ -19,6 +19,7 @@ export function productMarkdown(
     `- Checked: ${now.toISOString().slice(0, 10)}`,
     `- Price today: ${money(p.price)}${p.sellerListPrice ? ` (seller's crossed-out price: ${money(p.sellerListPrice)})` : ''}`,
   ];
+  if (p.promoCode) lines.push(`- Promo code accepted at checkout: \`${p.promoCode.code}\` (${p.promoCode.terms}, until ${p.promoCode.endsOn})`);
   if (v) {
     lines.push(`- Shopli verdict: **${v.label}**. ${v.reason}`);
     if (v.usualPrice != null) lines.push(`- Usual price: ${money(v.usualPrice)}; lowest seen ${money(v.lowestSeen)}, highest ${money(v.highestSeen)} over ${v.daysTracked} days`);

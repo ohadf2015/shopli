@@ -4,6 +4,7 @@ import { waitUntil } from '@vercel/functions';
 import { answeredWithout, cacheKey, missKey, readApiCache, writeApiCache, writeApiMiss } from './api-cache';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
+import { isCheckedCode } from './coupons';
 import { keepLinkable, keepLinkableWithin } from './linkable';
 import { dropPriceOutliers, keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
 
@@ -299,6 +300,12 @@ export function parsePromoCode(info: any, now = new Date()): PromoCode | null {
   return { code, value: String(info.code_value || '').trim(), minSpend: Number.isFinite(min) ? min : null, endsAt };
 }
 
+/** The listing's code, only when checkout in the shopper's country accepted it (lib/coupons.ts). */
+export function checkedPromo(info: any, country: string, now = new Date()): PromoCode | null {
+  const promo = parsePromoCode(info, now);
+  return promo && isCheckedCode(promo.code, country, now) ? promo : null;
+}
+
 export interface SearchProduct {
   id: string;
   sku: string;
@@ -379,7 +386,7 @@ export async function hotProducts(region: string, pageNo = 1, pageSize = 50, cat
   return mapApiProducts(result?.products?.product || [], cfg);
 }
 
-async function mapApiProducts(products: any[], cfg: { language: string; currency: string }): Promise<SearchProduct[]> {
+async function mapApiProducts(products: any[], cfg: { language: string; currency: string; shipToCountry: string }): Promise<SearchProduct[]> {
   const mapped = products.map((p: any) => {
     const rawTitle: string = p.product_title || 'Product';
     return {
@@ -403,7 +410,7 @@ async function mapApiProducts(products: any[], cfg: { language: string; currency
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
-    promoCode: parsePromoCode(p.promo_code_info),
+    promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
     };
   });
   const tracked = await withPromotionLinks(mapped as SearchProduct[]);
@@ -558,7 +565,7 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
-    promoCode: parsePromoCode(p.promo_code_info),
+    promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
   };
 }
 
