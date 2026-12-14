@@ -51,5 +51,5 @@ test('US and UK answers are warmed only once the stored ones have died, on a URL
   const urls = runs.flatMap((t) => answerWarmPaths(t));
   assert.equal(new Set(urls).size, urls.length);
   assert.deepEqual(answerWarmPaths(runs[0]).map((u) => u.split('?')[0]), ['/us', '/uk', '/us/trending', '/uk/trending']);
-  assert.match(readFileSync('pages/api/cron/prewarm.ts', 'utf8'), /\[\.\.\.pages, \.\.\.answerWarmPaths\(started\)\]/);
+  assert.match(readFileSync('pages/api/cron/prewarm.ts', 'utf8'), /, \.\.\.pages, \.\.\.answerWarmPaths\(started\)\]/);
 });

@@ -27,6 +27,8 @@ export interface BlogPick {
   productId?: string;
   /** Drop results cheaper than this (in USD) before choosing the listing. */
   minPriceUsd?: number;
+  /** Drop results dearer than this, so a budget guide does not answer with the enthusiast model. */
+  maxPriceUsd?: number;
   /**
    * Keep only results whose title contains one of these (case-insensitive).
    * For model picks: "70mai A810S" also returns the older A810, which is a
@@ -37,6 +39,8 @@ export interface BlogPick {
   titleExcludes?: string[];
   /** false when titles can't tell this model from look-alikes, so no "cheaper seller" claim is made. */
   sellerCompare?: boolean;
+  /** Goes into a wall socket: a title that names only another region's plug is dropped. */
+  plug?: boolean;
 }
 
 /** USD per one unit of each currency. Rough: only used for a price floor. */
@@ -55,7 +59,7 @@ export function priceInUsd(price: number, currency?: string): number | null {
 
 /** Result page size to ask for: wider when a floor will thin the results. */
 export function pickPageSize(pick: BlogPick): number {
-  return pick.minPriceUsd || pick.titleIncludes?.length || pick.titleExcludes?.length ? 20 : 6;
+  return pick.minPriceUsd || pick.titleIncludes?.length || pick.titleExcludes?.length ? 50 : 6;
 }
 
 /**
@@ -67,13 +71,20 @@ export function pickCandidates<T extends { price: number; currency?: string; tit
   products: T[],
   minPriceUsd?: number,
   titleIncludes?: string[],
-  titleExcludes?: string[]
+  titleExcludes?: string[],
+  maxPriceUsd?: number
 ): T[] {
   let out = products;
   if (minPriceUsd) {
     out = out.filter((p) => {
       const usd = priceInUsd(p.price, p.currency);
       return usd == null || usd >= minPriceUsd;
+    });
+  }
+  if (maxPriceUsd) {
+    out = out.filter((p) => {
+      const usd = priceInUsd(p.price, p.currency);
+      return usd == null || usd <= maxPriceUsd;
     });
   }
   if (titleIncludes?.length) {

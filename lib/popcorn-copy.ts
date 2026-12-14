@@ -1,4 +1,5 @@
 import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE } from './landed-cost';
+import { NAV_LABELS } from './nav-labels';
 
 export const TIME_ZONES: Record<string, string> = {
   il: 'Asia/Jerusalem', ru: 'Asia/Jerusalem', us: 'America/New_York', uk: 'Europe/London',
@@ -27,7 +28,7 @@ export interface PopcornCopy {
 
 const COPY: Record<string, PopcornCopy> = {
   he: {
-    name: 'עטי פופקורן',
+    name: NAV_LABELS.popcorn.he,
     title: 'עטי פופקורן: סרטון, מחיר ואיך משתמשים | Shopli',
     description: 'עטי פופקורן (טושים שתופחים בחום): סרטון אמיתי, מחיר עדכני וביקורות קונים, הוראות שימוש, בטיחות ושאלות נפוצות.',
     h1: 'עטי פופקורן: מציירים, מחממים, והצבע תופח',
@@ -79,7 +80,7 @@ const COPY: Record<string, PopcornCopy> = {
     },
   },
   en: {
-    name: 'Popcorn pens',
+    name: NAV_LABELS.popcorn.en,
     title: 'Popcorn Pens: Video, Price and How to Use Them | Shopli',
     description: 'Popcorn pens (markers that puff up with heat): real video, current price and buyer reviews, how to use them, safety and common questions.',
     h1: 'Popcorn pens: draw, heat, and the ink puffs up',
@@ -130,7 +131,7 @@ const COPY: Record<string, PopcornCopy> = {
     },
   },
   fr: {
-    name: 'Stylos popcorn',
+    name: NAV_LABELS.popcorn.fr,
     title: 'Stylos popcorn : vidéo, prix et mode d’emploi | Shopli',
     description: 'Stylos popcorn (feutres qui gonflent à la chaleur) : vraie vidéo, prix actuel, avis d’acheteurs, mode d’emploi, sécurité et questions fréquentes.',
     h1: 'Stylos popcorn : dessinez, chauffez, l’encre gonfle',
@@ -181,7 +182,7 @@ const COPY: Record<string, PopcornCopy> = {
     },
   },
   de: {
-    name: 'Popcorn-Stifte',
+    name: NAV_LABELS.popcorn.de,
     title: 'Popcorn-Stifte: Video, Preis und Anleitung | Shopli',
     description: 'Popcorn-Stifte (Stifte, deren Farbe bei Hitze aufgeht): echtes Video, aktueller Preis, Käuferbewertungen, Anleitung, Sicherheit und häufige Fragen.',
     h1: 'Popcorn-Stifte: malen, erhitzen, die Farbe geht auf',
@@ -232,7 +233,7 @@ const COPY: Record<string, PopcornCopy> = {
     },
   },
   es: {
-    name: 'Rotuladores popcorn',
+    name: NAV_LABELS.popcorn.es,
     title: 'Rotuladores popcorn: vídeo, precio y cómo usarlos | Shopli',
     description: 'Rotuladores popcorn (la tinta se hincha con calor): vídeo real, precio actual, opiniones de compradores, cómo usarlos, seguridad y preguntas frecuentes.',
     h1: 'Rotuladores popcorn: dibuja, calienta y la tinta se hincha',
@@ -283,7 +284,7 @@ const COPY: Record<string, PopcornCopy> = {
     },
   },
   it: {
-    name: 'Penne popcorn',
+    name: NAV_LABELS.popcorn.it,
     title: 'Penne popcorn: video, prezzo e come si usano | Shopli',
     description: 'Penne popcorn (l’inchiostro si gonfia col calore): video vero, prezzo attuale, recensioni degli acquirenti, istruzioni, sicurezza e domande frequenti.',
     h1: 'Penne popcorn: disegni, scaldi e l’inchiostro si gonfia',
@@ -334,7 +335,7 @@ const COPY: Record<string, PopcornCopy> = {
     },
   },
   ru: {
-    name: 'Ручки-попкорн',
+    name: NAV_LABELS.popcorn.ru,
     title: 'Ручки-попкорн: видео, цена и как пользоваться | Shopli',
     description: 'Ручки-попкорн (краска вздувается от тепла): настоящее видео, цена сейчас, отзывы покупателей, инструкция, безопасность и частые вопросы.',
     h1: 'Ручки-попкорн: рисуем, греем, и краска вздувается',

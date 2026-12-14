@@ -1,4 +1,5 @@
-import { GetServerSideProps } from 'next';
+import type { GetStaticPaths, GetStaticProps } from 'next';
+import type { ReactNode } from 'react';
 import { blogHeroSrcSet } from '../../../lib/img';
 import Link from 'next/link';
 import Header from '../../../components/Header';
@@ -8,8 +9,10 @@ import { withCouponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
+import type { BlogSource } from '../../../lib/blog';
 import { blogPostNativeRegions, getBlogPost, getBlogPostLive, isBlogPostInRegion } from '../../../lib/blog';
-import { cheapestSeller, pickCandidates, pickPageSize, BlogPick } from '../../../lib/blog-picks';
+import type { BlogPick } from '../../../lib/blog-picks';
+import { guideListings, guidesWithSnapshot, inLanguage } from '../../../lib/blog-page';
 import RelatedReads from '../../../components/RelatedReads';
 import BlogComparison from '../../../components/BlogComparison';
 import { collectionLinks } from '../../../lib/related-links';
@@ -19,10 +22,6 @@ import ProductCard, { ProductCardProduct } from '../../../components/ProductCard
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import MoodBoardsRow from '../../../components/MoodBoardsRow';
 import { moodBoardLinks } from '../../../lib/moodboards';
-import { getProductsByIds, searchAliExpress, withProductPageOffers } from '../../../lib/aliexpress';
-import { filterQuality } from '../../../lib/quality';
-import { getReviewCounts } from '../../../lib/review-store';
-import { cacheIfNotEmpty, offersChecked } from '../../../lib/cache';
 
 interface PickProduct extends ProductCardProduct {
   /** What the card is captioned with, in the page's language. */
@@ -74,12 +73,13 @@ function ShopThePicks({
       {resolved.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {resolved.map((product) => (
-            <div key={product.id}>
+            <div key={product.id} className="flex flex-col">
               <div className="text-xs font-semibold mb-1.5 truncate" style={{ color: 'var(--shopli-orange-text)' }}>
                 {product.pickName}
               </div>
               <ProductCard
                 product={product}
+                className="flex-1 !h-auto"
                 currencySymbol={currencySymbol}
                 rtl={rtl}
                 locale={lang}
@@ -122,27 +122,42 @@ const LABELS: Record<string, { all: string; guide: string; cmp: string }> = {
 
 const MORE: Record<string, string> = { en: 'Read more', he: 'להמשך קריאה', fr: 'Lire la suite', de: 'Weiterlesen', es: 'Seguir leyendo', it: 'Continua a leggere', ru: 'Читать дальше' };
 
+const SOURCES: Record<string, string> = { en: 'Sources', he: 'מקורות', fr: 'Sources', de: 'Quellen', es: 'Fuentes', it: 'Fonti', ru: 'Источники' };
+
+function cited(text: string, sources?: BlogSource[]): ReactNode {
+  if (!sources?.length) return text;
+  return text.split(/\s*(\[\d+\])/).map((part, i) => {
+    const n = i % 2 ? Number(part.slice(1, -1)) : 0;
+    if (!sources[n - 1]) return part;
+    return (
+      <sup key={i}>
+        <a href={`#source-${n}`} aria-label={sources[n - 1].publisher} className="text-orange-700 hover:underline px-0.5">{n}</a>
+      </sup>
+    );
+  });
+}
+
 /**
  * A section's paragraphs; past the first one, long sections fold behind
  * "Read more" so the page scans. Folded text stays in the HTML for search.
  */
-function SectionBody({ text, more }: { text: string; more: string }) {
+function SectionBody({ text, more, sources }: { text: string; more: string; sources?: BlogSource[] }) {
   const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const cls = 'text-base leading-relaxed mb-3';
   const color = { color: 'var(--shopli-warm-gray)' };
   const cut = text.indexOf('. ', 280);
-  if (paras.length < 2 && (text.length < 600 || cut < 0)) return <p className={cls} style={color}>{text}</p>;
+  if (paras.length < 2 && (text.length < 600 || cut < 0)) return <p className={cls} style={color}>{cited(text, sources)}</p>;
   const [first, ...rest] = paras.length > 1 ? paras : [text.slice(0, cut + 1), text.slice(cut + 2)];
   return (
     <>
-      <p className={cls} style={color}>{first}</p>
+      <p className={cls} style={color}>{cited(first, sources)}</p>
       {rest.filter(Boolean).length > 0 && (
         <details className="blog-fold group">
           <summary className="cursor-pointer inline-flex items-center gap-1 text-sm font-semibold text-orange-700 mb-3">
             {more}
             <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span>
           </summary>
-          {rest.filter(Boolean).map((x, k) => <p key={k} className={cls} style={color}>{x}</p>)}
+          {rest.filter(Boolean).map((x, k) => <p key={k} className={cls} style={color}>{cited(x, sources)}</p>)}
         </details>
       )}
     </>
@@ -179,6 +194,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
       image: hero,
       datePublished: p.publishDate,
       dateModified: modified,
+      citations: p.sources?.map((s: BlogSource) => ({ name: s.title, url: s.url })),
     }),
     // The guide already renders this Q&A; marking it up is what makes it
     // quotable by AI Overviews and assistants.
@@ -272,7 +288,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
                   <h2 className="text-xl font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
                     {t(section.heading)}
                   </h2>
-                  <SectionBody text={t(section.body)} more={MORE[lang] || MORE.en} />
+                  <SectionBody text={t(section.body)} more={MORE[lang] || MORE.en} sources={p.sources} />
 
                   {i === 0 && !p.comparison && (
                     <ShopThePicks
@@ -309,6 +325,20 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
                     ))}
                   </div>
                 </div>
+              </section>
+            )}
+
+            {p.sources?.length > 0 && (
+              <section className="py-8">
+                <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>{SOURCES[lang] || SOURCES.en}</h2>
+                <ol className="list-decimal ps-5 space-y-2 text-sm">
+                  {p.sources.map((s: BlogSource, i: number) => (
+                    <li key={s.url} id={`source-${i + 1}`} className="scroll-mt-24">
+                      <a href={s.url} target="_blank" rel="noopener" className="text-orange-700 hover:underline"><bdi>{s.title}</bdi></a>,{' '}
+                      <span style={{ color: 'var(--shopli-warm-gray)' }}><bdi>{s.publisher}</bdi></span>
+                    </li>
+                  ))}
+                </ol>
               </section>
             )}
 
@@ -359,114 +389,44 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
   );
 }
 
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: (await guidesWithSnapshot()).map((params) => ({ params })),
+  fallback: 'blocking',
+});
 
-export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
+/** Static, rebuilt in the background: a reader never waits for AliExpress (lib/blog-page.ts). */
+export const getStaticProps: GetStaticProps = async ({ params }) => {
   const slug = params?.slug as string;
-  const region = (params?.region as string) || 'eu';
-  if (!isValidRegion(region)) return { notFound: true };
+  const region = params?.region as string;
+  if (!isValidRegion(region)) return { notFound: true, revalidate: 3600 };
   const config = getRegion(region);
-  const rtl = config.direction === 'rtl';
   const lang = config.lang || 'en';
 
   // 404 rather than render: a country-specific post (import tax rules, say) is
   // wrong in the other locales, not merely untranslated.
   const post = await getBlogPostLive(slug, region);
-  if (!post) return { notFound: true };
+  if (!post) return { notFound: true, revalidate: 60 };
 
-  // Resolve each pick to a real listing. Bounded to six: these are six
-  // independent AliExpress searches, and lib/aliexpress caps real concurrency,
-  // so this cannot stampede the rate limiter.
-  const picks = (post.relatedProducts || []).slice(0, 6);
-  // A comparison names exact listings; resolve those first, in one call.
-  const boundIds = picks.map((pk) => pk.productId).filter(Boolean) as string[];
-  const bound = boundIds.length ? await getProductsByIds(boundIds, region).catch(() => []) : [];
-  const found = await Promise.all(
-    picks.map(async (pick: BlogPick) => {
-      const exact = pick.productId && bound.find((b) => b.id === pick.productId);
-      if (exact) {
-        const [priced] = await withProductPageOffers([exact], region);
-        return { pick, best: priced };
-      }
-      const products = await searchAliExpress(pick.keyword, region, pickPageSize(pick)).catch(() => []);
-      // Best-quality of the top three results, not of all six: the API returns
-      // them in relevance order and filterQuality re-sorts on quality alone, so
-      // scoring the whole set can answer "adjustable dumbbells set" with the
-      // sixth-most relevant listing. A pick with a price floor drops the
-      // accessories under it first (lib/blog-picks.ts).
-      const best = filterQuality(pickCandidates(products, pick.minPriceUsd, pick.titleIncludes, pick.titleExcludes).slice(0, 3))[0];
-      if (!best) return null;
-      const [priced] = await withProductPageOffers([best], region);
-      return { pick, best: priced };
-    })
-  );
+  const { pickProducts, cheapest, revalidate } = await guideListings(post, region, lang);
 
-  const resolved = found.filter(Boolean) as Array<{ pick: BlogPick; best: any }>;
-  // One query for real rating counts, for the products whose reviews we already
-  // hold. Cards show nothing rather than a zero for the rest.
-  const counts = await getReviewCounts(region, resolved.map((r) => r.best.id)).catch(() => ({}));
-
-  const pickProducts = resolved.map(({ pick, best }) => ({
-    id: best.id,
-    title: best.title,
-    price: best.price,
-    originalPrice: best.originalPrice ?? null,
-    imageUrl: best.imageUrl || '',
-    affiliateLink: best.affiliateLink || '',
-    rating: best.rating,
-    // null, not undefined: Next refuses to serialize undefined props.
-    reviewCount: counts[best.id]?.ratingCount ?? null,
-    volume: best.volume,
-    discount: best.discount,
-    freeShipping: best.freeShipping,
-    shopName: best.shopName,
-    promoCode: best.promoCode ?? null,
-    pickName: pick.label?.[lang] || pick.name,
-    pickKey: pick.name,
-  }));
-
-  // Editorial content is stable, but these are live listings — and an empty
-  // result must not be frozen at the CDN for a day (lib/cache.ts).
-  cacheIfNotEmpty(
-    res,
-    (pickProducts.length > 0 || picks.length === 0) && offersChecked(resolved.map((r) => r.best)),
-    'public, s-maxage=3600, stale-while-revalidate=86400'
-  );
-
-  // For each compared pick: who sells the same model cheapest right now.
-  const comparedNames = new Set((post.comparison?.picks || []).map((c) => c.pick));
-  const cheapestEntries = await Promise.all(
-    picks
-      .filter((pk) => comparedNames.has(pk.name))
-      .map(async (pk) => {
-        const results = await searchAliExpress(pk.keyword, region, 20).catch(() => []);
-        const low = cheapestSeller(results, pk);
-        if (!low) return null;
-        const [priced] = await withProductPageOffers([low], region, 3000);
-        return [pk.name, {
-          id: priced.id,
-          price: priced.price,
-          shopName: priced.shopName || '',
-          promoCode: priced.promoCode ?? null,
-        }] as const;
-      })
-  );
-  const cheapest = Object.fromEntries(cheapestEntries.filter(Boolean) as any);
-
-  const relatedLinks = [
-    // Guide-to-guide links only; links to collection pages are lib/related-content's job.
-    ...(post.relatedPosts || [])
-      .filter((s) => isBlogPostInRegion(s, region))
-      .map((s) => {
-        const rp = getBlogPost(s)!;
-        return { href: `/${region}/blog/${s}`, label: localCurrency(rp.title[lang] || rp.title.en, region) };
-      }),
-  ];
+  // Guide-to-guide links only; links to collection pages are lib/related-content's job.
+  const relatedLinks = (post.relatedPosts || [])
+    .filter((s) => isBlogPostInRegion(s, region))
+    .map((s) => {
+      const rp = getBlogPost(s)!;
+      return { href: `/${region}/blog/${s}`, label: localCurrency(rp.title[lang] || rp.title.en, region) };
+    });
 
   return {
     // regionOnly suppresses hreflang: the alternates would point at the eight
     // locales where this post 404s.
     // A region whose language the post isn't written in shows the English text,
     // so it points search engines at the version it duplicates.
-    props: { region, config, post, rtl, regionOnly: !!post.regions, nativeRegions: blogPostNativeRegions(post), pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4), pageCoupons: couponsForPage(region, post.slug) },
+    props: {
+      region, config, post: inLanguage(post, lang), rtl: config.direction === 'rtl', regionOnly: !!post.regions,
+      nativeRegions: blogPostNativeRegions(post), pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4),
+      pageCoupons: couponsForPage(region, post.slug),
+    },
+    revalidate,
   };
 };

@@ -41,6 +41,7 @@ export function buildLlmsFullTxt(extra: BlogPost[] = []): string {
       out.push('#### FAQ', '');
       for (const f of p.faq) out.push(`**${en(f.q)}**`, '', en(f.a), '');
     }
+    if (p.sources?.length) out.push('#### Sources', '', ...p.sources.map((s, i) => `${i + 1}. ${s.title} (${s.publisher}): ${s.url}`), '');
   }
 
   out.push('## Comparisons', '');

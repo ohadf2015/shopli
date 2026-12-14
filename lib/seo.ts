@@ -302,6 +302,7 @@ export function blogPostingJsonLd({
   image,
   datePublished,
   dateModified,
+  citations,
 }: {
   headline: string;
   description: string;
@@ -309,6 +310,7 @@ export function blogPostingJsonLd({
   image?: string;
   datePublished?: string;
   dateModified?: string;
+  citations?: Array<{ name: string; url: string }>;
 }) {
   return {
     '@context': 'https://schema.org',
@@ -325,6 +327,7 @@ export function blogPostingJsonLd({
       logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.svg` },
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    ...(citations?.length ? { citation: citations.map((c) => ({ '@type': 'CreativeWork', ...c })) } : {}),
   };
 }
 

@@ -94,7 +94,13 @@ export const COMPARE_SIDES: Record<string, [CompareSide, CompareSide]> = {
 const norm = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 const has = (title: string, words: string) => new RegExp(` ${norm(words).trim()}(e?s)? `).test(title);
 
-const PLUGS: Record<string, string[]> = { us: ['us', 'american'], uk: ['uk', 'british'], eu: ['eu', 'european', 'israel'], other: ['au', 'australian', 'new zealand', 'br', 'brazil', 'za'] };
+const PLUGS: Record<string, string[]> = { us: ['us', 'american'], uk: ['uk', 'british'], eu: ['eu', 'european', 'israel'], other: ['au', 'australian', 'new zealand', 'br', 'brazil', 'za', 'italy', 'italian', 'chile', 'swiss', 'switzerland', 'denmark', 'danish'] };
+
+/** False when the title names only another region's plug. */
+export function plugFits(title: string, region: string): boolean {
+  const named = Object.keys(PLUGS).filter((k) => PLUGS[k].some((n) => has(norm(title), n)));
+  return !named.length || named.includes(PLUGS[region] ? region : 'eu');
+}
 
 // "Filter For French Press" names the product it is made for, not itself.
 const madeFor = (title: string, name: string) =>
@@ -105,11 +111,14 @@ export function fitsSide(p: { title?: string; price?: number | string; currency?
   if (!side.match.some((n) => has(title, n) && !madeFor(title, n))) return false;
   if (side.also && !side.also.some((n) => has(title, n))) return false;
   if (side.not.some((n) => has(title, n))) return false;
-  if (side.plug) {
-    const named = Object.keys(PLUGS).filter((k) => PLUGS[k].some((n) => has(title, n)));
-    if (named.length && !named.includes(PLUGS[region] ? region : 'eu')) return false;
-  }
+  if (side.plug && !plugFits(title, region)) return false;
   if (side.lampBase && region !== 'uk' && has(title, 'b22') && !has(title, 'e27')) return false;
   const usd = priceInUsd(Number(p.price), p.currency);
   return usd != null && usd >= side.minPriceUsd;
 }
+
+/** The title says `name` only as what the item is made for ("Case Compatible with Anker Soundcore P20i"). */
+export const namedAsTarget = (title: string, name: string): boolean => {
+  const t = norm(title);
+  return has(t, name) && madeFor(t, name);
+};

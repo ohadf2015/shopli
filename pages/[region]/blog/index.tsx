@@ -1,7 +1,7 @@
-import { GetServerSideProps } from 'next';
+import type { GetStaticPaths, GetStaticProps } from 'next';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
-import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
+import { ALL_REGIONS, getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
 import { getBlogPostsForRegionLive } from '../../../lib/blog';
 import Link from 'next/link';
 import { breadcrumbJsonLd, SITE_URL } from '../../../lib/seo';
@@ -126,17 +126,17 @@ export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, s
                   </div>
                   <Link href={`/${region}/blog/${post.slug}`}>
                     <h2 className="text-xl md:text-2xl font-bold mb-3 hover:text-orange-600 transition-colors" style={{ color: 'var(--shopli-navy)' }}>
-                      {localCurrency(post.title?.[lang] || post.title?.en || '', region)}
+                      {post.title}
                     </h2>
                   </Link>
                   <p className="text-base leading-relaxed mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-                    {(post.intro?.[lang] || post.intro?.en || '').substring(0, 180)}...
+                    {post.excerpt}...
                   </p>
                   <Link href={`/${region}/blog/${post.slug}`} className="text-sm font-semibold text-orange-700 hover:underline inline-flex items-center gap-1">
                     {rtl ? 'קראו עוד' : 'Read more'}
                     {/* "Read more" alone tells search engines and screen readers
                         nothing about the target; the title does. */}
-                    <span className="sr-only">: {localCurrency(post.title?.[lang] || post.title?.en || '', region)}</span>
+                    <span className="sr-only">: {post.title}</span>
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                   </Link>
                 </div>
@@ -156,18 +156,29 @@ export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, s
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
-  const region = (params?.region as string) || 'eu';
-  if (!isValidRegion(region)) return { notFound: true };
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: ALL_REGIONS.map(({ code }) => ({ params: { region: code } })),
+  fallback: 'blocking',
+});
+
+export const getStaticProps: GetStaticProps = async ({ params }) => {
+  const region = params?.region as string;
+  if (!isValidRegion(region)) return { notFound: true, revalidate: 3600 };
   const config = getRegion(region);
-  const rtl = config.direction === 'rtl';
+  const lang = config.lang || 'en';
+  const own = (o: Record<string, string>) => o?.[lang] || o?.en || '';
 
-  const posts = await getBlogPostsForRegionLive(region);
-
-  // Guides change on deploy, and when the trend engine publishes one.
-  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=604800');
+  const posts = (await getBlogPostsForRegionLive(region)).map((p) => ({
+    slug: p.slug,
+    category: p.category,
+    publishDate: p.publishDate,
+    title: localCurrency(own(p.title), region),
+    excerpt: localCurrency(own(p.intro).substring(0, 180), region),
+  }));
 
   return {
-    props: { region, config, posts, rtl, hasWeekly: isWeeklyRegion(region), saleReport: saleReportPromoVisible(todayUtc()) },
+    props: { region, config, posts, rtl: config.direction === 'rtl', hasWeekly: isWeeklyRegion(region), saleReport: saleReportPromoVisible(todayUtc()) },
+    // Guides change on deploy, and when the trend engine publishes one.
+    revalidate: 3600,
   };
 };
