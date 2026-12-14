@@ -88,6 +88,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
   // navigations. Derive the region from the URL (not pageProps) so pages that
   // don't forward their region config can't silently flip /il back to LTR.
   useEffect(() => {
+    if (router.pathname === '/404') return; // sets its own, from the visitor's region
     const q = router.query?.region;
     let code = Array.isArray(q) ? q[0] : q;
     if (!code) {
@@ -98,7 +99,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
     const config = getRegion(code || 'eu');
     document.documentElement.dir = config.direction;
     document.documentElement.lang = config.lang;
-  }, [router.asPath, router.query]);
+  }, [router.pathname, router.asPath, router.query]);
 
   useEffect(() => revealCards(), [router.asPath]);
   useEffect(() => warmProductLinks(), [router.asPath]);
