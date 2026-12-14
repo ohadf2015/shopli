@@ -13,6 +13,7 @@ import { compareT, makeTr } from '../../../lib/compare-i18n';
 import { COMPARISON_PUBLISHED, comparisonServes, getComparison } from '../../../lib/comparisons';
 import { collectionByline, guideCopy } from '../../../lib/collection-content';
 import { headlineListing } from '../../../lib/compare-pick';
+import { COMPARE_SIDES, fitsSide } from '../../../lib/compare-sides';
 import { productImage } from '../../../lib/img';
 import { articleJsonLd, breadcrumbJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
@@ -124,7 +125,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
           </p>
           <div className="grid grid-cols-2 gap-2">
             {sides.map((prod: any, i: number) => {
-              const pick = headlineListing(i === 0 ? prod1Items : prod2Items, c.listings ? null : [prod.name, (i === 0 ? c.product1 : c.product2).name]);
+              const pick = headlineListing(i === 0 ? prod1Items : prod2Items);
               return (
                 <a
                   key={prod.keyword}
@@ -140,7 +141,13 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
                   className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[#141414] bg-white p-3 text-center"
                   data-compare-exit={pick ? 'pdp' : 'search'}
                 >
-                  {pick && <img {...productImage(pick.imageUrl || pick.image, 120)} alt="" className="h-16 w-16 object-contain" />}
+                  {pick ? (
+                    <img {...productImage(pick.imageUrl || pick.image, 120)} alt="" className="h-16 w-16 object-contain" />
+                  ) : (
+                    <span className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#FFF4E4]" style={{ color: 'var(--shopli-orange-text)' }}>
+                      <Icon name="search" size={28} />
+                    </span>
+                  )}
                   <span className="text-sm font-bold leading-tight" style={{ color: 'var(--shopli-navy)' }}>{prod.name}</span>
                   {pick ? (
                     <>
@@ -150,7 +157,10 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
                       </span>
                     </>
                   ) : (
-                    <span className="text-xs underline" style={{ color: 'var(--shopli-warm-gray)' }}>{tr.t(compareT.browse, prod.name)}</span>
+                    <>
+                      <span className="text-xs line-clamp-1" style={{ color: 'var(--shopli-warm-gray)' }}>{tr.t(compareT.noMatch, null)}</span>
+                      <span className="text-base font-bold" style={{ color: 'var(--shopli-orange-text)' }}>{tr.t(compareT.searchResults, null)}</span>
+                    </>
                   )}
                 </a>
               );
@@ -327,14 +337,11 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   let prod1Items: any[] = [];
   let prod2Items: any[] = [];
   try {
-    const { getProductsByIds, searchAliExpress, withProductPageOffers } = await import('../../../lib/aliexpress');
+    const { getProductsByIds, searchMoodSlots, withProductPageOffers } = await import('../../../lib/aliexpress');
     // Copy on a bound side describes that one listing, so a search result never stands in for it.
-    const [p1, p2] = await Promise.all(
-      [comparison.product1.keyword, comparison.product2.keyword].map(async (kw, i) => {
-        const items = pair ? await getProductsByIds([pair[i]], region) : await searchAliExpress(kw, region, 4);
-        return withProductPageOffers(items, region);
-      })
-    );
+    const [p1, p2] = pair
+      ? await Promise.all(pair.map(async (id) => withProductPageOffers(await getProductsByIds([id], region), region)))
+      : await searchMoodSlots(region, COMPARE_SIDES[slug].map((side) => ({ ...side, fits: (p) => fitsSide(p, side, region) })), 4);
     prod1Items = p1 || [];
     prod2Items = p2 || [];
   } catch {}

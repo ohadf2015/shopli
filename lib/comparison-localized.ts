@@ -5,6 +5,25 @@ type Localized = NonNullable<ComparisonSide['localized']>;
 export const localizedSides: Record<string, { product1: Localized; product2: Localized }> = {
   "gaming-chair-vs-office-chair": {
     "product1": {
+      "he": {
+        "name": "כיסא גיימינג",
+        "pros": [
+          "עיצוב בולט בהשראת מושבי מרוץ",
+          "גב גבוה עם משענת ראש מלאה",
+          "ידיות מתכווננות (4D בדגמי הפרימיום)",
+          "נשכב עד 180° למנוחה",
+          "כולל כרית לגב התחתון וכרית צוואר",
+          "שלדת פלדה חזקה (נושאת יותר מ-135 ק״ג)"
+        ],
+        "cons": [
+          "ריפוד קשיח שלא מתאים לכולם",
+          "אין כוונון לעומק המושב",
+          "הדמוי עור מתקלף עם הזמן",
+          "כרית הגב פחות יציבה מתמיכה מובנית",
+          "אין הטיה קדימה",
+          "לא מאוורר, ומזיעים בו מהר"
+        ]
+      },
       "es": {
         "name": "Silla gaming",
         "pros": [
@@ -102,6 +121,25 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "כיסא משרדי",
+        "pros": [
+          "תמיכה מובנית ומתכווננת לגב התחתון",
+          "גב רשת מאוורר, בלי להזיע",
+          "כוונון עומק המושב לתמיכה נכונה בירכיים",
+          "הטיה קדימה לישיבה מול המקלדת",
+          "קצה מושב מעוגל שמפחית לחץ על הרגליים",
+          "משענת ראש אופציונלית ומראה נקי יותר"
+        ],
+        "cons": [
+          "עיצוב פחות בולט",
+          "בדרך כלל דורש הרכבה",
+          "גב נמוך יותר בדגמים הזולים",
+          "ידיות פחות מרופדות מבכיסא גיימינג",
+          "נשען לאחור רק עד כ-135°",
+          "עלול להיראות משעמם בחדר גיימינג"
+        ]
+      },
       "es": {
         "name": "Silla de oficina",
         "pros": [
@@ -201,6 +239,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "french-press-vs-drip": {
     "product1": {
+      "he": {
+        "name": "פרנץ׳ פרס",
+        "pros": [
+          "טעם עשיר ומלא יותר",
+          "מבנה פשוט, בלי פילטרים מתכלים",
+          "קל לניקוי",
+          "מחיר נוח",
+          "קל לקחת לטיולים"
+        ],
+        "cons": [
+          "נשאר משקע בכוס",
+          "הקפה מתקרר מהר יותר",
+          "הכנה ידנית",
+          "כמות קטנה בכל הכנה"
+        ]
+      },
       "es": {
         "name": "Prensa francesa",
         "pros": [
@@ -283,6 +337,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "מכונת קפה פילטר",
+        "pros": [
+          "לוחצים על כפתור והקפה מתבשל לבד",
+          "טיימר שאפשר לתכנת",
+          "כמויות גדולות יותר",
+          "תוצאה אחידה בכל פעם",
+          "שומרת על הקפה חם"
+        ],
+        "cons": [
+          "תופסת מקום על השיש",
+          "פילטרים מנייר עולים כסף",
+          "מפיקה פחות טעם מהקפה",
+          "קשה יותר לניקוי יסודי"
+        ]
+      },
       "es": {
         "name": "Cafetera de goteo",
         "pros": [
@@ -367,6 +437,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "resistance-bands-vs-dumbbells": {
     "product1": {
+      "he": {
+        "name": "רצועות התנגדות",
+        "pros": [
+          "קלות מאוד לנשיאה",
+          "כמעט לא תופסות מקום",
+          "זולות מאוד (10-30 דולר)",
+          "ההתנגדות משתנה לאורך התנועה",
+          "עדינות למפרקים"
+        ],
+        "cons": [
+          "קשה יותר לעקוב אחרי ההתקדמות",
+          "פחות יעילות לכוח מרבי",
+          "רצועות זולות עלולות להיקרע",
+          "אין תחושה של העלאת משקל הדרגתית"
+        ]
+      },
       "es": {
         "name": "Bandas de resistencia",
         "pros": [
@@ -449,6 +535,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "משקולות",
+        "pros": [
+          "קפיצות משקל מדויקות",
+          "הבחירה הטובה ביותר לבניית כוח",
+          "עמידות לשנים רבות",
+          "תחושה טבעית",
+          "מגוון התרגילים הרחב ביותר"
+        ],
+        "cons": [
+          "יקרות (100-500 דולר ומעלה)",
+          "תופסות הרבה מקום",
+          "כבדות להזזה",
+          "עם הזמן צריך לקנות משקלים כבדים יותר"
+        ]
+      },
       "es": {
         "name": "Mancuernas",
         "pros": [
@@ -533,6 +635,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "ring-light-vs-softbox": {
     "product1": {
+      "he": {
+        "name": "רינג לייט",
+        "pros": [
+          "יוצר נצנוץ בעיניים",
+          "תאורת פנים אחידה כמעט בלי צללים",
+          "קומפקטי ונייד",
+          "עוצמה וגוון אור מתכווננים",
+          "מצוין לסלפי ולצילומי תקריב"
+        ],
+        "cons": [
+          "מבליט את מרקם העור",
+          "מתאים רק לצילומי פנים וראש",
+          "משתקף בעיניים כטבעת",
+          "פחות שליטה בכיוון האור"
+        ]
+      },
       "es": {
         "name": "Aro de luz",
         "pros": [
@@ -615,6 +733,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "סופטבוקס",
+        "pros": [
+          "אור רך ברמה מקצועית",
+          "מקור אור גדול שעוטף את המצולם",
+          "מאיר את כל הגוף",
+          "אפשר להוסיף אביזרים לעיצוב האור",
+          "הבחירה הטובה ביותר לצילומי מוצר"
+        ],
+        "cons": [
+          "גדול וכבד",
+          "לוקח זמן להקים אותו",
+          "יקר יותר",
+          "צריך מקום כדי למקם אותו"
+        ]
+      },
       "es": {
         "name": "Softbox",
         "pros": [
@@ -699,6 +833,24 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "standing-desk-vs-converter": {
     "product1": {
+      "he": {
+        "name": "שולחן עמידה מלא",
+        "pros": [
+          "יציב מאוד בכל גובה",
+          "טווח גובה מלא (61-127 ס״מ)",
+          "שמירת גבהים לישיבה ולעמידה",
+          "סידור כבלים מובנה",
+          "נושא משקל גבוה יותר (90 ק״ג ומעלה)",
+          "מראה נקי"
+        ],
+        "cons": [
+          "300-800 דולר ומעלה",
+          "דורש הרכבה (30-60 דקות)",
+          "כבד וקשה להזזה",
+          "מחליף את כל השולחן הקיים",
+          "צריך שקע חשמל קרוב"
+        ]
+      },
       "es": {
         "name": "Escritorio elevable completo",
         "pros": [
@@ -791,6 +943,25 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "מתאם שולחן",
+        "pros": [
+          "100-300 דולר",
+          "בלי הרכבה: מניחים ומתחילים לעבוד",
+          "השולחן הקיים נשאר",
+          "אפשר להעביר אותו ממקום למקום",
+          "הדגמים הידניים לא צריכים חשמל",
+          "אפשר לנסות עבודה בעמידה בלי להתחייב"
+        ],
+        "cons": [
+          "מתנדנד בגובה עמידה",
+          "טווח גובה מוגבל",
+          "מקטין את שטח השולחן",
+          "הרמה ידנית או בבוכנת גז",
+          "נושא פחות משקל (16-23 ק״ג)",
+          "מגש המקלדת צפוף לעתים קרובות"
+        ]
+      },
       "es": {
         "name": "Elevador de escritorio",
         "pros": [
@@ -890,6 +1061,24 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "mechanical-vs-membrane-keyboard": {
     "product1": {
+      "he": {
+        "name": "מקלדת מכנית",
+        "pros": [
+          "תחושה ברורה בכל הקשה",
+          "אורך חיים של 50-100 מיליון הקשות",
+          "מתגים שאפשר להחליף בלי הלחמה",
+          "אפשר להחליף את כיסויי המקשים",
+          "מזהה את כל המקשים גם כשלוחצים יחד",
+          "צליל מספק, או שקט, לפי המתג"
+        ],
+        "cons": [
+          "רועשת יותר עם מתגים מקליקים",
+          "מחיר גבוה יותר (40-200 דולר ומעלה)",
+          "כבדה יותר",
+          "לוקח זמן ללמוד את סוגי המתגים",
+          "עלולה להיות גבוהה מדי בלי משענת לכף היד"
+        ]
+      },
       "es": {
         "name": "Teclado mecánico",
         "pros": [
@@ -982,6 +1171,25 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "מקלדת ממברנה",
+        "pros": [
+          "שקטה מאוד",
+          "קלה וניידת",
+          "זולה (10-40 דולר)",
+          "נמוכה ונוחה לפרק כף היד",
+          "לעתים קרובות עמידה לשפיכת נוזלים",
+          "לא צריך ללמוד על מתגים"
+        ],
+        "cons": [
+          "תחושת הקשה רכה ולא ברורה",
+          "אורך חיים של 5-10 מיליון הקשות",
+          "אי אפשר להחליף מקש בודד",
+          "מפספסת הקשות כשלוחצים על 3 מקשים ומעלה",
+          "נשחקת עם הזמן",
+          "קשה לנקות מתחת למקשים"
+        ]
+      },
       "es": {
         "name": "Teclado de membrana",
         "pros": [
@@ -1081,6 +1289,24 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "portable-monitor-vs-tablet-second-screen": {
     "product1": {
+      "he": {
+        "name": "מסך נייד",
+        "pros": [
+          "מחברים ב-USB-C או HDMI וזה עובד",
+          "בלי דרייברים ובלי תוכנה",
+          "צבעים מדויקים יותר (100% sRGB ומעלה)",
+          "השהיה נמוכה יותר",
+          "עובד עם כל מכשיר, גם קונסולה וטלפון",
+          "אין סוללה שצריך להטעין"
+        ],
+        "cons": [
+          "עוד מכשיר לסחוב",
+          "צריך חשמל מ-USB-C או משקע בקיר",
+          "מעמד רעוע בדגמים הזולים",
+          "משמש רק כמסך",
+          "הגודל הנפוץ, 15.6 אינץ׳, מגושם בתיק"
+        ]
+      },
       "es": {
         "name": "Monitor portátil",
         "pros": [
@@ -1173,6 +1399,24 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "טאבלט כמסך שני",
+        "pros": [
+          "מכשיר שכבר יש לכם",
+          "מסך מגע כבונוס",
+          "צבעים מצוינים (אייפד ומסכי OLED באנדרואיד)",
+          "שימושי גם כשהוא לא מסך",
+          "אפשר לחבר בלי כבל (Sidecar או Spacedesk)",
+          "כיסויים רבים משמשים גם כמעמד"
+        ],
+        "cons": [
+          "השהיה בחיבור אלחוטי (20-100 אלפיות שנייה)",
+          "דיוק הצבעים משתנה ממכשיר למכשיר",
+          "מרוקן מהר את סוללת הטאבלט",
+          "צריך להתקין ולהגדיר תוכנה",
+          "מוגבל לחלק מהמכשירים (Sidecar דורש Mac ואייפד)"
+        ]
+      },
       "es": {
         "name": "Tablet como monitor",
         "pros": [
@@ -1267,8 +1511,26 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "instant-pot-vs-air-fryer": {
     "product1": {
+      "he": {
+        "name": "סיר לחץ חשמלי (כמו אינסטנט פוט)",
+        "pros": [
+          "מבשל קטניות ובשר מהר יותר ב-70%",
+          "ארוחות בסיר אחד: מרק, תבשיל, יוגורט",
+          "בישול בלחץ בלי לעמוד ליד הסיר",
+          "סיר פנימי מנירוסטה",
+          "יותר מ-10 פונקציות במכשיר אחד",
+          "מצוין להכנת אוכל מראש לשבוע"
+        ],
+        "cons": [
+          "לא עושה אוכל פריך בלי מכסה טיגון באוויר",
+          "צריך 10-15 דקות להגיע ללחץ",
+          "גדול (5.7-7.6 ליטר)",
+          "צריך ללמוד איך משחררים את הלחץ",
+          "אי אפשר לבדוק את האוכל באמצע הבישול"
+        ]
+      },
       "es": {
-        "name": "Instant Pot (olla a presión)",
+        "name": "Olla a presión eléctrica (tipo Instant Pot)",
         "pros": [
           "Cuece legumbres y carnes un 70 % más rápido",
           "Platos de una sola olla (sopa, guiso, yogur)",
@@ -1286,7 +1548,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "fr": {
-        "name": "Instant Pot (autocuiseur)",
+        "name": "Autocuiseur électrique (type Instant Pot)",
         "pros": [
           "Cuit légumineuses et viandes 70 % plus vite",
           "Plats complets en un seul pot (soupe, ragoût, yaourt)",
@@ -1304,7 +1566,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "de": {
-        "name": "Instant Pot (Schnellkochtopf)",
+        "name": "Elektrischer Schnellkochtopf (wie Instant Pot)",
         "pros": [
           "Bohnen und Fleisch 70 % schneller gar",
           "Eintopfgerichte (Suppe, Eintopf, Joghurt)",
@@ -1322,7 +1584,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "it": {
-        "name": "Instant Pot (pentola a pressione)",
+        "name": "Pentola a pressione elettrica (tipo Instant Pot)",
         "pros": [
           "Cuoce legumi e carne il 70% più in fretta",
           "Piatti unici (zuppe, stufati, yogurt)",
@@ -1340,7 +1602,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "ru": {
-        "name": "Instant Pot (мультиварка-скороварка)",
+        "name": "Мультиварка-скороварка (типа Instant Pot)",
         "pros": [
           "Бобовые и мясо готовятся на 70% быстрее",
           "Блюда в одной кастрюле (суп, рагу, йогурт)",
@@ -1359,6 +1621,24 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "אייר פרייר",
+        "pros": [
+          "תוצאה פריכה עם 90% פחות שמן",
+          "מתחמם תוך 2-3 דקות",
+          "בישול מהיר (10-20 דקות)",
+          "סל שקל לנקות",
+          "מצוין לאוכל קפוא",
+          "קומפקטי"
+        ],
+        "cons": [
+          "לא מבשל בלחץ",
+          "קיבולת קטנה",
+          "לא מתאים למרק, לתבשיל או ליוגורט",
+          "רק חום יבש",
+          "סל עמוס חוסם את זרימת האוויר"
+        ]
+      },
       "es": {
         "name": "Freidora de aire",
         "pros": [
@@ -1453,6 +1733,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "air-fryer-vs-oven": {
     "product1": {
+      "he": {
+        "name": "אייר פרייר",
+        "pros": [
+          "מתחמם תוך 2-3 דקות",
+          "בישול מהיר מאוד",
+          "קומפקטי על השיש",
+          "נוח לארוחה לאדם אחד",
+          "סל שמתאים למדיח"
+        ],
+        "cons": [
+          "קיבולת מוגבלת (2-6 ליטר)",
+          "לא מתאים למנות גדולות",
+          "סל עמוס מדי חוסם את זרימת האוויר",
+          "עוד מכשיר שצריך לאחסן"
+        ]
+      },
       "es": {
         "name": "Freidora de aire",
         "pros": [
@@ -1535,6 +1831,22 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "תנור קונבקציה",
+        "pros": [
+          "קיבולת גדולה בהרבה",
+          "נכנסים בו עוף שלם או פיצה בקוטר 30 ס״מ",
+          "אפשר לבשל בכמה מגשים יחד",
+          "מחליף גם טוסטר וגם תנור",
+          "טוב יותר לאפייה"
+        ],
+        "cons": [
+          "צריך יותר מ-10 דקות להתחמם",
+          "תופס הרבה מקום על השיש",
+          "זמני בישול ארוכים יותר",
+          "קשה יותר לנקות אותו מבפנים"
+        ]
+      },
       "es": {
         "name": "Horno de convección",
         "pros": [
@@ -1619,6 +1931,23 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "robot-vacuum-vs-stick-vacuum": {
     "product1": {
+      "he": {
+        "name": "שואב רובוטי",
+        "pros": [
+          "עובד לבד לפי לוח זמנים",
+          "ממפה חדרים ועוקף מכשולים",
+          "יש דגמים שמתרוקנים לבד",
+          "מנקה כשאתם לא בבית",
+          "נכנס בקלות מתחת לרהיטים"
+        ],
+        "cons": [
+          "מחיר התחלתי גבוה יותר",
+          "לא מנקה מדרגות",
+          "מתקשה בשטיחים עבים",
+          "מכל אבק קטן בדגמים שלא מתרוקנים לבד",
+          "צריך לפנות כבלים וגרביים מהרצפה"
+        ]
+      },
       "es": {
         "name": "Robot aspirador",
         "pros": [
@@ -1706,6 +2035,23 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "שואב מקל",
+        "pros": [
+          "שאיבה חזקה (150 AW ומעלה)",
+          "מנקה מדרגות, ריפודים ורכב",
+          "לוקחים ומתחילים לשאוב מיד",
+          "לא צריך לתזמן",
+          "הופך לשואב יד"
+        ],
+        "cons": [
+          "צריך לשאוב בעצמכם",
+          "הסוללה מגבילה את הזמן (30-60 דקות)",
+          "צריך לרוקן את המכל אחרי כל שימוש",
+          "לא עובד כשאתם מחוץ לבית",
+          "כבד לניקוי במקומות גבוהים"
+        ]
+      },
       "es": {
         "name": "Aspirador escoba",
         "pros": [
@@ -1795,8 +2141,25 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "kindle-vs-tablet": {
     "product1": {
+      "he": {
+        "name": "קורא אלקטרוני (כמו קינדל)",
+        "pros": [
+          "בלי סנוור, כמו קריאה מנייר",
+          "סוללה שמחזיקה שבועות",
+          "קל (160-230 גרם)",
+          "יש דגמים עמידים למים",
+          "הספרייה מסונכרנת בין המכשירים"
+        ],
+        "cons": [
+          "דפדוף איטי",
+          "רוב הדגמים בלי צבע",
+          "מעט אפליקציות",
+          "לא נוח לקריאת PDF",
+          "עוד מכשיר לקנות"
+        ]
+      },
       "es": {
-        "name": "Kindle (tinta electrónica)",
+        "name": "Lector de tinta electrónica (tipo Kindle)",
         "pros": [
           "Sin reflejos, se lee como el papel",
           "Semanas de batería",
@@ -1813,7 +2176,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "fr": {
-        "name": "Liseuse Kindle (e-ink)",
+        "name": "Liseuse à encre électronique (type Kindle)",
         "pros": [
           "Aucun reflet, une lecture proche du papier",
           "Des semaines d'autonomie",
@@ -1830,7 +2193,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "de": {
-        "name": "Kindle (E-Ink)",
+        "name": "E-Book-Reader (wie Kindle)",
         "pros": [
           "Keine Spiegelungen, liest sich wie Papier",
           "Wochenlange Akkulaufzeit",
@@ -1847,7 +2210,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "it": {
-        "name": "Kindle (E-Ink)",
+        "name": "E-reader E-Ink (tipo Kindle)",
         "pros": [
           "Zero riflessi, si legge come su carta",
           "Batteria che dura settimane",
@@ -1864,7 +2227,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
         ]
       },
       "ru": {
-        "name": "Kindle (электронные чернила)",
+        "name": "Электронная книга E-Ink (типа Kindle)",
         "pros": [
           "Нет бликов, читается как бумага",
           "Заряда хватает на недели",
@@ -1882,6 +2245,23 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "טאבלט (LCD או OLED)",
+        "pros": [
+          "צבע מלא לקומיקס ולמגזינים",
+          "שימושי גם לווידאו, לגלישה ולאפליקציות",
+          "מהיר ומגיב",
+          "מציג קובצי PDF מצוין",
+          "מכשיר אחד לכל דבר"
+        ],
+        "cons": [
+          "העיניים מתעייפות אחרי 30-60 דקות",
+          "מסנוור בשמש",
+          "סוללה ל-4-10 שעות",
+          "כבד (400-600 גרם)",
+          "התראות בלי הפסקה"
+        ]
+      },
       "es": {
         "name": "Tablet (LCD/OLED)",
         "pros": [
@@ -1971,6 +2351,23 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "smart-plug-vs-smart-bulb": {
     "product1": {
+      "he": {
+        "name": "שקע חכם",
+        "pros": [
+          "עובד עם כל מכשיר: מנורה, מאוורר, מכונת קפה",
+          "בלי חיווט ובלי להחליף נורות",
+          "חלק מהדגמים מודדים צריכת חשמל",
+          "זול יותר למכשיר (€3-8)",
+          "מפעיל גם מכשירי חשמל, לא רק תאורה",
+          "עובד עם המנורות שכבר יש לכם"
+        ],
+        "cons": [
+          "רק הדלקה וכיבוי, בלי עמעום",
+          "גדול ועלול לחסום את השקע הסמוך",
+          "רק למכשירים שמתחברים לשקע",
+          "בלי שליטה בצבע או בגוון האור"
+        ]
+      },
       "es": {
         "name": "Enchufe inteligente",
         "pros": [
@@ -2058,6 +2455,24 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "נורה חכמה",
+        "pros": [
+          "אור לבן מתעמעם ו-16 מיליון צבעים",
+          "תאורת אווירה לכל חדר",
+          "דגמי Wi-Fi לא צריכים רכזת",
+          "תזמון ואוטומציה",
+          "עובדת עם שליטה קולית",
+          "יוצרת אווירה ולא רק אור"
+        ],
+        "cons": [
+          "יקרה יותר לנורה (€5-15)",
+          "המתג בקיר חייב להישאר דלוק",
+          "צריך 2-3 נורות כדי להשפיע על חדר",
+          "לא כל גוף תאורה מתאים לנורות חכמות",
+          "לא שולטת במכשירים אחרים"
+        ]
+      },
       "es": {
         "name": "Bombilla inteligente",
         "pros": [
@@ -2152,6 +2567,23 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
   },
   "usb-c-hub-vs-docking-station": {
     "product1": {
+      "he": {
+        "name": "האב USB-C",
+        "pros": [
+          "קומפקטי ונייד",
+          "זול (15-40 דולר)",
+          "מחברים ועובדים, בלי דרייברים",
+          "מצוין לנסיעות",
+          "ברוב הדגמים יש HDMI, USB-A וכרטיס SD"
+        ],
+        "cons": [
+          "טעינה מוגבלת (60-85W)",
+          "אין חיבור רשת בדגמים הזולים",
+          "עלול להתחמם בשימוש כבד",
+          "כבל קצר (10-20 ס״מ)",
+          "ברוב הדגמים אין DisplayPort"
+        ]
+      },
       "es": {
         "name": "Hub USB-C",
         "pros": [
@@ -2239,6 +2671,24 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       }
     },
     "product2": {
+      "he": {
+        "name": "תחנת עגינה",
+        "pros": [
+          "טעינה מלאה (100W ומעלה)",
+          "תומכת בשניים או שלושה מסכים",
+          "חיבור רשת מובנה (Gigabit)",
+          "יותר יציאות (USB-A, USB-C, שמע)",
+          "נשארת על השולחן, כבל אחד למחשב",
+          "קירור ואיכות בנייה טובים יותר"
+        ],
+        "cons": [
+          "יקרה (60-200 דולר)",
+          "גדולה ולא ניידת",
+          "צריכה ספק כוח חיצוני",
+          "מוגזמת למי שיש מסך אחד",
+          "לפעמים צריך להתקין דרייבר"
+        ]
+      },
       "es": {
         "name": "Docking station",
         "pros": [

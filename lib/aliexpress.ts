@@ -460,9 +460,9 @@ export async function rankedCollectionCandidates(region: string, keywords: strin
  * reads one language whatever the region, keeps only listings the slot's rule
  * allows, shows a product in one slot at most, then takes each card's price
  * and, outside English regions, its localized title from the by-id lookup the
- * product page itself uses.
+ * product page itself uses. A slot with its own `fits` is judged by that instead.
  */
-export async function searchMoodSlots(region: string, slots: (SlotRule & { keywords: string[] })[], limit = 4): Promise<SearchProduct[][]> {
+export async function searchMoodSlots(region: string, slots: (SlotRule & { keywords: string[]; fits?: (p: SearchProduct) => boolean })[], limit = 4): Promise<SearchProduct[][]> {
   const candidates = await Promise.all(
     slots.map(async (slot) => {
       const batches = await Promise.all(
@@ -470,7 +470,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
       );
       const seen = new Set<string>();
       const all = batches.flat().filter((p) => {
-        if (seen.has(p.id) || !slotMatches(p.title, slot)) return false;
+        if (seen.has(p.id) || !(slot.fits ? slot.fits(p) : slotMatches(p.title, slot))) return false;
         seen.add(p.id);
         return true;
       });

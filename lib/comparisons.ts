@@ -357,7 +357,7 @@ export const comparisons: ComparisonArticle[] = [
       es: 'Dos titanes de la encimera. Instant Pot cocina a presión. Freidora de aire hace crujiente.',
       it: 'Due titani del piano cottura. Instant Pot cuoce a pressione. Friggitrice ad aria rende croccante.',
     },
-    product1: { name: 'Instant Pot (Pressure Cooker)', keyword: 'instant pot duo', pros: ['Cooks beans/meats 70% faster', 'One-pot meals (soup, stew, yogurt)', 'Set-and-forget pressure cooking', 'Stainless steel inner pot', '10+ functions in one', 'Great for meal prep'], cons: ['No crisping (unless air fryer lid)', 'Takes 10-15 min to pressurize', 'Bulky (6-8 qt)', 'Learning curve for pressure release', 'Can\'t check food mid-cook'] },
+    product1: { name: 'Electric Pressure Cooker (like Instant Pot)', keyword: 'instant pot duo', pros: ['Cooks beans/meats 70% faster', 'One-pot meals (soup, stew, yogurt)', 'Set-and-forget pressure cooking', 'Stainless steel inner pot', '10+ functions in one', 'Great for meal prep'], cons: ['No crisping (unless air fryer lid)', 'Takes 10-15 min to pressurize', 'Bulky (6-8 qt)', 'Learning curve for pressure release', 'Can\'t check food mid-cook'] },
     product2: { name: 'Air Fryer', keyword: 'air fryer basket', pros: ['Crispy results with 90% less oil', 'Preheats in 2-3 min', 'Fast cook times (10-20 min)', 'Easy cleanup (basket)', 'Great for frozen foods', 'Compact'], cons: ['No pressure cooking', 'Small capacity', 'Can\'t do soups/stews/yogurt', 'Limited to dry heat', 'Basket blocks airflow if crowded'] },
     verdict: {
       en: 'Get an Instant Pot if you want weeknight dinners (chili, pulled pork, bone broth, yogurt) with minimal active time. Get an air fryer for crispy snacks, reheating pizza, and fast veggie sides. The combo models (Instant Pot Duo Crisp, Ninja Foodi) do both but cost more and are bulkier.',
@@ -489,7 +489,7 @@ export const comparisons: ComparisonArticle[] = [
       es: 'Leer en el móvil funciona hasta que los ojos arden. Los e-readers usan E-Ink que imita el papel.',
       it: 'Leggere sul telefono funziona finché gli occhi non bruciano. Gli e-reader usano E-Ink che imita la carta.',
     },
-    product1: { name: 'Kindle (E-Ink)', keyword: 'kindle paperwhite', pros: ['Zero glare — reads like paper', 'Weeks of battery life', 'Lightweight (160-230g)', 'Waterproof models available', 'Library sync across devices'], cons: ['Slow page turns', 'No color (mostly)', 'Limited apps', 'Can\'t read PDFs well', 'Need separate device'] },
+    product1: { name: 'E-Ink Reader (like Kindle)', keyword: 'kindle paperwhite', pros: ['Zero glare — reads like paper', 'Weeks of battery life', 'Lightweight (160-230g)', 'Waterproof models available', 'Library sync across devices'], cons: ['Slow page turns', 'No color (mostly)', 'Limited apps', 'Can\'t read PDFs well', 'Need separate device'] },
     product2: { name: 'Tablet (LCD/OLED)', keyword: 'tablet for reading', pros: ['Full color — comics, magazines', 'Multi-purpose (video, web, apps)', 'Fast, responsive', 'PDFs render perfectly', 'One device for everything'], cons: ['Eye strain after 30-60 min', 'Glare in sunlight', '4-10 hour battery', 'Heavy (400-600g)', 'Constant notifications'] },
     verdict: {
       en: 'Buy a Kindle if you read 30+ minutes daily, mostly novels/text, and want zero eye strain. Buy a tablet if you read comics, magazines, PDFs, or want one device for everything. Many avid readers own both: Kindle for books, tablet for graphic content.',

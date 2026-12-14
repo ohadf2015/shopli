@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { comparisonServes, comparisons, getComparison } from '../lib/comparisons';
-import { headlineListing } from '../lib/compare-pick';
 import { prewarmPaths } from '../lib/prewarm';
 import { REGIONS } from '../lib/regions';
 
@@ -36,11 +35,4 @@ test('bound listings are two different ids, and all copy exists in every languag
       }
     }
   }
-});
-
-test('a bound side leads with its own listing even when the side name is not in the title', () => {
-  const item = { id: '1005012258457853', title: 'HTC NE79 TWS Bluetooth 6.0 Earphones', price: '9.72' };
-  assert.equal(headlineListing([item], null)?.id, item.id);
-  assert.equal(headlineListing([item], ['NE79, listing with more colours']), null);
-  assert.equal(headlineListing([], null), null);
 });
