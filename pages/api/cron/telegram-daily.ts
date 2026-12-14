@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPicks } from '../../../lib/picks';
 import { getProductReviews } from '../../../lib/review-store';
-import { buildCouponPost, buildPickPost, sendPickPost } from '../../../lib/telegram';
+import { buildCouponPost, buildPickPost, IL_CHANNEL_ABOUT, sendPickPost, syncChannelAbout } from '../../../lib/telegram';
 import { couponFor, liveCoupons } from '../../../lib/coupons';
 import { markSent, sentLately } from '../../../lib/telegram-log';
 import { generatePromotionLinks } from '../../../lib/aliexpress';
@@ -114,6 +114,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     out[code] = errors.length === posts.length
       ? `failed: ${errors[0]}`
       : `sent ${posts.length - errors.length}/${posts.length} to ${target}`;
+    if (code === 'il') {
+      const about = await syncChannelAbout(target, IL_CHANNEL_ABOUT);
+      if (about.startsWith('not updated')) console.warn('telegram description', about);
+    }
   }
 
   // A 200 here hid a missing bot token for months; Vercel only flags a cron that errors.

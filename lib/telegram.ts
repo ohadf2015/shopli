@@ -230,3 +230,13 @@ export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok
   });
   return text.ok ? text : { ok: false, error: `${photo.error}; text: ${text.error}` };
 }
+
+/** What people see on the channel's page and in Telegram search. */
+export const IL_CHANNEL_ABOUT =
+  'קופונים לאלי אקספרס שבדקנו בקופה עם כתובת בישראל, וירידות מחיר מול המחיר הרגיל של המוצר. קופון אחד ושלוש המלצות ביום. כל הקודים: www.tryshopli.com/il/coupons';
+
+/** Sets the channel's description when it differs. Needs the bot's "change channel info" right. */
+export async function syncChannelAbout(chatId: string, about: string): Promise<string> {
+  const r = await callTelegram('setChatDescription', { chat_id: chatId, description: about });
+  return r.ok ? 'updated' : /not modified/i.test(r.error || '') ? 'unchanged' : `not updated: ${r.error}`;
+}

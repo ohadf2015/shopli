@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCouponPost, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
+import { IL_CHANNEL_ABOUT, buildCouponPost, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
 import type { Pick, PickReason } from '../lib/picks';
 
 function pick(over: Partial<Pick> = {}): Pick {
@@ -82,4 +82,8 @@ test('titles are escaped for HTML and cut at a word', () => {
 test('captions stay under the Telegram photo caption limit', () => {
   const post = buildPickPost('il', pick({ title: 'x '.repeat(500) }), { currencySymbol: '₪', ratings: { stars: 4.9, count: 99999 }, buyLink: LINK });
   assert.ok(post.caption.length < 1024);
+});
+
+test('the channel description fits what Telegram allows', () => {
+  assert.ok(IL_CHANNEL_ABOUT.length <= 255);
 });
