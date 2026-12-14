@@ -76,7 +76,7 @@ export const COMPARE_SIDES: Record<string, [CompareSide, CompareSide]> = {
     { keywords: ['stick vacuum cleaner', 'cordless vacuum cleaner home'], match: ['stick vacuum', 'cordless vacuum', 'cordless stick', 'cordless handheld vacuum', 'handheld cordless vacuum', 'stick cordless'], not: [...VACUUM, 'corded', 'home car', 'robot', 'mini', 'keyboard', 'mite', 'blower', 'duster'], minPriceUsd: 35 },
   ],
   'kindle-vs-tablet': [
-    { keywords: ['ebook reader', 'eink ebook reader'], match: ['ebook reader', 'e book reader', 'ereader', 'e reader', 'eink reader', 'e ink reader', 'kindle'], not: [...GADGET, 'page turner', 'remote', 'clip', 'strap', 'display ed', 'for ebook', 'for e book', 'no touch'], minPriceUsd: 40 },
+    { keywords: ['ebook reader', 'eink ebook reader'], match: ['ebook reader', 'e book reader', 'ereader', 'e reader', 'eink reader', 'e ink reader', 'kindle'], not: [...GADGET, 'mp3', 'player', 'page turner', 'remote', 'clip', 'strap', 'display ed', 'for ebook', 'for e book', 'no touch'], minPriceUsd: 40 },
     TABLET,
   ],
   'smart-plug-vs-smart-bulb': [

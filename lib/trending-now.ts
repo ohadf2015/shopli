@@ -1,5 +1,5 @@
 import { worthScanning } from './trend-signals';
-import { topicOf } from './trend-radar';
+import { GEO_REGION, topicOf } from './trend-radar';
 
 export interface TrendingNowItem { term: string; traffic: number }
 
@@ -73,4 +73,52 @@ export function landingPhrases(products: Array<{ id: string; title: string }>, m
     byPhrase.delete(best[0]);
   }
   return out;
+}
+
+const LISTING_TYPE_RULES = `Below are product listing titles from AliExpress, in any language. For each, name the product as the plain English words a shopper would type into AliExpress search: two or three lower-case words naming one specific product type (like "lace front wig", "heated gloves" or "ai voice robot"), never a material or feature on its own (like "human hair", "stainless steel" or "non slip"), never a category, no brand, model number, colour or size. Give products of the same type exactly the same words.`;
+
+const SEARCH_TERM_RULES = `Below are search terms trending on Google. For each, if the people searching it want to buy one kind of physical product, name that product type as two or three lower-case English words. If the term is about a person, film, show, game, team, match, event, place, company or news story, answer "".`;
+
+const numbered = (rules: string, lines: string[]) => [
+  {
+    type: 'text' as const,
+    text: `${rules}\nReturn ONLY a JSON object with every number as a key and its answer as a string, like {"1": "...", "2": "..."}.\n\n${lines.map((l, i) => `${i + 1}. ${l.replace(/\s+/g, ' ').slice(0, 200)}`).join('\n')}`,
+  },
+];
+export const listingTypeContent = (titles: string[]) => numbered(LISTING_TYPE_RULES, titles);
+export const searchTermContent = (terms: string[]) => numbered(SEARCH_TERM_RULES, terms);
+
+export interface LandingType {
+  type: string;
+  /** Only the geos whose region the landings came to. */
+  geos: string[];
+  /** Landed listings of this type, with their titles. */
+  products: Array<{ id: string; title: string }>;
+}
+
+/**
+ * Product types assistants sent people to, most landed products first. A type needs at least two
+ * landed products, so one odd listing never becomes a keyword. The cap is per geo, so the region
+ * with the most landings does not crowd out the rest.
+ */
+export function landingTypes(products: Array<{ id: string; region: string; title: string; type: string }>, maxPerGeo = 6): LandingType[] {
+  const byType = new Map<string, { products: Map<string, string>; geos: Set<string> }>();
+  for (const p of products) {
+    const geo = Object.keys(GEO_REGION).find((g) => GEO_REGION[g] === p.region);
+    if (!p.type || !geo) continue;
+    const t = byType.get(p.type) ?? { products: new Map(), geos: new Set() };
+    t.products.set(p.id, p.title);
+    t.geos.add(geo);
+    byType.set(p.type, t);
+  }
+  const used: Record<string, number> = {};
+  return [...byType]
+    .filter(([, t]) => t.products.size >= 2)
+    .sort((a, b) => b[1].products.size - a[1].products.size || a[0].localeCompare(b[0]))
+    .map(([type, t]) => ({
+      type,
+      geos: [...t.geos].sort().filter((g) => (used[g] = (used[g] ?? 0) + 1) <= maxPerGeo),
+      products: [...t.products].map(([id, title]) => ({ id, title })),
+    }))
+    .filter((t) => t.geos.length);
 }

@@ -11,6 +11,7 @@ import { posthogDistinctId, trackConversion } from '../../lib/analytics';
 import { mailCopy, signupMessage } from '../../lib/mail-copy';
 import WishlistBasket, { useBasketOpened } from '../../components/WishlistBasket';
 import { basketCopy, basketHref } from '../../lib/basket';
+import StarterDeals from '../../components/StarterDeals';
 
 /** Minimal product card rendering inside the wishlist page — avoids importing the full ProductCard component tree just for the wishlist page. */
 function WishlistItemCard({
@@ -245,6 +246,9 @@ export default function WishlistPage() {
             <Link href={`/${region}`} className="btn-primary">
               {rtl ? 'גלו מוצרים' : 'Browse products'}
             </Link>
+            <div className="text-start max-w-3xl mx-auto">
+              <StarterDeals region={region} lang={lang} sym={config.currencySymbol} rtl={rtl} rail="wishlist_starter" />
+            </div>
           </div>
         ) : (
           <>

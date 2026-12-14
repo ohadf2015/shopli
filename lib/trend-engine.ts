@@ -13,7 +13,6 @@ import { getRegion } from './regions';
 import { SEEDS } from './trend-signals';
 import { rankTopics, GEO_REGION, type Coverage, type RadarTopic } from './trend-radar';
 import {
-  allKeywords,
   articleClicks,
   ensureTrendTables,
   listArticles,
@@ -21,6 +20,7 @@ import {
   readBuyers,
   readSales,
   readSearch,
+  regionKeywords,
   saveArticle,
   usedTopics,
   type ArticleStatus,
@@ -38,7 +38,7 @@ import {
 /** The model that writes. Any chat model on the Vercel AI Gateway works; set TREND_ARTICLE_MODEL to change it. */
 export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.5';
 export const REFRESH_DAYS = 30;
-/** Regions with a Google Trends scan. The others share their language's English or local guides. */
+/** Regions the radar ranks topics for. */
 export const ENGINE_REGIONS = Object.values(GEO_REGION);
 
 /** Hand-written guides, as what the radar counts as already covered. A collection is a list of listings, not a guide, so it does not count. */
@@ -52,7 +52,7 @@ export async function radarFor(sql: any, region: string, limit = 20): Promise<Ra
     readSearch(sql, region).catch(() => []),
     readSales(sql, region).catch(() => []),
     readBuyers(sql, region).catch(() => []),
-    allKeywords(sql).catch(() => []),
+    regionKeywords(sql, region).catch(() => []),
     listArticles(sql, region).catch(() => []),
   ]);
   const coverage = [

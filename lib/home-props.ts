@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { getRegion, localCurrency, type RegionCode } from './regions';
 import { getFeaturedCollections } from './collections';
 import { moodBoardLinks } from './moodboards';
@@ -17,7 +18,7 @@ function toCard(p: Pick, lang: string, sym: string, reviews: Record<string, any>
   const nf = (n: number) => Math.round(n).toLocaleString(locale);
   const drop = p.reason === 'price_drop' && p.dropPct > 0;
   const usual = (p.priceMedian ?? p.price).toFixed(2);
-  const why = drop ? t.usually(`${sym}${usual}`) : t.soldDay(nf(p.recentPerDay));
+  const why = drop ? t.usually(`${sym}${usual}`) : t.soldDay(nf(p.recentPerDay), Math.round(p.recentPerDay));
   const badge = drop
     ? `−${p.dropPct}%`
     : p.reason === 'surging'
@@ -71,8 +72,11 @@ export async function pricedLikeProductPage(
       .then((price) => { prices[i] = price; })
       .catch(() => undefined)
   );
+  const all = Promise.all(lookups);
+  // Lookups past the deadline still finish and store their answer, so the next render finds it.
+  waitUntil(all);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([Promise.all(lookups), new Promise((resolve) => { timer = setTimeout(resolve, deadlineMs); })]);
+  await Promise.race([all, new Promise((resolve) => { timer = setTimeout(resolve, deadlineMs); })]);
   clearTimeout(timer);
   const verified = prices.map((n) => typeof n === 'number' && n > 0);
   return {

@@ -211,7 +211,7 @@ test('every language has every line, whole and non-empty', () => {
     const lines = [
       t.heading, t.sub, t.group, t.chips.all, t.chips.drops, t.chips.fast, t.chips.top, t.under('€10'),
       t.hint.drops(FEED_NUMBERS), t.hint.fast, t.hint.under('€10'), t.hint.top(FEED_NUMBERS),
-      t.loadMore, t.loading, t.error, t.retry, t.empty, t.shown(12), t.usually('€9.99'), t.soldDay('290'),
+      t.loadMore, t.loading, t.error, t.retry, t.empty, t.shown(12), t.usually('€9.99'), t.soldDay('290', 290),
       t.surge('3.5'), t.bestSeller, t.lowest(9), t.positive('98'), t.stripLabel,
     ];
     for (const line of lines) {

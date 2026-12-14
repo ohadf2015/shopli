@@ -60,9 +60,16 @@ export async function discoveredKeywords(sql: any, geo: string, limit = 16): Pro
   return rows.map((r) => r.keyword);
 }
 
+/**
+ * Adds a keyword, or renews it. TikTok takes over a keyword another source found, since its topics go
+ * live without waiting a week, and no other source takes over or renews a TikTok one until it has expired.
+ */
 export async function addKeyword(sql: any, geo: string, keyword: string, parent: string, source = 'rising-query'): Promise<void> {
   await sql`INSERT INTO trend_keywords (geo, keyword, source, parent) VALUES (${geo}, ${keyword}, ${source}, ${parent})
-    ON CONFLICT (geo, keyword) DO UPDATE SET added_on = CURRENT_DATE`;
+    ON CONFLICT (geo, keyword) DO UPDATE SET added_on = CURRENT_DATE,
+      source = CASE WHEN 'tiktok' IN (EXCLUDED.source, trend_keywords.source) THEN EXCLUDED.source ELSE trend_keywords.source END,
+      parent = CASE WHEN 'tiktok' IN (EXCLUDED.source, trend_keywords.source) THEN EXCLUDED.parent ELSE trend_keywords.parent END
+    WHERE EXCLUDED.source = 'tiktok' OR trend_keywords.source <> 'tiktok' OR trend_keywords.added_on < CURRENT_DATE - 30`;
 }
 
 /** One row per product page, region, day and assistant that sent a visitor there. */
@@ -74,18 +81,39 @@ export async function recordLanding(sql: any, region: string, productId: string,
     ON CONFLICT (product_id, region, source, landed_on) DO UPDATE SET n = assistant_landings.n + 1`;
 }
 
-/** Products assistants sent visitors to in the last two weeks, with a saved title. Empty until the first landing. */
-export async function landedProducts(sql: any, days = 14): Promise<Array<{ id: string; title: string }>> {
-  const rows: Array<{ product_id: string; title: string }> = await sql`
-    SELECT DISTINCT ON (l.product_id) l.product_id, c.body->>'title' AS title
-    FROM assistant_landings l JOIN product_copies c ON c.product_id = l.product_id AND c.region = l.region
-    WHERE l.landed_on > CURRENT_DATE - ${days}::int`.then((r: any) => r, () => []);
-  return rows.filter((r) => r.title).map((r) => ({ id: r.product_id, title: r.title }));
+/**
+ * Products assistants sent visitors to in the last two weeks, with a saved title. Each region's most
+ * visited get an even share of the places first, then the most visited overall fill what is left.
+ * Throws when the read fails, so an outage is not read as no landings.
+ */
+export async function landedProducts(sql: any, days = 14, limit = 120): Promise<Array<{ id: string; region: string; title: string }>> {
+  const regions = Object.values(GEO_REGION);
+  const share = Math.floor(limit / regions.length);
+  const rows: Array<{ product_id: string; region: string; title: string }> = await sql`
+    SELECT product_id, region, title FROM (
+      SELECT l.product_id, l.region, min(c.body->>'title') AS title, sum(l.n) AS visits,
+             row_number() OVER (PARTITION BY l.region ORDER BY sum(l.n) DESC, l.product_id) AS place
+      FROM assistant_landings l JOIN product_copies c ON c.product_id = l.product_id AND c.region = l.region
+      WHERE l.landed_on > CURRENT_DATE - ${days}::int AND l.region = ANY(${regions}::text[]) AND c.body->>'title' <> ''
+      GROUP BY l.product_id, l.region) q
+    ORDER BY (place <= ${share}::int) DESC, visits DESC, product_id LIMIT ${limit}::int`;
+  return rows.map((r) => ({ id: r.product_id, region: r.region, title: r.title }));
 }
 
-export async function allKeywords(sql: any): Promise<string[]> {
-  const rows: Array<{ keyword: string }> = await sql`SELECT DISTINCT keyword FROM trend_keywords WHERE added_on >= CURRENT_DATE - 30`;
+/** Product types named from recent assistant landings in this region, stored by the trend-sources cron. */
+export async function landingKeywords(sql: any, region: string): Promise<string[]> {
+  const geo = Object.keys(GEO_REGION).find((g) => GEO_REGION[g] === region);
+  if (!geo) return [];
+  const rows: Array<{ keyword: string }> = await sql`
+    SELECT keyword FROM trend_keywords WHERE source = 'assistant-landing' AND geo = ${geo} AND added_on >= CURRENT_DATE - 2
+    ORDER BY added_on DESC, keyword`.then((r: any) => r, () => []);
   return rows.map((r) => r.keyword);
+}
+
+/** Keywords added for this region's geo in the last 30 days. */
+export async function regionKeywords(sql: any, region: string): Promise<string[]> {
+  const geo = Object.keys(GEO_REGION).find((g) => GEO_REGION[g] === region);
+  return geo ? discoveredKeywords(sql, geo, 500) : [];
 }
 
 /** Search readings for the last two weeks, with the days a keyword started. */

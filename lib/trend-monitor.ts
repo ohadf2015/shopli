@@ -35,7 +35,7 @@ export interface TrendMonitor {
 }
 
 /** How long each source may stay silent before the email calls it broken rather than quiet. */
-export const QUIET_DAYS: Record<string, number> = { tiktok: 2, 'google-trends': 2, 'trend-pages': 1 };
+export const QUIET_DAYS: Record<string, number> = { tiktok: 2, 'google-trends': 2, 'trend-pages': 1, 'keywords:assistant-landing': 2 };
 
 export function alertsFor(m: Pick<TrendMonitor, 'sources' | 'held' | 'live'>, today: string): string[] {
   const out: string[] = [];

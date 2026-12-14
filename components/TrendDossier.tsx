@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
+import { trackRails } from '../lib/rail-beacon';
 import Reveal from './Reveal';
 import SeoHead from './SeoHead';
 import { PopcornPage as TrendLayout } from './PopcornPage';
@@ -8,9 +10,19 @@ import { productImage, cdnImage } from '../lib/img';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { sparklineSegments } from '../lib/verdict';
 import { trendCopy } from '../lib/trend-page-copy';
+import RailCard from './RailCard';
+import { hubFallbackCopy, type HubFallback } from '../lib/starter-deals';
+import type { HomeCard } from '../lib/home-markdown';
 import { MIN_RATE_DAYS, pageFacts, rateShown, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
 
-export interface TrendLink { slug: string; name: string; imageUrl: string }
+export interface TrendLink {
+  slug: string;
+  name: string;
+  imageUrl: string;
+  /** Hub cards only: the price range of the page's listings and its best seller's daily rate, when shown on the page itself. */
+  price?: { min: number; max: number };
+  perDay?: number | null;
+}
 
 export const trendPath = (region: string, slug = '') => `/${region}/trend${slug ? `/${slug}` : ''}`;
 
@@ -262,6 +274,8 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
 }
 
 export function TrendGrid({ region, links }: { region: string; links: TrendLink[] }) {
+  const { config, money, num } = useFormat(region);
+  const cols = trendCopy(config.lang).cols;
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {links.map((o) => (
@@ -269,6 +283,14 @@ export function TrendGrid({ region, links }: { region: string; links: TrendLink[
           <Link href={trendPath(region, o.slug)} className="block rounded-2xl border border-[color:var(--shopli-line)] bg-white p-3 font-bold hover:shadow-[var(--shopli-shadow)]">
             {o.imageUrl && <img {...productImage(o.imageUrl, 240, '(min-width: 1024px) 220px, 45vw')} alt="" className="mb-2 aspect-square w-full rounded-xl object-cover" />}
             {o.name}
+            {o.price && (
+              <span className="mt-1 block text-sm font-normal">
+                {cols.price}: <span className="price-mono">{o.price.min === o.price.max ? money(o.price.min) : `${money(o.price.min)} – ${money(o.price.max)}`}</span>
+              </span>
+            )}
+            {o.perDay != null && o.perDay > 0 && (
+              <span className="block text-sm font-normal">{cols.perDay}: {num(o.perDay)}</span>
+            )}
           </Link>
         </li>
       ))}
@@ -276,10 +298,16 @@ export function TrendGrid({ region, links }: { region: string; links: TrendLink[
   );
 }
 
-export function TrendHub({ region, links }: { region: string; links: TrendLink[] }) {
+export function TrendHub({ region, links, fallback = null }: { region: string; links: TrendLink[]; fallback?: { mode: HubFallback; cards: HomeCard[] } | null }) {
   const config = getRegion(region);
   const t = trendCopy(config.lang);
+  const fb = hubFallbackCopy(config.lang || 'en', fallback?.mode ?? 'empty');
+  // The words describe what is listed: trend pages, or the products standing in for them.
+  const c = links.length ? { title: t.hubTitle, description: t.hubDescription, h1: t.hubH1, intro: t.hubIntro } : fb;
+  const cards = links.length ? [] : fallback?.cards ?? [];
   const url = `${SITE_URL}${trendPath(region)}`;
+  const cardsRef = useRef<HTMLUListElement>(null);
+  useEffect(() => (cardsRef.current ? trackRails(cardsRef.current, region) : undefined), [region, cards.length]);
   return (
     <>
       <SeoHead
@@ -288,17 +316,31 @@ export function TrendHub({ region, links }: { region: string; links: TrendLink[]
         canonical={url}
         hreflang={false}
         noindex={links.length < 3}
-        title={t.hubTitle}
-        description={t.hubDescription}
+        title={c.title}
+        description={c.description}
         jsonLd={[
-          breadcrumbJsonLd([{ name: 'Shopli', url: `${SITE_URL}/${region}` }, { name: t.hubH1, url }]),
-          itemListJsonLd(t.hubH1, url, links.map((l, i) => ({ name: l.name, url: `${SITE_URL}${trendPath(region, l.slug)}`, image: l.imageUrl, position: i + 1 }))),
+          breadcrumbJsonLd([{ name: 'Shopli', url: `${SITE_URL}/${region}` }, { name: c.h1, url }]),
+          itemListJsonLd(c.h1, url, links.map((l, i) => ({ name: l.name, url: `${SITE_URL}${trendPath(region, l.slug)}`, image: l.imageUrl, position: i + 1 }))),
         ]}
       />
       <TrendLayout region={region}>
-        <h1 className="text-4xl font-extrabold sm:text-5xl">{t.hubH1}</h1>
-        <p className="mt-3 max-w-2xl text-lg">{t.hubIntro}</p>
-        <div className="mt-8">{links.length ? <TrendGrid region={region} links={links} /> : <p className="rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">{t.hubEmpty}</p>}</div>
+        <h1 className="text-4xl font-extrabold sm:text-5xl">{c.h1}</h1>
+        <p className="mt-3 max-w-2xl text-lg">{c.intro}</p>
+        {links.length > 0 && <div className="mt-8"><TrendGrid region={region} links={links} /></div>}
+        {cards.length > 0 && (
+          <ul ref={cardsRef} className="mt-8 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4">
+            {cards.map((card) => (
+              <li key={card.productId}>
+                <RailCard c={card} region={region} sym={config.currencySymbol} rtl={config.direction === 'rtl'} rail="trend_risers" buy />
+              </li>
+            ))}
+          </ul>
+        )}
+        {!links.length && (
+          <p className="mt-6">
+            <Link href={`/${region}/trending`} className="font-semibold underline">{fb.all}</Link>
+          </p>
+        )}
       </TrendLayout>
     </>
   );

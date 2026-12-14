@@ -3,7 +3,9 @@ import Head from 'next/head';
 import Header from '../components/Header';
 import Icon from '../components/icons';
 import { productImage } from '../lib/img';
+import GamePromo from '../components/GamePromo';
 import { getRegion, isValidRegion, type RegionCode } from '../lib/regions';
+import { regionForVisitor } from '../lib/visitor-region';
 
 /**
  * The 404 a shopper actually lands on.
@@ -93,29 +95,33 @@ const COPY: Record<string, Record<'title' | 'product' | 'page' | 'live' | 'home'
   },
 };
 
-function regionFromPath(path: string): RegionCode {
-  const seg = path.match(/^\/([a-z]{2})(?:\/|$)/)?.[1] || 'eu';
-  return isValidRegion(seg) ? seg : 'eu';
+/** The region in the URL, else the one the visitor's device points to, else the root page's default. */
+function regionFor(path: string): RegionCode {
+  const seg = path.match(/^\/([a-z]{2})(?:\/|$)/)?.[1] || '';
+  if (isValidRegion(seg)) return seg;
+  return regionForVisitor(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language) || 'eu';
 }
 
 export default function NotFound() {
-  // Static page: the real URL is only known in the browser.
+  // Static page: the real URL and the visitor's device are only known in the browser.
   const [path, setPath] = useState('');
+  const [visitorRegion, setVisitorRegion] = useState<RegionCode | null>(null);
   const [picks, setPicks] = useState<LivePick[] | null>(null);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
     setPath(window.location.pathname);
+    setVisitorRegion(regionFor(window.location.pathname));
   }, []);
 
-  const region = regionFromPath(path);
+  const region = visitorRegion || 'eu';
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
   const t = COPY[config.lang || 'en'] || COPY.en;
   const isProduct = /\/product\//.test(path);
 
   useEffect(() => {
-    if (!path) return;
+    if (!visitorRegion) return;
     let cancelled = false;
     try {
       window.posthog?.capture('not_found_view', { region, is_product: isProduct });
@@ -133,7 +139,7 @@ export default function NotFound() {
     return () => {
       cancelled = true;
     };
-  }, [path, region, isProduct]);
+  }, [visitorRegion, region, isProduct]);
 
   const fmt = (n: number) =>
     `${config.currencySymbol}${n.toFixed(2)}`;
@@ -141,7 +147,7 @@ export default function NotFound() {
   return (
     <>
       <Head>
-        <title>{`${t.title} | Shopli`}</title>
+        <title>{`${isProduct ? t.title : t.page} | Shopli`}</title>
         <meta name="robots" content="noindex" />
       </Head>
       <Header currentRegion={region} dir={config.direction} />
@@ -180,6 +186,7 @@ export default function NotFound() {
               <Icon name="search" size={18} />
             </button>
           </form>
+          {isProduct && <GamePromo region={region} lang={config.lang || 'en'} rtl={rtl} placement="ended_deal" />}
         </section>
 
         <section className="mt-10" aria-labelledby="live-deals">

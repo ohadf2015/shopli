@@ -94,7 +94,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
         title={title}
         description={description}
         ogType="article"
-        noindex={deadLanding || listingGone}
+        noindex={listingGone}
         hreflang={c.listings ? Object.keys(c.listings) : undefined}
         jsonLd={structuredData}
       />

@@ -24,6 +24,7 @@ async function toEnglish(text: string, gatewayToken?: string): Promise<string | 
   const gateway = gatewayToken || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
   const routes: Array<[string, string | undefined, string, number]> = [
     ['https://ai-gateway.vercel.sh/v1/chat/completions', gateway, 'google/gemini-2.5-flash-lite', 4000],
+    ['https://ai-gateway.vercel.sh/v1/chat/completions', gateway, 'google/gemini-2.5-flash', 4000],
     ['https://openrouter.ai/api/v1/chat/completions', process.env.OPENROUTER_API_KEY, 'deepseek/deepseek-v4-flash', 4000],
   ];
   for (const [url, key, model, ms] of routes) {

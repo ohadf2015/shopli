@@ -3,7 +3,7 @@ import { authorized } from '../../../lib/admin-auth';
 import { fetchTrendingNow, rssSignals, rssStarting } from '../../../lib/google-trends';
 import { SEEDS, type Signal } from '../../../lib/trend-signals';
 import { discoveredKeywords, ensureTrendTables } from '../../../lib/trend-store';
-import { GEO_REGION } from '../../../lib/trend-radar';
+import { FEED_GEOS, GEO_REGION } from '../../../lib/trend-radar';
 import { searchAliExpress } from '../../../lib/aliexpress';
 import { passesFeaturedGate } from '../../../lib/quality';
 import { saveProductCopy } from '../../../lib/product-copy';
@@ -33,7 +33,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   await ensureTrendTables(sql);
 
   const forced = String(req.query.geo || '').toUpperCase();
-  const geos = forced && GEO_REGION[forced] ? [forced] : Object.keys(GEO_REGION);
+  const geos = FEED_GEOS.includes(forced) ? [forced] : FEED_GEOS;
   const read: Array<Signal & { starting: boolean }> = [];
   const errors: Record<string, string> = {};
 
