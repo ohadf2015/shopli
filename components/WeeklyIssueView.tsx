@@ -15,6 +15,7 @@ import {
   weeklyLang,
   weeklyTitle,
   type WeeklyIssue,
+  noDropsNote,
 } from '../lib/weekly';
 
 export interface WeeklyPageProps {
@@ -201,9 +202,7 @@ export default function WeeklyIssueView({ region, config, issue, archive, latest
             </p>
             {issue.drops.length === 0 ? (
               <p className="text-sm rounded-xl border border-dashed border-gray-300 p-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-                {he
-                  ? 'השבוע אף מוצר לא עבר את הרף. זה קורה: רוב ה"מבצעים" הם המחיר הרגיל.'
-                  : 'Nothing cleared the bar this week. That happens: most "deals" are the usual price.'}
+                {noDropsNote(issue.stats.judged, he ? 'he' : 'en')}
               </p>
             ) : (
               <ul className="grid gap-3">

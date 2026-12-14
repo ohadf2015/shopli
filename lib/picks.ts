@@ -1,4 +1,5 @@
 import { passesQualityGate } from './quality';
+import { PRICE_FRESH_MS } from './recommend';
 import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { ensureFeedProductsTable } from './feed-store';
 import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
@@ -205,6 +206,7 @@ export async function getPickCandidates(
     rows = await sql`
       SELECT s.product_id, s.seen_on, s.volume,
              CASE WHEN ${region}::text = 'us' OR s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
+             CASE WHEN GREATEST(f.updated_at, f.priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000}) THEN f.price END AS price_now,
              f.title, f.currency, f.image_url, f.rating, f.product_type, f.video_url
       FROM product_volume_snapshots s
       JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
@@ -229,6 +231,7 @@ export async function getPickCandidates(
 
   const picks: Pick[] = [];
   for (const { snaps, meta } of byProduct.values()) {
+    snaps[snaps.length - 1].price ??= Number(meta.price_now) || null;
     const m = aggregateSnapshots(snaps);
     if (!m) continue;
     const rating = Number(meta.rating || 0);
