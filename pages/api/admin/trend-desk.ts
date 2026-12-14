@@ -19,5 +19,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const { topic, facts, draft, slug, last } = req.body || {};
   const parsed = draft && parseDraft(JSON.stringify(draft));
   if (!topic || !facts?.region || !Array.isArray(facts.listings) || !parsed) return res.status(400).json({ error: 'need topic, facts and draft' });
-  res.status(200).json(await deskDraft(sql, { topic, facts, draft: parsed, slug, last: !!last, dry: req.query.dry === '1' }));
+  const out = await deskDraft(sql, { topic, facts, draft: parsed, slug, last: !!last, dry: req.query.dry === '1' });
+  // A rewrite may correct a price or safety advice; the old page would otherwise stay up for an hour.
+  if (out.status === 'published' && out.url) await res.revalidate(new URL(out.url).pathname).catch((e) => console.warn('[trend-desk] page not refreshed', String(e).slice(0, 200)));
+  res.status(200).json(out);
 }
