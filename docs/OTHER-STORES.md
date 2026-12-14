@@ -4,6 +4,12 @@ A product page can show one quiet line under the Buy button: a similar item at
 another store, with that store's own price from its product feed. The main Buy
 button stays the AliExpress item the page is about.
 
+Search shows them too (`lib/store-search.ts`): up to two rows in the live
+results under the search box and up to four cards on the results page. They sit
+in a group of their own, headed with the store's name, at the store's price and
+with its own link. They are offers for the words searched, so nothing there says
+or suggests that an offer is the same item as one from AliExpress, or cheaper.
+
 Nothing shows until a feed is set. Each store is turned on per region with one
 environment variable holding the feed's download link (`lib/stores.ts`).
 
@@ -31,7 +37,11 @@ Steps, once a program has approved the site:
 The nightly job `/api/cron/store-feeds` (02:30 UTC) imports each feed into the
 `store_offers` table, up to 150,000 offers per feed. Offers the feed stops
 listing are removed after three days. A feed's price shows only when its
-currency matches the region's.
+currency matches the region's. The same job creates the spelling index search
+uses (`store_offers_title_trgm`, with the `pg_trgm` extension).
+
+The pages' `img-src` policy (`next.config.js`) has to list the host a feed's
+pictures come from. Until it does, the cards show a plain package icon.
 
 ## Matching
 

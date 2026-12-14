@@ -2,28 +2,29 @@ import { GetServerSideProps } from 'next';
 import { aliexpressIdFromInput } from '../../lib/ae-link';
 import { parseProductRef, resolveShortLink } from '../../lib/agent';
 import { watchProduct } from '../../lib/trend-velocity';
-import { useRouter } from 'next/router';
-import { FormEvent, useEffect, useState } from 'react';
-import { trackSearchResultsViewed } from '../../lib/analytics';
+import { useEffect } from 'react';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
-import ProductCard from '../../components/ProductCard';
-import SortBar from '../../components/SortBar';
-import { sortProducts, type SortKey } from '../../lib/sort-products';
+import SearchBox from '../../components/SearchBox';
+import SearchResults from '../../components/SearchResults';
 import SeoHead from '../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../lib/regions';
 import { breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../lib/seo';
-import type { SearchProduct } from '../../lib/aliexpress';
-import { cacheIfNotEmpty, offersChecked } from '../../lib/cache';
+import type { SearchCard } from '../../lib/search-live';
+import { fill } from '../../lib/search-copy';
+import type { StoreHit } from '../../lib/search-results';
+import { isBotUserAgent } from '../../lib/out-link';
+import { cacheIfNotEmpty } from '../../lib/cache';
 import { endedProduct } from '../../lib/ended-products';
-
-const SEARCH_PRICE_CAP_MS = 3000;
 
 interface SearchPageProps {
   region: RegionCode;
   config: RegionConfig;
   query: string;
-  products: SearchProduct[];
+  products: SearchCard[];
+  offers?: StoreHit[];
+  /** False while the page still has to ask AliExpress itself. */
+  settled?: boolean;
   rtl: boolean;
   error: string | null;
   /** Set when an ended listing redirected here: its id and name in the page's language. */
@@ -137,27 +138,20 @@ const SEARCH_COPY: Record<string, Record<string, string>> = {
     descEmpty: "Ищите товары на AliExpress. Сравнивайте цены и находите скидки.",
   },
 };
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
 
 export default function SearchPage({
   region,
   config,
   query: initialQuery,
   products,
+  offers = [],
+  settled = true,
   rtl,
   error,
   ended = null,
 }: SearchPageProps) {
-  const router = useRouter();
-  const [q, setQ] = useState(initialQuery);
-  const [sort, setSort] = useState<SortKey>('default');
   const lang = config.lang || 'en';
   const sc = SEARCH_COPY[lang] || SEARCH_COPY.en;
-
-  useEffect(() => {
-    if (!initialQuery) return;
-    trackSearchResultsViewed({ region, results_count: products.length, query_length: initialQuery.length });
-  }, [initialQuery, region, products.length]);
 
   useEffect(() => {
     if (!ended) return;
@@ -182,6 +176,8 @@ export default function SearchPage({
     ]),
   ];
 
+  // A recorded product's buy link is our own redirect, which structured data must not point at.
+  const offerUrl = (p: SearchCard) => (p.affiliateLink.startsWith('http') ? p.affiliateLink : `${SITE_URL}/${region}/product/${p.id}`);
   if (products.length > 0) {
     structuredData.push(
       itemListJsonLd(
@@ -189,7 +185,7 @@ export default function SearchPage({
         pageUrl,
         products.map((p, i) => ({
           name: p.title,
-          url: p.affiliateLink || pageUrl,
+          url: offerUrl(p),
           image: p.imageUrl,
           position: i + 1,
         }))
@@ -201,7 +197,7 @@ export default function SearchPage({
           title: p.title,
           description: p.title,
           image: p.imageUrl,
-          url: p.affiliateLink || pageUrl,
+          url: offerUrl(p),
           seller: p.shopName,
           price: p.price,
           currency: p.currency || config.currency,
@@ -211,13 +207,6 @@ export default function SearchPage({
       );
     }
   }
-
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const next = q.trim();
-    if (!next) return;
-    router.push(`/${region}/search?q=${encodeURIComponent(next)}`);
-  };
 
   return (
     <>
@@ -277,21 +266,24 @@ export default function SearchPage({
           </p>
         )}
 
-        <form onSubmit={onSubmit} className="flex gap-2 mb-8 max-w-xl" role="search">
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={sc.placeholder}
-            className="flex-1 min-w-0 px-4 py-3 text-sm rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
-            style={{ color: 'var(--shopli-navy)' }}
-            autoFocus
-          />
-          <button type="submit" className="btn-primary shrink-0">
-            <Icon name="search" size={16} />
-            {sc.button}
-          </button>
-        </form>
+        <SearchBox
+          region={region}
+          lang={lang}
+          surface="page"
+          initial={initialQuery}
+          className="flex gap-2 mb-8 max-w-xl"
+          placeholder={sc.placeholder}
+          label={sc.heading}
+          inputClassName="w-full px-4 py-3 text-base sm:text-sm rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
+          inputStyle={{ color: 'var(--shopli-navy)' }}
+          autoFocus={!initialQuery}
+          button={
+            <button type="submit" className="btn-primary shrink-0">
+              <Icon name="search" size={16} />
+              {sc.button}
+            </button>
+          }
+        />
 
         {error && (
           <p className="text-sm text-red-600 mb-4" role="alert">
@@ -299,53 +291,26 @@ export default function SearchPage({
           </p>
         )}
 
-        {initialQuery && (
-          <p className="text-sm mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {fill(sc.results, { n: products.length, q: initialQuery })}
-          </p>
+        {initialQuery && !error && (
+          <SearchResults
+            key={`${region}|${initialQuery}`}
+            region={region}
+            query={initialQuery}
+            recorded={products}
+            offers={offers}
+            settled={settled}
+            symbol={config.currencySymbol}
+            rtl={rtl}
+            lang={lang}
+            copy={sc as { results: string; none: string; tryAnother: string; browse: string }}
+          />
         )}
-
-        {products.length > 3 && <SortBar value={sort} onChange={setSort} lang={lang} />}
-
-        {products.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
-            {sortProducts(products, sort).map((p) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                currencySymbol={config.currencySymbol}
-                rtl={rtl}
-                locale={lang}
-                region={region}
-                category={initialQuery ? `search: ${initialQuery}` : 'search'}
-                showCompareLink
-              />
-            ))}
-          </div>
-        ) : initialQuery ? (
-          <div className="text-center py-16 rounded-xl border border-dashed border-[#141414] bg-[#FFF4E4]/50">
-            <Icon name="search" size={32} className="mx-auto mb-3 opacity-40" />
-            <p className="font-semibold mb-1" style={{ color: 'var(--shopli-navy)' }}>
-              {sc.none}
-            </p>
-            <p className="text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {sc.tryAnother}
-            </p>
-            <a
-              href={`/${region}#categories`}
-              className="inline-block mt-4 text-sm font-semibold"
-              style={{ color: 'var(--shopli-orange-text)' }}
-            >
-              {sc.browse}
-            </a>
-          </div>
-        ) : null}
       </main>
     </>
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps = async ({ params, query, req, res }) => {
   const region = ((params?.region as string) || 'eu') as RegionCode;
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
@@ -380,23 +345,30 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     };
   }
 
-  let products: SearchProduct[] = [];
-  let error: string | null = null;
-
+  let products: SearchCard[] = [];
+  let offers: StoreHit[] = [];
+  // A crawler or an assistant reads this HTML and nothing after it, so it gets AliExpress's answer too.
+  let settled = !q || isBotUserAgent(req.headers['user-agent']);
+  let shareable = false;
   if (q) {
-    try {
-      const { searchAliExpress, withProductPageOffers } = await import('../../lib/aliexpress');
-      const { filterQuality } = await import('../../lib/quality');
-      // Same floor as every other surface — a search result is a recommendation.
-      const { rankByQuery } = await import('../../lib/search-rank');
-      const found = rankByQuery(filterQuality(await searchAliExpress(q, region, 40)), q).slice(0, 20);
-      products = await withProductPageOffers(found, region, SEARCH_PRICE_CAP_MS);
-    } catch (e: any) {
-      error = e?.message || String(e);
-    }
+    const { liveResults, recordedCards } = await import('../../lib/search-live');
+    const { searchStoreOffers } = await import('../../lib/store-search');
+    const [found, stores] = await Promise.all([
+      settled ? liveResults(region, q) : recordedCards(region, q).then((products) => ({ products, ok: false, checked: false })),
+      searchStoreOffers(q, region, config.currency, config.lang, { limit: 4 }),
+    ]);
+    products = found.products;
+    settled = found.ok;
+    shareable = found.ok && found.checked && !!stores;
+    offers = stores || [];
   }
 
-  cacheIfNotEmpty(res, products.length > 0 && offersChecked(products), 'public, s-maxage=120, stale-while-revalidate=600');
+  // The CDN keeps one copy per address, and a crawler must not be handed the one that still has to ask AliExpress.
+  if (settled) cacheIfNotEmpty(res, shareable && products.length > 0, 'public, s-maxage=120, stale-while-revalidate=600');
+  else {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vercel-CDN-Cache-Control', 'private, no-store');
+  }
 
   return {
     props: {
@@ -404,8 +376,10 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       config,
       query: q,
       products: JSON.parse(JSON.stringify(products)),
+      offers,
+      settled,
       rtl,
-      error,
+      error: null,
       ended,
     },
   };

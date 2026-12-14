@@ -3,6 +3,7 @@ import CouponTicket from '../../components/CouponTicket';
 import { liveCoupons } from '../../lib/coupons';
 import type { CheckedCoupon } from '../../lib/coupon-view';
 import Header from '../../components/Header';
+import SearchBox from '../../components/SearchBox';
 import SeoHead from '../../components/SeoHead';
 import DealAlertsForm from '../../components/DealAlertsForm';
 import MoodBoardsRow from '../../components/MoodBoardsRow';
@@ -295,31 +296,27 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           <p className="hidden sm:block text-lg leading-relaxed m-0" style={{ color: '#4A443C' }}>
             {t.sub}
           </p>
-          <form
-            action={`/${region}/search`}
-            method="get"
-            role="search"
-            className="flex flex-col gap-2"
-            toolname="search_aliexpress_deals"
-            tooldescription="Search AliExpress products by keyword and open the results ranked by price, rating and orders."
-          >
-            <label htmlFor="home-q" className="sr-only">
-              {t.label}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="home-q"
-                name="q"
-                toolparamdescription="Product keywords such as 'wireless earbuds', or an AliExpress product link."
-                placeholder={t.placeholder}
-                className="flex-1 min-w-0 h-14 px-5 text-base bg-white rounded-full focus:outline-none focus:ring-4 focus:ring-orange-200"
-                style={{ border: '1px solid var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)' }}
-              />
+          <SearchBox
+            region={region}
+            lang={config.lang}
+            surface="home"
+            className="flex gap-2"
+            inputId="home-q"
+            placeholder={t.placeholder}
+            label={t.label}
+            inputClassName="w-full h-14 px-5 text-base bg-white rounded-full focus:outline-none focus:ring-4 focus:ring-orange-200"
+            inputStyle={{ border: '1px solid var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)' }}
+            button={
               <button type="submit" className="btn-primary h-14 px-5 text-base">
                 {t.check}
               </button>
-            </div>
-          </form>
+            }
+            tool={{
+              name: 'search_aliexpress_deals',
+              description: 'Search AliExpress products by keyword and open the results ranked by price, rating and orders.',
+              param: "Product keywords such as 'wireless earbuds', or an AliExpress product link.",
+            }}
+          />
           <DealStrip cards={drops.length >= 3 ? drops : [...drops, ...sellers]} region={region} lang={config.lang} sym={sym} rtl={rtl} />
           {asOf && (
             <p className="text-xs leading-relaxed m-0 flex gap-2 items-start" style={{ color: 'var(--shopli-warm-gray)' }}>
