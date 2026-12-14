@@ -24,7 +24,7 @@ import { productImage } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
-import { pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
+import { isPriceFresh, pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
 import { BROAD_SETS } from '../../../lib/pdp-picks';
 import { withHebrewTitles } from '../../../lib/hebrew-titles';
 import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
@@ -76,6 +76,8 @@ interface ProductPageProps {
   verdict: Verdict;
   drop: DropProof | null;
   sparkline: { solid: string[]; gaps: string[] };
+  /** Day the shown price was read, when that was too long ago to call current. */
+  priceDay: string | null;
   /** What search engines are told: noindex for a thin page, a canonical id for a duplicate of a better one. */
   indexing: { noindex: boolean; canonicalId: string | null };
 }
@@ -108,6 +110,7 @@ export default function ProductPage({
   otherStore,
   verdict,
   drop,
+  priceDay,
   sparkline,
   indexing,
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
@@ -203,6 +206,7 @@ export default function ProductPage({
   const listPrice = product.originalPrice != null && product.originalPrice > product.price ? product.originalPrice : null;
   const dateFmt = (d: string) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const checkedOn = priceDay ? `${copy.lastChecked}${lang === 'he' ? '' : ' '}${dateFmt(priceDay)}` : null;
 
   // Still no aggregateRating, deliberately, now that the page HAS reviews: they
   // are AliExpress buyers' reviews republished with attribution, and marking up
@@ -353,7 +357,9 @@ export default function ProductPage({
               )}
             </div>
             <p className="mb-5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {drop ? (
+              {checkedOn ? (
+                checkedOn
+              ) : drop ? (
                 <>
                   {copy.was} {config.currencySymbol}
                   {drop.wasPrice.toFixed(2)} · {dateFmt(drop.wasDay)} · {copy.verified} <span dir="ltr">−{drop.pct}%</span>
@@ -587,7 +593,7 @@ export default function ProductPage({
                   <span dir="ltr">−{drop.pct}%</span>
                 </>
               ) : (
-                copy.now
+                checkedOn || copy.now
               )}
             </span>
           </div>
@@ -621,8 +627,9 @@ export default function ProductPage({
  * product we featured yesterday into a dead end.
  */
 async function storedProduct(id: string, region: string): Promise<SearchProduct | null> {
-  const row = await getFeedProduct(id, region);
-  if (!row || !(row.price > 0)) return getProductCopy(id, region);
+  const [row, copy] = await Promise.all([getFeedProduct(id, region), getProductCopy(id, region)]);
+  if (!row || !(row.price > 0)) return copy;
+  if (copy?.pricedAt && copy.pricedAt >= row.pricedAt) return copy;
   return {
     id: row.id,
     sku: '',
@@ -643,6 +650,7 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
     discount: '',
     commissionRate: 0,
     freeShipping: false,
+    pricedAt: row.pricedAt,
   };
 }
 
@@ -766,6 +774,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
 
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
   const drop = priceDropProof({ priceNow: product.price, history });
+  const priceDay = product.pricedAt && !isPriceFresh(product.pricedAt) ? product.pricedAt.slice(0, 10) : null;
 
   const indexDecision = pageIndexDecision(
     {
@@ -805,7 +814,8 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       reviews,
       otherStore,
       verdict,
-      drop,
+      drop: priceDay ? null : drop,
+      priceDay,
       indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId },
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },
