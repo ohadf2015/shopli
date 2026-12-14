@@ -1,113 +1,149 @@
 import type { BlogPost } from '../blog';
+import { DUTY_FREE_THRESHOLD_USD } from '../landed-cost';
 
 export const post: BlogPost = {
-    slug: 'best-power-bank-guide-2026',
-    title: {
-      en: "Best Power Bank for Your Phone, Laptop or Flight (2026 Buying Guide)",
-      he: "איזה מטען נייד לקנות? מדריך לבחירת סוללת גיבוי לטלפון, למחשב ולטיסה (2026)",
-      fr: "Quelle batterie externe choisir pour téléphone, PC portable ou avion (2026)",
-      de: "Welche Powerbank für Handy, Laptop oder Flug? Kaufberatung 2026",
-      es: "Qué batería externa comprar para móvil, portátil o avión (Guía 2026)",
-      it: "Quale power bank comprare per telefono, portatile o volo (Guida 2026)",
+  slug: 'best-power-bank-guide-2026',
+  title: {
+    en: 'Best Power Bank for Your Phone, Laptop or Flight (2026 Buying Guide)',
+    he: 'איזה מטען נייד לקנות? מדריך לבחירת סוללת גיבוי לטלפון, למחשב ולטיסה (2026)',
+  },
+  metaDesc: {
+    en: 'Why a 20,000 mAh power bank gives about 12,000 mAh, the wattage a laptop needs, the 2026 limit of two power banks per flight, and the listings to skip.',
+    he: 'למה מטען נייד של 20,000mAh נותן בערך 12,000, כמה וואט צריך למחשב נייד, כמה מטענים מותר להעלות לטיסה ב-2026 ועל אילו מודעות כדאי לדלג.',
+  },
+  intro: {
+    en: "A 10,000 mAh power bank is enough to get most phones through a long day, and a 20,000 mAh one suits a weekend away, two phones or a small laptop. Whichever you buy, expect roughly 60% of the printed number to come out of the USB port. That gap is normal physics and explains a lot of disappointed reviews. Here is how to choose by what you charge and where you take it, including the flight rules that changed in March 2026.",
+    he: 'מטען נייד של 10,000mAh מספיק לרוב הטלפונים ליום ארוך, ו-20,000 מתאים לסוף שבוע, לשני טלפונים או למחשב נייד קטן. בכל גודל, רק כ-60% מהמספר שמודפס על המטען יוצאים בפועל מה-USB. זה לא בהכרח מטען פגום, ככה עובדת המרת מתח, ומכאן באות הרבה ביקורות מאוכזבות. במדריך הזה בוחרים לפי מה שטוענים ולאן לוקחים, כולל כללי הטיסה שהשתנו במרץ 2026.',
+  },
+  sections: [
+    {
+      heading: { en: '1. Capacity: what 10,000 and 20,000 mAh really give you', he: '1. קיבולת: כמה באמת מקבלים מ-10,000 ומ-20,000' },
+      body: {
+        en: `The printed capacity is measured at the battery cell's 3.7 V, while USB starts at 5 V. Anker's own sum for a 20,000 mAh bank goes like this: 74 Wh in the cells, about 82% of it left after conversion, so roughly 60.7 Wh, or 12,140 mAh at 5 V [1]. The phone then loses about another 15% while charging, which leaves around 2.8 full charges of a phone with an 18.5 Wh battery [1]. That is about 5,000 mAh, the size in many large phones. Halve it for a 10,000 mAh bank: not quite one and a half charges.
+
+Good listings give a second, lower figure called "rated capacity". That is the honest one, so compare banks by it or by Wh.
+
+Weight is what you pay for the extra charge. Anker puts a typical 10,000 mAh bank at 180-250 g (6-9 oz) and a 20,000 mAh one at 350-500 g (12-18 oz) [2]. The first fits a pocket. The second belongs in a bag.`,
+        he: `הקיבולת שמודפסת על המטען נמדדת במתח של התא, 3.7V, אבל USB מתחיל ב-5V. החישוב של Anker למטען של 20,000mAh הולך ככה: יש בתאים 74 ואט-שעה, אחרי ההמרה נשארים בערך 82% מזה, כלומר 60.7 ואט-שעה, שהם 12,140mAh במתח של 5V [1]. גם הטלפון מאבד עוד כ-15% בזמן הטעינה, ובסוף יוצאות בערך 2.8 טעינות מלאות של טלפון עם סוללה של 18.5 ואט-שעה [1]. זו סוללה של כ-5,000mAh, כמו בהרבה טלפונים גדולים. במטען של 10,000 מקבלים חצי: קצת פחות מטעינה וחצי.
+
+במודעות טובות מופיע גם מספר שני ונמוך יותר, Rated Capacity. זה המספר שצריך להשוות לפיו, או לפי ואט-שעה (Wh).
+
+על הקיבולת הנוספת משלמים במשקל. לפי Anker, מטען טיפוסי של 10,000 שוקל 180-250 גרם, ושל 20,000 שוקל 350-500 גרם [2]. הראשון נכנס לכיס, השני כבר הולך לתיק.`,
+      },
     },
-    metaDesc: {
-      en: "Why a 20,000 mAh power bank gives about 13,000 mAh, which wattage you need for a laptop, the 100 Wh flight rule, and the listings to skip.",
-      he: "למה מטען נייד של 20,000mAh נותן בערך 13,000, כמה וואט צריך למחשב נייד, חוק ה-100Wh בטיסות ומה של אל על, ואילו מודעות לדלג עליהן.",
-      fr: "Pourquoi 20 000 mAh donnent environ 13 000 mAh, quelle puissance pour un portable, la règle des 100 Wh en avion et les annonces à éviter.",
-      de: "Warum 20.000 mAh nur rund 13.000 mAh liefern, wie viel Watt ein Laptop braucht, die 100-Wh-Regel im Flugzeug und welche Angebote Sie meiden sollten.",
-      es: "Por qué 20.000 mAh dan unos 13.000 mAh, qué potencia necesita un portátil, la regla de 100 Wh en avión y qué anuncios evitar.",
-      it: "Perché 20.000 mAh ne danno circa 13.000, quanti watt servono per un portatile, la regola dei 100 Wh in volo e gli annunci da evitare.",
+    {
+      heading: { en: '2. Watts: match the bank to the laptop, not the phone', he: '2. וואטים: מתאימים למחשב, לא לטלפון' },
+      body: {
+        en: `Capacity says how much, wattage says how fast. Around 20 W from a USB-C Power Delivery (PD) port is plenty for overnight and desk charging of a phone. Some recent phones accept more, so check yours if speed matters to you.
+
+Laptops are stricter. Apple advises using at least the wattage of the adapter recommended for your Mac, and its list runs from 30 W to 70 W for recent MacBook Air models, 67 W to 96 W for the 14-inch MacBook Pro and 140 W for the 16-inch one [3]. Look at the number printed on your own charger and buy a bank whose single USB-C port reaches it. Many listings advertise the total of all ports added together, which no single device can get.
+
+A stronger bank will not push too much power into a phone. Under USB Power Delivery each device takes only the power it requires [4]. Cables matter at the top end, because 100 W over USB-C needs a cable rated for 5 A [4].`,
+        he: `הקיבולת אומרת כמה, הוואטים אומרים כמה מהר. לטלפון, יציאת USB-C עם Power Delivery (בקיצור PD) של בערך 20W מספיקה לטעינה בלילה או ליד השולחן. יש טלפונים חדשים שמקבלים יותר, אז אם המהירות חשובה לכם תבדקו את המפרט של הטלפון.
+
+מחשב נייד פחות סלחן. Apple ממליצה על הספק שהוא לפחות כמו של המטען שמומלץ למחשב, וברשימה שלה זה 30W עד 70W לדגמי MacBook Air האחרונים, 67W עד 96W ל-MacBook Pro בגודל 14 אינץ' ו-140W לדגם 16 אינץ' [3]. תסתכלו מה כתוב על המטען של המחשב שלכם, וחפשו מטען נייד שיציאת USB-C אחת שלו מגיעה לזה. בהרבה מודעות מפרסמים את הסכום של כל היציאות יחד, ואף מכשיר בודד לא יקבל אותו.
+
+מטען חזק לא יזיק לטלפון: ב-Power Delivery כל מכשיר לוקח רק את ההספק שהוא צריך [4]. בהספקים הגבוהים גם הכבל קובע, כי 100W דרך USB-C דורשים כבל שמיועד ל-5A [4].`,
+      },
     },
-    intro: {
-      en: "The number printed on a power bank is not the number you get. Capacity is rated at the cell's 3.7 V, your phone charges at 5 V or more, and the conversion loses some on top. Anker, which makes a lot of them, puts the real yield at roughly 55-70% of the label. That one fact explains most disappointed reviews, and it decides which size you actually need. Here is how to pick by what you will charge and where you will take it.",
-      he: "המספר שמודפס על מטען נייד הוא לא מה שמקבלים בפועל. הקיבולת נמדדת במתח של התא (3.7V), הטלפון נטען ב-5V ומעלה, ובהמרה הולך עוד קצת לאיבוד. Anker, אחת היצרניות הגדולות, מעריכה את התפוקה האמיתית בכ-55-70% מהמספר על התווית. העובדה הזאת מסבירה את רוב הביקורות המאוכזבות, והיא גם מה שקובע איזה גודל באמת צריך. ככה בוחרים לפי מה שתטענו ולאן תיקחו אותו.",
-      fr: "Le chiffre imprimé sur une batterie externe n'est pas celui que vous obtenez : la capacité est mesurée à 3,7 V, le téléphone se charge à 5 V ou plus, et la conversion perd encore un peu. Comptez 55 à 70 % de l'étiquette.",
-      de: "Die aufgedruckte Kapazität ist nicht das, was ankommt: Sie gilt bei 3,7 V Zellspannung, das Handy lädt mit 5 V oder mehr, und die Umwandlung kostet zusätzlich. Rechnen Sie mit 55-70 % des Etiketts.",
-      es: "La cifra impresa en una batería externa no es la que obtienes: la capacidad se mide a 3,7 V, el móvil carga a 5 V o más y la conversión pierde algo más. Cuenta con un 55-70 % de la etiqueta.",
-      it: "Il numero stampato su un power bank non è quello che ottieni: la capacità è misurata a 3,7 V, il telefono si carica a 5 V o più e la conversione perde ancora qualcosa. Conta sul 55-70% dell'etichetta.",
+    {
+      heading: { en: '3. Flying with a power bank in 2026', he: '3. מטען נייד בטיסה: הכללים של 2026' },
+      body: {
+        en: `Power banks travel in the cabin, never in checked luggage, and if your carry-on is taken at the gate the bank comes out and stays with you [5]. Up to 100 Wh needs no approval, 101-160 Wh needs the airline's agreement [5]. To find the Wh, multiply mAh by 3.7 and divide by 1,000. A 20,000 mAh bank is 74 Wh, and the 100 Wh limit works out at about 27,000 mAh.
+
+New international rules were added this year. Each passenger may carry no more than two power banks, they must not be recharged on board, and they should not be used to charge other devices during the flight [6]. Each one has to be protected against short circuits, for example in its own pouch.
+
+Airlines can be stricter. El Al's battery table allows one power bank per passenger and refuses those of 101-160 Wh altogether [7]. Buy a bank with the Wh printed on its case, so nobody at the airport has to guess, and read your airline's page before you pack.`,
+        he: `מטען נייד טס רק בתא הנוסעים, אף פעם לא במזוודה שנשלחת לבטן המטוס. אם לוקחים לכם את הטרולי בשער, מוציאים ממנו את המטען ומשאירים אותו אצלכם [5]. עד 100 ואט-שעה לא צריך אישור, ובין 101 ל-160 צריך הסכמה של חברת התעופה [5]. החישוב פשוט: מכפילים את ה-mAh ב-3.7 ומחלקים ב-1,000. מטען של 20,000 הוא 74Wh, והגבול של 100Wh יוצא בערך 27,000.
+
+השנה נוספו כללים בינלאומיים. כל נוסע יכול להעלות עד שני מטענים ניידים, אסור להטעין אותם במטוס, ולא מומלץ לטעון מהם מכשירים אחרים בזמן הטיסה [6]. כל מטען צריך להיות מוגן מקצר, למשל בשקית נפרדת.
+
+חברות תעופה יכולות להחמיר. בטבלת הסוללות של אל על מותר מטען נייד אחד לנוסע, ומטענים של 101-160Wh אסורים לגמרי [7]. כדאי לקנות מטען שה-Wh מודפס עליו, כדי שאף אחד בשדה לא יצטרך לנחש, ולקרוא את הכללים של החברה לפני שאורזים.`,
+      },
     },
-    sections: [
-      {
-        heading: { en: '1. Capacity: what 10,000 and 20,000 mAh really give you', he: '1. קיבולת: מה באמת נותנים 10,000 ו-20,000 מיליאמפר' },
-        body: {
-          en: "A 20,000 mAh bank holds about 74 Wh. After conversion that is roughly 11,000-14,000 mAh at the USB port, which Anker translates to 3-4 full charges of a phone with a 3,500 mAh battery, or 2-3 of a 5,000 mAh one. A 10,000 mAh bank gives about half that: one to one and a half charges of a big phone. Weight is the trade: Anker lists typical 20,000 mAh banks at 350-530 g, about a full can of soda in your bag. Pick 10,000 mAh if it lives in a pocket and tops you up by evening; pick 20,000 mAh for a weekend away, a long travel day or two phones.",
-          he: "מטען של 20,000mAh מחזיק בערך 74 ואט-שעה. אחרי ההמרה זה בערך 11,000-14,000 מיליאמפר ביציאת ה-USB, ש-Anker מתרגמת ל-3-4 טעינות מלאות של טלפון עם סוללה של 3,500mAh, או 2-3 טעינות של סוללה של 5,000mAh. מטען של 10,000 נותן בערך חצי מזה: טעינה אחת עד אחת וחצי של טלפון גדול. המחיר הוא משקל: Anker מציינת שמטען 20,000 טיפוסי שוקל 350-530 גרם, בערך כמו פחית שתייה מלאה בתיק. 10,000 אם הוא גר בכיס ורק צריך להחזיק עד הערב; 20,000 לסוף שבוע, ליום נסיעות ארוך או לשני טלפונים.",
-        },
+    {
+      heading: { en: '4. Magnetic wireless banks: handy, but warmer', he: '4. מטענים מגנטיים: נוחים, אבל מתחממים' },
+      body: {
+        en: `A magnetic bank snaps onto the back of the phone, needs no cable and lets you keep using the screen. The cost is heat. University of Warwick researchers charged a phone three ways: with a cable it stayed at 27°C (81°F) or below, while on a wireless pad it peaked at 30.5°C (87°F), and it stayed hot for more than twice as long when the coils were badly aligned [8]. Energy lost as heat never reaches your battery, and batteries kept above 30°C risk a shorter life [8].
+
+So treat a magnetic bank as a top-up you will really carry, make sure the magnets line up with your phone or its case, and pick one that also has a USB-C port for days when you need every bit of the capacity.`,
+        he: `מטען מגנטי נצמד לגב הטלפון, לא צריך כבל, ואפשר להמשיך להשתמש במסך. המחיר הוא חום. חוקרים מאוניברסיטת Warwick טענו טלפון בשלוש דרכים: עם כבל הוא לא עבר 27 מעלות, ובטעינה אלחוטית הגיע ל-30.5 מעלות. כשהטלפון לא ישב במקום הנכון על המשטח, הוא נשאר חם יותר מפי שניים זמן [8]. אנרגיה שהופכת לחום לא מגיעה לסוללה, וסוללה שנמצאת מעל 30 מעלות עלולה להחזיק פחות שנים [8].
+
+לכן מטען מגנטי טוב בעיקר לתוספת קטנה באמצע היום. תוודאו שהמגנטים מתאימים לטלפון או לכיסוי שלכם, וקחו דגם עם יציאת USB-C לימים שבהם צריך את כל הקיבולת.`,
       },
-      {
-        heading: { en: '2. Watts: 22.5 W for phones, 45-65 W for laptops', he: '2. וואטים: 22.5W לטלפון, 45-65W למחשב נייד' },
-        body: {
-          en: "Capacity says how much, wattage says how fast. A 20-22.5 W USB-C PD output fast-charges almost any phone, and it is what most budget banks offer. A laptop is different: it needs a USB-C PD output close to what its own charger delivers, usually 45-65 W for thin laptops. A 22.5 W bank will charge a laptop slowly at best, or refuse. If you want one bank for both, look for 65 W or more on the USB-C port itself, not the total of all ports added up. A built-in cable is worth having on a pocket bank: it is the cable you will not forget.",
-          he: "הקיבולת אומרת כמה, הוואטים אומרים כמה מהר. יציאת USB-C PD של 20-22.5W טוענת מהר כמעט כל טלפון, וזה מה שרוב המטענים הזולים מציעים. מחשב נייד זה סיפור אחר: הוא צריך יציאת USB-C PD קרובה למה שהמטען שלו נותן, בדרך כלל 45-65W במחשבים דקים. מטען של 22.5W יטען מחשב לאט במקרה הטוב, או שלא יטען בכלל. אם רוצים מטען אחד לשניהם, מחפשים 65W ומעלה על יציאת ה-USB-C עצמה, לא סך כל היציאות יחד. במטען כיס כדאי כבל מובנה: זה הכבל שלא תשכחו בבית.",
-        },
+    },
+    {
+      heading: { en: '5. Listings to skip', he: '5. על אילו מודעות לדלג' },
+      body: {
+        en: `Two traps turn up in power bank searches. The first is the empty shell: a "power bank case" for 18650 cells is a box with no batteries in it. One sat third in our own search for 20,000 mAh banks on November 15, at a price no real bank of that size could match.
+
+The second is impossible capacity. If a real 20,000 mAh bank weighs 350-500 g [2], a slim "30,000 mAh" one at half that weight cannot be telling the truth. Look for the weight, the Wh and the rated capacity on the listing, and skip it if all three are missing.
+
+Safety is the other reason to buy from a brand's official store: you can look the model up if it is ever recalled. Damaged or recalled batteries may not go on a plane unless they have been made safe [5]. Stop using a bank that swells, smells or gets too hot to hold, and take it to a battery collection point instead of the bin.`,
+        he: `בחיפוש מטענים ניידים חוזרות שתי מלכודות. הראשונה היא קופסה ריקה: מודעה ל-Power Bank Case לתאי 18650 מוכרת מארז בלי סוללות. אחת כזאת הופיעה במקום השלישי בחיפוש שלנו אחרי מטענים של 20,000 ב-15 בנובמבר, במחיר שאף מטען אמיתי בגודל הזה לא מגיע אליו.
+
+השנייה היא קיבולת בלתי אפשרית. אם מטען אמיתי של 20,000 שוקל 350-500 גרם [2], מטען דק של "30,000" ששוקל חצי מזה לא יכול להיות אמיתי. חפשו במודעה את המשקל, את ה-Wh ואת ה-Rated Capacity. אם אף אחד מהם לא כתוב, עוברים הלאה.
+
+יש גם עניין של בטיחות. כשקונים מהחנות הרשמית של המותג יש שם דגם שאפשר לבדוק אם יש עליו ריקול. סוללה פגומה או כזאת שהוכרז עליה ריקול אסורה בטיסה, אלא אם כבר טופלה ונעשתה בטוחה [5]. אם המטען התנפח, מריח מוזר או מתחמם עד שקשה להחזיק אותו, מפסיקים להשתמש בו ולוקחים אותו למתקן לאיסוף סוללות, לא לפח.`,
       },
-      {
-        heading: { en: '3. Flying with a power bank: the 100 Wh line', he: '3. מטען נייד בטיסה: הקו של 100Wh' },
-        body: {
-          en: "Power banks go in your carry-on, never in checked luggage. The FAA allows banks up to 100 Wh without asking, 101-160 Wh only with the airline's approval, and nothing above 160 Wh. To get Wh, multiply mAh by 3.7 and divide by 1,000: 20,000 mAh is 74 Wh, 25,000 mAh is about 92 Wh, both under the line. Airlines can be stricter. El Al announced in February 2026 that each passenger may carry one power bank up to 100 Wh, that boarding is refused if the Wh rating is not clearly marked, and that using or charging it during the flight is banned. The practical rule: buy a bank with the Wh number printed on the case, and check your airline before you fly.",
-          he: "מטען נייד עולה איתכם לתא, אף פעם לא במזוודה הנשלחת. לפי ה-FAA מותר מטען עד 100 ואט-שעה בלי לשאול, 101-160 רק באישור חברת התעופה, ומעל 160 בכלל לא. כדי לחשב ואט-שעה מכפילים את המיליאמפר ב-3.7 ומחלקים ב-1,000: מטען של 20,000 הוא 74Wh, ושל 25,000 בערך 92Wh, שניהם מתחת לקו. חברות תעופה יכולות להחמיר. אל על הודיעה בפברואר 2026 שכל נוסע רשאי להעלות מטען נייד אחד עד 100Wh, שלא יאפשרו לעלות לטיסה אם הדירוג ב-Wh לא מסומן בבירור, ושאסור להשתמש בו או להטעין אותו במהלך הטיסה. הכלל המעשי: קונים מטען שה-Wh מודפס עליו, ובודקים את הכללים של חברת התעופה לפני הטיסה.",
-        },
+    },
+    {
+      heading: { en: 'What it costs', he: 'כמה זה עולה' },
+      body: {
+        en: 'On November 15, 2026, 20,000 mAh, 22.5 W banks from brand stores (Toocki, Essager and QOOVI) listed between ₪50 and ₪82 shipped to Israel, roughly $14-23. Laptop-grade 65 W banks and magnetic banks cost more. The cards below show the current price for your region.',
+        he: `ב-15 בנובמבר 2026 מטענים של 20,000mAh ו-22.5W מחנויות של מותגים (Toocki, Essager ו-QOOVI) הוצעו ב-50 עד 82 ש״ח כולל משלוח לישראל, הרבה מתחת לרף הפטור ממע״מ של ${DUTY_FREE_THRESHOLD_USD}$. מטענים של 65W למחשב ומטענים מגנטיים עולים יותר. בכרטיסים כאן מופיע המחיר הנוכחי.`,
       },
-      {
-        heading: { en: '4. Magnetic wireless banks: convenient, not efficient', he: '4. מטענים מגנטיים אלחוטיים: נוחים, לא יעילים' },
-        body: {
-          en: "A magnetic bank that snaps onto the back of an iPhone is the most convenient kind there is: no cable, and you can keep using the phone. The price is efficiency. Wireless charging turns more of the energy into heat than a cable does, so the same 10,000 mAh fills your phone less, and both get warm. Treat a magnetic bank as an emergency top-up you will actually carry, and keep a cabled bank for trips.",
-          he: "מטען מגנטי שנצמד לגב האייפון הוא הסוג הכי נוח שיש: בלי כבל, ואפשר להמשיך להשתמש בטלפון. המחיר הוא יעילות. טעינה אלחוטית הופכת יותר מהאנרגיה לחום מאשר כבל, כך שאותם 10,000 מיליאמפר ממלאים את הטלפון פחות, ושניהם מתחממים. תתייחסו למטען מגנטי כגיבוי לשעת חירום שבאמת תיקחו איתכם, ולנסיעות תשאירו מטען עם כבל.",
-        },
+    },
+  ],
+  faq: [
+    {
+      q: { en: 'How many times will a 20,000 mAh power bank charge my phone?', he: 'כמה פעמים מטען של 20,000mAh יטען לי את הטלפון?' },
+      a: {
+        en: 'A little under three full charges for a phone with a 5,000 mAh battery, and about four for one with 3,500 mAh, once conversion losses in the bank and the phone are counted.',
+        he: 'קצת פחות משלוש טעינות מלאות לטלפון עם סוללה של 5,000mAh, ובערך ארבע לטלפון עם 3,500mAh. זה אחרי מה שהולך לאיבוד בהמרה במטען ובטלפון.',
       },
-      {
-        heading: { en: '5. Listings to skip', he: '5. מודעות שכדאי לדלג עליהן' },
-        body: {
-          en: "Two traps show up in power bank searches. First, empty shells: \"power bank case\" listings for 18650 cells are a box without batteries. One sat third in our own search for 20,000 mAh banks on November 15, at a price no real 20,000 mAh bank could match. Second, impossible capacity: if 20,000 mAh banks weigh 350-530 g, a slim 30,000 mAh bank at a fraction of that weight does not add up. Buy from a brand's official store, check that weight and Wh are stated, and be suspicious of any capacity that looks too good for the price.",
-          he: "בחיפוש מטענים ניידים מופיעות שתי מלכודות. הראשונה, מארזים ריקים: מודעות של \"מארז סוללת גיבוי\" לתאי 18650 מוכרות קופסה בלי סוללות. מודעה כזאת הופיעה במקום השלישי בחיפוש שלנו אחרי מטענים של 20,000 ב-15 בנובמבר, במחיר שאף מטען אמיתי של 20,000 לא מגיע אליו. השנייה, קיבולת בלתי אפשרית: אם מטענים של 20,000 שוקלים 350-530 גרם, מטען דק של 30,000 שוקל שבריר מזה פשוט לא מסתדר. קונים מחנות רשמית של המותג, בודקים שהמשקל וה-Wh כתובים, וחושדים בכל קיבולת שנראית טובה מדי למחיר.",
-        },
+    },
+    {
+      q: { en: 'Can I take a 20,000 mAh power bank on a plane?', he: 'אפשר לעלות לטיסה עם מטען של 20,000mAh?' },
+      a: {
+        en: 'Yes, in your cabin bag. It holds about 74 Wh, under the 100 Wh limit. The international limit is two power banks per passenger, some airlines allow only one, and you may not recharge it on board.',
+        he: 'כן, בתיק שעולה איתכם לתא. יש בו בערך 74Wh, מתחת לגבול של 100Wh. הכלל הבינלאומי מתיר עד שני מטענים לנוסע, באל על מותר רק אחד, ואסור להטעין אותו במטוס.',
       },
-      {
-        heading: { en: 'What it costs', he: 'כמה זה עולה' },
-        body: {
-          en: "On November 15, 20,000 mAh, 22.5 W banks from brand stores (Toocki, Essager and QOOVI) listed between ₪50 and ₪82 shipped to Israel, roughly $14-23. Laptop-grade 65 W banks and magnetic banks cost more. The cards below show today's price for your region.",
-          he: "ב-15 בנובמבר מטענים של 20,000mAh ו-22.5W מחנויות של מותגים (Toocki, Essager ו-QOOVI) הוצעו ב-50 עד 82 ש\"ח עם משלוח לישראל, הרבה מתחת לרף ה-75$ של פטור המע\"מ. מטענים של 65W למחשב ומטענים מגנטיים עולים יותר. הכרטיסים כאן מציגים את המחיר של היום.",
-        },
+    },
+    {
+      q: { en: 'Can a power bank charge a laptop?', he: 'מטען נייד יכול לטעון מחשב נייד?' },
+      a: {
+        en: "Yes, if the laptop charges over USB-C and one port on the bank reaches the wattage of the laptop's own charger. A 22.5 W phone bank will charge it slowly or not at all. Even 20,000 mAh fills a typical laptop battery about once at best.",
+        he: 'כן, אם המחשב נטען ב-USB-C ויציאה אחת במטען מגיעה להספק של המטען המקורי. מטען של 22.5W יטען אותו לאט או בכלל לא. גם 20,000mAh ימלאו סוללה של מחשב נייד רגיל פעם אחת לכל היותר.',
       },
-    ],
-    faq: [
-      {
-        q: { en: 'How many times will a 20,000 mAh power bank charge my phone?', he: 'כמה פעמים מטען של 20,000mAh יטען לי את הטלפון?' },
-        a: {
-          en: "About 3-4 times for a phone with a 3,500 mAh battery and 2-3 times for one with 5,000 mAh, because only 55-70% of the rated capacity reaches the phone.",
-          he: "בערך 3-4 פעמים לטלפון עם סוללה של 3,500mAh ו-2-3 פעמים לטלפון עם 5,000mAh, כי רק 55-70% מהקיבולת המוצהרת מגיעים לטלפון.",
-        },
+    },
+    {
+      q: { en: 'Is a magnetic power bank worth it?', he: 'שווה לקנות מטען נייד מגנטי?' },
+      a: {
+        en: 'For convenience, yes. For capacity, no: more of the energy turns into heat, so a bank of the same size used with a cable gives your phone more.',
+        he: 'בשביל הנוחות, כן. בשביל הקיבולת, לא: יותר אנרגיה הופכת לחום, ומטען באותו גודל עם כבל ייתן לטלפון יותר.',
       },
-      {
-        q: { en: 'Can I take a 20,000 mAh power bank on a plane?', he: 'אפשר לעלות לטיסה עם מטען של 20,000mAh?' },
-        a: {
-          en: "Yes, in your carry-on. 20,000 mAh is about 74 Wh, under the 100 Wh limit. It can never go in checked luggage, and some airlines are stricter: El Al allows one bank per passenger, requires the Wh rating to be clearly marked and bans using it during the flight.",
-          he: "כן, בתיק היד. 20,000mAh הם בערך 74Wh, מתחת למגבלה של 100Wh. במזוודה הנשלחת אסור בשום מקרה, ויש חברות שמחמירות: באל על מותר מטען אחד לנוסע, הדירוג ב-Wh חייב להיות מסומן בבירור, ואסור להשתמש בו בזמן הטיסה.",
-        },
-      },
-      {
-        q: { en: 'Can a power bank charge a laptop?', he: 'מטען נייד יכול לטעון מחשב נייד?' },
-        a: {
-          en: "Only if its USB-C PD output is close to what the laptop's own charger delivers, usually 45-65 W. A 22.5 W phone bank will charge a laptop slowly or not at all.",
-          he: "רק אם יציאת ה-USB-C PD שלו קרובה למה שהמטען של המחשב נותן, בדרך כלל 45-65W. מטען טלפון של 22.5W יטען מחשב לאט מאוד, או בכלל לא.",
-        },
-      },
-      {
-        q: { en: 'Is a magnetic power bank worth it?', he: 'שווה לקנות מטען נייד מגנטי?' },
-        a: {
-          en: "For convenience, yes: it is the one you will carry. For capacity, no: wireless charging loses more energy as heat, so a cabled bank of the same size gives your phone more.",
-          he: "בשביל הנוחות, כן: זה המטען שבאמת תסחבו. בשביל קיבולת, לא: בטעינה אלחוטית הולכת יותר אנרגיה לחום, אז מטען עם כבל באותו גודל ייתן לטלפון יותר.",
-        },
-      },
-    ],
-    keywords: ['best power bank', 'power bank 20000mAh', 'power bank for laptop', 'power bank flight rules 100Wh', 'מטען נייד', 'סוללה ניידת', 'פאוור בנק', 'מטען נייד לטיסה'],
-    relatedProducts: [
-      { name: '10,000 mAh, built-in cable', label: { en: '10,000 mAh, built-in cable', he: '10,000 עם כבל מובנה' }, keyword: 'power bank 10000mAh 22.5W built in cable', minPriceUsd: 8 },
-      { name: '20,000 mAh, 22.5 W', label: { en: '20,000 mAh, 22.5 W', he: '20,000 ו-22.5W' }, keyword: 'power bank 20000mAh 22.5W fast charging', minPriceUsd: 10 },
-      { name: 'Magnetic wireless', label: { en: 'Magnetic wireless', he: 'מגנטי אלחוטי' }, keyword: 'magnetic power bank 10000mAh wireless charging', minPriceUsd: 10 },
-      { name: 'Laptop, 65 W+', label: { en: 'Laptop, 65 W+', he: 'למחשב נייד, 65W ומעלה' }, keyword: 'power bank 20000mAh 65W laptop', minPriceUsd: 20 },
-    ],
-    relatedPosts: ['travel-hacks-gadgets-packing', 'aliexpress-israel-customs-vat'],
-    publishDate: '2026-11-15',
-    category: 'buying-guide',
-  };
+    },
+  ],
+  sources: [
+    { title: 'Why is the Rated Capacity of Power Banks Lower Than Expected?', publisher: 'Anker Support', url: 'https://service.anker.com/article-description/Why-is-the-Rated-Capacity-of-Power-Banks-Lower-Than-Expected' },
+    { title: '10000 vs 20000 mAh power bank', publisher: 'Anker', url: 'https://www.anker.com/blogs/power-banks/10000-vs-20000-power-bank' },
+    { title: 'Use a power adapter with your Mac', publisher: 'Apple Support', url: 'https://support.apple.com/en-us/109509' },
+    { title: 'USB Charger (USB Power Delivery)', publisher: 'USB Implementers Forum', url: 'https://www.usb.org/usb-charger-pd' },
+    { title: 'PackSafe: Lithium Batteries', publisher: 'US Federal Aviation Administration', url: 'https://www.faa.gov/hazmat/packsafe/lithium-batteries' },
+    { title: 'Guidance to Operators: Power Banks', publisher: 'IATA', url: 'https://www.iata.org/contentassets/90f8038b0eea42069554b2f4530f49ea/guidance-to-operators---power-banks.pdf' },
+    { title: "Batteries allowance table in El Al passengers' baggage", publisher: 'El Al', url: 'https://www.elal.com/media/d3shhvoe/batteries-en.pdf' },
+    { title: 'How you charge your mobile phone could compromise its battery lifespan', publisher: 'University of Warwick', url: 'https://warwick.ac.uk/news/pressreleases/how_you_charge' },
+  ],
+  keywords: ['best power bank', 'power bank 20000mAh', 'power bank for laptop', 'power bank flight rules 100Wh', 'מטען נייד', 'סוללה ניידת', 'פאוור בנק', 'מטען נייד לטיסה'],
+  relatedProducts: [
+    { name: '10,000 mAh, built-in cable', label: { en: '10,000 mAh, built-in cable', he: '10,000 עם כבל מובנה' }, keyword: 'power bank 10000mAh 22.5W built in cable', minPriceUsd: 8 },
+    { name: '20,000 mAh, 22.5 W', label: { en: '20,000 mAh, 22.5 W', he: '20,000 ו-22.5W' }, keyword: 'power bank 20000mAh 22.5W fast charging', minPriceUsd: 10 },
+    { name: 'Magnetic wireless', label: { en: 'Magnetic wireless', he: 'מגנטי אלחוטי' }, keyword: 'magnetic power bank 10000mAh wireless charging', minPriceUsd: 10 },
+    { name: 'Laptop, 65 W+', label: { en: 'Laptop, 65 W+', he: 'למחשב נייד, 65W ומעלה' }, keyword: 'power bank 20000mAh 65W laptop', minPriceUsd: 20 },
+  ],
+  relatedPosts: ['travel-hacks-gadgets-packing', 'aliexpress-israel-customs-vat'],
+  publishDate: '2026-11-15',
+  updatedDate: '2026-12-15',
+  category: 'buying-guide',
+};

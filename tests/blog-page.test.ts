@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { blogPostNativeRegions, blogPosts, getBlogPost } from '../lib/blog';
-import { fitsPicks, inLanguage } from '../lib/blog-page';
+import { bestForPick, fitsPicks, inLanguage, picksSignature } from '../lib/blog-page';
 import { guideWarmPaths } from '../lib/prewarm';
 
 test('a guide page carries one language, with English only where that language is missing', () => {
@@ -17,10 +17,11 @@ test('a guide page carries one language, with English only where that language i
 
 test('saved listings are dropped once the guide recommends something else', () => {
   const post = getBlogPost('home-bar-starter-kit')!;
-  const saved = (names: string[]) => ({ pickProducts: names.map((pickKey) => ({ pickKey })), cheapest: {} });
-  assert.equal(fitsPicks(saved([post.relatedProducts[0].name]), post), true);
-  assert.equal(fitsPicks(saved([post.relatedProducts[0].name, 'Gone']), post), false);
-  assert.equal(fitsPicks(saved([]), post), false);
+  const saved = { pickProducts: [{}], cheapest: {}, picks: picksSignature(post) };
+  assert.equal(fitsPicks(saved, post), true);
+  assert.equal(fitsPicks({ ...saved, pickProducts: [] }, post), false);
+  const [first, ...rest] = post.relatedProducts;
+  assert.equal(fitsPicks(saved, { ...post, relatedProducts: [{ ...first, titleExcludes: ['toy'] }, ...rest] }), false);
   assert.equal(fitsPicks(undefined, post), false);
 });
 
@@ -40,4 +41,16 @@ test('blog pages are static, so no visit waits for AliExpress', () => {
 
 test('the footer does not pull page copy into every page', () => {
   assert.doesNotMatch(readFileSync('components/Footer.tsx', 'utf8'), /lib\/(gifts|winter|popcorn-copy|desk-robot-copy)'/);
+});
+
+test('a pick shows the product itself with a sales record, or nothing', () => {
+  const listing = (title: string, over = {}) => ({ title, price: 20, currency: 'USD', rating: 96, volume: 500, ...over });
+  const pick = { name: 'P20i', keyword: 'P20i', titleIncludes: ['P20i'] };
+  const real = listing('Anker Soundcore P20i Wireless Earbuds');
+  assert.equal(bestForPick([listing('Portable Case Compatible with Anker Soundcore P20i Earbuds'), real], pick, 'us'), real);
+  assert.equal(bestForPick([listing('Portable Case Compatible with Anker Soundcore P20i Earbuds')], pick, 'us'), null);
+  assert.equal(bestForPick([listing('Soundcore P20i', { volume: 0, rating: 0 })], pick, 'us'), null);
+  const plug = { name: 'Plug', keyword: 'smart plug', titleIncludes: ['smart plug'], plug: true };
+  assert.equal(bestForPick([listing('Tuya UK Smart Plug')], plug, 'us'), null);
+  assert.ok(bestForPick([listing('Tuya UK Smart Plug')], plug, 'uk'));
 });

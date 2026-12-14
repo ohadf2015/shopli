@@ -1,114 +1,140 @@
 import type { BlogPost } from '../blog';
+import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE } from '../landed-cost';
+
+const VAT_PCT = Math.round(IL_VAT_RATE * 100);
 
 export const post: BlogPost = {
-    slug: 'best-dash-cam-70mai-guide',
-    title: {
-      en: "Best Dash Cam for the Money (2026): 70mai M310 Plus vs A210 vs A810S",
-      he: "איזו מצלמת רכב לקנות? 70mai M310 Plus מול A210 מול A810S (2026)",
-      fr: "Meilleure dashcam qualité-prix (2026) : 70mai M310 Plus, A210 ou A810S",
-      de: "Beste Dashcam fürs Geld (2026): 70mai M310 Plus, A210 oder A810S",
-      es: "Mejor cámara para coche calidad-precio (2026): 70mai M310 Plus, A210 o A810S",
-      it: "Migliore dashcam qualità-prezzo (2026): 70mai M310 Plus, A210 o A810S",
+  slug: 'best-dash-cam-70mai-guide',
+  title: {
+    en: 'Best Dash Cam for the Money (2026): 70mai M310 Plus vs A210 vs A810S',
+    he: 'איזו מצלמת רכב לקנות? 70mai M310 Plus מול A210 מול A810S (2026)',
+  },
+  metaDesc: {
+    en: 'Three 70mai dash cams for three budgets: what each records, which have GPS and a rear camera, how they cope with a hot car, and what parking mode needs.',
+    he: 'שלוש מצלמות רכב של 70mai לשלושה תקציבים: מה כל אחת מצלמת, לאילו יש GPS ומצלמה אחורית, איך הן מתמודדות עם רכב לוהט ומה צריך בשביל מצב חניה.',
+  },
+  intro: {
+    en: 'For most drivers the 70mai A210 is the one to buy: it has GPS, a supercapacitor and room for a rear camera without the price of 4K. Choose the cheaper M310 Plus 2K if you only want a simple front camera, and the A810S if you want 4K and a rear camera in the same set. Whether footage helps after a crash depends less on "4K" than on three things: surviving months in a hot parked car, recording where and how fast you were going, and filming while you are away. Here is how the three compare on those.',
+    he: 'לרוב הנהגים מתאימה ה-70mai A210: יש בה GPS, סופר-קבל ואפשרות להוסיף מצלמה אחורית, בלי לשלם על 4K. אם מספיקה לכם מצלמה קדמית פשוטה, קחו את ה-M310 Plus 2K הזולה יותר. אם אתם רוצים 4K ומצלמה אחורית באותו סט, זו ה-A810S. אחרי תאונה, "4K" על הקופסה חשוב פחות משלושה דברים: שהמצלמה שרדה חודשים ברכב חונה בשמש, שהיא תיעדה איפה הייתם ובאיזו מהירות, ושהיא צילמה גם כשלא הייתם ליד הרכב. ככה נראית ההשוואה לפי זה.',
+  },
+  sections: [
+    {
+      heading: { en: '1. Heat: look for a supercapacitor', he: '1. חום: מחפשים סופר-קבל' },
+      body: {
+        en: `Researchers at Arizona State University measured cars parked in summer sun. After one hour the cabin air averaged 47°C (116°F) and the dashboard 69°C (157°F), while a dashboard in the shade averaged 48°C (118°F) [1]. The A810S and the M310 Plus 2K are both rated to run from -10°C to 60°C (14-140°F) [2][3], so a camera in direct sun can be pushed close to its limit or past it.
+
+That is why the part that stores power matters. 70mai fits the A810S with a supercapacitor built to withstand up to 85°C (185°F), in place of the 500 mAh lithium battery in the older A810 [2]. The A210 has a supercapacitor too [4]. The M310 Plus 2K page does not say what it uses, so ask the seller if your car lives outdoors. A sunshade or a shaded spot helps every camera.`,
+        he: `חוקרים מאוניברסיטת אריזונה סטייט מדדו מכוניות שחנו בשמש בקיץ. אחרי שעה האוויר בתא הנוסעים היה בממוצע 47 מעלות והדשבורד 69 מעלות. בצל הדשבורד הגיע ל-48 [1]. ה-A810S וה-M310 Plus 2K מיועדות לעבוד בין 10- ל-60 מעלות [2][3], כך שמצלמה בשמש ישירה יכולה להגיע לגבול שלה ואפילו לעבור אותו.
+
+לכן חשוב איפה המצלמה שומרת חשמל. ב-A810S יש סופר-קבל שלפי 70mai עומד בחום של עד 85 מעלות, במקום סוללת הליתיום של 500mAh שהייתה ב-A810 הקודמת [2]. גם ב-A210 יש סופר-קבל [4]. בעמוד של ה-M310 Plus 2K לא כתוב מה יש בפנים, אז אם הרכב חונה בחוץ כל הקיץ תשאלו את המוכר. מגן שמש או חניה בצל עוזרים לכל מצלמה.`,
+      },
     },
-    metaDesc: {
-      en: "Three 70mai dash cams for three budgets: what each records, which have GPS and a rear camera, why a capacitor beats a battery in a hot car, and what parking mode needs.",
-      he: "שלוש מצלמות רכב של 70mai לשלושה תקציבים: מה כל אחת מצלמת, לאילו יש GPS ומצלמה אחורית, למה קבל עדיף על סוללה ברכב חם, ומה צריך למצב חניה.",
-      fr: "Trois dashcams 70mai pour trois budgets : résolution, GPS, caméra arrière, pourquoi un condensateur plutôt qu'une batterie, et ce qu'il faut pour le mode parking.",
-      de: "Drei 70mai-Dashcams für drei Budgets: Auflösung, GPS, Heckkamera, warum ein Kondensator besser ist als ein Akku und was der Parkmodus braucht.",
-      es: "Tres cámaras 70mai para tres presupuestos: resolución, GPS, cámara trasera, por qué un condensador es mejor que una batería y qué necesita el modo aparcamiento.",
-      it: "Tre dashcam 70mai per tre budget: risoluzione, GPS, telecamera posteriore, perché un condensatore è meglio di una batteria e cosa serve per la modalità parcheggio.",
+    {
+      heading: { en: '2. 70mai M310 Plus 2K: the budget pick', he: '2. 70mai M310 Plus 2K: הבחירה התקציבית' },
+      body: {
+        en: `It records 2560×1440 at 30 frames per second with a 143° view and an f/1.55 lens, takes microSD cards up to 256 GB and sends clips to your phone over Wi-Fi [3]. There is no screen, so you aim it and watch footage in the 70mai app. The lens rotates 360°, which lets you mount it on the rear windshield instead, though some cars need an extension cable for that [3]. GPS is not in the specification.
+
+It listed at ₪104 (about $29) on November 15, 2026. Buy the 2K by its full name, because 70mai also sells 3K and 4K versions of the M310 Plus.`,
+        he: `היא מצלמת ב-2560×1440 וב-30 פריימים לשנייה, עם זווית של 143° ועדשת f/1.55, מקבלת כרטיסי microSD עד 256GB ומעבירה קטעים לטלפון ב-Wi-Fi [3]. אין לה מסך, אז מכוונים אותה וצופים בצילומים דרך האפליקציה של 70mai. העדשה מסתובבת 360°, ואפשר להתקין אותה גם על השמשה האחורית, אבל בחלק מהרכבים צריך לזה כבל מאריך [3]. GPS לא מופיע במפרט.
+
+ב-15 בנובמבר 2026 היא הוצעה ב-104 ש״ח. שימו לב לשם המלא, 2K, כי 70mai מוכרת גם גרסאות 3K ו-4K של ה-M310 Plus.`,
+      },
     },
-    intro: {
-      en: "A dash cam earns its price on one day: the day someone says the accident was your fault. Whether the footage helps then has less to do with \"4K\" on the box than with three things: whether it survives months in a hot parked car, whether it records where and how fast you were going, and whether it is recording while you are away from the car. 70mai, which sells through its own official store on AliExpress, covers all three budgets, so here are its three models compared on what matters.",
-      he: "מצלמת רכב מחזירה את המחיר שלה ביום אחד: היום שבו מישהו טוען שהתאונה הייתה באשמתכם. אם הצילום יעזור אז, זה פחות תלוי ב-\"4K\" על הקופסה ויותר בשלושה דברים: אם היא שורדת חודשים ברכב חונה בשמש, אם היא מתעדת איפה הייתם ובאיזו מהירות, ואם היא מצלמת גם כשאתם לא ברכב. ל-70mai, שמוכרת דרך חנות רשמית משלה באליאקספרס, יש דגם לכל תקציב, אז הנה שלושתם בהשוואה לפי מה שחשוב.",
-      fr: "Une dashcam se rentabilise le jour où quelqu'un dit que l'accident était de votre faute. Ce qui compte alors : tenir dans une voiture garée en plein soleil, enregistrer position et vitesse, et filmer quand vous n'êtes pas là.",
-      de: "Eine Dashcam zahlt sich an dem Tag aus, an dem jemand behauptet, der Unfall sei Ihre Schuld gewesen. Dann zählt: Hitzebeständigkeit im geparkten Auto, GPS für Ort und Tempo und ein Parkmodus.",
-      es: "Una cámara de coche se amortiza el día en que alguien dice que el accidente fue culpa tuya. Entonces importa que aguante el calor en el coche aparcado, que registre posición y velocidad y que grabe cuando no estás.",
-      it: "Una dashcam si ripaga il giorno in cui qualcuno dice che l'incidente è stata colpa tua. Allora conta che resista al caldo in auto parcheggiata, che registri posizione e velocità e che filmi quando non ci sei.",
+    {
+      heading: { en: '3. 70mai A210: GPS, and a rear camera when you want one', he: '3. 70mai A210: GPS, ומצלמה אחורית כשתרצו' },
+      body: {
+        en: `The A210 films 1080p with a 132° view, at 60 frames per second, or at 30 with HDR switched on for tunnels and low sun. It has GPS, Wi-Fi 6 and a small 1.9 inch screen [4]. The RC21 rear camera is sold separately [4], so you can start with the front and add the back later. After a collision it keeps up to 190 seconds from before the impact and 30 seconds after it [4].
+
+GPS is the reason to choose it over the cheaper camera: it ties a clip to a place and a speed, and without it the video shows only what the lens saw. The A210 listed at ₪146-150 (about $40) on November 15, 2026.`,
+        he: `ה-A210 מצלמת ב-1080p בזווית של 132°, ב-60 פריימים לשנייה, או ב-30 כשמפעילים HDR למנהרות ולשמש נמוכה. יש בה GPS, Wi-Fi 6 ומסך קטן של 1.9 אינץ' [4]. המצלמה האחורית RC21 נמכרת בנפרד [4], כך שאפשר להתחיל מקדימה ולהוסיף אותה אחר כך. אחרי התנגשות נשמרות עד 190 שניות מלפני המכה ועוד 30 שניות אחריה [4].
+
+ה-GPS הוא הסיבה לבחור בה ולא בזולה יותר: הוא מחבר את הקטע למקום ולמהירות, ובלעדיו יש לכם רק את מה שהעדשה ראתה. ב-15 בנובמבר 2026 היא הוצעה ב-146-150 ש״ח.`,
+      },
     },
-    sections: [
-      {
-        heading: { en: '1. Heat: capacitor, not battery', he: '1. חום: קבל, לא סוללה' },
-        body: {
-          en: "A car parked in summer sun gets hot enough to wear out a small lithium battery fast. Better dash cams use a supercapacitor instead, which only needs to hold enough charge to save the last file when you switch off. 70mai lists a supercapacitor for the A210, and the A810S also runs on a capacitor and is rated for -10°C to 60°C. If you park outside through an Israeli summer, treat this as the first spec to check.",
-          he: "רכב שחונה בשמש של קיץ מתחמם מספיק כדי לשחוק מהר סוללת ליתיום קטנה. מצלמות טובות יותר משתמשות במקום זה בקבל-על (סופר-קבל), שצריך רק להחזיק מספיק מטען כדי לשמור את הקובץ האחרון כשמכבים את הרכב. 70mai מציינת סופר-קבל ב-A210, וגם ה-A810S עובדת עם קבל ומדורגת לטמפרטורות של 10- עד 60 מעלות. אם הרכב חונה בחוץ בקיץ הישראלי, זה המפרט הראשון שבודקים.",
-        },
+    {
+      heading: { en: '4. 70mai A810S: 4K front and a rear camera', he: '4. 70mai A810S: 4K מקדימה ומצלמה אחורית' },
+      body: {
+        en: `The front camera records 3840×2160 on a Sony STARVIS 2 IMX678 sensor. The matching RC24 rear camera records 1080p with HDR at 30 frames per second. You also get GPS, Wi-Fi 6, a 3 inch screen, up to 3 minutes saved from before a collision and cards up to 512 GB [2]. The extra pixels earn their price when you need to read a plate further up the road.
+
+The front-and-rear set listed at ₪350 (about $97) on November 15, 2026. Check that the listing says A810S and not A810, which is the older model with the lithium battery, and that the rear camera is in the box. 70mai runs an official store on AliExpress, and that is the safest seller to choose.`,
+        he: `המצלמה הקדמית מצלמת ב-3840×2160 על חיישן Sony STARVIS 2 IMX678. המצלמה האחורית שלה, RC24, מצלמת ב-1080p עם HDR וב-30 פריימים לשנייה. יש גם GPS, Wi-Fi 6, מסך של 3 אינץ', שמירה של עד 3 דקות מלפני התנגשות וכרטיסים עד 512GB [2]. הפיקסלים הנוספים מצדיקים את המחיר כשצריך לקרוא לוחית רישוי רחוקה.
+
+ב-15 בנובמבר 2026 הסט עם שתי המצלמות הוצע ב-350 ש״ח, מעל רף הפטור של ${DUTY_FREE_THRESHOLD_USD}$, כך שמתווסף מע״מ של ${VAT_PCT}%. תוודאו שכתוב במודעה A810S ולא A810, הדגם הקודם עם סוללת הליתיום, ושהמצלמה האחורית כלולה בקופסה. ל-70mai יש חנות רשמית באליאקספרס, ושם הכי בטוח לקנות.`,
       },
-      {
-        heading: { en: '2. 70mai M310 Plus 2K: the budget pick', he: '2. 70mai M310 Plus 2K: הבחירה התקציבית' },
-        body: {
-          en: "Records 2560×1440 at 30 fps through a 143° f/1.55 lens, takes microSD cards up to 256 GB and connects to the 70mai app over Wi-Fi. Its lens rotates 360°, so you can also mount it facing the rear windshield, though 70mai notes some cars need an extension cable for that. GPS is not listed. It listed at ₪104 (about $29) on November 15. Pick it if you want one front camera that does the basics well.",
-          he: "מצלמת 2560×1440 ב-30 פריימים לשנייה דרך עדשה של 143° ו-f/1.55, מקבלת כרטיסי microSD עד 256GB ומתחברת לאפליקציה של 70mai ב-Wi-Fi. העדשה מסתובבת 360°, כך שאפשר להתקין אותה גם מול השמשה האחורית, אם כי 70mai מציינת שבחלק מהרכבים צריך לשם כבל מאריך. GPS לא מופיע במפרט. ב-15 בנובמבר היא הוצעה ב-104 ש\"ח. מתאימה למי שרוצה מצלמה קדמית אחת שעושה את הבסיס טוב.",
-        },
+    },
+    {
+      heading: { en: '5. Parking mode and the memory card', he: '5. מצב חניה וכרטיס הזיכרון' },
+      body: {
+        en: `A camera that runs only with the engine misses the scratch in the car park. Parking mode on both the A210 and the A810S needs a 70mai hardwire kit, sold separately [2][4]. The UP06 kit connects to the fuse box and switches the camera off when a 12 V battery stays below 11.8, 12.1 or 12.4 V for 3 minutes; you choose the level [5]. 70mai also makes a kit that plugs into the car's OBD port, with four voltage and six time settings, so nobody touches the fuses [6]. That one listed at ₪63 on November 15, 2026.
+
+Constant rewriting wears out ordinary memory cards, so get one sold for dash cams. Size buys lifespan as well as hours: SanDisk rates its dash cam card at 5,000 hours of Full HD recording for 64 GB and 20,000 hours for 256 GB, and less for 4K [7]. Play back a clip every month or so, because a dead card gives little warning.`,
+        he: `מצלמה שעובדת רק כשהרכב מונע מפספסת את השריטה בחניון. מצב חניה ב-A210 וב-A810S דורש ערכת חיבור קבוע (Hardwire Kit) של 70mai, שנמכרת בנפרד [2][4]. ערכת UP06 מתחברת לתיבת הנתיכים ומכבה את המצלמה כשמצבר של 12V נשאר 3 דקות מתחת ל-11.8, 12.1 או 12.4 וולט, לפי מה שבחרתם [5]. יש גם ערכה שמתחברת לשקע ה-OBD של הרכב, עם ארבע רמות מתח ושש הגדרות זמן, ואז לא נוגעים בנתיכים [6]. היא הוצעה ב-63 ש״ח ב-15 בנובמבר 2026.
+
+כתיבה בלי הפסקה שוחקת כרטיסי זיכרון רגילים, ולכן קונים כרטיס שמיועד למצלמות רכב. כרטיס גדול יותר גם מחזיק יותר: SanDisk מדרגת את הכרטיס שלה למצלמות רכב ב-5,000 שעות הקלטה ב-Full HD לגרסת 64GB וב-20,000 שעות ל-256GB, ופחות מזה ב-4K [7]. פעם בחודש תפתחו קטע ותראו שהוא נשמר, כי כרטיס שמת לא תמיד מודיע.`,
       },
-      {
-        heading: { en: '3. 70mai A210: GPS, and a rear camera when you want one', he: '3. 70mai A210: GPS, ומצלמה אחורית כשתרצו' },
-        body: {
-          en: "1080p front at 30 fps with HDR or 60 fps without, a 132° view, built-in GPS, Wi-Fi 6 and a supercapacitor. The RC21 rear camera is optional and sold separately, so you can start with the front and add the back later. GPS stamps your location and speed into the footage, which is what makes a clip useful as evidence. It listed at ₪146-150 (about $40) on November 15. Pick it if you want GPS without paying for 4K.",
-          he: "1080p מקדימה ב-30 פריימים עם HDR או 60 בלי, זווית של 132°, GPS מובנה, Wi-Fi 6 וסופר-קבל. המצלמה האחורית RC21 היא תוספת שנמכרת בנפרד, כך שאפשר להתחיל מקדימה ולהוסיף אחורית אחר כך. ה-GPS מטביע מיקום ומהירות בתוך הצילום, וזה מה שהופך קטע וידאו לראיה שימושית. ב-15 בנובמבר היא הוצעה ב-146-150 ש\"ח. מתאימה למי שרוצה GPS בלי לשלם על 4K.",
-        },
+    },
+    {
+      heading: { en: '6. Privacy: record, but think before you post', he: '6. פרטיות: לצלם כן, לפרסם בזהירות' },
+      body: {
+        en: `Rules differ by country, so check yours before you fit a camera, and again before you drive abroad. Ireland's data protection regulator has published guidance for drivers that shows how European privacy law (GDPR) is read. Putting footage on a public social media page does not count as personal use. Professional drivers, taxis and delivery companies cannot rely on the personal-use exemption at all. Recording sound inside the car needs a very strong justification, and footage should be deleted routinely instead of kept forever [8].
+
+In practice: switch the microphone off unless you need it, let loop recording overwrite old drives, save the clip if something happens, and give it to the police or your insurer instead of posting it.`,
+        he: `הכללים משתנים ממדינה למדינה, אז כדאי לבדוק מה נהוג אצלכם וגם לפני נסיעה עם הרכב לחו״ל. רשות הגנת המידע של אירלנד פרסמה הנחיות לנהגים, ומהן אפשר להבין איך קוראים את חוק הפרטיות האירופי (GDPR). העלאת סרטון לעמוד ציבורי ברשת חברתית לא נחשבת לשימוש אישי. נהגים מקצועיים, מוניות וחברות שליחויות לא נהנים מהפטור לשימוש אישי בכלל. להקלטת קול בתוך הרכב צריך הצדקה חזקה מאוד, וצילומים אמורים להימחק באופן שוטף ולא להישמר לנצח [8].
+
+בפועל: תכבו את המיקרופון אם אין בו צורך, תנו להקלטה המחזורית לדרוס נסיעות ישנות, ואם קרה משהו תשמרו את הקטע ותעבירו אותו למשטרה או לחברת הביטוח במקום להעלות אותו לרשת.`,
       },
-      {
-        heading: { en: '4. 70mai A810S: 4K front and rear', he: '4. 70mai A810S: 4K מקדימה ומצלמה אחורית' },
-        body: {
-          en: "4K front on Sony's STARVIS 2 IMX678 sensor plus a 1080p rear camera on an IMX662, GPS, Wi-Fi 6, buffered parking mode and microSD cards up to 512 GB. The extra resolution is what helps read a plate a few cars ahead. DashCamTalk's review notes the rear video is not its strong point, the screen is not a touchscreen and the mount is adhesive only. The front-and-rear set listed at ₪350 (about $97) on November 15. Buy it from the 70mai Official Store: buyers on dash cam forums have asked about fake units on AliExpress.",
-          he: "4K מקדימה על חיישן STARVIS 2 IMX678 של סוני ועוד מצלמה אחורית 1080p על IMX662, GPS, Wi-Fi 6, מצב חניה עם שמירת הרגעים שלפני האירוע וכרטיסי microSD עד 512GB. הרזולוציה הנוספת היא מה שעוזר לקרוא לוחית רישוי כמה מכוניות קדימה. הסקירה של DashCamTalk מציינת שהצילום האחורי הוא לא החוזקה שלה, שהמסך לא מגע ושההתקנה רק בדבק. הסט קדמי ואחורי הוצע ב-350 ש\"ח ב-15 בנובמבר, מעל רף ה-75$, כך שבקופה יתווסף מע\"מ של 18%. קונים מהחנות הרשמית של 70mai: בפורומים של מצלמות רכב קונים שאלו על יחידות מזויפות באליאקספרס.",
-        },
+    },
+  ],
+  faq: [
+    {
+      q: { en: 'Do I need a 4K dash cam?', he: 'צריך מצלמת רכב 4K?' },
+      a: {
+        en: 'Not to show what happened in front of you; 1080p and 2K do that. 4K helps with number plates further away. For most drivers GPS and a supercapacitor matter more.',
+        he: 'לא כדי להראות מה קרה מולכם, בשביל זה מספיקים 1080p ו-2K. 4K עוזרת עם לוחיות רישוי רחוקות. לרוב הנהגים GPS וסופר-קבל חשובים יותר.',
       },
-      {
-        heading: { en: '5. Parking mode needs power', he: '5. מצב חניה צריך חשמל' },
-        body: {
-          en: "A dash cam that only runs while the engine is on misses the scratch in the car park. Parking mode keeps it watching, and that needs constant power: 70mai says the A210's parking mode requires its hardwire kit, sold separately. 70mai also sells a kit that plugs into the car's OBD-II port, which listed at ₪63 on November 15, so there is no fuse-box work. Whichever kit you use, check that it has a low-voltage cut-off so it cannot drain the car battery.",
-          he: "מצלמה שעובדת רק כשהמנוע פועל מפספסת את השריטה בחניון. מצב חניה משאיר אותה ערה, וזה דורש חשמל קבוע: 70mai מציינת שמצב החניה של ה-A210 דורש ערכת חיבור קשיח שנמכרת בנפרד. 70mai מוכרת גם ערכה שמתחברת לשקע ה-OBD-II של הרכב, שהוצעה ב-63 ש\"ח ב-15 בנובמבר, כך שלא צריך לגעת בתיבת הנתיכים. באיזו ערכה שלא תבחרו, תוודאו שיש לה ניתוק במתח נמוך כדי שלא תרוקן את המצבר.",
-        },
+    },
+    {
+      q: { en: 'Does the 70mai A210 come with a rear camera?', he: 'ל-70mai A210 יש מצלמה אחורית?' },
+      a: {
+        en: 'It supports one, but 70mai sells the RC21 rear camera separately. Some listings bundle the two, so read what is in the box.',
+        he: 'היא תומכת באחת, אבל 70mai מוכרת את המצלמה האחורית RC21 בנפרד. יש מודעות שמוכרות את שתיהן יחד, אז תקראו מה כלול בקופסה.',
       },
-      {
-        heading: { en: '6. The memory card matters', he: '6. כרטיס הזיכרון חשוב' },
-        body: {
-          en: "A dash cam writes video nonstop, over and over, which wears out ordinary microSD cards. Use a high-endurance card made for continuous recording, stay within the camera's limit (256 GB for the M310 Plus and A210, 512 GB for the A810S), and check a clip now and then so you find out the card has failed before you need it.",
-          he: "מצלמת רכב כותבת וידאו בלי הפסקה, שוב ושוב, וזה שוחק כרטיסי microSD רגילים. משתמשים בכרטיס High Endurance שמיועד להקלטה רציפה, נשארים בגבול של המצלמה (256GB ב-M310 Plus וב-A210, 512GB ב-A810S), ובודקים קטע מדי פעם כדי לגלות שהכרטיס הרוס לפני שצריכים אותו.",
-        },
+    },
+    {
+      q: { en: 'Will parking mode drain my car battery?', he: 'מצב חניה ירוקן לי את המצבר?' },
+      a: {
+        en: 'It can if nothing stops it. Use a hardwire or OBD kit with a low-voltage cut-off, and pick the highest cut-off level if the battery is old or the car stands for days.',
+        he: 'הוא יכול, אם שום דבר לא עוצר אותו. קחו ערכה עם ניתוק במתח נמוך, ואם המצבר ישן או שהרכב עומד כמה ימים, בחרו את סף הניתוק הגבוה ביותר.',
       },
-    ],
-    faq: [
-      {
-        q: { en: 'Do I need a 4K dash cam?', he: 'צריך מצלמת רכב 4K?' },
-        a: {
-          en: "Not to record what happened in front of you; 2K and 1080p do that. 4K helps when you need to read a number plate further away. GPS and a capacitor matter more than resolution for most drivers.",
-          he: "לא כדי לתעד מה קרה מולכם; 2K ו-1080p עושות את זה. 4K עוזרת כשצריך לקרוא לוחית רישוי ממרחק גדול יותר. לרוב הנהגים GPS וקבל חשובים יותר מרזולוציה.",
-        },
+    },
+    {
+      q: { en: 'What size memory card should I buy?', he: 'איזה גודל של כרטיס זיכרון לקנות?' },
+      a: {
+        en: 'Stay within the camera limit: 256 GB for the M310 Plus 2K and the A210, 512 GB for the A810S. For 4K start at 128 GB, because the files are much larger.',
+        he: 'לא עוברים את הגבול של המצלמה: 256GB ב-M310 Plus 2K וב-A210, ו-512GB ב-A810S. ל-4K כדאי להתחיל מ-128GB, כי הקבצים גדולים הרבה יותר.',
       },
-      {
-        q: { en: 'Does the 70mai A210 come with a rear camera?', he: 'ל-70mai A210 יש מצלמה אחורית?' },
-        a: {
-          en: "It supports one, but the RC21 rear camera is sold separately, according to 70mai.",
-          he: "היא תומכת באחת, אבל לפי 70mai המצלמה האחורית RC21 נמכרת בנפרד.",
-        },
-      },
-      {
-        q: { en: 'Will parking mode drain my car battery?', he: 'מצב חניה ירוקן לי את המצבר?' },
-        a: {
-          en: "It can if nothing stops it. Parking mode runs on a hardwire kit, so choose one with a low-voltage cut-off that switches the camera off before the battery gets too low to start the car.",
-          he: "יכול להיות, אם שום דבר לא עוצר אותו. מצב חניה עובד דרך ערכת חיבור קשיח, אז בוחרים ערכה עם ניתוק במתח נמוך שמכבה את המצלמה לפני שהמצבר יורד מתחת למה שצריך כדי להניע.",
-        },
-      },
-      {
-        q: { en: 'Will a dash cam from AliExpress cost more in Israel?', he: 'מצלמת רכב מאליאקספרס תעלה יותר בישראל?' },
-        a: {
-          en: "Only above $75. Under it there is no VAT on a personal import; above it 18% VAT applies, which on November 15 meant the A810S but not the M310 Plus or A210.",
-          he: "רק מעל 75$. מתחת לזה אין מע\"מ על יבוא אישי; מעליו חל מע\"מ של 18%, וב-15 בנובמבר זה נגע ל-A810S אבל לא ל-M310 Plus או ל-A210.",
-        },
-      },
-    ],
-    keywords: ['best dash cam', '70mai dash cam review', '70mai A810S', '70mai M310 Plus', '70mai A210', 'dash cam parking mode', 'מצלמת רכב', 'מצלמת דרך לרכב', 'מצלמת רכב מומלצת'],
-    relatedProducts: [
-      { name: '70mai M310 Plus 2K', label: { en: '70mai M310 Plus 2K', he: '70mai M310 Plus 2K' }, keyword: '70mai M310 Plus dash cam', minPriceUsd: 15, titleIncludes: ['M310'] },
-      { name: '70mai A210 (GPS)', label: { en: '70mai A210 (GPS)', he: '70mai A210 עם GPS' }, keyword: '70mai A210 dash cam', minPriceUsd: 20, titleIncludes: ['A210'] },
-      { name: '70mai A810S 4K', label: { en: '70mai A810S 4K', he: '70mai A810S 4K' }, keyword: '70mai A810S 4K dash cam', minPriceUsd: 50, titleIncludes: ['A810S'] },
-      { name: '70mai hardwire kit', label: { en: '70mai hardwire kit', he: 'ערכת חיבור קשיח 70mai' }, keyword: '70mai hardwire kit parking', minPriceUsd: 5 },
-      { name: 'High-endurance microSD', label: { en: 'High-endurance microSD', he: 'כרטיס microSD עמיד' }, keyword: 'high endurance microSD card dash cam', minPriceUsd: 5 },
-    ],
-    relatedPosts: ['travel-hacks-gadgets-packing', 'aliexpress-israel-customs-vat'],
-    publishDate: '2026-11-15',
-    category: 'buying-guide',
-  };
+    },
+  ],
+  sources: [
+    { title: 'Hot cars can hit deadly temperatures in as little as one hour', publisher: 'Arizona State University', url: 'https://news.asu.edu/20180516-discoveries-asu-study-hot-cars-can-hit-deadly-temperatures-within-one-hour' },
+    { title: 'Dash Cam 4K A810S specifications', publisher: '70mai', url: 'https://www.70mai.com/global/a810s/' },
+    { title: 'Dash Cam M310 Plus 2K specifications', publisher: '70mai', url: 'https://www.70mai.com/my/m310plus2K/' },
+    { title: 'Dash Cam A210 specifications', publisher: '70mai', url: 'https://www.70mai.com/global/a210/' },
+    { title: 'Adjustable Hardwire Kit UP06', publisher: '70mai', url: 'https://www.70mai.com/global/up06/' },
+    { title: 'OBD parking surveillance cable', publisher: '70mai', url: 'https://www.70mai.com/global/obd/' },
+    { title: 'SANDISK Dash Cam Card', publisher: 'SanDisk', url: 'https://www.sandisk.com/products/memory-cards/microsd-cards/sandisk-dash-cam-card' },
+    { title: 'Guidance for Drivers on the Use of Dash Cams', publisher: 'Data Protection Commission (Ireland)', url: 'https://www.dataprotection.ie/sites/default/files/uploads/2022-05/Guidance%20for%20Drivers%20on%20the%20use%20of%20Dash%20Cams_May2022_0.pdf' },
+  ],
+  keywords: ['best dash cam', '70mai dash cam review', '70mai A810S', '70mai M310 Plus', '70mai A210', 'dash cam parking mode', 'מצלמת רכב', 'מצלמת דרך לרכב', 'מצלמת רכב מומלצת'],
+  relatedProducts: [
+    { name: '70mai M310 Plus 2K', label: { en: '70mai M310 Plus 2K', he: '70mai M310 Plus 2K' }, keyword: '70mai M310 Plus dash cam', minPriceUsd: 15, titleIncludes: ['M310'] },
+    { name: '70mai A210 (GPS)', label: { en: '70mai A210 (GPS)', he: '70mai A210 עם GPS' }, keyword: '70mai A210 dash cam', minPriceUsd: 20, titleIncludes: ['A210'] },
+    { name: '70mai A810S 4K', label: { en: '70mai A810S 4K', he: '70mai A810S 4K' }, keyword: '70mai A810S 4K dash cam', minPriceUsd: 50, titleIncludes: ['A810S'] },
+    { name: '70mai hardwire kit', label: { en: '70mai hardwire kit', he: 'ערכת חיבור קבוע 70mai' }, keyword: '70mai hardwire kit parking', minPriceUsd: 5 },
+    { name: 'High-endurance microSD', label: { en: 'High-endurance microSD', he: 'כרטיס microSD עמיד' }, keyword: 'high endurance microSD card dash cam', minPriceUsd: 5 },
+  ],
+  relatedPosts: ['travel-hacks-gadgets-packing', 'aliexpress-israel-customs-vat'],
+  publishDate: '2026-11-15',
+  updatedDate: '2026-12-15',
+  category: 'buying-guide',
+};

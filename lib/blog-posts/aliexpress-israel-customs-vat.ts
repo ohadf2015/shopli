@@ -1,107 +1,174 @@
 import type { BlogPost } from '../blog';
+import {
+  BOI_CUSTOMS_FX_UPLIFT,
+  DUTY_FREE_THRESHOLD_USD as FREE,
+  DUTY_WAIVER_CEILING_USD as CEILING,
+  IL_VAT_RATE,
+  KOL_ZCHUT_IMPORT_URL,
+  TAX_AUTHORITY_CALC_URL,
+} from '../landed-cost';
+
+const VAT_PCT = Math.round(IL_VAT_RATE * 100);
+const FX_PCT = (BOI_CUSTOMS_FX_UPLIFT * 100).toFixed(1);
+const SHIPPING = 10;
+const UNDER = FREE - 3;
+const OVER = FREE + 3;
+const TAXED = OVER + SHIPPING;
+const VAT_DUE = (IL_VAT_RATE * TAXED).toFixed(2);
 
 export const post: BlogPost = {
-    slug: 'aliexpress-israel-customs-vat',
-    regions: ['il'],
-    title: {
-      he: 'מכס ומע"מ על אליאקספרס וטמו: כמה באמת תשלמו (עדכון נובמבר 2026)',
-      en: 'AliExpress and Temu Import Tax in Israel: What You Actually Pay (November 2026)',
+  slug: 'aliexpress-israel-customs-vat',
+  regions: ['il'],
+  title: {
+    he: 'מכס ומע״מ על אליאקספרס וטמו: כמה באמת תשלמו (2026)',
+    en: 'AliExpress and Temu Import Tax in Israel: What You Actually Pay (2026)',
+  },
+  metaDesc: {
+    he: `האם יש מס על הזמנות מטמו ומאליאקספרס לישראל? עד ${FREE}$ פטור, מעל זה מע״מ ${VAT_PCT}%. מה נכנס לחישוב, מתי יש גם מכס ואיך מקבלים החזר. עם דוגמאות.`,
+    en: `Is there tax on Temu and AliExpress orders to Israel? Up to $${FREE} is exempt; above it, ${VAT_PCT}% VAT. What counts, when customs duty joins in and how refunds work.`,
+  },
+  intro: {
+    he: `כן, יש מס על הזמנות מטמו ומאליאקספרס, אבל רק כשהסחורה בחבילה שווה יותר מ-${FREE} דולר. עד הסכום הזה לא משלמים מע״מ ולא מכס, ומעליו משלמים מע״מ של ${VAT_PCT}% על כל הסכום, לא רק על ההפרש. הכללים זהים לכל חבילה שמגיעה מחו״ל, בלי קשר לחנות. מה שמבלבל הוא שיש כאן שני סכומים שונים: לפי אחד בודקים אם עברתם את הרף, ועל השני מחשבים את המע״מ.`,
+    en: `Yes, Temu and AliExpress orders can be taxed, but only when the goods in a parcel are worth more than $${FREE}. Up to that figure there is no VAT and no customs duty; above it you pay ${VAT_PCT}% VAT on the whole amount, not just the part over the line. The rules are the same for any parcel from abroad, whichever store it came from. The confusing part is that two different sums are involved: one decides whether you crossed the threshold, and the other is the one the VAT is charged on.`,
+  },
+  sections: [
+    {
+      heading: { he: 'איפה הכללים עומדים היום', en: 'Where the rules stand now' },
+      body: {
+        he: `הפטור הוא עד ${FREE}$ [1]. הוא זז פעמיים בתוך שנה, ולכן מסתובבים ברשת גם מספרים אחרים. צו אחד של שר האוצר העלה אותו ל-150$ החל מ-24 בדצמבר 2025 [2], וצו שני, מ-24 בפברואר 2026, החליף את ה-${FREE}$ ב-130$ [3]. שני השינויים לא החזיקו מעמד. הפטור של 130$ היה בתוקף מ-25 בפברואר עד 1 ביוני 2026, ומאז חזרנו ל-${FREE}$ [1]. חבילה של 100$ שהייתה פטורה באביב חייבת היום במע״מ.
+
+אם קראתם מדריך שמדבר על 130$ או 150$, הוא ישן. לפני הזמנה גדולה כדאי לבדוק שוב את המספר, כי הוא כבר השתנה יותר מפעם אחת.`,
+        en: `The exemption covers goods up to $${FREE} [1]. It moved twice within a year, which is why other figures are still going around. One order by the finance minister raised it to $150 from 24 December 2025 [2], and a second, dated 24 February 2026, replaced $${FREE} with $130 [3]. Neither lasted. The $130 exemption applied from 25 February to 1 June 2026, and since then the figure has been $${FREE} again [1]. A $100 parcel that was exempt in spring 2026 now carries VAT.
+
+A guide that still quotes $130 or $150 is out of date. Check the figure again before a large order, since it has already changed more than once.`,
+      },
     },
-    metaDesc: {
-      he: 'האם יש מס על הזמנות מטמו ואליאקספרס לישראל? עד 75$ פטור, מעל זה מע"מ 18%. מה פטור, איך מחשבים, ולמה החישוב שונה מזה שבעגלה. כולל דוגמאות.',
-      en: 'Is there tax on Temu and AliExpress orders to Israel? Up to $75 is exempt; above it, 18% VAT. What is exempt, how it is calculated, and why the sum differs from your cart. With examples.',
+    {
+      heading: { he: 'המדרגות לפי שווי הסחורה', en: 'The brackets, by value of goods' },
+      body: {
+        he: `עד ${FREE}$: פטור מלא, בלי מע״מ, בלי מכס ובלי מס קנייה [1].
+
+בין ${FREE}$ ל-${CEILING}$: אין מכס, אבל יש מע״מ של ${VAT_PCT}%. על חלק מהמוצרים יש גם מס קנייה, למשל טלוויזיות וחלקי חילוף לרכב [1].
+
+מעל ${CEILING}$: מע״מ על הכול, ועל חלק מהמוצרים גם מכס ומס קנייה לפי סוג המוצר. מעל 1,000$ המיסוי הוא כמו של יבואן מסחרי [1].
+
+טבק ואלכוהול לא נכנסים לפטור בשום סכום [1]. במחשבון של רשות המסים בוחרים קטגוריה של מוצר, מזינים מחיר ומקבלים את המס [4]. כדאי לעבור בו לפני כל הזמנה מעל ${CEILING}$, כי שם סוג המוצר קובע.`,
+        en: `These are the brackets as of December 2026.
+
+Up to $${FREE}: fully exempt, with no VAT, customs duty or purchase tax [1].
+
+From $${FREE} to $${CEILING}: no customs duty, but ${VAT_PCT}% VAT. Some goods also carry purchase tax, for example televisions and car spare parts [1].
+
+Above $${CEILING}: VAT on everything, plus customs duty and purchase tax on some goods, depending on what they are. Above $1,000 you are taxed like a commercial importer [1].
+
+Tobacco and alcohol are never exempt, whatever they cost [1]. In the Tax Authority's calculator you pick a product category, enter the price and get the tax [4]. Use it before any order over $${CEILING}, where the type of product decides the bill.`,
+      },
     },
-    intro: {
-      he: 'כן, יש מס על הזמנות מטמו — אבל רק כשהחבילה עוברת 75 דולר שווי סחורה. עד הסכום הזה אין מע"מ ואין מכס, ומעליו משלמים מע"מ של 18% על כל הסכום. הכללים זהים לכל חבילה שמגיעה מחו"ל, ולכן הם חלים על טמו בדיוק כמו על אליאקספרס. רוב האנשים שמוותרים על הזמנה מאליאקספרס עושים את זה כי הם לא בטוחים כמה יעלה המכס. התשובה הקצרה: מתחת ל-75 דולר שווי סחורה — לא תשלמו כלום. מעל זה — 18% מע"מ, ולא מכס. הבעיה היא שהסכום שממנו סופרים את ה-75$ והסכום שעליו גובים את המע"מ הם שני סכומים שונים, וזה בדיוק המקום שבו אנשים מופתעים.',
-      en: 'Yes, Temu orders can be taxed, but only when a parcel goes over $75 of goods. Up to that figure there is no VAT and no duty; above it you pay 18% VAT on the whole amount. The rules are the same for any parcel arriving from abroad, so they apply to Temu exactly as they do to AliExpress. Most people who abandon an AliExpress cart do it because they cannot tell what the tax will be. Short answer: under $75 of goods, nothing. Above it, 18% VAT and no customs duty. The catch is that the figure used to test the $75 threshold and the figure the VAT is charged on are two different numbers — which is exactly where the surprises come from.',
+    {
+      heading: { he: 'הפרט שמפתיע: שני סכומים שונים', en: 'The detail that catches people out' },
+      body: {
+        he: `כדי לבדוק אם עברתם את ה-${FREE}$ סופרים רק את הסחורה, בלי משלוח ובלי ביטוח, בתנאי שהם רשומים בנפרד. אם אי אפשר להפריד ביניהם, בודקים את הסכום הכולל [1]. ברגע שעברתם, המע״מ מחושב על הסחורה יחד עם המשלוח והביטוח [1].
+
+דוגמה: הזמנה של ${UNDER}$ עם משלוח של ${SHIPPING}$ פטורה. הזמנה של ${OVER}$ עם אותו משלוח חייבת ב-${VAT_PCT}% על ${TAXED}$, כלומר ${VAT_DUE}$. הפרש של ${OVER - UNDER}$ במחיר הביא חשבון מס של כמעט ${Math.ceil(Number(VAT_DUE))}$. אם אתם קצת מעל הרף, שווה לבדוק אם אפשר לוותר על פריט אחד.
+
+את המחיר ממירים לשקלים לפי השער היציג של בנק ישראל בתוספת ${FX_PCT}% [1], לכן הסכום בשקלים יוצא קצת גבוה ממה שחישבתם.`,
+        en: `The $${FREE} test counts only the goods, without shipping or insurance, as long as those are listed separately. If they can't be told apart, the total is tested instead [1]. Once you are over the line, VAT is charged on the goods together with shipping and insurance [1].
+
+A 2026 example: a $${UNDER} order with $${SHIPPING} shipping is exempt. A $${OVER} order with the same shipping is taxed ${VAT_PCT}% on $${TAXED}, which is $${VAT_DUE}. A $${OVER - UNDER} difference in price brought a tax bill of almost $${Math.ceil(Number(VAT_DUE))}. If you are just over the threshold, see whether one item can go.
+
+Prices are converted to shekels at the Bank of Israel representative rate plus ${FX_PCT}% [1], so the shekel figure comes out slightly above your own sum.`,
+      },
     },
-    sections: [
-      {
-        heading: { he: 'המצב נכון לאוגוסט 2026', en: 'Where the rules stand in August 2026' },
-        body: {
-          he: 'בין 25 בפברואר ל-1 ביוני 2026 הפטור חל על חבילות עד 130$, ואז הכנסת ביטלה את הצו והסף חזר ל-75$. כלומר: חבילות בשווי 75$–130$ שהיו פטורות לגמרי באותה תקופה חייבות היום ב-18% מע"מ. אם ראיתם מדריך שמדבר על 130$ או 150$ — הוא לא מעודכן. הסף השתנה כמה פעמים בתוך שנה, אז לפני הזמנה גדולה שווה לוודא באתר רשות המסים או בכל זכות.',
-          en: 'From 25 February to 1 June 2026 the exemption covered parcels up to $130; then the Knesset cancelled that order and the threshold went back to $75. Parcels worth $75–$130, fully exempt during that window, now carry 18% VAT. Any guide still quoting $130 or $150 is out of date. The figure has moved several times in a year, so check the Tax Authority or Kol Zchut before a large order.',
-        },
+    {
+      heading: { he: 'כמה הזמנות קרובות, גם מטמו', en: 'Several orders close together, Temu included' },
+      body: {
+        he: `המס נקבע לפי שווי החבילה ולא לפי החנות, ולכן אותן מדרגות חלות גם על טמו. הזמנה קטנה של כמה פריטים זולים נשארת בדרך כלל מתחת ל-${FREE}$.
+
+פיצול ההזמנה לא תמיד עוזר. שתי חבילות או יותר שנשלחו מאותו ספק לאותו לקוח בהפרש של עד 72 שעות נחשבות למשלוח אחד שפוצל, והמס מחושב על השווי של כולן יחד [1]. זה חשוב בעיקר באתר שבו ספק אחד שולח את כל מה שקניתם. באליאקספרס הסל מגיע לא פעם מכמה מוכרים, אז תסתכלו מי המוכר של כל פריט.`,
+        en: `Tax follows the value of the parcel and not the store, so the same brackets apply to Temu. A small order of a few cheap items usually stays below $${FREE}, the threshold in force since June 2026.
+
+Splitting an order does not always help. Two or more parcels sent by the same supplier to the same customer within 72 hours count as one split shipment, and tax is worked out on their combined value [1]. That matters most on a site where a single supplier ships everything you bought. An AliExpress basket often comes from several sellers, so look at who sells each item.`,
       },
-      {
-        heading: { he: 'שלוש המדרגות', en: 'The three brackets' },
-        body: {
-          he: 'עד 75$ שווי סחורה: פטור מלא — בלי מע"מ, בלי מכס, בלי מס קנייה. מ-75$ עד 500$: מכס לא נגבה, אבל מע"מ 18% כן, ובתוספת מס קנייה אם המוצר חייב בו. מעל 500$: נכנסים גם מכס וגם מס קנייה לפי סיווג המוצר, וזה כבר תלוי מאוד במה קניתם. רוב הזמנות אליאקספרס נופלות במדרגה הראשונה או השנייה.',
-          en: 'Up to $75 of goods: fully exempt — no VAT, no duty, no purchase tax. From $75 to $500: no customs duty, but 18% VAT applies, plus purchase tax on the categories that carry it. Above $500: customs duty and purchase tax both enter, at rates that depend on how the item is classified. Most AliExpress orders sit in the first two brackets.',
-        },
+    },
+    {
+      heading: { he: 'איך משלמים', en: 'How you pay' },
+      body: {
+        he: `בדואר רגיל משלמים בסניף, במזומן בלבד, או מראש בכרטיס אשראי דרך יישום התשלום המקוון, ובשביל זה צריך את מספר האסמכתה [1]. בדואר מהיר (EMS) ובחברות בלדרות החברה משלמת את המס וגובה אותו מכם במסירה, ורוב החברות שולחות קודם הודעה ומאפשרות לשלם מראש [1].
+
+דואר ישראל וחברות הבלדרות גובים בדרך כלל גם עמלה על הטיפול, בנוסף למס [1]. אם שילמתם מע״מ כבר בקופה של האתר, תשמרו את אישור ההזמנה עם הסכום. אם תגיע דרישה נוספת, תצטרכו להראות אותו.`,
+        en: `For regular post you pay at the branch, in cash only, or in advance by credit card through the online payment service, for which you need the parcel's reference number [1]. With express mail (EMS) and couriers, the company pays the tax and collects it from you on delivery, and most of them message you first and let you pay ahead [1].
+
+Israel Post and the couriers generally charge a handling fee on top of the tax [1]. If you already paid VAT at the store's checkout, keep the order confirmation that shows the amount. You will need it if a second demand arrives.`,
       },
-      {
-        heading: { he: 'מה זה אומר להזמנות מטמו', en: 'What this means for Temu orders' },
-        body: {
-          he: 'המס תלוי בערך החבילה ולא בחנות שממנה היא הגיעה, ולכן אותן שלוש מדרגות חלים גם על טמו. הזמנה קטנה של כמה פריטים זולים בדרך כלל נשארת מתחת ל-75$ ולא נושאת מס. כשהסל גדול יותר, החבילה חייבת ב-18% מע"מ על הערך המלא, ואת התשלום גובים בדרך כלל דואר ישראל או חברת השילוח בעת המסירה, בתוספת עמלת טיפול. אם כמה חבילות מאותו ספק מגיעות בהפרש של עד 72 שעות, הן נבדקות יחד.',
-          en: 'Tax depends on the value of the parcel, not on the store it came from, so the same brackets apply to Temu. A small order of a few cheap items usually stays under $75 and carries no tax. A bigger basket is charged 18% VAT on its full value, normally collected by Israel Post or the courier at delivery along with a handling fee. If several parcels from the same seller arrive within 72 hours, they are assessed together.',
-        },
+    },
+    {
+      heading: { he: 'טעויות שעולות כסף', en: 'Mistakes that cost money' },
+      body: {
+        he: `לבקש מהמוכר לרשום ערך נמוך יותר זו הצהרה כוזבת. המכס יכול להחרים את החבילה או לדרוש קנס כדי לשחרר אותה, וזה נכון גם אם לא ידעתם שההצהרה שגויה [1]. כשהמחיר בחשבונית לא נראה סביר, נוהל המכס מאפשר להשוות אותו למחיר בארץ ולקבוע שווי אחר [5].
+
+גם "מתנה" לא פוטרת ממס: מתנות ופריטים משומשים חייבים לפי שווי המשלוח, כמו כל חבילה [1].
+
+ויש מוצרים שצריכים אישור בלי קשר למחיר. משרד התקשורת אחראי בין השאר על ציוד תקשורת, מוניטורים לתינוקות, שלטים ויבוא של ארבעה טלפונים חכמים ומעלה. תוספי תזונה ומזון הם בטיפול משרד הבריאות [1].`,
+        en: `Asking a seller to write a lower value is a false declaration. Customs can seize the parcel or demand a fine before releasing it, and parcels are seized even when the buyer did not know the declaration was wrong [1]. When an invoice price looks unreasonable, the customs manual lets the officer compare it with prices in Israel and set a different value [5].
+
+Calling it a gift does not help either: gifts and used items are taxed by the value of the shipment like any other parcel [1].
+
+Some goods need approval whatever they cost. The Ministry of Communications handles communications equipment, baby monitors, remote controls and imports of four or more smartphones, among others. Food and dietary supplements belong to the Ministry of Health [1].`,
       },
-      {
-        heading: { he: 'הפרט שמפתיע: שני סכומים שונים', en: 'The detail that catches people out' },
-        body: {
-          he: 'כדי לבדוק אם עברתם את ה-75$ סופרים רק את שווי הסחורה — בלי משלוח ובלי ביטוח. אבל ברגע שעברתם, המע"מ מחושב על ה-CIF: סחורה + משלוח + ביטוח. הזמנה של 72$ עם משלוח 10$ נשארת פטורה. הזמנה של 78$ עם אותו משלוח חייבת ב-18% על 88$, כלומר בערך 15.8$ — קפיצה של כמעט 16 דולר על הפרש של 6 דולר במחיר המוצר. שימו לב: שתי חבילות או יותר מאותו ספק לאותו לקוח בהפרש של עד 72 שעות נחשבות משלוח אחד שפוצל, והמס מחושב על הערך המצטבר.',
-          en: 'The $75 test looks only at the goods — shipping and insurance are excluded. Once you cross it, VAT is charged on the CIF value: goods plus shipping plus insurance. A $72 order with $10 shipping stays exempt. A $78 order with the same shipping is taxed 18% on $88, about $15.80 — nearly sixteen dollars triggered by a six-dollar difference in item price. Note that two or more parcels from the same seller to the same customer within 72 hours are treated as one split shipment, with tax calculated on the combined value.',
-        },
+    },
+  ],
+  faq: [
+    {
+      q: { he: 'האם יש מס על הזמנות מטמו לישראל?', en: 'Is there a tax on Temu orders into Israel?' },
+      a: {
+        he: `כן, אם הסחורה בחבילה שווה יותר מ-${FREE} דולר. אז משלמים מע״מ של ${VAT_PCT}% על הסכום המלא, כולל משלוח וביטוח. עד ${FREE} דולר החבילה פטורה. אין הבדל בין טמו, אליאקספרס או חנות אחרת.`,
+        en: `Yes, if the goods in the parcel are worth more than $${FREE} (the 2026 threshold). You then pay ${VAT_PCT}% VAT on the full amount, shipping and insurance included. Below it the parcel is exempt. Temu, AliExpress and other stores are treated alike.`,
       },
-      {
-        heading: { he: 'איך זה נגבה בפועל', en: 'How it actually gets collected' },
-        body: {
-          he: 'על חבילות קטנות אליאקספרס בדרך כלל גובה את המע"מ בקופה ומעביר אותו — במקרה כזה החבילה מגיעה בלי דרישת תשלום נוספת. אם המע"מ לא נגבה מראש, חברת השילוח או דואר ישראל יגבו אותו לפני המסירה, בתוספת דמי טיפול. שווה להסתכל בעמוד התשלום: אם כתוב שם "VAT" או "מע"מ" בשורה נפרדת, כבר שילמתם ולא אמורה להגיע דרישה שנייה.',
-          en: 'On small parcels AliExpress usually collects the VAT at checkout and remits it, so the package arrives with nothing further to pay. Where it is not collected upfront, the courier or Israel Post collects it before delivery and adds a handling fee. Check the payment page: if VAT appears as its own line, you have already paid it and no second demand should follow.',
-        },
+    },
+    {
+      q: { he: `האם המשלוח נספר לתוך ה-${FREE} דולר?`, en: `Does shipping count toward the $${FREE}?` },
+      a: {
+        he: 'לא, כל עוד הוא רשום בנפרד ממחיר המוצרים. אבל אם עברתם את הרף, המע״מ מחושב על הסחורה יחד עם המשלוח והביטוח.',
+        en: 'No, as long as it is listed separately from the goods. Once you are over the threshold, though, VAT is calculated on the goods together with shipping and insurance.',
       },
-      {
-        heading: { he: 'טעויות שעולות כסף', en: 'Mistakes that cost money' },
-        body: {
-          he: 'לבקש מהמוכר להצהיר על ערך נמוך יותר זה הצהרה כוזבת — החבילה עלולה להיתפס, והביטוח לא יכסה אובדן מעבר לערך שהוצהר. לצרף כמה פריטים למשלוח אחד עלול לדחוף אתכם מעל הסף בלי שהתכוונתם. ומוצרים מסוימים חייבים באישור רגולטורי בלי קשר למחיר — מכשירי חשמל עם תקע, ציוד סלולרי ומוצרי תינוקות הם הקטגוריות שנתקעות הכי הרבה.',
-          en: 'Asking a seller to under-declare is a false declaration: the parcel can be seized, and insurance will not cover a loss beyond the declared value. Consolidating items into one shipment can push you over the threshold unintentionally. And some goods need regulatory approval regardless of price — mains-powered electronics, cellular equipment and baby products are the categories that get held most often.',
-        },
+    },
+    {
+      q: { he: 'שתי הזמנות נפרדות באותו יום נחשבות לאחת?', en: 'Do two separate orders on the same day count as one?' },
+      a: {
+        he: 'אם שתיהן נשלחו מאותו ספק אליכם בהפרש של עד 72 שעות, כן, והמס מחושב לפי השווי הכולל. הזמנות מספקים שונים נבדקות כל אחת לחוד.',
+        en: 'If the same supplier sent both to you within 72 hours, yes, and tax is calculated on the combined value. Orders from different suppliers are assessed separately.',
       },
-    ],
-    faq: [
-      {
-        q: { he: 'האם יש מס על הזמנות מטמו לישראל?', en: 'Is there a tax on Temu orders into Israel?' },
-        a: {
-          he: 'כן, אם שווי הסחורה בחבילה עובר 75 דולר: אז משלמים מע"מ של 18% על הערך המלא, כולל משלוח וביטוח. עד 75 דולר החבילה פטורה מכל מס. הכללים זהים לכל חבילה מחו"ל, כך שאין הבדל בין טמו, אליאקספרס או חנות אחרת.',
-          en: 'Yes, if the goods in a parcel are worth more than $75: you then pay 18% VAT on the full value, shipping and insurance included. Up to $75 the parcel is exempt from all tax. The rules are the same for any parcel from abroad, so Temu, AliExpress and other stores are treated alike.',
-        },
+    },
+    {
+      q: { he: 'מה קורה אם המוצר הגיע פגום אחרי ששילמתי מע״מ?', en: 'What if the item arrives damaged after I have paid VAT?' },
+      a: {
+        he: 'את הכסף על המוצר מבקשים מהמוכר, ואת המס מרשות המסים בבקשה מקוונת. אם החבילה הגיעה בשילוח בינלאומי, מגישים אותה בבית המכס בנתב״ג. החזר המס ניתן אם לא השתמשתם במוצר מעבר למה שהיה צריך כדי לגלות את הפגם, ואם החזרתם אותו לספק תוך 6 חודשים מהיבוא. תשמרו את קבלת המס, את ההתכתבות ואת אישור הזיכוי. להחזרה ששווה יותר מ-250 דולר צריך גם טופס יצוא.',
+        en: 'Ask the seller for the price of the item and the Tax Authority, through an online request, for the tax (for courier parcels, the request goes to the customs house at Ben Gurion Airport). The tax comes back if you used the item no more than was needed to find the fault and returned it to the supplier within 6 months of import. Keep the tax receipt, the messages and the proof of credit. Returns worth over 250 dollars also need an export form.',
       },
-      {
-        q: { he: 'האם המשלוח נספר לתוך ה-75 דולר?', en: 'Does shipping count toward the $75?' },
-        a: {
-          he: 'לא לצורך הפטור — הסף נבדק על שווי הסחורה בלבד. אבל אם עברתם את הסף, המע"מ כן מחושב על הסחורה יחד עם המשלוח והביטוח.',
-          en: 'Not for the exemption — the threshold is tested on the goods alone. But once you are over it, the VAT is calculated on the goods together with shipping and insurance.',
-        },
+    },
+    {
+      q: { he: 'הפטור עוד ישתנה?', en: 'Will the threshold change again?' },
+      a: {
+        he: `ייתכן. בתוך שנה הוא כבר עמד על 150$, על 130$ ושוב על ${FREE}$. המספרים כאן נכונים לדצמבר 2026, ולפני הזמנה גדולה כדאי לבדוק בכל זכות או במחשבון של רשות המסים.`,
+        en: `Possibly. Within a year it has stood at $150, at $130 and again at $${FREE}. The figures here are correct for December 2026, so check Kol Zchut or the Tax Authority calculator before a large order.`,
       },
-      {
-        q: { he: 'שתי הזמנות נפרדות באותו יום — זה נחשב לאחת?', en: 'Do two separate orders on the same day count as one?' },
-        a: {
-          he: 'לא תמיד. שתי חבילות או יותר מאותו ספק לאותו לקוח בהפרש של עד 72 שעות נחשבות משלוח אחד שפוצל, והמס מחושב לפי הערך הכולל של כולן.',
-          en: 'Not always. Two or more parcels from the same seller to the same customer within 72 hours are treated as one split shipment, and tax is calculated on their combined value.',
-        },
-      },
-      {
-        q: { he: 'מה קורה אם החבילה מגיעה פגומה אחרי ששילמתי מע"מ?', en: 'What if the parcel arrives damaged after I have paid VAT?' },
-        a: {
-          he: 'החזר מהמוכר דרך אליאקספרס והחזר מס הם שני מסלולים נפרדים. את המע"מ מבקשים חזרה מרשות המסים עם אסמכתאות, וזה תהליך שלוקח זמן — סיבה טובה להישאר מתחת לסף כשאפשר.',
-          en: 'A seller refund through AliExpress and a tax refund are two separate processes. VAT is reclaimed from the Tax Authority with documentation, and it takes time — a good reason to stay under the threshold where you can.',
-        },
-      },
-      {
-        q: { he: 'הפטור עוד ישתנה?', en: 'Will the threshold change again?' },
-        a: {
-          he: 'ייתכן. הוא עלה ל-130$ בפברואר 2026 וחזר ל-75$ ביוני, אחרי שהכנסת ביטלה את הצו. המספרים כאן נכונים לנובמבר 2026 — לפני הזמנה גדולה בדקו באתר רשות המסים או בכל זכות.',
-          en: 'Possibly. It went to $130 in February 2026 and back to $75 in June, after the Knesset cancelled the order. The figures here are current as of November 2026; check the Tax Authority or Kol Zchut before a large order.',
-        },
-      },
-    ],
-    keywords: ['מכס אליאקספרס', 'מע"מ אליאקספרס', 'יבוא אישי פטור 75 דולר', 'כמה מכס משלמים על חבילה', 'מכס טמו', 'מס על הזמנות מטמו', 'temu israel customs tax', 'aliexpress israel customs', 'israel import vat threshold'],
-    relatedProducts: [
-      { name: 'Under $75 Picks', keyword: 'best value gadgets under 20' },
-      { name: 'Phone Accessories', keyword: 'phone accessories bundle' },
-      { name: 'Home Gadgets', keyword: 'home gadgets useful' },
-    ],
-    publishDate: '2026-08-08',
-    category: 'tips',
-  };
+    },
+  ],
+  sources: [
+    { title: 'זכותון בנושא יבוא אישי (חבילות מחו״ל)', publisher: 'כל זכות (Kol Zchut)', url: KOL_ZCHUT_IMPORT_URL },
+    { title: 'קובץ התקנות, שיעורי מק״ח 2178', publisher: 'רשומות (Israel official gazette)', url: 'https://www.gov.il/BlobFolder/legalinfo/custom-makach-2178/he/customs_mekach_mekach-2178.pdf' },
+    { title: 'קובץ התקנות, שיעורי מק״ח 2186', publisher: 'רשומות (Israel official gazette)', url: 'https://www.gov.il/BlobFolder/legalinfo/custom-makach-2186/he/customs_mekach_mekach-2186.pdf' },
+    { title: 'מחשבון מסי יבוא למוצרים ביבוא אישי', publisher: 'רשות המסים (Israel Tax Authority)', url: TAX_AUTHORITY_CALC_URL },
+    { title: 'אוגדן מכס (סחר-חוץ), פרק 2: הערכה', publisher: 'רשות המסים (Israel Tax Authority)', url: 'https://www.gov.il/BlobFolder/policy/noaalmeches2/he/Noal_2_Aarcha_ACC.pdf' },
+  ],
+  keywords: ['מכס אליאקספרס', 'מע״מ אליאקספרס', 'יבוא אישי פטור 75 דולר', 'כמה מכס משלמים על חבילה', 'מכס טמו', 'מס על הזמנות מטמו', 'temu israel customs tax', 'aliexpress israel customs', 'israel import vat threshold'],
+  relatedProducts: [
+    { name: 'Under $75 Picks', label: { en: 'Gadgets under the threshold', he: 'גאדג׳טים מתחת לרף' }, keyword: 'best value gadgets under 20' },
+    { name: 'Phone Accessories', label: { en: 'Phone accessories', he: 'אביזרים לטלפון' }, keyword: 'phone accessories bundle' },
+    { name: 'Home Gadgets', label: { en: 'Home gadgets', he: 'גאדג׳טים לבית' }, keyword: 'home gadgets useful' },
+  ],
+  relatedPosts: ['best-power-bank-guide-2026', 'best-dash-cam-70mai-guide'],
+  publishDate: '2026-08-08',
+  updatedDate: '2026-12-15',
+  category: 'tips',
+};

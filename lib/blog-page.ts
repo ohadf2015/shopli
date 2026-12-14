@@ -1,9 +1,11 @@
+import { createHash } from 'crypto';
 import { getProductsByIds, searchAliExpress, withProductPageOffers } from './aliexpress';
 import { readSnapshots, writeSnapshot } from './api-cache';
 import { getBlogPostLive, type BlogPost } from './blog';
 import { cheapestSeller, pickCandidates, pickPageSize, type BlogPick } from './blog-picks';
 import { offersChecked } from './cache';
-import { filterQuality } from './quality';
+import { namedAsTarget, plugFits } from './compare-sides';
+import { filterQuality, QUALITY_MIN_RATE } from './quality';
 import { getReviewCounts } from './review-store';
 
 export interface GuideListings {
@@ -12,8 +14,21 @@ export interface GuideListings {
   cheapest: Record<string, any>;
 }
 
+/** Same bar as a compared pick's cheapest seller (lib/blog-picks.ts). */
+const MIN_PICK_ORDERS = 10;
 const SNAPSHOT_PREFIX = 'blog:';
 const snapshotKey = (region: string, slug: string) => `${SNAPSHOT_PREFIX}${region}:${slug}`;
+
+/** The listing to show for a pick, or null: the guide then links to a search instead of showing a wrong or unproven product. */
+export function bestForPick<T extends { price: number; currency?: string; title: string; rating: number; volume: number }>(products: T[], pick: BlogPick, region: string): T | null {
+  const named = pickCandidates(products, pick.minPriceUsd, pick.titleIncludes, pick.titleExcludes, pick.maxPriceUsd).filter(
+    (p) => (!pick.plug || plugFits(p.title, region)) && (!pick.titleIncludes?.length || !pick.titleIncludes.every((n) => !p.title.toLowerCase().includes(n.toLowerCase()) || namedAsTarget(p.title, n)))
+  );
+  // Results come in relevance order. Without a title filter only the first three are sure to be the thing searched for.
+  const relevant = pick.titleIncludes?.length ? named : named.slice(0, 3);
+  const proven = relevant.filter((p) => p.rating >= QUALITY_MIN_RATE && p.volume >= MIN_PICK_ORDERS);
+  return filterQuality(proven)[0] ?? null;
+}
 
 /** A guide's picks as live listings. `complete` is false when an answer was missing, so the page should be rebuilt soon. */
 async function liveListings(post: BlogPost, region: string, lang: string): Promise<GuideListings & { complete: boolean }> {
@@ -32,14 +47,11 @@ async function liveListings(post: BlogPost, region: string, lang: string): Promi
           const [priced] = await withProductPageOffers([exact], region);
           return { pick, best: priced };
         }
-        const products = await searchAliExpress(pick.keyword, region, pickPageSize(pick)).catch(() => []);
-        // Best-quality of the top three results, not of all six: the API returns
-        // them in relevance order and filterQuality re-sorts on quality alone, so
-        // scoring the whole set can answer "adjustable dumbbells set" with the
-        // sixth-most relevant listing. A pick with a price floor drops the
-        // accessories under it first (lib/blog-picks.ts).
-        const best = filterQuality(pickCandidates(products, pick.minPriceUsd, pick.titleIncludes, pick.titleExcludes).slice(0, 3))[0];
-        if (!best) return null;
+        // English in every region: the filters are English words, and translated titles are machine made.
+        const products = await searchAliExpress(pick.keyword, region, pickPageSize(pick), post.regions ? undefined : 'EN').catch(() => []);
+        const found = bestForPick(products, pick, region);
+        if (!found) return null;
+        const best = post.regions || lang === 'en' ? found : (await getProductsByIds([found.id], region).catch(() => []))[0] ?? found;
         const [priced] = await withProductPageOffers([best], region);
         return { pick, best: priced };
       })
@@ -93,10 +105,14 @@ export const isBuild = () => process.env.NEXT_PHASE === 'phase-production-build'
 let buildSnapshots: Promise<Map<string, any>> | null = null;
 const savedListings = () => (buildSnapshots ??= readSnapshots(SNAPSHOT_PREFIX));
 
-/** Snapshots hold listings for the picks a guide had then; a rewritten guide must not show the old ones. */
-export function fitsPicks(saved: GuideListings | undefined, post: BlogPost): saved is GuideListings {
-  const names = new Set((post.relatedProducts || []).map((p) => p.name));
-  return !!saved?.pickProducts?.length && saved.pickProducts.every((p) => names.has(p.pickKey));
+/** Which picks a snapshot was made for; a guide whose picks or filters changed must not show the old listings. */
+export const picksSignature = (post: BlogPost) =>
+  createHash('sha1').update(JSON.stringify([post.relatedProducts, post.comparison?.picks.map((c) => c.pick)])).digest('hex');
+
+type Saved = GuideListings & { picks?: string };
+
+export function fitsPicks(saved: Saved | undefined, post: BlogPost): saved is Saved {
+  return !!saved?.pickProducts?.length && saved.picks === picksSignature(post);
 }
 
 /** Guides a build can ship ready-made. One without fitting listings is rendered on its first visit instead. */
@@ -119,7 +135,7 @@ export async function guideListings(post: BlogPost, region: string, lang: string
   }
   const { complete, ...live } = await liveListings(post, region, lang);
   if (complete) {
-    await writeSnapshot(key, live);
+    await writeSnapshot(key, { ...live, picks: picksSignature(post) });
     return { ...live, revalidate: 3600 };
   }
   const saved = (await readSnapshots(key)).get(key);
