@@ -1,9 +1,11 @@
+import { runTrendPages } from '../lib/trend-page-run';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   gateProblems,
   isDue,
   isTrendRegion,
+  topicProblems,
   localNameOk,
   nextStatus,
   orderCandidates,
@@ -252,6 +254,59 @@ test('the YouTube source stays off without its key and flag', () => {
     new Set()
   );
   assert.ok(phrases.includes('heated vest'), phrases.join(','));
+});
+
+const runRegion = async (page: Record<string, unknown>, keywords: string[] | Error) => {
+  const saved: Array<{ status: string; problems: string[] }> = [];
+  let calls = 0;
+  const sql = async (parts: TemplateStringsArray, ...v: any[]) => {
+    const q = parts.join('?');
+    if (q.includes('SELECT * FROM trend_pages')) return [{ slug: 'electric-hair', region: 'us', topic: 'electric hair', body: body(), problems: [], live_on: null, ...page }];
+    if (q.includes('SELECT keyword FROM trend_keywords') && q.includes('LIMIT')) {
+      if (keywords instanceof Error) throw keywords;
+      return keywords.map((keyword) => ({ keyword }));
+    }
+    if (q.includes('INSERT INTO trend_pages')) saved.push({ status: v[3], problems: JSON.parse(v[5]) });
+    return [];
+  };
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => { calls++; return new Response('{}'); }) as any;
+  try {
+    await runTrendPages(sql, 'us', { deadline: Date.now() + 20_000 });
+  } finally {
+    globalThis.fetch = real;
+  }
+  return { saved, calls };
+};
+const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+test('a held page whose topic left the keyword list stays held without being re-read, then expires', async () => {
+  const held = { status: 'held', created_on: daysAgo(5), refreshed_on: daysAgo(1) };
+  const r = await runRegion(held, ['heated gloves']);
+  assert.equal(r.calls, 0);
+  assert.equal(r.saved.length, 1);
+  assert.equal(r.saved[0].status, 'held');
+  assert.match(r.saved[0].problems[0], /^keyword: the topic is no longer/);
+  assert.equal((await runRegion({ ...held, created_on: daysAgo(31) }, [])).saved[0].status, 'retired');
+});
+
+test('a held page stays held, untouched, when the keyword list cannot be read', async () => {
+  const r = await runRegion({ status: 'held', created_on: daysAgo(5), refreshed_on: daysAgo(1) }, new Error('db down'));
+  assert.deepEqual(r, { saved: [], calls: 0 });
+});
+
+test('a held page on the list is re-read, by seed or by keyword', async () => {
+  const held = { status: 'held', created_on: daysAgo(5), refreshed_on: daysAgo(1) };
+  assert.ok((await runRegion(held, ['electric hair'])).calls > 0);
+  assert.ok((await runRegion({ ...held, slug: 'hair-trimmer', topic: 'hair trimmer' }, [])).calls > 0);
+});
+
+test('a live page is judged on its gates, not on the keyword list', async () => {
+  const live = { status: 'live', created_on: daysAgo(40), live_on: daysAgo(20) };
+  assert.deepEqual(await runRegion({ ...live, refreshed_on: daysAgo(1) }, []), { saved: [], calls: 0 });
+  assert.deepEqual(topicProblems('live', 'electric hair', new Set()), []);
+  assert.deepEqual(topicProblems('live', 'electric hair', null), []);
+  assert.ok((await runRegion({ ...live, refreshed_on: daysAgo(8) }, [])).calls > 0);
 });
 
 test('the sitemap lists live pages only, and the hub once it has three', () => {

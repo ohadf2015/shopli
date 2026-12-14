@@ -16,6 +16,8 @@ const DEADLINE_MS = 200_000;
 const SEARCHES_PER_GEO = 6;
 const PAGES_PER_TERM = 4;
 const MAX_TERMS_ASKED = 150;
+/** Per naming call, of which there are two. No search starts past DEADLINE_MS, so the run ends under its 300 s limit. */
+const NAMING = { attemptMs: 20_000, budgetMs: 45_000 };
 
 /**
  * Early trend sources, added to the keywords the Google Trends scan reads:
@@ -45,7 +47,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return null;
   };
   const name = async (what: string, content: ReturnType<typeof listingTypeContent>, count: number) =>
-    !count ? null : !key ? fail(what)('no AI Gateway token') : askProductTypes(content, count, key, 30_000).catch(fail(what));
+    !count ? null : !key ? fail(what)('no AI Gateway token') : askProductTypes(content, count, key, NAMING).catch(fail(what));
+
+  // Two-word phrases from before the model named landings ("port til") go whether or not it answers today.
+  if (!dry) await sql`DELETE FROM trend_keywords WHERE source = 'assistant-landing' AND parent = 'landings'`;
 
   const landed = (await landedProducts(sql).catch(fail('landings read'))) ?? [];
   const landedTypes = await name('landing names', listingTypeContent(landed.map((p) => p.title)), landed.length);
@@ -63,7 +68,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (ids.size >= MIN_NAMED_LISTINGS) landings.push(c);
     }
     if (!dry && named.length) {
-      for (const c of landings) for (const geo of c.geos) await addKeyword(sql, geo, c.type, 'landings', 'assistant-landing');
+      for (const c of landings) for (const geo of c.geos) await addKeyword(sql, geo, c.type, 'landing-type', 'assistant-landing');
       // Kept on the name alone: a listing search that failed today is no reason to drop a keyword.
       const keep = named.flatMap((c) => c.geos.map((geo) => `${geo}|${c.type}`));
       await sql`DELETE FROM trend_keywords WHERE source = 'assistant-landing' AND NOT (geo || '|' || keyword = ANY(${keep}))`;
@@ -75,6 +80,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const feedTerms: Record<string, string[]> = {};
   for (const geo of FEED_GEOS) {
     const g: (typeof geos)[string] = (geos[geo] = { items: 0, productShaped: 0, searched: 0, kept: [] });
+    if (Date.now() - started > DEADLINE_MS) { g.error = 'deadline'; continue; }
     try {
       const items = await fetchTrendingNow(geo);
       const known = new Set([...SEEDS, ...phrases, ...(await discoveredKeywords(sql, geo, 200).catch(() => []))]);

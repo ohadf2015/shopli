@@ -10,7 +10,7 @@ export const SEEDS = [
   'instant camera', 'polaroid', 'mini photo printer', 'keyboard', 'gaming mouse', 'monitor light bar', 'laptop stand', 'yoga mat',
   'resistance bands', 'jump rope', 'foam roller', 'cooling towel', 'posture corrector', 'sunrise alarm clock', 'white noise machine',
   'weighted blanket', 'humidifier', 'air purifier', 'diffuser', 'candle', 'photo frame', 'bluetooth speaker', 'karaoke microphone',
-  '3d pen', 'diamond painting', 'embroidery kit', 'crochet kit', 'label maker',
+  'human hair wig', 'hair trimmer', 'cable organizer', '3d pen', 'diamond painting', 'embroidery kit', 'crochet kit', 'label maker',
 ];
 
 export interface Signal { geo: string; keyword: string; level: number; growth: number }

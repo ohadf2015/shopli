@@ -141,7 +141,7 @@ export async function getPriceHistory(
 
 /** New products a visitor or agent can add to the daily record per day; past it, checks still answer but nothing new is tracked. */
 export const WATCH_NEW_PER_DAY = 300;
-/** Extra room for pages assistants sent visitors to, so a busy day of price checks never crowds them out. */
+/** The same for pages assistants sent visitors to, counted apart so neither crowds out the other. Bounded too: anyone can fake the source tag. */
 export const WATCH_LANDED_PER_DAY = 300;
 
 let watchEnsured = false;
@@ -156,6 +156,8 @@ async function ensureWatchedTable(sql: any): Promise<boolean> {
         checks     INT NOT NULL DEFAULT 1,
         PRIMARY KEY (product_id, region)
       )`;
+    // 'landing' when an assistant's visitor added it; tried_on is the last day the sweep asked AliExpress for it.
+    await sql`ALTER TABLE watched_products ADD COLUMN IF NOT EXISTS via TEXT, ADD COLUMN IF NOT EXISTS tried_on DATE`;
     watchEnsured = true;
     return true;
   } catch {
@@ -172,16 +174,16 @@ export async function watchProduct(
   region: string,
   product: { id: string; volume?: number; price?: number },
   src: 'search' | 'id' = 'id',
-  cap = WATCH_NEW_PER_DAY
+  via: 'landing' | null = null
 ): Promise<boolean> {
   const sql = db();
   if (!sql || !(await ensureWatchedTable(sql))) return false;
   try {
     const rows: Array<{ product_id: string }> = await sql`
-      INSERT INTO watched_products (product_id, region)
-      SELECT ${product.id}, ${region}
+      INSERT INTO watched_products (product_id, region, via)
+      SELECT ${product.id}, ${region}, ${via}::text
       WHERE EXISTS (SELECT 1 FROM watched_products WHERE product_id = ${product.id} AND region = ${region})
-         OR (SELECT count(*) FROM watched_products WHERE added_on = CURRENT_DATE) < ${cap}
+         OR (SELECT count(*) FROM watched_products WHERE added_on = CURRENT_DATE AND via IS NOT DISTINCT FROM ${via}::text) < ${via ? WATCH_LANDED_PER_DAY : WATCH_NEW_PER_DAY}::int
       ON CONFLICT (product_id, region) DO UPDATE SET checks = watched_products.checks + 1
       RETURNING product_id`;
     if (!rows.length) return false;
@@ -192,7 +194,10 @@ export async function watchProduct(
   }
 }
 
-/** Watched products with no reading yet today: pages assistants sent visitors to in the last two weeks first, then most-checked. */
+/**
+ * Watched products with no reading yet today: pages assistants sent visitors to in the last two weeks
+ * first, then the ones tried longest ago, so when the list outgrows a run every product takes its turn.
+ */
 export async function watchedDueToday(limit: number): Promise<Array<{ id: string; region: string }>> {
   const sql = db();
   if (!sql || !(await ensureWatchedTable(sql)) || !(await ensureTable(sql))) return [];
@@ -206,10 +211,18 @@ export async function watchedDueToday(limit: number): Promise<Array<{ id: string
       ORDER BY EXISTS (
         SELECT 1 FROM assistant_landings a
         WHERE a.product_id = w.product_id AND a.region = w.region AND a.landed_on > CURRENT_DATE - 14) DESC,
-        w.checks DESC, w.added_on ASC
+        w.tried_on ASC NULLS FIRST, w.checks DESC, w.added_on ASC
       LIMIT ${limit}`;
     return rows.map((r) => ({ id: r.product_id, region: r.region }));
   } catch {
     return [];
   }
+}
+
+/** Marks products as tried today whether or not AliExpress answered, so ended listings do not hold the front of the queue. */
+export async function markSwept(region: string, ids: string[]): Promise<void> {
+  const sql = db();
+  if (!sql || !ids.length) return;
+  await sql`UPDATE watched_products SET tried_on = CURRENT_DATE WHERE region = ${region} AND product_id = ANY(${ids}::text[])`
+    .catch((e: unknown) => console.warn('markSwept failed', String(e).slice(0, 200)));
 }

@@ -25,7 +25,7 @@ One page per product type that is selling faster or being searched for right now
 
 **Where topics come from**, best first:
 
-- assistant landings: `/api/cron/trend-sources` has the model name the product type of the 120 most-visited landed listings in one call. A type needs two landed products and three listings naming it, and goes only to the regions its landings came to, up to six per region. Each run replaces the previous set;
+- assistant landings: `/api/cron/trend-sources` has the model name the product type of 120 landed listings in one call (15 places per region first, the most visited fill the rest). A type needs two landed products and three listings naming it, and goes only to the regions its landings came to, up to six per region. Each run replaces the previous set. TikTok takes over a keyword landings found, never the reverse;
 - radar topics marked `write`;
 - radar topics marked `watch`.
 
@@ -41,6 +41,8 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 
 **Daily rate**: `medianDailyRate` (`lib/daily-rate.ts`) is never negative. AliExpress's order count falls for many listings, and falls stay in the median: leaving them out would print sales for a listing whose count is going down.
 
+**Daily readings**: `/api/cron/watched-snapshot` reads every watched product once a day, up to 3,000 a run: assistant landings first, then the ones tried longest ago. New products are capped at 300 a day from landings and 300 from everything else. Past 3,000 the rest take turns; a sales rate needs three changes inside a week, so it survives a reading every second day and not every third. Split the run before the list reaches 6,000.
+
 **Quality gates** (`gateProblems` in `lib/trend-page.ts`). A page is indexable only when all hold:
 
 - at least 3 listings (up to 8) that name the topic and pass the featured gate;
@@ -52,7 +54,7 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 - every listing has a price and a photo;
 - it shares at most half its listings with another live page.
 
-**Cadence** (`/api/cron/trend-pages`, daily 05:40 UTC). New pages start held and `noindex`. Held pages are rechecked daily and go live when they pass, if the region has room: at most 2 new live pages per region per day and 10 per rolling week. A held page that has not passed in 30 days is retired. Live pages are rechecked weekly; one that fails a gate is retired, and its URL redirects to the hub. The sitemap lists live pages only, and the hub once a region has three. The hub link on `/{region}/trending` shows once there is a live page.
+**Cadence** (`/api/cron/trend-pages`, daily 05:40 UTC). New pages start held and `noindex`. Held pages are rechecked daily and go live when they pass, if the region has room: at most 2 new live pages per region per day and 10 per rolling week. A held page that has not passed in 30 days is retired. One whose topic is in neither `SEEDS` nor the region's keywords stays held and is not re-read, and when the keyword list cannot be read every held page waits. Live pages do not depend on the list. Live pages are rechecked weekly; one that fails a gate is retired, and its URL redirects to the hub. The sitemap lists live pages only, and the hub once a region has three. The hub link on `/{region}/trending` shows once there is a live page.
 
 **Admin**
 

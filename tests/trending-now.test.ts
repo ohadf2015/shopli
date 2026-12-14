@@ -95,6 +95,21 @@ test('a rate-limited or short model answer moves to the next model', async () =>
   }
 });
 
+test('models that hang share one time budget', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = ((_url: string, init: any) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new Error('timeout'))))) as any;
+  const started = Date.now();
+  // AbortSignal.timeout does not keep the process alive on its own.
+  const alive = setInterval(() => undefined, 50);
+  try {
+    await assert.rejects(askProductTypes(listingTypeContent(['a']), 1, 'k', { attemptMs: 1100, budgetMs: 1500 }), /out of time/);
+    assert.ok(Date.now() - started < 2500);
+  } finally {
+    clearInterval(alive);
+    globalThis.fetch = real;
+  }
+});
+
 test('when every model fails the naming call throws', async () => {
   const g = gateway([{ status: 429 }, { status: 429 }, { status: 500 }]);
   try {

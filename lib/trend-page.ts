@@ -183,6 +183,16 @@ export function gateProblems(body: TrendPageBody, lang: string, others: Array<{ 
   return out;
 }
 
+/**
+ * Why a held page may not go live on its topic alone: the topic has left the region's keyword list,
+ * or the list could not be read (`null`). Live pages are exempt.
+ */
+export function topicProblems(status: TrendPageStatus, topic: string, listed: Set<string> | null): string[] {
+  if (status !== 'held') return [];
+  if (!listed) return ['keyword: the keyword list could not be read'];
+  return listed.has(topic) ? [] : ['keyword: the topic is no longer on the keyword list'];
+}
+
 /** A TikTok topic whose listings AliExpress already reports as selling may skip the week of readings. */
 export const fastLane = (body: TrendPageBody) =>
   body.source === 'tiktok' && body.listings.reduce((n, l) => n + (l.volume || 0), 0) >= FAST_LANE_MIN_ORDERS;
