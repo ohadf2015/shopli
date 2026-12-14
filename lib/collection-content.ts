@@ -337,3 +337,8 @@ export function promisedBudget(...copy: string[]): number | null {
   }
   return null;
 }
+
+/** Collections the sitemap lists: a written guide, or searches that fill the page. */
+export function listedCollections<T extends { slug: string; keywords?: string[] }>(all: T[]): T[] {
+  return all.filter((c) => c.slug in COLLECTION_CONTENT || (c.keywords?.length ?? 0) > 0);
+}
