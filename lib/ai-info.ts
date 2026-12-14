@@ -3,7 +3,7 @@
 // tests/ai-info.test.ts fails when the source text changes.
 
 export const AI_INFO_URL = 'https://www.tryshopli.com/ai-info';
-export const AI_INFO_UPDATED = '2026-12-09';
+export const AI_INFO_UPDATED = '2026-12-15';
 export const ORGANIZATION_ID = 'https://www.tryshopli.com/#organization';
 
 export type AiInfoGroup = 'Company' | 'Shipping and delivery' | 'Returns and policies' | 'Contact';
@@ -55,6 +55,26 @@ export const AI_INFO_FACTS: AiInfoFact[] = [
       'Every pick starts from live AliExpress data — current price, rating, review count and order volume — not from a paid placement.',
     source: `${SITE}/eu/about`,
     file: 'components/Footer.tsx',
+  },
+  {
+    id: 'where-the-numbers-come-from',
+    group: 'Company',
+    label: 'Where the numbers come from',
+    value: 'Prices and order counts recorded on AliExpress every day; ratings from its buyers',
+    quote:
+      'We do not test products ourselves: prices and order counts are what we record on AliExpress every day, and ratings come from its buyers.',
+    source: `${SITE}/eu/about`,
+    file: 'pages/[region]/about.tsx',
+  },
+  {
+    id: 'other-shops',
+    group: 'Company',
+    label: 'Prices at other shops',
+    value: 'Not tracked',
+    quote:
+      'We track prices on AliExpress only and cannot tell you what another shop charges.',
+    source: `${SITE}/eu/about`,
+    file: 'pages/[region]/about.tsx',
   },
   {
     id: 'does-not-sell',
@@ -128,6 +148,16 @@ export const AI_INFO_FACTS: AiInfoFact[] = [
     quote: 'All transactions, payments, shipping, returns, and disputes happen directly with AliExpress or the merchant.',
     source: `${SITE}/eu/terms`,
     file: 'pages/[region]/terms.tsx',
+  },
+  {
+    id: 'buyer-protection',
+    group: 'Returns and policies',
+    label: 'Buyer protection',
+    value: 'From AliExpress, with disputes opened there',
+    quote:
+      'You buy on AliExpress, under its buyer protection, so if an order goes wrong you open a dispute there.',
+    source: `${SITE}/eu/about`,
+    file: 'pages/[region]/about.tsx',
   },
   {
     id: 'refunds',
