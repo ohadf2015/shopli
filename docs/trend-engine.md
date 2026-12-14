@@ -4,7 +4,7 @@ Shopli writes buying guides on its own about products that are just starting to 
 
 ## The loop
 
-1. **Spot** (`/api/cron/google-trends` and `/api/cron/trend-sources`, daily). Both read Google's public "Trending now" RSS feed (`https://trends.google.com/trending/rss?geo=XX`) for each country the radar scans, with no cookie and no explore API call. A feed term that contains a scan-list keyword gives that keyword a reading in `trend_signals`; a keyword that appears after two or more days without it is marked `starting`. A feed term or assistant-landing phrase that looks like a product search, and that AliExpress has at least three listings naming, is added to the scan list (`trend_keywords`). The RSS feed names fewer products than the old rising-searches lists, so sales speed from `product_volume_snapshots` carries more of the ranking.
+1. **Spot** (`/api/cron/google-trends` and `/api/cron/trend-sources`, daily). Both read Google's public "Trending now" RSS feed (`https://trends.google.com/trending/rss?geo=XX`) for each country with a feed, with no cookie and no explore API call. A feed term that contains a scan-list keyword gives that keyword a reading in `trend_signals`; a keyword that appears after two or more days without it is marked `starting`. A feed term that the model reads as a product search (not a person, film, game or news story), and that AliExpress has at least three listings naming, is added to that country's scan list (`trend_keywords`). Stored feed terms are asked again each day and dropped when they fail. Assistant landings add product types (below). A keyword ranks only in the regions it was added for, and one taken off the list stops ranking on its old readings. The RSS feed names fewer products than the old rising-searches lists, so sales speed from `product_volume_snapshots` carries more of the ranking.
 2. **Rank** (`lib/trend-radar.ts`). Per region, each topic scores on: search starting or rising, listings selling faster this week than last (`product_volume_snapshots`), and a buyer boost from our own buy clicks and orders over 28 days (`affiliate_clicks`, `affiliate_orders`, plus clicks out of each engine guide). A topic with no visitor history is neutral, so a new trend is not held back. See it at `GET /api/admin/trend-radar` (header `x-admin-token`).
 3. **Write** (`/api/cron/trend-articles`, daily 06:20 UTC). For the best unwritten topic per region, up to two a run: the top listings by orders that pass the featured gate, their star counts and up to 20 written reviews each. The model (`TREND_ARTICLE_MODEL`, default `anthropic/claude-sonnet-5.5` on the Vercel AI Gateway) gets only those facts.
 4. **Check** (`checkDraft` in `lib/trend-article.ts`). A draft is rejected when it states a number we did not measure, makes a claim we cannot check (guaranteed, non-toxic, "we tested"), names another shop, contains a link, quotes words no buyer wrote, is in the wrong language, or is thin (under three sections, three FAQ answers or three compared listings). Prices, star histograms and "N of M reviews" counts are filled in from the facts, never from the model.
@@ -21,11 +21,11 @@ Shopli writes buying guides on its own about products that are just starting to 
 
 One page per product type that is selling faster or being searched for right now, at `/{region}/trend/{slug}`, with a hub at `/{region}/trend`. It is the popcorn pens page generalised: same layout and top-pick rule (`lib/trend-pick.ts`), built from our own recorded data. No model writes the page text; a model is only used to name the product type in languages other than English.
 
-**Regions**: the seven the radar scans (us, uk, de, il, fr, es, it).
+**Regions**: us, uk, de, il, fr, es, it and eu. Visitors from countries without their own region (Sweden, Australia, Hungary) land on `/eu`. No Google feed covers it, so its topics come from landings, TikTok and our own sales readings, under the keyword geo `EU`.
 
 **Where topics come from**, best first:
 
-- assistant landings (the ChatGPT-landing watch in `/api/cron/trend-sources`);
+- assistant landings: `/api/cron/trend-sources` has the model name the product type of the 120 most-visited landed listings in one call. A type needs two landed products and three listings naming it, and goes only to the regions its landings came to, up to six per region. Each run replaces the previous set;
 - radar topics marked `write`;
 - radar topics marked `watch`.
 
@@ -36,6 +36,10 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 - `/api/cron/hot-products` reads the country-wide hot list, the featured promo pools (Hot Product, Best Seller, weekly deals, New Arrival) and the hot list inside the few busiest featured categories, rotated by day (`lib/hot-sweep.ts`);
 - the "Trending now" RSS feed (above);
 - YouTube's most popular videos per country, only with `TREND_YOUTUBE=1` and `YOUTUBE_API_KEY` set (`lib/youtube-trends.ts`). Off by default, since the key is a new secret.
+
+**Model calls**: every AI Gateway call tries several models in turn, since the free tier answers 5 requests a minute per model. An answer that misses any item counts as no answer. When no model answers, `trend-sources` keeps the stored keywords, logs `[TREND-SOURCES] FAILED` and returns 502; after two days without landing keywords the daily email says so.
+
+**Daily rate**: `medianDailyRate` (`lib/daily-rate.ts`) is never negative. AliExpress's order count falls for many listings, and falls stay in the median: leaving them out would print sales for a listing whose count is going down.
 
 **Quality gates** (`gateProblems` in `lib/trend-page.ts`). A page is indexable only when all hold:
 

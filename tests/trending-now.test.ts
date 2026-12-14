@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { landingPhrases, listingsNaming, looksLikeProduct, parseTrendingRss, trendingTerm } from '../lib/trending-now';
+import { landingPhrases, landingTypes, listingsNaming, listingTypeContent, looksLikeProduct, parseTrendingRss, trendingTerm } from '../lib/trending-now';
+import { askProductTypes, completeAnswers } from '../lib/name-types';
 
 const RSS = `<rss><channel><title>Daily Search Trends</title>
 <item><title>i&apos;m a celeb</title><ht:approx_traffic>2,000+</ht:approx_traffic></item>
@@ -36,4 +37,69 @@ test('landing phrases need two products and cover each cluster once', () => {
     { id: '5', title: '30*60cm Electric Heating Pad' },
   ]);
   assert.deepEqual(phrases, ['heated vest', 'human hair']);
+});
+
+test('landing types need two products and go only to the geos that landed', () => {
+  const p = (id: string, region: string, type: string) => ({ id, region, title: `${type} ${id}`, type });
+  const types = landingTypes([
+    p('1', 'eu', 'ai voice robot'),
+    p('2', 'eu', 'ai voice robot'),
+    p('3', 'us', 'ai voice robot'),
+    p('4', 'fr', 'heated vest'),
+    p('5', 'es', 'heated vest'),
+    p('6', 'uk', 'cable organizer'),
+    p('7', 'uk', ''),
+    p('8', 'ru', 'nose trimmer'),
+    p('9', 'ru', 'nose trimmer'),
+  ]);
+  assert.deepEqual(types.map(({ type, geos }) => ({ type, geos })), [
+    { type: 'ai voice robot', geos: ['EU', 'US'] },
+    { type: 'heated vest', geos: ['ES', 'FR'] },
+  ]);
+});
+
+test('one busy region does not use up the other regions’ landing keywords', () => {
+  const busy = ['a', 'b', 'c'].flatMap((t) => [1, 2, 3].map((n) => ({ id: `${t}${n}`, region: 'eu', title: t, type: `type ${t}` })));
+  const quiet = [1, 2].map((n) => ({ id: `q${n}`, region: 'uk', title: 'q', type: 'type q' }));
+  const types = landingTypes([...busy, ...quiet], 2);
+  assert.deepEqual(types.map((t) => [t.type, t.geos]), [['type a', ['EU']], ['type b', ['EU']], ['type q', ['GB']]]);
+});
+
+test('a naming reply with a missing or malformed answer is no reply, not "no products"', () => {
+  assert.deepEqual(completeAnswers('```json\n{"1": "Heated Gloves", "2": ""}\n```', 2), ['heated gloves', '']);
+  assert.deepEqual(completeAnswers('["heated gloves", ""]', 2), ['heated gloves', '']);
+  assert.equal(completeAnswers('{"1": "heated gloves"}', 2), null);
+  assert.equal(completeAnswers('["heated gloves"]', 2), null);
+  assert.equal(completeAnswers('{"1": "heated gl', 1), null);
+  assert.equal(completeAnswers('', 1), null);
+});
+
+const gateway = (answers: Array<{ status: number; text?: string }>) => {
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: any) => {
+    asked.push(JSON.parse(init.body).model);
+    const a = answers[asked.length - 1];
+    return new Response(JSON.stringify(a.text ? { choices: [{ message: { content: a.text } }] } : { error: { message: 'rate limited' } }), { status: a.status });
+  }) as any;
+  return { asked, restore: () => { globalThis.fetch = real; } };
+};
+
+test('a rate-limited or short model answer moves to the next model', async () => {
+  const g = gateway([{ status: 429 }, { status: 200, text: '{"1": "heated gloves"}' }, { status: 200, text: '{"1": "heated gloves", "2": "lace front wig"}' }]);
+  try {
+    assert.deepEqual(await askProductTypes(listingTypeContent(['a', 'b']), 2, 'k'), ['heated gloves', 'lace front wig']);
+    assert.equal(new Set(g.asked).size, 3);
+  } finally {
+    g.restore();
+  }
+});
+
+test('when every model fails the naming call throws', async () => {
+  const g = gateway([{ status: 429 }, { status: 429 }, { status: 500 }]);
+  try {
+    await assert.rejects(askProductTypes(listingTypeContent(['a']), 1, 'k'), /naming failed/);
+  } finally {
+    g.restore();
+  }
 });

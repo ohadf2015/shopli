@@ -6,11 +6,10 @@
 import { getRegion } from './regions';
 import { coverageList, radarFor } from './trend-engine';
 import { coveredBy } from './trend-radar';
-import { landedProducts } from './trend-store';
 import { GEO_REGION } from './trend-radar';
 import { submitIndexNow } from './indexnow';
 import { SITE_URL } from './seo';
-import { landingPhrases, looksLikeProduct } from './trending-now';
+import { looksLikeProduct } from './trending-now';
 import { buildTrendBody } from './trend-page-build';
 import { listTrendPages, saveTrendPage, type StoredTrendPage } from './trend-page-store';
 import { gateProblems, isDue, nextStatus, orderCandidates, roomLeft, trendSlug, type TrendPageStatus } from './trend-page';
@@ -107,10 +106,4 @@ async function settleRegion(
     await settle(null, trendSlug(c.topic), c.topic, c.source).catch((e) => console.warn('[trend-pages] new', c.topic, String(e).slice(0, 160)));
   }
   return out;
-}
-
-/** Phrases shared by product pages assistants sent visitors to in the last two weeks. */
-export async function landedTopics(sql: any): Promise<string[]> {
-  const landed = await landedProducts(sql).catch(() => []);
-  return landingPhrases(landed).filter((p) => looksLikeProduct(p, new Set()));
 }

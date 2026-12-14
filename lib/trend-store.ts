@@ -74,18 +74,30 @@ export async function recordLanding(sql: any, region: string, productId: string,
     ON CONFLICT (product_id, region, source, landed_on) DO UPDATE SET n = assistant_landings.n + 1`;
 }
 
-/** Products assistants sent visitors to in the last two weeks, with a saved title. Empty until the first landing. */
-export async function landedProducts(sql: any, days = 14): Promise<Array<{ id: string; title: string }>> {
-  const rows: Array<{ product_id: string; title: string }> = await sql`
-    SELECT DISTINCT ON (l.product_id) l.product_id, c.body->>'title' AS title
+/** Products assistants sent visitors to in the last two weeks, most visits first, with a saved title. Throws when the read fails, so an outage is not read as no landings. */
+export async function landedProducts(sql: any, days = 14, limit = 120): Promise<Array<{ id: string; region: string; title: string }>> {
+  const rows: Array<{ product_id: string; region: string; title: string }> = await sql`
+    SELECT l.product_id, l.region, min(c.body->>'title') AS title
     FROM assistant_landings l JOIN product_copies c ON c.product_id = l.product_id AND c.region = l.region
-    WHERE l.landed_on > CURRENT_DATE - ${days}::int`.then((r: any) => r, () => []);
-  return rows.filter((r) => r.title).map((r) => ({ id: r.product_id, title: r.title }));
+    WHERE l.landed_on > CURRENT_DATE - ${days}::int
+    GROUP BY l.product_id, l.region ORDER BY sum(l.n) DESC, l.product_id LIMIT ${limit}`;
+  return rows.filter((r) => r.title).map((r) => ({ id: r.product_id, region: r.region, title: r.title }));
 }
 
-export async function allKeywords(sql: any): Promise<string[]> {
-  const rows: Array<{ keyword: string }> = await sql`SELECT DISTINCT keyword FROM trend_keywords WHERE added_on >= CURRENT_DATE - 30`;
+/** Product types named from recent assistant landings in this region, stored by the trend-sources cron. */
+export async function landingKeywords(sql: any, region: string): Promise<string[]> {
+  const geo = Object.keys(GEO_REGION).find((g) => GEO_REGION[g] === region);
+  if (!geo) return [];
+  const rows: Array<{ keyword: string }> = await sql`
+    SELECT keyword FROM trend_keywords WHERE source = 'assistant-landing' AND geo = ${geo} AND added_on >= CURRENT_DATE - 2
+    ORDER BY added_on DESC, keyword`.then((r: any) => r, () => []);
   return rows.map((r) => r.keyword);
+}
+
+/** Keywords added for this region's geo in the last 30 days. */
+export async function regionKeywords(sql: any, region: string): Promise<string[]> {
+  const geo = Object.keys(GEO_REGION).find((g) => GEO_REGION[g] === region);
+  return geo ? discoveredKeywords(sql, geo, 500) : [];
 }
 
 /** Search readings for the last two weeks, with the days a keyword started. */

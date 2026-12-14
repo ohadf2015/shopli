@@ -141,6 +141,8 @@ export async function getPriceHistory(
 
 /** New products a visitor or agent can add to the daily record per day; past it, checks still answer but nothing new is tracked. */
 export const WATCH_NEW_PER_DAY = 300;
+/** Extra room for pages assistants sent visitors to, so a busy day of price checks never crowds them out. */
+export const WATCH_LANDED_PER_DAY = 300;
 
 let watchEnsured = false;
 async function ensureWatchedTable(sql: any): Promise<boolean> {
@@ -169,7 +171,8 @@ async function ensureWatchedTable(sql: any): Promise<boolean> {
 export async function watchProduct(
   region: string,
   product: { id: string; volume?: number; price?: number },
-  src: 'search' | 'id' = 'id'
+  src: 'search' | 'id' = 'id',
+  cap = WATCH_NEW_PER_DAY
 ): Promise<boolean> {
   const sql = db();
   if (!sql || !(await ensureWatchedTable(sql))) return false;
@@ -178,7 +181,7 @@ export async function watchProduct(
       INSERT INTO watched_products (product_id, region)
       SELECT ${product.id}, ${region}
       WHERE EXISTS (SELECT 1 FROM watched_products WHERE product_id = ${product.id} AND region = ${region})
-         OR (SELECT count(*) FROM watched_products WHERE added_on = CURRENT_DATE) < ${WATCH_NEW_PER_DAY}
+         OR (SELECT count(*) FROM watched_products WHERE added_on = CURRENT_DATE) < ${cap}
       ON CONFLICT (product_id, region) DO UPDATE SET checks = watched_products.checks + 1
       RETURNING product_id`;
     if (!rows.length) return false;
@@ -189,7 +192,7 @@ export async function watchProduct(
   }
 }
 
-/** Watched products with no reading yet today, oldest-checked first. */
+/** Watched products with no reading yet today: pages assistants sent visitors to in the last two weeks first, then most-checked. */
 export async function watchedDueToday(limit: number): Promise<Array<{ id: string; region: string }>> {
   const sql = db();
   if (!sql || !(await ensureWatchedTable(sql)) || !(await ensureTable(sql))) return [];
@@ -200,7 +203,10 @@ export async function watchedDueToday(limit: number): Promise<Array<{ id: string
       WHERE NOT EXISTS (
         SELECT 1 FROM product_volume_snapshots s
         WHERE s.product_id = w.product_id AND s.region = w.region AND s.seen_on = CURRENT_DATE AND s.price IS NOT NULL AND s.src = 'id')
-      ORDER BY w.checks DESC, w.added_on ASC
+      ORDER BY EXISTS (
+        SELECT 1 FROM assistant_landings a
+        WHERE a.product_id = w.product_id AND a.region = w.region AND a.landed_on > CURRENT_DATE - 14) DESC,
+        w.checks DESC, w.added_on ASC
       LIMIT ${limit}`;
     return rows.map((r) => ({ id: r.product_id, region: r.region }));
   } catch {

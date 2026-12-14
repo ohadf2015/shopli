@@ -197,7 +197,7 @@ test('the top pick skips listings with few written reviews, many low ratings or 
 });
 
 test('trend regions are the ones the radar scans, and each has full copy in its language', () => {
-  assert.ok(isTrendRegion('us') && isTrendRegion('il') && !isTrendRegion('eu'));
+  assert.ok(isTrendRegion('us') && isTrendRegion('il') && isTrendRegion('eu') && !isTrendRegion('ru'));
   for (const r of TREND_REGIONS) {
     const lang = getRegion(r).lang;
     assert.ok(TREND_LANGS.includes(lang), `${r} (${lang}) has trend page copy`);
@@ -260,7 +260,7 @@ test('the sitemap lists live pages only, and the hub once it has three', () => {
   assert.deepEqual(two.map((u) => u.loc.replace(/^https?:\/\/[^/]+/, '')), ['/us/trend/a', '/us/trend/b']);
   const three = trendSitemapUrls('us', [page('a'), page('b'), page('c')]);
   assert.equal(three[0].loc.replace(/^https?:\/\/[^/]+/, ''), '/us/trend');
-  assert.deepEqual(trendSitemapUrls('eu', [page('a', 'eu')]), []);
+  assert.deepEqual(trendSitemapUrls('ru', [page('a', 'ru')]), []);
 });
 
 test('a TikTok topic whose listings already sell skips the week of readings; others do not', () => {

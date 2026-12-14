@@ -181,3 +181,10 @@ test('only shopping phrases rising 3x or more are added to the scan', () => {
   assert.equal(worthScanning('needoh', 150, known), false);
   assert.equal(worthScanning('best christmas gifts 2026', 900, known), false);
 });
+
+test('a keyword taken off the list stops ranking on its old search readings', () => {
+  const search = [{ geo: 'US', keyword: 'jack black', level: 1, growth: 2, starting: true, seenOn: '2026-12-12' }];
+  const rank = (topics: string[]) => rankTopics({ region: 'us', topics, search, sales: [], buyers: [], coverage: [] }).map((t) => t.topic);
+  assert.deepEqual(rank(['jack black']), ['jack black']);
+  assert.deepEqual(rank(TOPICS), []);
+});
