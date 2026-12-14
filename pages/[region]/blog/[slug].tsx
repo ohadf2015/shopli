@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Header from '../../../components/Header';
 import PageCouponsRow from '../../../components/PageCouponsRow';
 import { couponsForPage } from '../../../lib/coupon-topics';
-import { couponNote } from '../../../lib/coupon-view';
+import { withCouponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
@@ -203,7 +203,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
         region={region as RegionCode}
         path={`/blog/${p.slug}`}
         title={title}
-        description={pageCoupons ? `${description} ${couponNote(pageCoupons.coupons.length)}` : description}
+        description={withCouponNote(description, pageCoupons?.coupons.length || 0)}
         ogType="article"
         image={hero}
         articlePublishedTime={p.publishDate}

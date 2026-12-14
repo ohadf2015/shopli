@@ -18,7 +18,7 @@ import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { comparisonServes, getComparison } from '../../../lib/comparisons';
 import PageCouponsRow from '../../../components/PageCouponsRow';
 import { couponsForPage } from '../../../lib/coupon-topics';
-import { couponNote } from '../../../lib/coupon-view';
+import { withCouponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
@@ -166,7 +166,7 @@ export default function CollectionPage({ region, config, collection, content, se
         region={region as RegionCode}
         path={`/collection/${collection.slug}`}
         title={title}
-        description={pageCoupons ? `${description} ${couponNote(pageCoupons.coupons.length)}` : description}
+        description={withCouponNote(description, pageCoupons?.coupons.length || 0)}
         image={ogImage}
         ogType="product"
         noindex={noindex}
