@@ -23,6 +23,30 @@ export function fromOurPage(headers: { referer?: string; host?: string; 'sec-fet
   }
 }
 
+type FetchHeaders = { referer?: string; 'sec-fetch-mode'?: string | string[]; 'sec-fetch-user'?: string | string[]; 'sec-purpose'?: string | string[]; purpose?: string | string[] };
+
+/**
+ * True when a person's browser opened the buy link. Every current browser sends
+ * Fetch Metadata on https, so a request with no Sec-Fetch-Mode is a script or a
+ * link checker, whatever user agent it claims. A navigation also needs a click
+ * (Sec-Fetch-User) or a page it came from (Referer): a crawler that loads every
+ * href it scraped from a page sends neither. Prefetches never count.
+ */
+export function personFollowedLink(headers: FetchHeaders): boolean {
+  if (headers['sec-fetch-mode'] !== 'navigate') return false;
+  if (/prefetch|prerender/i.test(String(headers['sec-purpose'] ?? headers.purpose ?? ''))) return false;
+  return headers['sec-fetch-user'] === '?1' || !!headers.referer;
+}
+
+/**
+ * Whether /api/go should record an offsite affiliate_click. An assistant acting for
+ * a person and a link we shared with a `src` (Telegram, the agent API) count as
+ * they are; anything else has to look like a person's click (personFollowedLink).
+ */
+export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: string | null; src: string | null }): boolean {
+  return !!opts.agent || !!opts.src || personFollowedLink(headers);
+}
+
 /** A buy link followed from outside our pages: no page script runs, so the redirect itself records the affiliate_click. */
 export function offsiteClickEvents(c: OffsiteClick, now = new Date()) {
   const distinctId = randomUUID();
