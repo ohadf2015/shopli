@@ -261,7 +261,7 @@ const runRegion = async (page: Record<string, unknown>, keywords: string[] | Err
   let calls = 0;
   const sql = async (parts: TemplateStringsArray, ...v: any[]) => {
     const q = parts.join('?');
-    if (q.includes('SELECT * FROM trend_pages')) return [{ slug: 'electric-hair', region: 'us', topic: 'electric hair', body: body(), problems: [], live_on: null, ...page }];
+    if (q.includes('SELECT * FROM trend_pages')) return [{ slug: 'heated-socks', region: 'us', topic: 'heated socks', body: body(), problems: [], live_on: null, ...page }];
     if (q.includes('SELECT keyword FROM trend_keywords') && q.includes('LIMIT')) {
       if (keywords instanceof Error) throw keywords;
       return keywords.map((keyword) => ({ keyword }));
@@ -297,15 +297,17 @@ test('a held page stays held, untouched, when the keyword list cannot be read', 
 
 test('a held page on the list is re-read, by seed or by keyword', async () => {
   const held = { status: 'held', created_on: daysAgo(5), refreshed_on: daysAgo(1) };
-  assert.ok((await runRegion(held, ['electric hair'])).calls > 0);
+  assert.ok((await runRegion(held, ['heated socks'])).calls > 0);
   assert.ok((await runRegion({ ...held, slug: 'hair-trimmer', topic: 'hair trimmer' }, [])).calls > 0);
 });
 
 test('a live page is judged on its gates, not on the keyword list', async () => {
   const live = { status: 'live', created_on: daysAgo(40), live_on: daysAgo(20) };
   assert.deepEqual(await runRegion({ ...live, refreshed_on: daysAgo(1) }, []), { saved: [], calls: 0 });
-  assert.deepEqual(topicProblems('live', 'electric hair', new Set()), []);
-  assert.deepEqual(topicProblems('live', 'electric hair', null), []);
+  assert.deepEqual(topicProblems('live', 'beanie', new Set()), []);
+  assert.deepEqual(topicProblems('live', 'beanie', null), []);
+  const fragment = await runRegion({ ...live, slug: 'electric-hair', topic: 'electric hair', refreshed_on: daysAgo(1) }, ['electric hair']);
+  assert.deepEqual([fragment.calls, fragment.saved.map((p) => p.status)], [0, ['retired']]);
   assert.ok((await runRegion({ ...live, refreshed_on: daysAgo(8) }, [])).calls > 0);
 });
 

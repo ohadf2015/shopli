@@ -183,11 +183,14 @@ export function gateProblems(body: TrendPageBody, lang: string, others: Array<{ 
   return out;
 }
 
+const NOT_A_PRODUCT = new Set(['electric hair']);
+
 /**
  * Why a held page may not go live on its topic alone: the topic has left the region's keyword list,
- * or the list could not be read (`null`). Live pages are exempt.
+ * or the list could not be read (`null`). Live pages are exempt, unless the topic names no product.
  */
 export function topicProblems(status: TrendPageStatus, topic: string, listed: Set<string> | null): string[] {
+  if (NOT_A_PRODUCT.has(topic)) return ['keyword: the topic does not name a product'];
   if (status !== 'held') return [];
   if (!listed) return ['keyword: the keyword list could not be read'];
   return listed.has(topic) ? [] : ['keyword: the topic is no longer on the keyword list'];
