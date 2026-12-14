@@ -1,19 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { confirmedEmpty } from '../lib/api-cache';
+import { answeredWithout } from '../lib/api-cache';
 
 const DETAIL = 'aliexpress.affiliate.productdetail.get';
 const body = (method: string, resp_result: unknown) => ({ [`${method.replace(/\./g, '_')}_response`]: { resp_result } });
 const EMPTY = (method: string) => body(method, { resp_code: 200, result: { current_record_count: 0, products: {} } });
+// What product.query really sends for a listing that is gone: some other product, and millions of matches.
+const UNRELATED = (method: string) => body(method, { resp_code: 200, result: { total_record_count: 13805560, products: { product: [{ product_id: 999, product_title: 'Brooch', target_sale_price: '3' }] } } });
 
-test('only an answered "no such product" counts as empty', () => {
-  assert.equal(confirmedEmpty(EMPTY(DETAIL)), true);
-  assert.equal(confirmedEmpty(body('aliexpress.affiliate.product.query', { resp_code: 405, resp_msg: 'The result is empty' })), true);
-  assert.equal(confirmedEmpty({}), false);
-  assert.equal(confirmedEmpty(null), false);
-  assert.equal(confirmedEmpty({ error_response: { code: 'ApiCallLimit' } }), false);
-  assert.equal(confirmedEmpty(body(DETAIL, { resp_code: 500 })), false);
-  assert.equal(confirmedEmpty(body(DETAIL, { resp_code: 200, result: { products: { product: [{ product_id: 1 }] } } })), false);
+test('only an answer that leaves the listing out counts as gone', () => {
+  assert.equal(answeredWithout(EMPTY(DETAIL), '1'), true);
+  assert.equal(answeredWithout(body('aliexpress.affiliate.product.query', { resp_code: 405, resp_msg: 'The result is empty' }), '1'), true);
+  assert.equal(answeredWithout({}, '1'), false);
+  assert.equal(answeredWithout(null, '1'), false);
+  assert.equal(answeredWithout({ error_response: { code: 'ApiCallLimit' } }, '1'), false);
+  assert.equal(answeredWithout(body(DETAIL, { resp_code: 500 }), '1'), false);
+  assert.equal(answeredWithout(body(DETAIL, { resp_code: 200, result: { products: { product: [{ product_id: 1 }] } } }), '1'), false);
+  assert.equal(answeredWithout(UNRELATED('aliexpress.affiliate.product.query'), '1'), true);
 });
 
 // A second function instance: same database, empty memory.
@@ -76,9 +79,13 @@ test('card price checks remember a gone listing; the product page still asks, an
       assert.equal(misses(), 1, `${why} is not remembered`);
     }));
 
+    replies.set('30', (m) => (m === DETAIL ? EMPTY(m) : UNRELATED(m)));
+    assert.deepEqual(await check('30', { offerOnly: true }), []);
+    assert.equal(misses(), 2, 'an unrelated product in the fallback means gone too');
+
     const back = (m: string) => body(m, { resp_code: 200, result: { products: { product: [{ product_id: 20, product_title: 'Lamp', target_sale_price: '9.50', promotion_link: 'https://s.click.aliexpress.com/e/x' }] } } });
     await check('20', { offerOnly: true });
-    assert.equal(misses(), 2);
+    assert.equal(misses(), 3);
     replies.set('20', back);
     const page = await check('20');
     assert.equal(page[0]?.price, 9.5, 'the product page sees a returning listing at once');

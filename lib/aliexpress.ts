@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { rankForFeature } from './quality';
 import { waitUntil } from '@vercel/functions';
-import { cacheKey, confirmedEmpty, missKey, readApiCache, writeApiCache, writeApiMiss } from './api-cache';
+import { answeredWithout, cacheKey, missKey, readApiCache, writeApiCache, writeApiMiss } from './api-cache';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
 import { keepLinkable, keepLinkableWithin } from './linkable';
@@ -599,7 +599,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       return miss && KNOWN_MISS;
     } : undefined);
     if (data === KNOWN_MISS) return [];
-    detailEmpty = confirmedEmpty(data);
+    detailEmpty = answeredWithout(data, productIds);
     const result = data?.aliexpress_affiliate_productdetail_get_response?.resp_result?.result;
     const products = result?.products?.product || result?.ae_item_list || [];
     const list = Array.isArray(products) ? products : products ? [products] : [];
@@ -631,7 +631,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       ship_to_country: cfg.shipToCountry,
       page_size: String(cleanIds.length),
     });
-    if (askedKey && detailEmpty && confirmedEmpty(data)) await writeApiMiss(askedKey);
+    if (askedKey && detailEmpty && answeredWithout(data, productIds)) await writeApiMiss(askedKey);
     const result = data?.aliexpress_affiliate_product_query_response?.resp_result?.result;
     const products = result?.products?.product || [];
     const list = Array.isArray(products) ? products : [];
