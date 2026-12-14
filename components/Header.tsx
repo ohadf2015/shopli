@@ -312,9 +312,14 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           )}
 
           {currentRegion === 'il' && (
-            <Link href="/il/aliexpress-deals" className="hdr-link">
-              מבצעים השבוע
-            </Link>
+            <>
+              <Link href="/il/coupons" className="hdr-link">
+                קופונים
+              </Link>
+              <Link href="/il/aliexpress-deals" className="hdr-link">
+                מבצעים השבוע
+              </Link>
+            </>
           )}
 
           <Link href={`/${currentRegion}/compare`} className="hdr-link">
@@ -502,6 +507,15 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             </Link>
           )}
 
+          {currentRegion === 'il' && (
+            <Link
+              href="/il/coupons"
+              className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
+              onClick={() => setMenuOpen(false)}
+            >
+              קופונים שעובדים בישראל
+            </Link>
+          )}
           {currentRegion === 'il' && (
             <Link
               href="/il/aliexpress-deals"

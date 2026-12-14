@@ -16,6 +16,9 @@ import { getMoodBoard } from '../../../lib/moodboards';
 import { themeForCollection, themeName as themeLabel } from '../../../lib/collection-themes';
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { comparisonServes, getComparison } from '../../../lib/comparisons';
+import PageCouponsRow from '../../../components/PageCouponsRow';
+import { couponsForPage } from '../../../lib/coupon-topics';
+import { couponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
@@ -57,7 +60,7 @@ const PICKS_TITLE: Record<string, (name: string, n: number, from: string) => str
   ru: (name, n, from) => `${name}: ${n} лучших товаров с AliExpress от ${from}`,
 };
 
-export default function CollectionPage({ region, config, collection, content, sections, rtl, noindex, byline, error, related }: any) {
+export default function CollectionPage({ region, config, collection, content, sections, rtl, noindex, byline, error, related, pageCoupons }: any) {
   const [sort, setSort] = useState<SortKey>('default');
   if (error) {
     return (
@@ -163,7 +166,7 @@ export default function CollectionPage({ region, config, collection, content, se
         region={region as RegionCode}
         path={`/collection/${collection.slug}`}
         title={title}
-        description={description}
+        description={pageCoupons ? `${description} ${couponNote(pageCoupons.coupons.length)}` : description}
         image={ogImage}
         ogType="product"
         noindex={noindex}
@@ -281,6 +284,8 @@ export default function CollectionPage({ region, config, collection, content, se
             </div>
           </section>
         ))}
+
+        {pageCoupons && <PageCouponsRow {...pageCoupons} placement="collection" />}
 
         {content?.faq && (
           <section className="py-8">
@@ -436,6 +441,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
         noindex,
         byline: content ? collectionByline(content.published, lang) : null,
         related: buildRelated(slug, region, lang),
+        pageCoupons: couponsForPage(region, slug),
         error: null,
       },
     };

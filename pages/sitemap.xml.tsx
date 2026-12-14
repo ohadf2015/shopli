@@ -11,6 +11,8 @@ import { capped } from '../lib/api-cache';
 import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
+import { liveCoupons } from '../lib/coupons';
+import { COUPONS_MIN_INDEXED, COUPONS_PATH, lastCheck } from '../lib/coupon-view';
 import { liveTrendPagesForSitemap, trendSitemapUrls } from '../lib/trend-page-sitemap';
 import { listIndexableProductPages } from '../lib/index-pages';
 import { SALE_REPORT } from '../lib/sale-report';
@@ -231,6 +233,10 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         urls.push({ loc: `${SITE_URL}/${region}/weekly/${d}`, changefreq: 'yearly', priority: 0.4, lastmod: d });
       }
     }
+  }
+
+  if (liveCoupons('IL').length >= COUPONS_MIN_INDEXED) {
+    urls.push({ loc: `${SITE_URL}${COUPONS_PATH}`, changefreq: 'daily', priority: 0.9, lastmod: lastCheck(liveCoupons('IL')) });
   }
 
   // Israel weekly AliExpress deals page (Hebrew), rebuilt from the same weekly snapshots.
