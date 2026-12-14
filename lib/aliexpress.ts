@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { rankForFeature } from './quality';
 import { waitUntil } from '@vercel/functions';
-import { cacheKey, readApiCache, writeApiCache } from './api-cache';
+import { cacheKey, confirmedEmpty, missKey, readApiCache, writeApiCache, writeApiMiss } from './api-cache';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
 import { keepLinkable, keepLinkableWithin } from './linkable';
@@ -101,7 +101,13 @@ function release(): void {
 const MAX_BACKGROUND_REFRESHES = 3;
 const refreshing = new Set<string>();
 
-async function callApi(params: Record<string, string>, attempts = 2): Promise<any> {
+function refreshBehind(key: string, refresh: () => Promise<unknown>): void {
+  if (refreshing.size >= MAX_BACKGROUND_REFRESHES || refreshing.has(key)) return;
+  refreshing.add(key);
+  waitUntil(refresh().catch(() => undefined).finally(() => refreshing.delete(key)));
+}
+
+async function callApi(params: Record<string, string>, attempts = 2, beforeLive?: (key: string) => Promise<any>): Promise<any> {
   // An empty tracking id is not sent at all, rather than signed as "".
   if (params.tracking_id === '') {
     const { tracking_id: _unset, ...rest } = params;
@@ -116,13 +122,10 @@ async function callApi(params: Record<string, string>, attempts = 2): Promise<an
   };
   if (stored?.fresh) return stored.body;
   if (stored) {
-    if (key && refreshing.size < MAX_BACKGROUND_REFRESHES && !refreshing.has(key)) {
-      refreshing.add(key);
-      waitUntil(refresh().catch(() => undefined).finally(() => refreshing.delete(key)));
-    }
+    if (key) refreshBehind(key, refresh);
     return stored.body;
   }
-  return refresh();
+  return (key && (await beforeLive?.(key))) || refresh();
 }
 
 async function callApiLive(params: Record<string, string>, attempts: number): Promise<any> {
@@ -559,16 +562,22 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
   };
 }
 
+const KNOWN_MISS = {};
+
 /**
  * Fetch products by AliExpress product IDs (for comparison pages).
  * Uses affiliate productdetail.get, falls back to product.query with product_ids.
  */
-export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean } = {}): Promise<SearchProduct[]> {
+export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; recheck?: boolean } = {}): Promise<SearchProduct[]> {
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
   if (cleanIds.length === 0) return [];
 
   const cfg = REGION_MAP[region] || REGION_MAP.eu;
   const productIds = cleanIds.join(',');
+  // One id only: AliExpress answers differently depending on which ids share the request.
+  const remembersMiss = Boolean(opts.offerOnly) && cleanIds.length === 1;
+  let askedKey = '';
+  let detailEmpty = false;
 
   // Prefer productdetail.get for accurate multi-product fetch
   try {
@@ -583,7 +592,14 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       target_language: cfg.language,
       target_currency: cfg.currency,
       ship_to_country: cfg.shipToCountry,
-    });
+    }, 2, remembersMiss ? async (key) => {
+      askedKey = key;
+      const miss = opts.recheck ? null : await readApiCache(missKey(key), 'aliexpress.affiliate.productdetail.get');
+      if (miss && !miss.fresh) refreshBehind(missKey(key), () => getProductsByIds(cleanIds, region, { offerOnly: true, recheck: true }));
+      return miss && KNOWN_MISS;
+    } : undefined);
+    if (data === KNOWN_MISS) return [];
+    detailEmpty = confirmedEmpty(data);
     const result = data?.aliexpress_affiliate_productdetail_get_response?.resp_result?.result;
     const products = result?.products?.product || result?.ae_item_list || [];
     const list = Array.isArray(products) ? products : products ? [products] : [];
@@ -615,6 +631,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       ship_to_country: cfg.shipToCountry,
       page_size: String(cleanIds.length),
     });
+    if (askedKey && detailEmpty && confirmedEmpty(data)) await writeApiMiss(askedKey);
     const result = data?.aliexpress_affiliate_product_query_response?.resp_result?.result;
     const products = result?.products?.product || [];
     const list = Array.isArray(products) ? products : [];

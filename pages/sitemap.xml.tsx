@@ -5,8 +5,9 @@ import { GetServerSideProps } from 'next';
 import { REGIONS } from '../lib/regions';
 import { cacheIfNotEmpty } from '../lib/cache';
 import { SITE_URL, getCollectionOgImage } from '../lib/seo';
-import { COLLECTION_CONTENT } from '../lib/collection-content';
-import { searchCollection, getFeaturedPromos } from '../lib/aliexpress';
+import { listedCollections } from '../lib/collection-content';
+import { getFeaturedPromos } from '../lib/aliexpress';
+import { capped } from '../lib/api-cache';
 import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
@@ -50,6 +51,8 @@ ${u.lastmod ? `    <lastmod>${u.lastmod}</lastmod>\n` : ''}    <changefreq>${u.c
   </url>`;
 }
 
+const READ_CAP_MS = 4000;
+
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const { getAllCollections } = await import('../lib/collections').catch(() => ({
     getAllCollections: () => [] as Array<{ slug: string; name?: Record<string, string>; image?: string }>,
@@ -74,33 +77,19 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const today = now.toISOString().split('T')[0];
   const regionCodes = Object.keys(REGIONS);
 
-  const collections = getAllCollections();
+  const collections = listedCollections(getAllCollections());
   const moodSlugs = getAllMoodboardSlugs();
   const compareSlugs = getAllComparisonSlugs();
+  // Time-boxed: a slow read leaves its pages out, and the route does not cache that.
+  const [promos, trendLive, products, blogPosts] = await Promise.all([
+    capped(getFeaturedPromos(), [], READ_CAP_MS),
+    capped(liveTrendPagesForSitemap(), [], READ_CAP_MS),
+    capped(listIndexableProductPages(), [], READ_CAP_MS),
+    Promise.all(regionCodes.map((region) => getBlogPostsForRegionLive(region))),
+  ]);
   // Between sales the page is a countdown and noindexes itself.
-  const saleLive =
-    activeCampaigns(parseCampaigns(await getFeaturedPromos().catch(() => []), now.getTime()), now.getTime()).length > 0;
+  const saleLive = activeCampaigns(parseCampaigns(promos, now.getTime()), now.getTime()).length > 0;
 
-  // Collect dynamic product IDs from all collections (AliExpress API)
-  // so PDP pages for live deal products appear in the sitemap.
-  // Also track which collections returned ≥1 product to filter the sitemap.
-  const dynamicProductIds = new Set<string>();
-  const collectionsWithProducts = new Set<string>();
-  const collectionsWithContent = new Set(Object.keys(COLLECTION_CONTENT));
-  const collectionDefs = getAllCollections().filter(
-    (c: any) => c.keywords && c.keywords.length > 0
-  );
-  await Promise.allSettled(
-    collectionDefs.map(async (coll: any) => {
-      const products = await searchCollection('il', [coll.keywords![0]], 4);
-      for (const p of products) {
-        if (p.id) {
-          dynamicProductIds.add(p.id);
-          collectionsWithProducts.add(coll.slug);
-        }
-      }
-    })
-  );
   const urls: SitemapUrl[] = [];
 
   // Top-level aggregated deals page (absorbs legacy smart-shopping-il equity via registrar 301s)
@@ -138,7 +127,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     });
   }
 
-  const trendLive = await liveTrendPagesForSitemap();
   // Regional homepages
   for (const region of regionCodes) {
     urls.push({
@@ -259,15 +247,10 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     urls.push({ loc: `${SITE_URL}/${region}${saleReportPath}`, changefreq: 'daily', priority: 0.8, lastmod: today > SALE_REPORT.saleTo ? SALE_REPORT.saleTo : today });
   }
 
-  // Collection pages — only include slugs that have either editorial content
-  // (always valuable regardless of product availability) or returned ≥1 product
-  // from the AliExpress API scan. This prevents soft-404 crawl waste.
+  // Collection pages
   for (const region of regionCodes) {
     const lang = REGIONS[region]?.lang || 'en';
     for (const coll of collections) {
-      if (!collectionsWithContent.has(coll.slug) && !collectionsWithProducts.has(coll.slug)) {
-        continue;
-      }
       const name =
         coll.name?.[lang] ||
         coll.name?.en ||
@@ -314,15 +297,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   }
 
   // Product detail pages: only those with real data that are the canonical page
-  // of their family (lib/index-policy.ts), in every region. The live-search ids
-  // gathered above no longer list a page on their own: an id found by one search
-  // says nothing about price history or a twin listing. Ended listings never go in.
-  // Time-boxed: a slow database leaves the sitemap without them, and the route
-  // does not cache that.
-  const products = await Promise.race([
-    listIndexableProductPages(),
-    new Promise<Awaited<ReturnType<typeof listIndexableProductPages>>>((resolve) => setTimeout(() => resolve([]), 4000)),
-  ]);
+  // of their family (lib/index-policy.ts), in every region. Ended listings never go in.
   for (const p of products) {
     if (!regionCodes.includes(p.region) || ENDED_PRODUCTS[p.productId]) continue;
     urls.push({
@@ -336,8 +311,8 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
   // Blog posts — per region, since a region-restricted post 404s elsewhere and
   // listing it for all nine would put eight dead URLs in the sitemap.
-  for (const region of regionCodes) {
-    for (const post of await getBlogPostsForRegionLive(region)) {
+  for (const [i, region] of regionCodes.entries()) {
+    for (const post of blogPosts[i]) {
       if (!blogPostNativeRegions(post as any).includes(region)) continue;
       const { slug, publishDate, updatedDate } = post;
       urls.push({
@@ -357,9 +332,9 @@ ${urls.map(buildUrlEntry).join('\n')}
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   // Fresh sitemap: revalidate hourly, serve stale for a day.
   // Do not send X-Robots-Tag here: sitemaps must be trusted by crawlers.
-  // A rate-limited sweep or a slow database yields a sitemap missing product URLs. Never cache
-  // that for an hour — a short sitemap tells Google the pages were removed.
-  cacheIfNotEmpty(res, dynamicProductIds.size > 0 && products.length > 0, 'public, s-maxage=3600, stale-while-revalidate=86400');
+  // A failed read yields a sitemap missing URLs. Never cache that for an hour:
+  // a short sitemap tells Google the pages were removed.
+  cacheIfNotEmpty(res, promos.length > 0 && trendLive.length > 0 && products.length > 0, 'public, s-maxage=3600, stale-while-revalidate=86400');
   res.write(xml);
   res.end();
 
