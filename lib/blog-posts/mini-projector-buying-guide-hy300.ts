@@ -131,8 +131,8 @@ With this little light the surface matters. A smooth matte white wall works. Tex
   keywords: ['mini projector', 'HY300 projector review', 'cheap projector buying guide', 'ANSI lumens explained', 'מקרן', 'מקרן ביתי', 'מקרן זול', 'מקרן HY300'],
   relatedProducts: [
     { name: 'HY300 Pro (720p)', label: { en: 'HY300 Pro (720p)', he: 'HY300 Pro (720p)' }, keyword: 'HY300 Pro projector', minPriceUsd: 30, titleIncludes: ['HY300'] },
-    { name: 'Native 1080p, autofocus', label: { en: 'Native 1080p, autofocus', he: '1080p מקורי, פוקוס אוטומטי' }, keyword: 'projector native 1080P autofocus', minPriceUsd: 90 },
-    { name: 'Projector screen', label: { en: 'Projector screen', he: 'מסך הקרנה' }, keyword: 'projector screen 100 inch foldable', minPriceUsd: 5 },
+    { name: 'Native 1080p, autofocus', label: { en: 'Native 1080p, autofocus', he: '1080p מקורי, פוקוס אוטומטי' }, keyword: 'projector native 1080P autofocus', minPriceUsd: 90, maxPriceUsd: 250, titleIncludes: ['1080p'], titleExcludes: ['hy300', 'screen', 'bag', 'stand', 'remote'] },
+    { name: 'Projector screen', label: { en: 'Projector screen', he: 'מסך הקרנה' }, keyword: 'projector screen 100 inch foldable', minPriceUsd: 5, titleIncludes: ['projector screen', 'projection screen'] },
     { name: 'Projector stand', label: { en: 'Projector stand', he: 'מעמד למקרן' }, keyword: 'projector stand tripod adjustable', minPriceUsd: 5, titleIncludes: ['projector', 'מקרן'] },
   ],
   relatedPosts: ['budget-streaming-setup-guide', 'smart-home-beginners-guide'],

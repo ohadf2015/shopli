@@ -163,9 +163,9 @@ Some goods need approval whatever they cost. The Ministry of Communications hand
   ],
   keywords: ['מכס אליאקספרס', 'מע״מ אליאקספרס', 'יבוא אישי פטור 75 דולר', 'כמה מכס משלמים על חבילה', 'מכס טמו', 'מס על הזמנות מטמו', 'temu israel customs tax', 'aliexpress israel customs', 'israel import vat threshold'],
   relatedProducts: [
-    { name: 'Under $75 Picks', label: { en: 'Gadgets under the threshold', he: 'גאדג׳טים מתחת לרף' }, keyword: 'best value gadgets under 20' },
-    { name: 'Phone Accessories', label: { en: 'Phone accessories', he: 'אביזרים לטלפון' }, keyword: 'phone accessories bundle' },
-    { name: 'Home Gadgets', label: { en: 'Home gadgets', he: 'גאדג׳טים לבית' }, keyword: 'home gadgets useful' },
+    { name: 'Earbuds', label: { en: 'Wireless earbuds', he: 'אוזניות אלחוטיות' }, keyword: 'QCY T13 ANC', maxPriceUsd: 60, titleIncludes: ['QCY T13'], titleExcludes: ['case for', 'cover', 'ear tips'] },
+    { name: 'USB-C cable', label: { en: 'USB-C charging cable', he: 'כבל טעינה USB-C' }, keyword: 'usb c to usb c cable 100w', maxPriceUsd: 20, titleIncludes: ['cable', 'כבל'], titleExcludes: ['adapter', 'organizer', 'hub', 'מתאם', 'מארגן', 'מגן'] },
+    { name: 'Smart plug', label: { en: 'Smart plug', he: 'שקע חכם' }, keyword: 'tuya wifi smart plug', maxPriceUsd: 30, plug: true, titleIncludes: ['smart plug', 'smart socket', 'שקע חכם', 'תקע חכם'], titleExcludes: ['power strip', 'camera', 'מצלמה', 'מפצל'] },
   ],
   relatedPosts: ['best-power-bank-guide-2026', 'best-dash-cam-70mai-guide'],
   publishDate: '2026-08-08',

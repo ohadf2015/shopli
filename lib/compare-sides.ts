@@ -94,7 +94,7 @@ export const COMPARE_SIDES: Record<string, [CompareSide, CompareSide]> = {
 const norm = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 const has = (title: string, words: string) => new RegExp(` ${norm(words).trim()}(e?s)? `).test(title);
 
-const PLUGS: Record<string, string[]> = { us: ['us', 'american'], uk: ['uk', 'british'], eu: ['eu', 'european', 'israel'], other: ['au', 'australian', 'new zealand', 'br', 'brazil', 'za'] };
+const PLUGS: Record<string, string[]> = { us: ['us', 'american'], uk: ['uk', 'british'], eu: ['eu', 'european', 'israel'], other: ['au', 'australian', 'new zealand', 'br', 'brazil', 'za', 'italy', 'italian', 'chile', 'swiss', 'switzerland', 'denmark', 'danish'] };
 
 /** False when the title names only another region's plug. */
 export function plugFits(title: string, region: string): boolean {
