@@ -1,5 +1,7 @@
 // Types, paths and wording shared with the browser. The checked codes themselves stay in lib/coupons.ts, on the server.
 
+import { clampDescription } from './seo';
+
 /**
  * Seller codes that AliExpress checkout accepted for a given country. The affiliate API hands out
  * codes without saying where they work, and checkout refuses many of them, so only a checked code is shown.
@@ -40,5 +42,11 @@ export const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(i
 const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 export const monthYear = (iso: string) => `${HE_MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 /** Sentence a page adds to its description when it shows checked codes. */
-export const couponNote = (n: number) => (n === 1 ? 'כולל קוד קופון שנבדק בישראל.' : `כולל ${n} קודי קופון שנבדקו בישראל.`);
+const couponNote = (n: number) => (n === 1 ? 'כולל קוד קופון שנבדק בישראל.' : `כולל ${n} קודי קופון שנבדקו בישראל.`);
+/** The description with the coupon sentence at its end, shortened first so search results do not cut the sentence off. */
+export const withCouponNote = (description: string, n: number) => {
+  if (!n) return description;
+  const note = couponNote(n);
+  return `${clampDescription(description, 158 - note.length)} ${note}`;
+};
 export const lastCheck = (list: CheckedCoupon[]) => list.map((c) => c.checkedOn).sort().pop() || '';

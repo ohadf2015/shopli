@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { agentCoupon, couponsMarkdown, isCheckedCode, isLiveCoupon, liveCoupons, orderCoupons } from '../lib/coupons';
-import { COUPON_KINDS, type CheckedCoupon } from '../lib/coupon-view';
+import { COUPON_KINDS, withCouponNote, type CheckedCoupon } from '../lib/coupon-view';
 import { couponsForPage } from '../lib/coupon-topics';
 import { checkedPromo } from '../lib/aliexpress';
 import checks from '../lib/coupon-checks.json';
@@ -56,4 +56,10 @@ test('a guide shows only codes for its own topic, and only in Israel', () => {
   assert.deepEqual(couponsForPage('il', 'best-wireless-earbuds-2026', NOW, all)?.coupons.map((x) => x.code), ['BUDS']);
   assert.equal(couponsForPage('il', 'pet-accessories-roundup', NOW, all), null);
   assert.equal(couponsForPage('us', 'best-wireless-earbuds-2026', NOW, all), null);
+});
+
+test('the coupon sentence survives the search result cut', () => {
+  const d = withCouponNote('מילה '.repeat(60), 3);
+  assert.ok(d.length <= 160 && d.endsWith('כולל 3 קודי קופון שנבדקו בישראל.'));
+  assert.equal(withCouponNote('קצר', 0), 'קצר');
 });

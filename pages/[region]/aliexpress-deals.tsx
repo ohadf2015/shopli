@@ -4,7 +4,7 @@ import Header from '../../components/Header';
 import SeoHead from '../../components/SeoHead';
 import PageCouponsRow from '../../components/PageCouponsRow';
 import { liveCoupons } from '../../lib/coupons';
-import { couponNote, type CheckedCoupon } from '../../lib/coupon-view';
+import { withCouponNote, type CheckedCoupon } from '../../lib/coupon-view';
 import { getRegion } from '../../lib/regions';
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd, SITE_URL } from '../../lib/seo';
 import { fmtInt, fmtMoney, formatDay, DROP_MIN_PCT } from '../../lib/weekly';
@@ -86,7 +86,7 @@ export default function IlWeeklyDealsPage({ page, tgChannel, coupons }: Props) {
 
   return (
     <>
-      <SeoHead region="il" path="/aliexpress-deals" title={title} description={coupons.length ? `${description} ${couponNote(coupons.length)}` : description} hreflang={false} noindex={!hasContent} jsonLd={jsonLd}>
+      <SeoHead region="il" path="/aliexpress-deals" title={title} description={withCouponNote(description, coupons.length)} hreflang={false} noindex={!hasContent} jsonLd={jsonLd}>
         <link rel="alternate" type="text/markdown" href={IL_DEALS_MD_PATH} />
       </SeoHead>
       <Header currentRegion="il" dir="rtl" />
