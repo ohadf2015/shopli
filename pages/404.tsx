@@ -120,6 +120,13 @@ export default function NotFound() {
   const t = COPY[config.lang || 'en'] || COPY.en;
   const isProduct = /\/product\//.test(path);
 
+  // _app reads the direction from the URL, which here may name no region.
+  useEffect(() => {
+    if (!visitorRegion) return;
+    document.documentElement.dir = config.direction;
+    document.documentElement.lang = config.lang;
+  }, [visitorRegion, config]);
+
   useEffect(() => {
     if (!visitorRegion) return;
     let cancelled = false;

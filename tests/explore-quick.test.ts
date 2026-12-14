@@ -145,11 +145,26 @@ test('gift thumbs: only products that pass the theme slot words, most ordered fi
 });
 
 test('gift thumbs: one match per loaded catalogue, over a bounded number of products', () => {
-  const camera = (id: string, volume: number) => ({ product_id: id, title: 'Retro digital camera', image_url: `${id}.jpg`, volume, price: 5 });
+  const NAMES: Record<string, string> = { a: 'Retro digital camera', b: 'CCD compact camera' };
+  const camera = (id: string, volume: number) => ({ product_id: id, title: NAMES[id], image_url: `${id}.jpg`, volume, price: 5 });
   const filler = Array.from({ length: GIFT_THUMBS_POOL }, (_, i) => ({ product_id: `f${i}`, title: 'Garden hose', image_url: 'h.jpg', volume: 1000, price: 5 }));
   const deep = [camera('a', 1), camera('b', 1), ...filler];
   assert.equal(catalogueThumbs(deep, 'us')['retro-cameras'], undefined, 'products below the cut are not read');
   assert.equal(catalogueThumbs(deep, 'us'), catalogueThumbs(deep, 'us'));
   assert.deepEqual(catalogueThumbs([camera('a', 2000), camera('b', 1500), ...filler], 'us')['retro-cameras'], ['a.jpg', 'b.jpg']);
   assert.deepEqual(catalogueThumbs(null, 'us'), {});
+});
+
+test('gift thumbs: a product stored under two listing ids shows once, and a closed theme holds back no products', () => {
+  const row = (product_id: string, title: string, photo: string, volume: number) => ({ product_id, title, image_url: `https://ae01.alicdn.com/kf/${photo}`, volume, price: 5 });
+  const rows = [
+    row('3256800000000001', 'Retro digital camera for kids with flash', 'A.jpg', 900),
+    row('1005000000000001', 'Retro digital camera for kids with flash', 'A.jpg', 890),
+    row('3', 'Retro digital camera kids flash new', 'B.jpg', 800),
+    row('4', 'CCD compact camera', 'C.jpg', 100),
+  ];
+  assert.deepEqual(giftThumbs(rows, 'us')['retro-cameras'], [rows[0].image_url, rows[3].image_url]);
+  const necklaces = [row('5', 'Custom name necklace', 'N.jpg', 9), row('6', 'Eternal rose gift box', 'R.jpg', 8)];
+  assert.equal(giftThumbs(necklaces, 'us', 4, new Date('2026-12-14')).valentines, undefined);
+  assert.equal(giftThumbs(necklaces, 'us', 4, new Date('2027-01-20')).valentines?.length, 2);
 });
