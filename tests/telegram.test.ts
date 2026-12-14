@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IL_CHANNEL_ABOUT, buildCouponPost, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
+import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildCouponPost, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
 import type { Pick, PickReason } from '../lib/picks';
 
 function pick(over: Partial<Pick> = {}): Pick {
@@ -86,4 +86,9 @@ test('captions stay under the Telegram photo caption limit', () => {
 
 test('the channel description fits what Telegram allows', () => {
   assert.ok(IL_CHANNEL_ABOUT.length <= 255);
+});
+
+test('only the old channel name and description are replaced', () => {
+  assert.deepEqual(staleChannelInfo({ title: 'עלי אקספרס דילים סודיים', description: 'דילים שווים של מציאות בלעדיות' }), { title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT });
+  assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'טקסט שלי' }), {});
 });
