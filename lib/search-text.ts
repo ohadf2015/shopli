@@ -7,6 +7,7 @@ export function foldWords(text: string): string[] {
     .replace(/ß/g, 'ss')
     .normalize('NFKD')
     .replace(/\p{M}|['’׳״"]/gu, '')
+    .replace(/בלוטו?ת(?=$|[^א-ת])/g, 'בלוטוס')
     .split(/[^\p{L}\p{N}]+/u)
     .filter((w) => w.length > 1 || /\p{N}/u.test(w));
 }
@@ -15,6 +16,9 @@ const STOP = new Set(
   foldWords(`for with and the of in to by from fur mit und der die das zum pour avec et de du des la le les une un para con y el los las per e di il lo da
     для с и в на от את של עם או גם`)
 );
+
+/** Words that say how a thing is sold, not what it is. */
+const FILLER = new Set(foldWords('set pack pcs kit new best cheap good סט חבילה חדש זול טוב'));
 
 /** A word without its plural or gender ending, so "gloves", "перчатки" and "כפפות" find "glove", "перчатка" and "כפפה". */
 export function stem(w: string): string {
@@ -200,8 +204,8 @@ export interface Match<T> {
 
 /**
  * Documents that hold every word of the search, best first: closest wording, then the thing itself
- * ahead of its accessories, then better-rated and more-ordered ones. With `loose`, a search of three
- * or more words that finds nothing may miss one of them.
+ * ahead of its accessories, then better-rated and more-ordered ones. With `loose`, a search that finds
+ * nothing is tried without words like "set", then, with three or more left, may miss one of them.
  */
 export function searchIndex<T extends SearchDoc>(ix: SearchIndex<T>, q: string, { limit = 20, loose = false } = {}): Match<T>[] {
   const words = queryWords(q);
@@ -240,7 +244,9 @@ export function searchIndex<T extends SearchDoc>(ix: SearchIndex<T>, q: string, 
 
   run(words, 0, 0);
   for (let i = 1; i < words.length; i++) run([...words.slice(0, i - 1), words[i - 1] + words[i], ...words.slice(i + 1)], 0, 0.03);
-  if (!best.size && loose && words.length > 2) run(words, 1, 0);
+  const core = words.filter((w) => !FILLER.has(w));
+  if (!best.size && loose && core.length && core.length < words.length) run(core, 0, 0.03);
+  if (!best.size && loose && core.length > 2) run(core, 1, 0);
 
   return [...best]
     .map(([doc, score]) => ({ doc: ix.docs[doc], score }))
