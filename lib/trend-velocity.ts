@@ -1,4 +1,4 @@
-import { PRICE_SERIES_START } from './verdict';
+import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { ttlMemo } from './memo';
 
 /**
@@ -125,7 +125,7 @@ export async function getPriceHistory(
         AND region = ${region}
         AND price IS NOT NULL
         AND seen_on >= CURRENT_DATE - ${windowDays}::int
-        AND seen_on >= ${PRICE_SERIES_START}::date
+        AND NOT (seen_on >= ${MISPRICED_FROM}::date AND seen_on < ${MISPRICED_UNTIL}::date)
       ORDER BY seen_on ASC`;
     const history = rows.map((r) => ({
       day: new Date(r.seen_on).toISOString().slice(0, 10),

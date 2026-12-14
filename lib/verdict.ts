@@ -35,9 +35,15 @@ export interface Verdict {
   spanDays: number;
 }
 
-// Snapshots switched from the search price to the product page's by-id price on
-// this day; outside the US the two differ by 50-90%, so older readings are not comparable.
+// First day of readings that count toward the sitemap's minimum and the November sale report.
 export const PRICE_SERIES_START = '2026-11-18';
+
+/**
+ * Days whose recorded prices were quoted without the buyer's country, so outside the US they ran well above
+ * what buyers paid. Readings before and after agree with the AliExpress page; `MISPRICED_UNTIL` itself is good.
+ */
+export const MISPRICED_FROM = '2026-11-18';
+export const MISPRICED_UNTIL = '2026-12-15';
 
 /** Fewer readings than this and the price story is too thin to judge. */
 export const MIN_READINGS = 5;

@@ -2,6 +2,7 @@
  * Database side of the trend pages. Fails open: without a database there are
  * no trend pages, and every route that reads them answers 404 or an empty hub.
  */
+import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import type { DayVolume } from './daily-rate';
 import { db } from './trend-store';
 import type { TrendPageBody, TrendPageStatus } from './trend-page';
@@ -100,7 +101,8 @@ export async function readTracked(sql: any, region: string, ids: string[]): Prom
   const out = new Map<string, Array<DayVolume & { price: number | null }>>();
   if (!ids.length) return out;
   const rows: Array<{ product_id: string; s: Array<[string, number, number | null]> }> = await sql`
-    SELECT product_id, json_agg(json_build_array(to_char(seen_on, 'YYYY-MM-DD'), volume, price) ORDER BY seen_on) AS s
+    SELECT product_id, json_agg(json_build_array(to_char(seen_on, 'YYYY-MM-DD'), volume,
+             CASE WHEN seen_on < ${MISPRICED_FROM}::date OR seen_on >= ${MISPRICED_UNTIL}::date THEN price END) ORDER BY seen_on) AS s
     FROM product_volume_snapshots
     WHERE region = ${region} AND product_id = ANY(${ids}::text[]) AND seen_on >= CURRENT_DATE - 30
     GROUP BY product_id`;

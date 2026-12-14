@@ -1,5 +1,5 @@
 import { passesQualityGate } from './quality';
-import { PRICE_SERIES_START } from './verdict';
+import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { ensureFeedProductsTable } from './feed-store';
 import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
 import { boostsFor, type Learned } from './discovery-learn';
@@ -204,7 +204,7 @@ export async function getPickCandidates(
   try {
     rows = await sql`
       SELECT s.product_id, s.seen_on, s.volume,
-             CASE WHEN s.seen_on >= ${PRICE_SERIES_START}::date THEN s.price END AS price,
+             CASE WHEN s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
              f.title, f.currency, f.image_url, f.rating, f.product_type, f.video_url
       FROM product_volume_snapshots s
       JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
