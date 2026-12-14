@@ -25,6 +25,8 @@ export const GIFT_THUMBS_MIN = 2;
 /** Matching runs on the request thread, so it reads only the most-ordered products of a catalogue that holds up to 9,400. */
 export const GIFT_THUMBS_POOL = 3000;
 
+const photoOf = (r: ThumbSource) => r.image_url.split('/').pop() as string;
+
 const byCatalogue = new WeakMap<ThumbSource[], Record<string, string[]>>();
 
 /** Thumbs for one loaded catalogue, matched once: the rows stay the same array until the hourly refresh. */
@@ -36,7 +38,7 @@ export function catalogueThumbs(rows: ThumbSource[] | null | undefined, region: 
 }
 
 /**
- * Most-ordered first; one product shows on one card only, also when it is stored under two listing ids;
+ * One picture from each section of the theme in turn, most-ordered first; one product shows on one card only, also when it is stored under two listing ids;
  * a theme with fewer than two pictures gets none.
  */
 export function giftThumbs(rows: ThumbSource[] | null | undefined, region: string, perTheme = GIFT_THUMBS_PER_THEME, date?: Date): Record<string, string[]> {
@@ -47,21 +49,22 @@ export function giftThumbs(rows: ThumbSource[] | null | undefined, region: strin
   const photos = new Set<string>();
   for (const theme of liveGiftThemes(date)) {
     const cap = priceCapFor(theme, region);
-    const images: string[] = [];
-    const titles: string[] = [];
-    for (const r of pool) {
-      const photo = r.image_url.split('/').pop() as string;
-      if (used.has(r.product_id) || photos.has(photo)) continue;
-      const fits = theme.slots.some((s) => slotMatches(r.title, s) && inCategory(r.category_path, s.cats));
-      if (!fits || !withinCap([r], cap).length) continue;
-      if (titles.some((t) => titleTokenOverlap(t, r.title) >= DUPLICATE_OVERLAP)) continue;
-      used.add(r.product_id);
-      photos.add(photo);
-      titles.push(r.title);
-      images.push(r.image_url);
-      if (images.length >= perTheme) break;
+    const picked: ThumbSource[] = [];
+    const queues = theme.slots.map((s) => pool.filter((r) => slotMatches(r.title, s) && inCategory(r.category_path, s.cats) && withinCap([r], cap).length));
+    const isNew = (r: ThumbSource) =>
+      !used.has(r.product_id) && !photos.has(photoOf(r)) && !picked.some((p) => titleTokenOverlap(p.title, r.title) >= DUPLICATE_OVERLAP);
+    while (picked.length < perTheme && queues.some((q) => q.length)) {
+      for (const q of queues) {
+        if (picked.length >= perTheme) break;
+        let r = q.shift();
+        while (r && !isNew(r)) r = q.shift();
+        if (!r) continue;
+        used.add(r.product_id);
+        photos.add(photoOf(r));
+        picked.push(r);
+      }
     }
-    if (images.length >= GIFT_THUMBS_MIN) out[theme.slug] = images;
+    if (picked.length >= GIFT_THUMBS_MIN) out[theme.slug] = picked.map((r) => r.image_url);
   }
   return out;
 }

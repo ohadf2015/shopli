@@ -168,3 +168,15 @@ test('gift thumbs: a product stored under two listing ids shows once, and a clos
   assert.equal(giftThumbs(necklaces, 'us', 4, new Date('2026-12-14')).valentines, undefined);
   assert.equal(giftThumbs(necklaces, 'us', 4, new Date('2027-01-20')).valentines?.length, 2);
 });
+
+test('gift thumbs: the sections of a theme take turns, and starry nail stickers are no projector', () => {
+  const row = (product_id: string, title: string, volume: number) => ({ product_id, title, image_url: `${product_id}.jpg`, volume, price: 5 });
+  const rows = [
+    row('nails', '10PCS Nail Art Foils Transfer Sticker Starry Sky Nail Wraps', 999),
+    row('s1', 'Galaxy projector bedroom night lamp', 900),
+    row('s2', 'Astronaut projector kids room ceiling lights', 800),
+    row('s3', 'Aurora projector music speaker', 700),
+    row('m1', 'Android wifi home cinema projector 1080p', 10),
+  ];
+  assert.deepEqual(giftThumbs(rows, 'us', 3).projectors, ['m1.jpg', 's1.jpg', 's2.jpg']);
+});
