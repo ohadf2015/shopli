@@ -342,6 +342,8 @@ export interface SearchProduct {
   /** Seller's product video (mp4), when the listing has one. */
   videoUrl?: string;
   promoCode?: PromoCode | null;
+  /** When the price was read; set only on a product served from our own storage. */
+  pricedAt?: string;
 }
 
 /** `language` overrides the region's title language; prices and shipping stay the region's. */
@@ -579,10 +581,12 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
   if (cleanIds.length === 0) return [];
 
+  // AliExpress quotes about a fifth of products lower when ids share a request, so each is asked for alone.
+  if (cleanIds.length > 1) return (await Promise.all(cleanIds.map((id) => getProductsByIds([id], region, opts)))).flat();
+
   const cfg = REGION_MAP[region] || REGION_MAP.eu;
-  const productIds = cleanIds.join(',');
-  // One id only: AliExpress answers differently depending on which ids share the request.
-  const remembersMiss = Boolean(opts.offerOnly) && cleanIds.length === 1;
+  const productIds = cleanIds[0];
+  const remembersMiss = Boolean(opts.offerOnly);
   let askedKey = '';
   let detailEmpty = false;
 
@@ -658,15 +662,12 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   return [];
 }
 
-/** The most product ids one productdetail.get call is asked for. */
-export const OFFERS_PER_CALL = 50;
-
 /**
- * Current offers for the price refresh: no promotion links, no stored answers read or written.
- * Null when AliExpress did not answer, so a refused call is never taken for ended listings.
+ * One product's current offer for the price refresh: no promotion links, no stored answers read or written.
+ * Null when AliExpress did not answer, so a refused call is never taken for an ended listing.
  */
-export async function getOffers(ids: string[], region: string): Promise<SearchProduct[] | null> {
-  if (!ALIE_KEY || !ALIE_SECRET || !ids.length) return null;
+export async function getOffer(id: string, region: string): Promise<SearchProduct[] | null> {
+  if (!ALIE_KEY || !ALIE_SECRET) return null;
   const cfg = REGION_MAP[region] || REGION_MAP.eu;
   const data = await callApiLive({
     app_key: ALIE_KEY,
@@ -675,7 +676,7 @@ export async function getOffers(ids: string[], region: string): Promise<SearchPr
     sign_method: 'md5',
     method: 'aliexpress.affiliate.productdetail.get',
     ...(TRACKING_ID ? { tracking_id: TRACKING_ID } : {}),
-    product_ids: ids.slice(0, OFFERS_PER_CALL).join(','),
+    product_ids: id,
     target_language: cfg.language,
     target_currency: cfg.currency,
     ship_to_country: cfg.shipToCountry,
@@ -683,7 +684,7 @@ export async function getOffers(ids: string[], region: string): Promise<SearchPr
   const answer = data?.aliexpress_affiliate_productdetail_get_response?.resp_result;
   if (![200, 405].includes(Number(answer?.resp_code))) return null;
   const list = [answer.result?.products?.product ?? []].flat();
-  return list.map((p: any) => mapRawProduct(p, cfg)).filter((p: SearchProduct) => ids.includes(p.id));
+  return list.map((p: any) => mapRawProduct(p, cfg)).filter((p: SearchProduct) => p.id === id);
 }
 
 export interface PromoProduct extends SearchProduct {

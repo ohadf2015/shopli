@@ -1,6 +1,6 @@
 import type { GmcFeedItem } from './gmc-feed';
 import { getHebrewTitles } from './hebrew-titles';
-import { mergeCatalogue, type CatalogueRow } from './recommend';
+import { mergeCatalogue, PRICE_FRESH_MS, type CatalogueRow } from './recommend';
 import { COPY_MAX_AGE_DAYS } from './product-copy';
 import { isValidRegion } from './regions';
 
@@ -126,7 +126,7 @@ export async function recordFeedProducts(region: string, items: GmcFeedItem[]): 
 }
 
 /**
- * Products for one region, best sellers first. `limit` keeps the XML under
+ * Products for one region with a current price, best sellers first. `limit` keeps the XML under
  * GMC's file-size guidance even if the store grows past what a feed needs.
  */
 export async function getFeedProducts(region: string, limit = 500): Promise<GmcFeedItem[]> {
@@ -139,6 +139,7 @@ export async function getFeedProducts(region: string, limit = 500): Promise<GmcF
       SELECT product_id, title, price, currency, image_url, brand, product_type, google_category, volume
       FROM feed_products
       WHERE region = ${region}
+        AND GREATEST(updated_at, priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000})
       ORDER BY volume DESC, updated_at DESC
       LIMIT ${limit}`;
     const items = rows.map((r) => ({
@@ -182,13 +183,14 @@ export async function getFeedProduct(
   productId: string,
   region: string,
   maxAgeDays = 14
-): Promise<(GmcFeedItem & { rating: number }) | null> {
+): Promise<(GmcFeedItem & { rating: number; pricedAt: string }) | null> {
   const sql = db();
   if (!sql || !productId) return null;
   if (!(await ensureTable(sql))) return null;
   try {
     const rows: Array<Record<string, any>> = await sql`
-      SELECT product_id, title, price, currency, image_url, brand, product_type, google_category, volume, rating
+      SELECT product_id, title, price, currency, image_url, brand, product_type, google_category, volume, rating,
+             GREATEST(updated_at, priced_at) AS priced_at
       FROM feed_products
       WHERE product_id = ${productId}
         AND region = ${region}
@@ -213,6 +215,7 @@ export async function getFeedProduct(
       googleCategory: r.google_category,
       volume: Number(r.volume || 0),
       rating: Number(r.rating || 0),
+      pricedAt: new Date(r.priced_at).toISOString(),
     };
   } catch {
     return null;

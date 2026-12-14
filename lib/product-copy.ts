@@ -70,11 +70,12 @@ export async function getProductCopy(productId: string, region: string, sql: any
     (async () => {
       await ensureCopiesTable(sql);
       const rows = await sql`
-        SELECT body FROM product_copies
+        SELECT body, GREATEST(saved_at, priced_at) AS priced_at FROM product_copies
         WHERE product_id = ${productId} AND region = ${region}
           AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
         LIMIT 1`;
-      return rows[0]?.body ?? null;
+      const r = rows[0];
+      return r ? { ...r.body, ...(r.priced_at ? { pricedAt: new Date(r.priced_at).toISOString() } : {}) } : null;
     })(),
     null,
   );
