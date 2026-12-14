@@ -140,3 +140,15 @@ test('every compare without fixed listings has its rules and names in every site
     }
   }
 });
+
+test('look-alikes that were once featured are refused', () => {
+  const fits = (slug: string, side: 0 | 1, title: string, region = 'us') => fitsSide({ title, price: 60, currency: 'USD' }, COMPARE_SIDES[slug][side], region);
+  assert.equal(fits('portable-monitor-vs-tablet-second-screen', 0, 'UPERFECT 360° Rotating Portable Monitor Stand Height Adjustable Vesa Desk Mount'), false);
+  assert.equal(fits('portable-monitor-vs-tablet-second-screen', 0, 'Dopesplay 15.6inch Portable Monitor FHD 1080P IPS External Screen Extender Plug Play Stand Monitors for Laptop'), true);
+  assert.equal(fits('french-press-vs-drip', 0, 'YRP Coffee Maker Portable Espresso Coffee Machine French Press for Car & Home Camping Travel Coffee Pot Air Press'), false);
+  assert.equal(fits('french-press-vs-drip', 0, 'French Press Coffee Maker Stainless Steel Double Wall 1L'), true);
+  assert.equal(fits('resistance-bands-vs-dumbbells', 1, 'Dumbbell Storage Rack 3 Tier Weight Holder for Home Gym'), false);
+  const bulb = 'B22 Base UK TUYA Wifi Smart Bulb Bluetooth Lamps Led RGB';
+  assert.deepEqual(['uk', 'eu', 'il'].map((r) => fits('smart-plug-vs-smart-bulb', 1, bulb, r)), [true, false, false]);
+  assert.equal(fits('smart-plug-vs-smart-bulb', 1, 'Tuya WiFi Smart Bulb E27 B22 RGB', 'eu'), true);
+});

@@ -22,8 +22,8 @@ export interface ThumbSource {
 
 export const GIFT_THUMBS_PER_THEME = 4;
 export const GIFT_THUMBS_MIN = 2;
-/** Matching runs on the request thread, so it reads only the most-ordered products of a catalogue that holds up to 9,400. */
-export const GIFT_THUMBS_POOL = 3000;
+/** Matching runs on the request thread, so it is bounded; a catalogue holds up to 9,400 products and most cameras sit below the top 3,000. */
+export const GIFT_THUMBS_POOL = 10000;
 
 const photoOf = (r: ThumbSource) => r.image_url.split('/').pop() as string;
 
