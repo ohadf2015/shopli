@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import RailCard, { type RailCardItem } from './RailCard';
 import type { HomeCard } from '../lib/home-markdown';
-import { becauseRail, becauseSource, markNotForMe, personalOrder, readNotForMe, readViewed, type NotForMe, type ViewedItem } from '../lib/recently-viewed';
+import { becauseRail, becauseSource, forgetViewed, markNotForMe, personalOrder, readNotForMe, readViewed, type NotForMe, type ViewedItem } from '../lib/recently-viewed';
 import { trackBecauseViewedClick, trackNotForMeClick, trackRecentlyViewedClick } from '../lib/analytics';
 
 const COPY: Record<string, { recent: string; because: (title: string) => string; notForMe: string }> = {
@@ -57,7 +57,13 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
     const ctrl = new AbortController();
     fetch(`/api/products/similar?region=${encodeURIComponent(region)}&id=${encodeURIComponent(src.id)}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((body) => setSimilar(Array.isArray(body?.results) ? body.results.map(fromSimilar) : []))
+      .then((body) => {
+        if (body?.gone) {
+          setViewed(forgetViewed(region, src.id));
+          setSource(null);
+        }
+        setSimilar(Array.isArray(body?.results) ? body.results.map(fromSimilar) : []);
+      })
       .catch(() => setSimilar([]));
     return () => ctrl.abort();
   }, [region]);

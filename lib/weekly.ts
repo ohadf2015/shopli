@@ -436,7 +436,7 @@ export function fmtInt(n: number, lang: Lang): string {
 export function fmtMoney(n: number, currency: string, lang: Lang): string {
   const c = /^[A-Z]{3}$/.test(currency) ? currency : 'USD';
   try {
-    return new Intl.NumberFormat(lang === 'he' ? 'he-IL' : 'en-GB', { style: 'currency', currency: c }).format(n);
+    return new Intl.NumberFormat(lang === 'he' ? 'he-IL' : c === 'USD' ? 'en-US' : 'en-GB', { style: 'currency', currency: c }).format(n);
   } catch {
     return `${c} ${n.toFixed(2)}`;
   }

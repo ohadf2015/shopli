@@ -1,19 +1,8 @@
 import { useEffect, useState } from 'react';
 import Icon from './icons';
 import { outHref } from '../lib/out-link';
+import { CHEAPER_COPY } from '../lib/cheaper-listing-copy';
 import type { CheapestResult } from '../lib/duplicates-live';
-
-type Copy = { title: (save: string) => string; at: string; stats: (pct: number, orders: number) => string; check: string; buy: string; best: (n: number) => string };
-
-const COPY: Record<string, Copy> = {
-  en: { title: (s) => `Same item, ${s} less at another store`, at: 'Their price', stats: (p, o) => `${p}% positive, ${o} orders`, check: 'Matched by photo and name. Shipping isn’t included, and check you pick the same option.', buy: 'See that listing', best: (n) => `We checked ${n} other listings with this photo. None is a clearly better buy.` },
-  he: { title: (s) => `אותו מוצר ב-${s} פחות בחנות אחרת`, at: 'המחיר שם', stats: (p, o) => `${p}% משוב חיובי, ${o} הזמנות`, check: 'זיהינו לפי התמונה והשם. המחיר בלי משלוח, וכדאי לוודא שבחרתם אותה אפשרות.', buy: 'לצפייה בהצעה הזולה', best: (n) => `בדקנו הצעות נוספות עם אותה תמונה (${n}). לא מצאנו אחת משתלמת יותר באופן ברור.` },
-  de: { title: (s) => `Gleicher Artikel, ${s} weniger bei einem anderen Händler`, at: 'Preis dort', stats: (p, o) => `${p}% positiv, ${o} Bestellungen`, check: 'Über Foto und Namen zugeordnet. Ohne Versand; bitte dieselbe Variante wählen.', buy: 'Dieses Angebot ansehen', best: (n) => `Weitere Angebote mit diesem Foto geprüft: ${n}. Keines lohnt sich deutlich mehr.` },
-  fr: { title: (s) => `Le même article, ${s} de moins dans une autre boutique`, at: 'Son prix', stats: (p, o) => `${p}% d’avis positifs, ${o} commandes`, check: 'Rapproché par la photo et le nom. Hors livraison ; vérifiez l’option choisie.', buy: 'Voir cette offre', best: (n) => `Autres offres avec cette photo vérifiées : ${n}. Aucune n’est nettement plus intéressante.` },
-  es: { title: (s) => `El mismo artículo, ${s} menos en otra tienda`, at: 'Su precio', stats: (p, o) => `${p}% positivo, ${o} pedidos`, check: 'Emparejado por foto y nombre. Sin envío; elige la misma opción.', buy: 'Ver esa oferta', best: (n) => `Otros anuncios con esta foto revisados: ${n}. Ninguno compensa claramente.` },
-  it: { title: (s) => `Stesso articolo, ${s} in meno in un altro negozio`, at: 'Il suo prezzo', stats: (p, o) => `${p}% positivo, ${o} ordini`, check: 'Abbinato per foto e nome. Spedizione esclusa; scegli la stessa variante.', buy: 'Vedi quell’offerta', best: (n) => `Altri annunci con questa foto controllati: ${n}. Nessuno conviene chiaramente di più.` },
-  ru: { title: (s) => `Тот же товар в другом магазине дешевле на ${s}`, at: 'Цена там', stats: (p, o) => `${p}% положительных отзывов, заказов: ${o}`, check: 'Подобрано по фото и названию. Без учёта доставки; проверьте комплектацию.', buy: 'Открыть это предложение', best: (n) => `Проверили другие предложения с этим фото (${n}). Явно выгоднее не нашлось.` },
-};
 
 export default function CheaperListing({ productId, region, lang, currencySymbol }: { productId: string; region: string; lang: string; currencySymbol: string }) {
   const [result, setResult] = useState<CheapestResult | null>(null);
@@ -28,7 +17,7 @@ export default function CheaperListing({ productId, region, lang, currencySymbol
   }, [productId, region]);
 
   if (!result || !result.matches) return null;
-  const t = COPY[lang] || COPY.en;
+  const t = CHEAPER_COPY[lang] || CHEAPER_COPY.en;
   const money = (n: number) => `${currencySymbol}${n.toFixed(2)}`;
   const c = result.cheaper;
 

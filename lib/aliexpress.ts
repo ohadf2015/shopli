@@ -407,12 +407,12 @@ async function mapApiProducts(products: any[], cfg: { language: string; currency
   return cfg.language === 'HE' ? applyHebrewOverrides(tracked) : tracked;
 }
 
-export async function searchCollection(region: string, keywords: string[], limit = 4): Promise<SearchProduct[]> {
-  return withProductPageOffers(await rankedCollectionCandidates(region, keywords, limit), region);
+export async function searchCollection(region: string, keywords: string[], limit = 4, maxPrice: number | null = null): Promise<SearchProduct[]> {
+  return withProductPageOffers(await rankedCollectionCandidates(region, keywords, limit, maxPrice), region);
 }
 
 /** searchCollection without the per-card price check, for callers that re-rank and check only what they show. */
-export async function rankedCollectionCandidates(region: string, keywords: string[], limit = 4): Promise<SearchProduct[]> {
+export async function rankedCollectionCandidates(region: string, keywords: string[], limit = 4, maxPrice: number | null = null): Promise<SearchProduct[]> {
   const all: SearchProduct[] = [];
   const seen = new Set<string>();
   const batches = await Promise.all(
@@ -447,7 +447,7 @@ export async function rankedCollectionCandidates(region: string, keywords: strin
   //
   // Every card links to /product/<id>, which resolves by id. Search returns
   // some items the by-id lookup never does, and those cards were dead 404 links.
-  return rankForFeature(all).slice(0, limit);
+  return rankForFeature(maxPrice == null ? all : all.filter((p) => p.price > 0 && p.price <= maxPrice)).slice(0, limit);
 }
 
 // Search quotes a different price than the by-id call each product page makes,
@@ -559,16 +559,20 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
   };
 }
 
+/** 405 "The result is empty" is an answer; anything else that is not 200 is a failed call. */
+const lookupAnswered = (result: any) => [200, 405].includes(Number(result?.resp_code));
+
 /**
  * Fetch products by AliExpress product IDs (for comparison pages).
  * Uses affiliate productdetail.get, falls back to product.query with product_ids.
  */
-export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean } = {}): Promise<SearchProduct[]> {
+export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; throwOnFailure?: boolean } = {}): Promise<SearchProduct[]> {
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
   if (cleanIds.length === 0) return [];
 
   const cfg = REGION_MAP[region] || REGION_MAP.eu;
   const productIds = cleanIds.join(',');
+  let failed = false;
 
   // Prefer productdetail.get for accurate multi-product fetch
   try {
@@ -598,7 +602,10 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       const tracked = await withPromotionLinks(ordered);
       return cfg.language === 'HE' ? applyHebrewOverrides(tracked) : tracked;
     }
-  } catch { /* fall through */ }
+    failed = !lookupAnswered(data?.aliexpress_affiliate_productdetail_get_response?.resp_result);
+  } catch {
+    failed = true;
+  }
 
   // Fallback: product.query with product_ids
   try {
@@ -630,6 +637,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
     }
   } catch { /* ignore */ }
 
+  if (failed && opts.throwOnFailure) throw new Error('product lookup failed');
   return [];
 }
 
