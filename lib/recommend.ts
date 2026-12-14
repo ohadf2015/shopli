@@ -52,6 +52,7 @@ export const CLONE_OVERLAP = 0.6;
 export const MIN_SIMILAR = 3;
 export const POPULAR_POOL = 60;
 export const PRICE_FRESH_MS = 36 * 3600 * 1000;
+export const isPriceFresh = (pricedAt: string, now = Date.now()) => now - Date.parse(pricedAt) < PRICE_FRESH_MS;
 
 const level2 = (path?: string) => (path || '').split('>').slice(0, 2).map((s) => s.trim()).filter(Boolean).join(' > ');
 
@@ -135,13 +136,17 @@ export function recommendFromCatalogue(
       a.row.product_id.localeCompare(b.row.product_id)
   );
 
+  // A product with a price to show beats a closer match without one, as long as enough of them are left.
+  const priced = <T,>(xs: T[], rowOf: (x: T) => CatalogueRow, min: number) => {
+    const fresh = xs.filter((x) => isPriceFresh(rowOf(x).updated_at, now));
+    return fresh.length >= min ? fresh : xs;
+  };
   let tier: RecommendTier = 'similar';
-  let picked = dedupePicks(scored, { maxPerCategory: Infinity, limit, overlap: CLONE_OVERLAP }).map((x) => x.row);
+  let picked = dedupePicks(priced(scored, (x) => x.row, MIN_SIMILAR), { maxPerCategory: Infinity, limit, overlap: CLONE_OVERLAP }).map((x) => x.row);
   if (picked.length < MIN_SIMILAR) {
     tier = 'popular';
     // A match earns its place by being alike; an unrelated pick has to be one of the best.
-    const top = eligible
-      .filter(passesFeaturedGate)
+    const top = priced(eligible.filter(passesFeaturedGate), (r) => r, limit)
       .sort((a, b) => b.volume - a.volume || a.product_id.localeCompare(b.product_id))
       .slice(0, POPULAR_POOL);
     const at = spread(spreadKey, top.length);
@@ -162,7 +167,7 @@ export function recommendFromCatalogue(
       title: r.title,
       imageUrl: r.image_url,
       currency: r.currency,
-      price: now - Date.parse(r.updated_at) < PRICE_FRESH_MS ? r.price : null,
+      price: isPriceFresh(r.updated_at, now) ? r.price : null,
       rating: r.rating,
       volume: r.volume,
       category: r.product_type || level2(r.category_path),
@@ -186,6 +191,7 @@ export const SURPRISE_POOL = 8;
  * Groups the catalogue around one product. "Instead" shares the product's name words;
  * "with" comes from the same themed set or aisle but is a different item; the surprise
  * pool is well-rated and much-ordered, from elsewhere, one per category.
+ * Only products with a current price take part: a card without one is never drawn.
  */
 export function pdpPicksFromCatalogue(
   seed: Seed & { id: string; theme?: string },
@@ -199,7 +205,7 @@ export function pdpPicksFromCatalogue(
   const theme = seed.theme || '';
   const skip = new Set([seed.id, ...Object.keys(ENDED_PRODUCTS)]);
   const eligible = catalogue.filter(
-    (r) => !skip.has(r.product_id) && r.price > 0 && passesQualityGate(r) && tokenOverlap(tokens, tokensOf(r)) < CLONE_OVERLAP
+    (r) => !skip.has(r.product_id) && r.price > 0 && isPriceFresh(r.updated_at, now) && passesQualityGate(r) && tokenOverlap(tokens, tokensOf(r)) < CLONE_OVERLAP
   );
 
   const instead: Array<{ row: CatalogueRow; title: string; overlap: number; distance: number }> = [];
@@ -240,7 +246,7 @@ export function pdpPicksFromCatalogue(
     title: r.title,
     imageUrl: r.image_url,
     currency: r.currency,
-    price: now - Date.parse(r.updated_at) < PRICE_FRESH_MS ? r.price : null,
+    price: isPriceFresh(r.updated_at, now) ? r.price : null,
     rating: r.rating,
     volume: r.volume,
     category: r.product_type || level2(r.category_path),

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SearchProduct } from '../lib/aliexpress';
-import { batchByRegion, offerOf, REPRICE_AFTER_HOURS, savePrices } from '../lib/price-refresh';
-import { PRICE_FRESH_MS } from '../lib/recommend';
+import { offerOf, REPRICE_AFTER_HOURS, savePrice } from '../lib/price-refresh';
+import { pdpPicksFromCatalogue, PRICE_FRESH_MS } from '../lib/recommend';
 
 const product = (id: string, price: number) =>
   ({ id, price, originalPrice: 9, currency: 'EUR', discount: '50%', rating: 95, volume: 200, title: 'New title', images: ['x'], affiliateLink: 'bare' }) as unknown as SearchProduct;
@@ -17,24 +17,29 @@ test('prices are read again well before the page stops showing them', () => {
   assert.ok(PRICE_FRESH_MS - REPRICE_AFTER_HOURS * 3600_000 >= 12 * 3600_000);
 });
 
-test('a call holds one region and at most the given number of products', () => {
-  const due = [{ id: '1', region: 'us' }, { id: '2', region: 'de' }, { id: '3', region: 'us' }, { id: '4', region: 'us' }];
-  assert.deepEqual(batchByRegion(due, 2), [{ region: 'us', ids: ['1', '3'] }, { region: 'de', ids: ['2'] }, { region: 'us', ids: ['4'] }]);
-});
-
 test('a refreshed price leaves the saved title, photos and tracked buy link alone', () => {
   const keys = Object.keys(offerOf(product('1', 5)));
   for (const k of ['title', 'images', 'imageUrl', 'affiliateLink']) assert.ok(!keys.includes(k), k);
 });
 
-test('products AliExpress left out or sent without a price are marked tried, never freshly priced', async () => {
-  const { sql, calls } = recorder();
-  const n = await savePrices(sql, 'de', ['1', '2', '3'], [product('1', 5), product('2', 0), product('99', 4)]);
-  assert.equal(n, 1);
-  for (const c of calls) {
-    const ids = c.values.find((v) => Array.isArray(v));
-    if (c.text.includes('priced_at = now()')) assert.deepEqual(ids, ['1']);
-    else assert.deepEqual(ids, ['2', '3']);
+test('a product AliExpress left out or sent without a price is marked tried, never freshly priced', async () => {
+  for (const answer of [undefined, product('1', 0)]) {
+    const { sql, calls } = recorder();
+    assert.equal(await savePrice(sql, { id: '1', region: 'de' }, answer), false);
+    assert.ok(calls.length === 2 && calls.every((c) => c.text.includes('price_tried_at = now()') && !c.text.includes('priced_at')));
   }
-  assert.equal(calls.length, 4);
+  const { sql, calls } = recorder();
+  assert.equal(await savePrice(sql, { id: '1', region: 'de' }, product('1', 5)), true);
+  assert.ok(calls.length === 2 && calls.every((c) => c.text.includes('priced_at = now()') && c.values.includes('de')));
+});
+
+test('product page picks use only products with a current price', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const row = (id: string, hours: number, title: string, path: string) => ({
+    product_id: id, title, price: 10, currency: 'USD', image_url: 'x', product_type: 'Finds', category_path: path,
+    volume: 5000, rating: 97, updated_at: new Date(now - hours * 3600_000).toISOString(),
+  });
+  const catalogue = [row('1', 1, 'ceramic teapot', 'Home > Kitchen'), row('2', 40, 'steel whisk', 'Home > Kitchen'), row('3', 40, 'dog leash', 'Pets > Dogs'), row('4', 30, 'yoga strap', 'Sport > Yoga')];
+  const sets = pdpPicksFromCatalogue({ id: '9', title: 'bamboo spoon', price: 10, currency: 'USD', categoryPath: 'Home > Kitchen' }, catalogue, { now });
+  assert.deepEqual([...sets.instead, ...sets.with, ...sets.surprise].map((p) => p.productId).sort(), ['1', '4']);
 });

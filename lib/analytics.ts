@@ -3,7 +3,9 @@
 // the typed capture helpers + a delegated click tracker for affiliate CTAs.
 //
 // Conversion events (trackConversion: PostHog, GA4 and the Growth Radar `growth:` twin), in funnel order:
-//   search_results_viewed { region, results_count, query_length }
+//   search_submit { region, surface, query_length, suggestions }
+//   search_suggestion_click { region, surface, suggestion_type, position, query_length, results_count, product_id }
+//   search_results_viewed { region, results_count, recorded_count, store_count, live, query_length }
 //   product_viewed { product_id, category, price, currency, region }
 //   compare_next_action / share_click / wishlist_add / basket_step_open (see their helpers)
 //   affiliate_click { product, product_id, category, price, currency, region, placement, position, link_host }
@@ -215,7 +217,8 @@ export function pageContext(w: AnalyticsWindow): Record<string, unknown> {
     ctx.traffic_source ||= trafficSource(ctx as Record<string, string>);
     if (w.navigator?.webdriver) ctx.is_automation = true;
     Object.assign(ctx, utmFrom(w.location?.search));
-    if (w.document?.title) ctx.page_title = String(w.document.title).slice(0, 120);
+    // The results page's title is the visitor's own words.
+    if (w.document?.title && ctx.page_type !== 'search') ctx.page_title = String(w.document.title).slice(0, 120);
     const host = externalReferrerHost(w);
     if (host) ctx.referrer_host = host;
   } catch {
@@ -395,9 +398,41 @@ export function trackProductViewed(props: { product_id: string; category?: strin
   trackConversion('product_viewed', { ...props, via: viaFor(props.product_id) });
 }
 
-/** A search results page was shown. The query itself is never sent, only its length. */
-export function trackSearchResultsViewed(props: { region: string; results_count: number; query_length: number }) {
+/**
+ * A search results page was shown, sent once AliExpress has answered or the visitor leaves before it does.
+ * The query itself is never sent, only its length.
+ */
+export function trackSearchResultsViewed(props: {
+  region: string;
+  results_count: number;
+  /** Cards shown at once from our own records. */
+  recorded_count: number;
+  /** Other stores' offers shown. */
+  store_count: number;
+  live: 'answered' | 'failed' | 'left_before';
+  query_length: number;
+}) {
   trackConversion('search_results_viewed', props);
+}
+
+export type SearchSurface = 'header' | 'mobile' | 'home' | 'page';
+
+/** The search form was sent. `suggestions` is how many were on screen at that moment. */
+export function trackSearchSubmit(props: { region: string; surface: SearchSurface; query_length: number; suggestions: number }) {
+  trackConversion('search_submit', props);
+}
+
+/** A row of the live results was opened: `suggestion_type` is product, a store's id, a page kind or all_results. */
+export function trackSearchSuggestionClick(props: {
+  region: string;
+  surface: SearchSurface;
+  suggestion_type: string;
+  position: number;
+  query_length: number;
+  results_count: number;
+  product_id?: string;
+}) {
+  trackConversion('search_suggestion_click', props);
 }
 
 /**

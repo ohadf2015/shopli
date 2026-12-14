@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { configuredFeeds } from '../../../lib/stores';
 import { createFeedReader, type FeedOffer } from '../../../lib/store-feed';
 import { pruneOffers, saveOffers } from '../../../lib/store-offers';
+import { ensureStoreSearch } from '../../../lib/store-search';
 
 const DEADLINE_MS = 270_000;
 const BATCH = 500;
@@ -42,6 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!feeds.length) return res.status(200).json({ feeds: 0, note: 'no store feed configured' });
 
   const started = Date.now();
+  await ensureStoreSearch();
   const results: Array<Record<string, unknown>> = [];
   for (const [n, feed] of feeds.entries()) {
     const budget = (DEADLINE_MS - (Date.now() - started)) / (feeds.length - n);

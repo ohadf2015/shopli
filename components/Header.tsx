@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect, FormEvent } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Icon from './icons';
+import SearchBox from './SearchBox';
 import { ALL_REGIONS, getRegion, RegionCode } from '../lib/regions';
 import { getThemeGroups } from '../lib/collection-themes';
 import { getWishlistSnapshot } from '../lib/useWishlist';
@@ -178,7 +179,6 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
   const [regionOpen, setRegionOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const [wishlistCount, setWishlistCount] = useState(0);
   const regionRef = useRef<HTMLDivElement>(null);
   const catRef = useRef<HTMLDivElement>(null);
@@ -230,15 +230,6 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
     setSearchOpen(false);
     setCatOpen(false);
   }, [router.asPath]);
-
-  const onSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = query.trim();
-    if (!q) return;
-    router.push(`/${currentRegion}/search?q=${encodeURIComponent(q)}`);
-    setSearchOpen(false);
-    setMenuOpen(false);
-  };
 
   return (
     <header className="site-header sticky top-0 z-50" style={{ background: 'var(--shopli-ink)', color: 'var(--shopli-on-ink)' }}>
@@ -328,14 +319,16 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
         </nav>
 
         {/* Desktop search */}
-        <form
-          onSubmit={onSearch}
+        <SearchBox
+          region={currentRegion}
+          lang={lang}
+          surface="header"
           className={hideSearch ? 'hidden' : 'hidden lg:flex flex-1 max-w-md ms-auto'}
-          role="search"
-          toolname="search_site"
-          tooldescription="Search shopli for AliExpress products by keyword or by pasting an AliExpress link."
-        >
-          <div className="relative w-full">
+          fieldClassName="relative w-full"
+          placeholder={c.placeholder}
+          label={c.searchProducts}
+          inputClassName="hdr-search w-full ps-10 pe-4 h-11 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors"
+          icon={
             <span
               className="absolute top-1/2 -translate-y-1/2 start-4 pointer-events-none"
               style={{ color: '#CFC7B8' }}
@@ -343,17 +336,13 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             >
               <Icon name="search" size={16} />
             </span>
-            <input
-              type="search"
-              toolparamdescription="Product keywords, or a full AliExpress product link."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={c.placeholder}
-              className="hdr-search w-full ps-10 pe-4 h-11 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors"
-              aria-label={c.searchProducts}
-            />
-          </div>
-        </form>
+          }
+          tool={{
+            name: 'search_site',
+            description: 'Search shopli for AliExpress products by keyword or by pasting an AliExpress link.',
+            param: 'Product keywords, or a full AliExpress product link.',
+          }}
+        />
 
         {/* Right side: wishlist, search (phone), region, menu */}
         <div className="flex items-center gap-1 shrink-0">
@@ -451,25 +440,27 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
       {/* Mobile search bar */}
       {searchOpen && (
         <div className="lg:hidden border-t border-[#2a2a2a] bg-white px-3 py-3">
-          <form onSubmit={onSearch} className="flex gap-2" role="search">
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={c.placeholder}
-              className="flex-1 min-w-0 px-3 py-2.5 text-sm rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
-              style={{ color: 'var(--shopli-navy)' }}
-              enterKeyHint="search"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2.5 rounded-xl text-sm font-semibold shrink-0 min-h-[44px]"
-              style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
-            >
-              {c.go}
-            </button>
-          </form>
+          <SearchBox
+            region={currentRegion}
+            lang={lang}
+            surface="mobile"
+            className="flex gap-2"
+            placeholder={c.placeholder}
+            label={c.searchProducts}
+            inputRef={searchInputRef}
+            inputClassName="w-full px-3 py-2.5 text-base rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
+            inputStyle={{ color: 'var(--shopli-navy)' }}
+            onLeave={() => setSearchOpen(false)}
+            button={
+              <button
+                type="submit"
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold shrink-0 min-h-[44px]"
+                style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
+              >
+                {c.go}
+              </button>
+            }
+          />
         </div>
       )}
 

@@ -18,11 +18,11 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'What is Shopli?',
-        text: 'Shopli is an independent deal-curation website. We find and rank trending products on AliExpress based on real-time data — current prices, customer ratings, review counts, and order volume. Our goal is to help you discover great products and the best deals available.',
+        text: 'Shopli is an independent deal-curation website. It records AliExpress prices every day and shows whether a discount is genuine, by comparing the price now with what the same product usually costs. Prices are in euros for Europe, pounds for the UK, dollars for the US and shekels for Israel. Paste an AliExpress link into the search box to check it, or save a product and get an email when its price drops. It is free to use and there is no account to open.',
       },
       {
         title: 'We are not AliExpress',
-        text: 'Shopli is not owned by, affiliated with (except through the public affiliate program), or endorsed by Alibaba Group or AliExpress beyond the affiliate commission structure. All product images, trademarks, and product listings belong to their respective owners.',
+        text: 'Shopli is not owned by, affiliated with (except through the public affiliate program), or endorsed by Alibaba Group or AliExpress beyond the affiliate commission structure. You buy on AliExpress, under its buyer protection, so if an order goes wrong you open a dispute there. Shopli cannot see or change it. Our price history covers AliExpress listings only. We do not test products ourselves: prices and order counts are what we record on AliExpress every day, and ratings come from its buyers. All product images, trademarks, and product listings belong to their respective owners.',
       },
       {
         title: 'How we make money',
@@ -40,11 +40,11 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'מה זה שופלי?',
-        text: 'שופלי היא אתר עצמאי שמאתר ומדרג מוצרים פופולריים באליאקספרס לפי נתונים עדכניים: מחיר, דירוג הקונים, מספר הביקורות וכמות ההזמנות. המטרה שלנו היא לעזור לכם למצוא מוצרים טובים במחיר טוב.',
+        text: 'שופלי היא אתר עצמאי שמתעד כל יום מחירים באליאקספרס ומראה אם ההנחה אמיתית: אנחנו משווים את המחיר עכשיו למחיר הרגיל של אותו מוצר. המחירים בישראל מוצגים בשקלים. אפשר להדביק קישור מאליאקספרס בשורת החיפוש ולבדוק אותו, או לשמור מוצר ולקבל מייל כשהמחיר יורד. האתר חינמי ולא צריך לפתוח חשבון.',
       },
       {
         title: 'אנחנו לא אליאקספרס',
-        text: 'שופלי אינה שייכת לאליאקספרס או ל-Alibaba Group ואינה פועלת מטעמן. הקשר היחיד בינינו הוא תוכנית השותפים הפתוחה לציבור. תמונות המוצרים, הסימנים המסחריים ותיאורי המוצרים שייכים לבעליהם.',
+        text: 'שופלי אינה שייכת לאליאקספרס או ל-Alibaba Group ואינה פועלת מטעמן. הקשר היחיד בינינו הוא תוכנית השותפים הפתוחה לציבור. הקנייה נעשית באליאקספרס ובכפוף להגנת הקונה שלה, ולכן אם יש בעיה בהזמנה פותחים מחלוקת שם. לנו אין גישה להזמנות. היסטוריית המחירים שלנו היא של מוצרים באליאקספרס בלבד. אנחנו גם לא בודקים את המוצרים בעצמנו: את המחירים ואת מספר ההזמנות אנחנו מתעדים באליאקספרס כל יום, והדירוגים הם של הקונים שם. תמונות המוצרים, הסימנים המסחריים ותיאורי המוצרים שייכים לבעליהם.',
       },
       {
         title: 'איך אנחנו מרוויחים כסף',
@@ -62,11 +62,11 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Qu\'est-ce que Shopli ?',
-        text: 'Shopli est un site indépendant de curation d\'offres. Nous trouvons et classons les produits tendance sur AliExpress en fonction de données en temps réel — prix actuels, notes des clients, nombre d\'avis et volume de commandes. Notre objectif est de vous aider à découvrir d\'excellents produits et les meilleures offres disponibles.',
+        text: 'Shopli est un site indépendant de curation d\'offres. Il relève chaque jour les prix d\'AliExpress et montre si une remise est réelle, en comparant le prix du moment au prix habituel du même produit. Pour la France, les prix sont en euros. Collez un lien AliExpress dans la recherche pour le vérifier, ou enregistrez un produit et recevez un e-mail quand son prix baisse. Le site est gratuit et il n\'y a pas de compte à créer.',
       },
       {
         title: 'Nous ne sommes pas AliExpress',
-        text: 'Shopli n\'est pas détenue par AliExpress, n\'est pas associée (sauf par le programme d\'affiliation public) et n\'est pas approuvée par le groupe Alibaba ou AliExpress au-delà de la structure de commission d\'affiliation. Toutes les images de produits, marques et listes de produits appartiennent à leurs propriétaires respectifs.',
+        text: 'Shopli n\'est pas détenue par AliExpress, n\'est pas associée (sauf par le programme d\'affiliation public) et n\'est pas approuvée par le groupe Alibaba ou AliExpress au-delà de la structure de commission d\'affiliation. Vous achetez sur AliExpress, avec sa protection acheteur : en cas de problème, c\'est là que vous ouvrez un litige. Shopli ne peut ni voir ni modifier votre commande. Notre historique de prix ne couvre que les annonces d\'AliExpress. Nous ne testons pas les produits : les prix et les nombres de commandes sont ceux que nous relevons chaque jour sur AliExpress, et les notes viennent de ses acheteurs. Toutes les images de produits, marques et listes de produits appartiennent à leurs propriétaires respectifs.',
       },
       {
         title: 'Comment nous gagnons de l\'argent',
@@ -84,11 +84,11 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Was ist Shopli?',
-        text: 'Shopli ist eine unabhängige Deal-Kuratierungswebsite. Wir finden und bewerten Trendprodukte auf AliExpress anhand von Echtzeitdaten — aktuelle Preise, Kundenbewertungen, Anzahl der Rezensionen und Bestellvolumen. Unser Ziel ist es, Ihnen bei der Entdeckung großartiger Produkte und der besten verfügbaren Angebote zu helfen.',
+        text: 'Shopli ist eine unabhängige Deal-Kuratierungswebsite. Wir erfassen täglich Preise auf AliExpress und zeigen, ob ein Rabatt echt ist: Wir vergleichen den aktuellen Preis mit dem, was dasselbe Produkt sonst kostet. Für Deutschland stehen die Preise in Euro. Fügen Sie einen AliExpress-Link in die Suche ein, um ihn zu prüfen, oder merken Sie sich ein Produkt und erhalten Sie eine E-Mail, wenn der Preis sinkt. Die Seite ist kostenlos, ein Konto brauchen Sie nicht.',
       },
       {
         title: 'Wir sind nicht AliExpress',
-        text: 'Shopli ist weder Eigentum von noch verbunden mit (außer durch das öffentliche Partnerprogramm) noch von der Alibaba-Gruppe oder AliExpress gebilligt, außer für die Provisionsstruktur des Partners. Alle Produktbilder, Marken und Produktlisten gehören ihren jeweiligen Eigentümern.',
+        text: 'Shopli ist weder Eigentum von noch verbunden mit (außer durch das öffentliche Partnerprogramm) noch von der Alibaba-Gruppe oder AliExpress gebilligt, außer für die Provisionsstruktur des Partners. Sie kaufen bei AliExpress und mit dessen Käuferschutz. Geht bei einer Bestellung etwas schief, eröffnen Sie dort einen Streitfall; Shopli kann Bestellungen weder einsehen noch ändern. Unser Preisverlauf umfasst nur Angebote auf AliExpress. Wir testen die Produkte nicht selbst: Preise und Bestellzahlen erfassen wir täglich auf AliExpress, die Bewertungen stammen von den Käufern dort. Alle Produktbilder, Marken und Produktlisten gehören ihren jeweiligen Eigentümern.',
       },
       {
         title: 'Wie wir Geld verdienen',
@@ -106,11 +106,11 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: '¿Qué es Shopli?',
-        text: 'Shopli es un sitio independiente de curación de ofertas. Encontramos y clasificamos productos en tendencia en AliExpress basándonos en datos en tiempo real — precios actuales, calificaciones de clientes, cantidad de reseñas y volumen de pedidos. Nuestro objetivo es ayudarte a descubrir productos excelentes y las mejores ofertas disponibles.',
+        text: 'Shopli es un sitio independiente de curación de ofertas. Registra cada día los precios de AliExpress y muestra si un descuento es real, comparando el precio actual con lo que suele costar el mismo producto. Para España, los precios están en euros. Pega un enlace de AliExpress en el buscador para comprobarlo, o guarda un producto y recibe un correo cuando baje de precio. Es gratis y no hay que crear una cuenta.',
       },
       {
         title: 'No somos AliExpress',
-        text: 'Shopli no es propiedad de AliExpress, no está afiliada (excepto a través del programa de afiliados público) ni está respaldada por el grupo Alibaba o AliExpress más allá de la estructura de comisión de afiliados. Todas las imágenes de productos, marcas comerciales y listados de productos pertenecen a sus respectivos propietarios.',
+        text: 'Shopli no es propiedad de AliExpress, no está afiliada (excepto a través del programa de afiliados público) ni está respaldada por el grupo Alibaba o AliExpress más allá de la estructura de comisión de afiliados. Compras en AliExpress, con su protección al comprador, así que si hay un problema con el pedido abres una disputa allí. Shopli no puede verlo ni cambiarlo. Nuestro historial de precios solo cubre los anuncios de AliExpress. Tampoco probamos los productos: los precios y el número de pedidos son los que registramos cada día en AliExpress, y las valoraciones son de sus compradores. Todas las imágenes de productos, marcas comerciales y listados de productos pertenecen a sus respectivos propietarios.',
       },
       {
         title: 'Cómo ganamos dinero',
@@ -128,11 +128,11 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Cos\'è Shopli?',
-        text: 'Shopli è un sito indipendente di cura delle offerte. Troviamo e classifichiamo i prodotti di tendenza su AliExpress in base a dati in tempo reale — prezzi attuali, valutazioni dei clienti, numero di recensioni e volume di ordini. Il nostro obiettivo è aiutarti a scoprire ottimi prodotti e le migliori offerte disponibili.',
+        text: 'Shopli è un sito indipendente di cura delle offerte. Registra ogni giorno i prezzi di AliExpress e mostra se uno sconto è reale, confrontando il prezzo di adesso con quanto costa di solito lo stesso prodotto. Per l\'Italia i prezzi sono in euro. Incolla un link di AliExpress nella ricerca per controllarlo, oppure salva un prodotto e ricevi un\'e-mail quando il prezzo scende. È gratis e non serve creare un account.',
       },
       {
         title: 'Non siamo AliExpress',
-        text: 'Shopli non è di proprietà di AliExpress, non è affiliata (se non attraverso il programma di affiliazione pubblico) e non è approvata dal gruppo Alibaba o AliExpress al di là della struttura delle commissioni di affiliazione. Tutte le immagini dei prodotti, i marchi e gli elenchi dei prodotti appartengono ai rispettivi proprietari.',
+        text: 'Shopli non è di proprietà di AliExpress, non è affiliata (se non attraverso il programma di affiliazione pubblico) e non è approvata dal gruppo Alibaba o AliExpress al di là della struttura delle commissioni di affiliazione. Compri su AliExpress, con la sua protezione acquirenti: se qualcosa va storto con l\'ordine, apri lì una controversia. Shopli non può vederlo né modificarlo. Il nostro storico dei prezzi copre solo gli annunci di AliExpress. Non proviamo i prodotti: prezzi e numero di ordini sono quelli che registriamo ogni giorno su AliExpress, e le valutazioni sono dei suoi acquirenti. Tutte le immagini dei prodotti, i marchi e gli elenchi dei prodotti appartengono ai rispettivi proprietari.',
       },
       {
         title: 'Come guadagniamo',
@@ -150,11 +150,11 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Что такое Shopli?',
-        text: 'Shopli — это независимый сайт по кураторству предложений. Мы находим и ранжируем трендовые товары на AliExpress на основе данных в реальном времени — текущие цены, оценки клиентов, количество отзывов и объем заказов. Наша цель — помочь вам найти отличные товары и лучшие доступные предложения.',
+        text: 'Shopli — это независимый сайт по кураторству предложений. Мы каждый день записываем цены на AliExpress и показываем, настоящая ли скидка: сравниваем цену сейчас с обычной ценой того же товара. Цены указаны в шекелях. Вставьте ссылку с AliExpress в строку поиска, чтобы проверить товар, или сохраните его и получите письмо, когда цена упадёт. Сайт бесплатный, аккаунт не нужен.',
       },
       {
         title: 'Мы не AliExpress',
-        text: 'Shopli не принадлежит AliExpress, не аффилирована с ней (кроме публичной партнёрской программы) и не одобрена группой Alibaba или AliExpress за пределами структуры комиссии аффилиата. Все изображения товаров, торговые марки и списки товаров принадлежат их владельцам.',
+        text: 'Shopli не принадлежит AliExpress, не аффилирована с ней (кроме публичной партнёрской программы) и не одобрена группой Alibaba или AliExpress за пределами структуры комиссии аффилиата. Вы покупаете на AliExpress, и там же действует защита покупателя: если с заказом что-то не так, откройте спор на AliExpress. Shopli не видит заказы и не может их изменить. История цен у нас есть только по товарам с AliExpress. Сами товары мы не тестируем: цены и число заказов мы каждый день записываем с AliExpress, а оценки ставят его покупатели. Все изображения товаров, торговые марки и списки товаров принадлежат их владельцам.',
       },
       {
         title: 'Как мы зарабатываем',
