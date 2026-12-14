@@ -198,7 +198,7 @@ export function buildCouponPost(c: CheckedCoupon): PickPost {
  * into the same channel — nine posts in eight languages, once a day, on a live
  * public channel.
  */
-async function callTelegram(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+async function callTelegram(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; error?: string; result?: any }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !body.chat_id) return { ok: false, error: 'TELEGRAM_BOT_TOKEN or chat id not set' };
   try {
@@ -208,7 +208,7 @@ async function callTelegram(method: string, body: Record<string, unknown>): Prom
       body: JSON.stringify(body),
     });
     const json = await res.json();
-    return json?.ok ? { ok: true } : { ok: false, error: json?.description || 'telegram rejected the message' };
+    return json?.ok ? { ok: true, result: json.result } : { ok: false, error: json?.description || 'telegram rejected the message' };
   } catch (e: any) {
     return { ok: false, error: e?.message || 'telegram request failed' };
   }
@@ -235,8 +235,26 @@ export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok
 export const IL_CHANNEL_ABOUT =
   'קופונים לאלי אקספרס שבדקנו בקופה עם כתובת בישראל, וירידות מחיר מול המחיר הרגיל של המוצר. קופון אחד ושלוש המלצות ביום. כל הקודים: www.tryshopli.com/il/coupons';
 
-/** Sets the channel's description when it differs. Needs the bot's "change channel info" right. */
-export async function syncChannelAbout(chatId: string, about: string): Promise<string> {
-  const r = await callTelegram('setChatDescription', { chat_id: chatId, description: about });
-  return r.ok ? 'updated' : /not modified/i.test(r.error || '') ? 'unchanged' : `not updated: ${r.error}`;
+export const IL_CHANNEL_TITLE = 'קופונים ודילים לאלי אקספרס';
+const OLD_TITLE = 'עלי אקספרס דילים סודיים';
+const OLD_ABOUT = 'מציאות בלעדיות';
+
+/** Which of the channel's texts are still the old ones. A text the owner wrote since is left alone. */
+export function staleChannelInfo(chat: { title?: string; description?: string }): { title?: string; description?: string } {
+  return {
+    ...(chat.title?.trim() === OLD_TITLE ? { title: IL_CHANNEL_TITLE } : {}),
+    ...(!chat.description || chat.description.includes(OLD_ABOUT) ? { description: IL_CHANNEL_ABOUT } : {}),
+  };
+}
+
+/** Replaces the channel's old name and description. Needs the bot's "change channel info" right. Returns what went wrong. */
+export async function refreshChannelInfo(chatId: string): Promise<string[]> {
+  const chat = await callTelegram('getChat', { chat_id: chatId });
+  if (!chat.ok) return [`getChat: ${chat.error}`];
+  const { title, description } = staleChannelInfo(chat.result || {});
+  const done = [
+    title ? await callTelegram('setChatTitle', { chat_id: chatId, title }) : null,
+    description ? await callTelegram('setChatDescription', { chat_id: chatId, description }) : null,
+  ];
+  return done.flatMap((r) => (r && !r.ok ? [r.error || 'unknown'] : []));
 }
