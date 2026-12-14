@@ -65,7 +65,10 @@ export async function takeFind(sql: any, input: FindInput, today: string, dry = 
   let find: EarlyFind;
 
   if (known) {
-    find = known;
+    // New wording for a find already on the page goes through the same check as a proposal.
+    find = { ...known, names: { ...known.names, ...input.names }, what: { ...known.what, ...input.what } };
+    const problems = input.names || input.what ? proposalProblems(find) : [];
+    if (problems.length) return { term, status: 'rejected', problems };
   } else {
     const proposal = { term, names: input.names || {}, what: input.what || {}, sources: input.sources || [] };
     const problems = proposalProblems(proposal);

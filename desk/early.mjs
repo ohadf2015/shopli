@@ -36,7 +36,7 @@ For each give:
 - term: two to four lower-case plain English words a shopper would type (letters only, no brand), the way marketplace listing titles word it.
 - sources: two to four page addresses on different sites, published in the last four months, that you opened and that name this product. Never invent an address. Each with "says": the words that page itself uses for the product type, copied exactly, in the page's own language (two or more words, or four or more characters in Chinese, Japanese or Korean). Not a brand or model name.
 - names: the product type as shoppers say it in ${Object.values(LANGS).join(', ')}; one to four words, singular, no brand. Hebrew in Hebrew letters only.
-- what: one or two plain sentences per language (60 to 220 characters) saying what it does and why people are starting to want it. Written natively in each language, not translated word for word. No digits, no brand or shop names, no promises, no exclamation marks, no slogans, no "game changer" talk.
+- what: one or two plain sentences per language (60 to 220 characters) saying what it does and why people are starting to want it. Written natively in each language, not translated word for word. No digits, no brand or shop names, no promises, nothing about safety or risk, no exclamation marks, no slogans, no "game changer" talk.
 If you cannot find two real sources for something, leave it out. Fewer good finds beat eight weak ones.`;
 
 const stem = (w) => w.toLowerCase().replace(/(es|s)$/, '');

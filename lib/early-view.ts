@@ -21,6 +21,11 @@ export interface EarlyCard {
   trendSlug: string | null;
 }
 
+const titled = (name: string, lang: string) => {
+  const n = lang === 'en' || lang === 'de' ? name.replace(/\bai\b/gi, 'AI') : name;
+  return n.charAt(0).toLocaleUpperCase(lang) + n.slice(1);
+};
+
 /** Finds with a listing to show in this region, the ones picking up first. `livePages` are the region's live trend pages by topic. */
 export function earlyCards(finds: EarlyFind[], region: string, lang: EarlyLang, livePages: Map<string, string> = new Map()): EarlyCard[] {
   return finds
@@ -30,7 +35,7 @@ export function earlyCards(finds: EarlyFind[], region: string, lang: EarlyLang, 
       const last = f.readings[f.readings.length - 1];
       return {
         term: f.term,
-        name: f.names[lang],
+        name: titled(f.names[lang], lang),
         what: f.what[lang],
         stage: stageOf(f),
         foundOn: f.foundOn,
