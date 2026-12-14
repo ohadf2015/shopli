@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cdnWasPurged, prewarmPaths, warmPaths } from '../lib/prewarm';
+import { staleSeconds } from '../lib/api-cache';
+import { readFileSync } from 'node:fs';
+import { answerWarmPaths, cdnWasPurged, prewarmPaths, warmPaths } from '../lib/prewarm';
 
 test('every slow price page type is on the warm list, IL in full', () => {
   const paths = prewarmPaths();
@@ -37,4 +39,17 @@ test('a deploy-emptied CDN is detected from the first warm page', async () => {
   assert.equal(await cdnWasPurged('https://x', reply('STALE')), false);
   assert.equal(await cdnWasPurged('https://x', reply('MISS')), true);
   assert.equal(await cdnWasPurged('https://x', (async () => { throw new Error('down'); }) as unknown as typeof fetch), true);
+});
+
+test('US and UK answers are warmed only once the stored ones have died, on a URL the CDN has never seen', () => {
+  const tick = 15 * 60_000;
+  const day = Date.UTC(2026, 11, 15);
+  const runs = Array.from({ length: 96 }, (_, i) => day + i * tick).filter((t) => answerWarmPaths(t).length);
+  assert.ok(runs.length === 19 || runs.length === 20);
+  const lifeMs = (600 + staleSeconds('aliexpress.affiliate.productdetail.get')) * 1000;
+  runs.slice(1).forEach((t, i) => assert.ok(t - runs[i] > lifeMs && t - runs[i] <= lifeMs + tick));
+  const urls = runs.flatMap((t) => answerWarmPaths(t));
+  assert.equal(new Set(urls).size, urls.length);
+  assert.deepEqual(answerWarmPaths(runs[0]).map((u) => u.split('?')[0]), ['/us', '/uk', '/us/trending', '/uk/trending']);
+  assert.match(readFileSync('pages/api/cron/prewarm.ts', 'utf8'), /\[\.\.\.pages, \.\.\.answerWarmPaths\(started\)\]/);
 });

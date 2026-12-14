@@ -14,6 +14,7 @@
     { "path": "/api/cron/price-drop", "schedule": "0 7 * * *" },
     { "path": "/api/cron/prewarm", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/watched-snapshot", "schedule": "15 4 * * *" },
+    { "path": "/api/cron/watched-snapshot", "schedule": "20 4 * * *" },
     { "path": "/api/cron/hot-products", "schedule": "5 4 * * *" },
     { "path": "/api/cron/trending-pages", "schedule": "30 4 * * *" },
     { "path": "/api/cron/google-trends", "schedule": "0 5 * * *" },

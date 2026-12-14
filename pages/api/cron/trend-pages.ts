@@ -1,8 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
 import { ENGINE_REGIONS } from '../../../lib/trend-engine';
-import { db } from '../../../lib/trend-store';
-import { landedTopics, runTrendPages, type RunOutcome } from '../../../lib/trend-page-run';
+import { db, landingKeywords } from '../../../lib/trend-store';
+import { runTrendPages, type RunOutcome } from '../../../lib/trend-page-run';
 
 const DEADLINE_MS = 270_000;
 
@@ -22,17 +22,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const started = Date.now();
   const only = String(req.query.region || '');
   const regions = ENGINE_REGIONS.filter((r) => !only || r === only);
-  const landed = await landedTopics(sql);
+  const landed: Record<string, string[]> = {};
   const results: RunOutcome[] = [];
   // Each region gets an even share of the time, so the last one is not starved.
   for (const [i, region] of regions.entries()) {
+    landed[region] = await landingKeywords(sql, region);
     const deadline = started + Math.round((DEADLINE_MS * (i + 1)) / regions.length);
     results.push(
       ...(await runTrendPages(sql, region, {
         gatewayToken: typeof oidc === 'string' ? oidc : undefined,
         dry: req.query.dry === '1',
         deadline,
-        landed,
+        landed: landed[region],
       }).catch((e) => {
         console.warn('[trend-pages]', region, String(e).slice(0, 200));
         return [] as RunOutcome[];
