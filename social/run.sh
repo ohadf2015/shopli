@@ -1,6 +1,6 @@
 #!/bin/bash
-# Daily: find products rising on TikTok and build their trend pages, film one new trend page,
-# render today's Shopli price-drop video, then post both. Sundays also refresh the format research.
+# Daily: find products rising on TikTok and build their trend pages, then render and post
+# today's Shopli price-drop video. Sundays also refresh the format research.
 set -uo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 cd "$(dirname "$0")" || exit 1
@@ -18,12 +18,9 @@ post() {
   echo "== $(date)"
   [ "$(date +%u)" = 7 ] && node research.mjs --days 30 --max-sec 40 --top 8
   node tiktok-trends.mjs || echo "tiktok-trends failed ($?)"
-  tv=$(node trend-video.mjs) || echo "trend-video failed ($?)"
-  echo "$tv"
   code=0
   out=$(node make.mjs) || code=1
   echo "$out"
   case "$out" in *skipped*) ;; *) [ $code = 0 ] && { post "$(dir_of "$out")" || code=$?; } ;; esac
-  case "$tv" in *rendered*) post "$(dir_of "$tv")" || code=$? ;; esac
   exit $code
 } >> "$LOG" 2>&1
