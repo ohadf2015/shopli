@@ -28,26 +28,25 @@ export interface SlotRule {
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // A digit counts as a boundary too, so "mah" matches "20000mAh".
-const patterns = new Map<string, RegExp>();
+const patterns = new WeakMap<string[], RegExp>();
 
-function hasWordStart(title: string, needle: string): boolean {
-  let re = patterns.get(needle);
-  if (!re) patterns.set(needle, (re = new RegExp(`(^|[^a-z])${escape(needle.toLowerCase())}`)));
+function hasWordStart(title: string, needles: string[]): boolean {
+  let re = patterns.get(needles);
+  if (!re) patterns.set(needles, (re = new RegExp(`(?:^|[^a-z])(?:${needles.map((n) => escape(n.toLowerCase())).join('|')})`)));
   return re.test(title);
 }
 
 export function slotMatches(title: string | undefined, rule: SlotRule): boolean {
   const t = (title || '').toLowerCase();
-  if (!rule.match.some((n) => hasWordStart(t, n))) return false;
-  if (rule.also?.length && !rule.also.some((n) => hasWordStart(t, n))) return false;
-  return !(rule.not || []).some((n) => hasWordStart(t, n));
+  if (!rule.match.length || !hasWordStart(t, rule.match)) return false;
+  if (rule.also?.length && !hasWordStart(t, rule.also)) return false;
+  return !(rule.not?.length && hasWordStart(t, rule.not));
 }
 
 /** A product with no category is let through: the check only removes what it can see. */
 export function inCategory(category: string | undefined, cats: string[] | undefined): boolean {
   if (!cats?.length || !category) return true;
-  const c = category.toLowerCase();
-  return cats.some((n) => hasWordStart(c, n));
+  return hasWordStart(category.toLowerCase(), cats);
 }
 
 /**

@@ -180,3 +180,9 @@ test('gift thumbs: the sections of a theme take turns, and starry nail stickers 
   ];
   assert.deepEqual(giftThumbs(rows, 'us', 3).projectors, ['m1.jpg', 's1.jpg', 's2.jpg']);
 });
+
+test('gift thumbs: wall hooks and printer paper are not camera gifts', () => {
+  const row = (product_id: string, title: string) => ({ product_id, title, image_url: `${product_id}.jpg`, volume: 9, price: 5 });
+  const rows = [row('hook', 'Adhesive wall hook photo frame hanger'), row('paper', 'Kids camera thermal paper rolls instant print'), row('c1', 'Retro digital camera'), row('c2', 'CCD compact camera')];
+  assert.deepEqual(giftThumbs(rows, 'us')['retro-cameras'], ['c1.jpg', 'c2.jpg']);
+});

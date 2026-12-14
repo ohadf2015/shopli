@@ -17,6 +17,8 @@ export interface CompareSide {
   minPriceUsd: number;
   /** Goes into a wall socket, so the title may not name only another region's plug. */
   plug?: boolean;
+  /** Screws into a lamp, so the title may not name only the British bayonet base outside the UK. */
+  lampBase?: boolean;
 }
 
 const PART = ['replacement', 'replace', 'spare', 'accessory', 'part', 'sticker', 'miniature', 'dollhouse', 'doll', 'toy', 'keychain', 'repair'];
@@ -40,12 +42,12 @@ export const COMPARE_SIDES: Record<string, [CompareSide, CompareSide]> = {
     { keywords: ['ergonomic mesh office chair', 'mesh computer chair office'], match: ['office chair', 'office desk chair', 'computer desk chair', 'task chair'], not: [...CHAIR, 'gaming', 'gamer', 'racing'], minPriceUsd: 30 },
   ],
   'french-press-vs-drip': [
-    { keywords: ['french press coffee maker', 'french press'], match: ['french press'], not: [...PART, 'reusable', 'yuropress', 'aeropress', 'moka', 'frother', 'brush', 'nail', 'stove'], minPriceUsd: 6 },
+    { keywords: ['french press coffee maker', 'french press'], match: ['french press'], not: [...PART, 'reusable', 'yuropress', 'aeropress', 'air press', 'filter paper', 'moka', 'frother', 'brush', 'nail', 'stove'], minPriceUsd: 6 },
     { keywords: ['drip coffee maker 1.2l', 'household drip coffee machine keep warm', 'filter coffee maker electric'], match: ['automatic drip', 'american drip', 'drip coffee maker', 'drip coffee machine', 'drip type coffee', 'coffee drip machine', 'filter coffee machine', 'filter coffee maker', 'american coffee machine', 'american coffee maker'], not: [...PART, 'paper', 'dripper', 'kettle', 'cup filter', 'hand drip', 'cold drip', 'cold brew', 'stand', 'holder', 'capsule', 'bag', 'manual', 'pour over', 'portable', 'siphon', 'percolator', 'commercial'], minPriceUsd: 20 },
   ],
   'resistance-bands-vs-dumbbells': [
     { keywords: ['resistance bands set'], match: ['resistance band'], not: [...PART.filter((w) => w !== 'accessory'), 'cable machine', 'pilates bar', 'dumbbell'], minPriceUsd: 1 },
-    { keywords: ['adjustable dumbbells set', 'hex dumbbells pair'], match: ['dumbbell'], not: [...PART, 'dumbbell handle', 'dumbbell bar', 'dumbbell rod', 'barbell rod', 'dumbbell rack', 'converter', 'kid', 'bracket', 'clamp', 'collar', 'glove', 'bench', 'resistance band', 'earring', 'piercing', 'stand', 'water'], minPriceUsd: 10 },
+    { keywords: ['adjustable dumbbells set', 'hex dumbbells pair'], match: ['dumbbell'], not: [...PART, 'dumbbell handle', 'dumbbell bar', 'dumbbell rod', 'barbell rod', 'dumbbell rack', 'storage rack', 'converter', 'kid', 'bracket', 'clamp', 'collar', 'glove', 'bench', 'resistance band', 'earring', 'piercing', 'stand', 'water'], minPriceUsd: 10 },
   ],
   'ring-light-vs-softbox': [
     { keywords: ['ring light with tripod', 'led ring light'], match: ['ring light', 'ring lamp', 'ring fill light'], not: [...PART, 'car', 'motorcycle', 'microscope', 'tripod stand with ring light', 'angel eye', 'doorbell', 'christmas', 'ceiling', 'selfie stick', 'light stand', 'board', 'driver', 'fan', 'switch', 'push button', 'desk tripod', 'gopro'], minPriceUsd: 6 },
@@ -60,7 +62,7 @@ export const COMPARE_SIDES: Record<string, [CompareSide, CompareSide]> = {
     { keywords: ['membrane gaming keyboard wired', 'silent wired keyboard membrane'], match: ['membrane'], also: ['keyboard'], not: [...PART, 'mechanical keyboard', 'switches', 'keycap', 'sheet', 'laptop keyboard', 'cover', 'arduino', 'matrix', 'diy', 'control panel', 'module', 'key membrane switch', 'membrane switch', 'protector', 'protective'], minPriceUsd: 6 },
   ],
   'portable-monitor-vs-tablet-second-screen': [
-    { keywords: ['portable monitor', 'portable monitor usb-c 15.6'], match: ['portable monitor', 'portable gaming monitor'], not: [...PART, 'case', 'arm', 'bag', 'driver board', 'controller board', 'motorcycle', 'carplay', 'baby', 'camera'], minPriceUsd: 35 },
+    { keywords: ['portable monitor', 'portable monitor usb-c 15.6'], match: ['portable monitor', 'portable gaming monitor'], not: [...PART, 'monitor stand', 'case', 'arm', 'bag', 'driver board', 'controller board', 'motorcycle', 'carplay', 'baby', 'camera'], minPriceUsd: 35 },
     TABLET,
   ],
   'instant-pot-vs-air-fryer': [
@@ -81,7 +83,7 @@ export const COMPARE_SIDES: Record<string, [CompareSide, CompareSide]> = {
   ],
   'smart-plug-vs-smart-bulb': [
     { keywords: ['smart plug wifi', 'tuya smart plug'], match: ['smart plug', 'smart socket', 'smart outlet', 'wifi plug'], not: [...PART, 'bulb', 'cover', 'wall socket', 'power strip', 'ev', 'charger', 'switch module', 'camera', 'light socket', 'lamp socket'], minPriceUsd: 3, plug: true },
-    { keywords: ['smart wifi bulb rgb', 'tuya smart bulb'], match: ['bulb'], also: ['wifi', 'zigbee', 'tuya', 'matter'], not: [...PART, 'bulb socket', 'lamp holder', 'bulb holder', 'plug', 'strip', 'downlight', 'camera', 'motion sensor', 'floor lamp', 'string', 'adapter'], minPriceUsd: 2 },
+    { keywords: ['smart wifi bulb rgb', 'tuya smart bulb'], match: ['bulb'], also: ['wifi', 'zigbee', 'tuya', 'matter'], not: [...PART, 'bulb socket', 'lamp holder', 'bulb holder', 'plug', 'strip', 'downlight', 'camera', 'motion sensor', 'floor lamp', 'string', 'adapter'], minPriceUsd: 2, lampBase: true },
   ],
   'usb-c-hub-vs-docking-station': [
     { keywords: ['usb c hub', 'usb c hub multiport adapter'], match: ['usb c hub', 'type c hub', 'usb type c hub'], not: [...PART, 'docking station', 'dock station', 'case', 'steam deck', 'enclosure'], minPriceUsd: 4 },
@@ -107,6 +109,7 @@ export function fitsSide(p: { title?: string; price?: number | string; currency?
     const named = Object.keys(PLUGS).filter((k) => PLUGS[k].some((n) => has(title, n)));
     if (named.length && !named.includes(PLUGS[region] ? region : 'eu')) return false;
   }
+  if (side.lampBase && region !== 'uk' && has(title, 'b22') && !has(title, 'e27')) return false;
   const usd = priceInUsd(Number(p.price), p.currency);
   return usd != null && usd >= side.minPriceUsd;
 }
