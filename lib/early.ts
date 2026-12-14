@@ -57,7 +57,7 @@ const DEVICES = new Set('apple iphone ipad macbook airpods samsung galaxy google
 /** "iphone pro" names a phone, not something a marketplace listing can be compared on; "iphone case" is fine. */
 export const deviceOnly = (term: string) => term.toLowerCase().split(/\s+/).every((w) => DEVICES.has(w) || /^\d+$/.test(w));
 
-const CLAIMS = /guarantee|miracle|medical|cure|garanti|garantiz|מובטח|מרפא/i;
+const CLAIMS = /guarantee|miracle|medical|cure|garanti|garantiz|מובטח|מרפא|\bsafer\b|\brisks?\b|\brisques?\b|risik|\briesgo|\brischi|plus sûr|sicherer|más segur|più sicur|explo[sd]|esplo[sd]|סיכון|בטוחה? יותר|בטיחות|שריפה|התפוצצות/i;
 
 /** Why a proposed find is turned down on its words alone. Empty means it passes. */
 export function proposalProblems(p: { term: string; names: Partial<EarlyText>; what: Partial<EarlyText>; sources: EarlySource[] }): string[] {

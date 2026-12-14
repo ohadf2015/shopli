@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buyerBoost, coveredBy, rankTopics, topicOf } from '../lib/trend-radar';
-import { checkDraft, countedThemes, parseDraft, toBlogPost, unknownNumbers, allowedNumbers, chooseListings, type ArticleDraft, type ArticleFacts } from '../lib/trend-article';
+import { withoutTwins, checkDraft, countedThemes, parseDraft, toBlogPost, unknownNumbers, allowedNumbers, chooseListings, type ArticleDraft, type ArticleFacts } from '../lib/trend-article';
 import { worthScanning } from '../lib/trend-signals';
 
 const TOPICS = ['squishy', 'mochi squishy', 'fidget toy', 'heated vest'];
@@ -113,6 +113,13 @@ const draft = (): ArticleDraft => ({
 test('a sound draft passes the gate', () => {
   const r = checkDraft(draft(), facts);
   assert.deepEqual(r.problems, []);
+});
+
+test('two sellers of one product, seen by their shared reviews, count once', () => {
+  const l = (id: string, avgStars: number, texts: string[]) => ({ id, reviews: { ratingCount: 10, avgStars, sample: texts.map((text, i) => ({ id: id + i, stars: 5, text })) } });
+  const a = ['Warms up fast and the cloth is soft.', 'The plug needed an adapter but it works well.', 'Good'];
+  const kept = withoutTwins([l('1', 4.7, a), l('2', 4.9, a), l('3', 4.8, ['Good', 'Nice thick mat for the car in winter.'])]);
+  assert.deepEqual(kept.map((x) => x.id), ['2', '3']);
 });
 
 test('the gate stops a draft that talks about our measurements', () => {

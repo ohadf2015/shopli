@@ -20,6 +20,7 @@ test('a proposal passes on real sources and clean words, and fails on each trick
   assert.match(proposalProblems({ ...good, what: { ...good.what, en: `${WHAT} Over 90 percent agree.` } }).join(), /carries a number/);
   assert.match(proposalProblems({ ...good, what: { ...good.what, de: `${WHAT} Cheaper on Temu.` } }).join(), /names a shop/);
   assert.match(proposalProblems({ ...good, what: { ...good.what, he: WHAT } }).join(), /what\.he: wrong script/);
+  assert.match(proposalProblems({ ...good, what: { ...good.what, en: `${WHAT} Shoppers want its lower fire risk.` } }).join(), /uses a claim/);
   assert.match(proposalProblems({ ...good, term: 'iphone pro' }).join(), /names a device/);
 });
 
