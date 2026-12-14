@@ -33,6 +33,7 @@ import {
   type Reading,
   type WeeklyDrop,
   type WeeklyIssue,
+  noDropsNote,
 } from './weekly';
 
 export const IL_DEALS_PATH = '/il/aliexpress-deals';
@@ -117,7 +118,8 @@ export function topRisers(
     if (risePct < RISER_MIN_RISE_PCT) continue;
     const sorted = series.get(id)!.filter((r) => r.day <= asOf).sort((a, b) => a.day.localeCompare(b.day));
     const last = sorted[sorted.length - 1];
-    if (!last.price || last.price <= 0) continue;
+    const price = last.price || m.price;
+    if (!price || price <= 0) continue;
     out.push({
       id,
       title: m.title,
@@ -125,7 +127,7 @@ export function topRisers(
       currency: m.currency,
       rating: m.rating,
       volume: last.volume,
-      price: last.price,
+      price,
       perDay: round1(rates.now),
       prevPerDay: round1(rates.prev),
       risePct,
@@ -184,7 +186,9 @@ export function ilDealsSummary(page: IlDealsPage): string[] {
   out.push(
     n
       ? `מבצעים עלי אקספרס לשבוע ${range}: ${fmtInt(n, 'he')} מוצרים שמחירם השבוע נמוך ב-${DROP_MIN_PCT}% ומעלה מהמחיר הרגיל שלהם עצמם.`
-      : `מבצעים עלי אקספרס לשבוע ${range}: השבוע אף מוצר לא ירד ב-${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל שלו.`
+      : !page.stats.judged
+        ? `מבצעים עלי אקספרס לשבוע ${range}. ${noDropsNote(0, 'he')}`
+        : `מבצעים עלי אקספרס לשבוע ${range}: השבוע אף מוצר לא ירד ב-${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל שלו.`
   );
   const { stats } = page;
   if (stats.judged > 0) {
@@ -265,7 +269,7 @@ export function ilDealsMarkdown(page: IlDealsPage | null): string {
     }${buy ? `. [קנייה באליאקספרס](${SITE_URL}${buy})` : ''}`;
   };
   out.push(`## ירידות מחיר מאומתות`, '');
-  if (!page.drops.length) out.push(`השבוע אף מוצר לא ירד ב-${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל שלו.`);
+  if (!page.drops.length) out.push(!page.stats.judged ? noDropsNote(0, 'he') : `השבוע אף מוצר לא ירד ב-${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל שלו.`);
   for (const d of page.drops) {
     out.push(row(d, `במקום ${fmtMoney(d.usual, d.currency, 'he')} בדרך כלל, זול ב-${d.dropPct}% מהרגיל`));
   }

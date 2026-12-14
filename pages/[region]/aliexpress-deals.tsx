@@ -7,7 +7,7 @@ import { liveCoupons } from '../../lib/coupons';
 import { withCouponNote, type CheckedCoupon } from '../../lib/coupon-view';
 import { getRegion } from '../../lib/regions';
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd, SITE_URL } from '../../lib/seo';
-import { fmtInt, fmtMoney, formatDay, DROP_MIN_PCT } from '../../lib/weekly';
+import { fmtInt, fmtMoney, formatDay, DROP_MIN_PCT, noDropsNote } from '../../lib/weekly';
 import {
   buyHref,
   ilDealsDescription,
@@ -135,7 +135,7 @@ export default function IlWeeklyDealsPage({ page, tgChannel, coupons }: Props) {
             </p>
             {page.drops.length === 0 ? (
               <p className="text-sm rounded-xl border border-dashed border-gray-300 p-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-                השבוע אף מוצר לא עבר את הרף. זה קורה: רוב ההנחות שמוצגות ליד המוצרים הן מול המחיר הרגיל.
+                {noDropsNote(page.stats.judged, 'he')}
               </p>
             ) : (
               <ol className="grid gap-3">

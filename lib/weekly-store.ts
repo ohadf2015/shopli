@@ -7,6 +7,7 @@
  */
 
 import { withHebrewTitles } from './hebrew-titles';
+import { PRICE_FRESH_MS } from './recommend';
 import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { buildIlDealsPage, type IlDealsPage } from './il-weekly-deals';
 import {
@@ -61,7 +62,8 @@ export async function loadWeeklySnapshots(region: WeeklyRegion, issueDate: strin
           AND seen_on BETWEEN ${from}::date AND ${issueDate}::date
         GROUP BY product_id`,
       sql`
-        SELECT product_id, title, currency, image_url, rating, product_type
+        SELECT product_id, title, currency, image_url, rating, product_type,
+               CASE WHEN GREATEST(updated_at, priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000}) THEN price END AS price_now
         FROM feed_products
         WHERE region = ${region}`,
     ]);
@@ -85,6 +87,7 @@ export async function loadWeeklySnapshots(region: WeeklyRegion, issueDate: strin
         imageUrl: String(r.image_url || ''),
         rating: Number(r.rating || 0),
         category: String(r.product_type || ''),
+        ...(r.price_now ? { price: Number(r.price_now) } : {}),
       });
     }
     const named = await withHebrewTitles(region, [...meta].map(([id, m]) => ({ id, ...m })), (m) => m.id);

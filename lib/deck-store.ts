@@ -1,4 +1,5 @@
 import { ensureFeedProductsTable } from './feed-store';
+import { PRICE_FRESH_MS } from './recommend';
 import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { withHebrewTitles } from './hebrew-titles';
 import { buildDeckCards, type DeckRow } from './deck-build';
@@ -31,6 +32,7 @@ export async function getDeckCards(region: string): Promise<DeckCard[]> {
     rows = await sql`
       SELECT s.product_id, s.seen_on, s.volume,
              CASE WHEN ${region}::text = 'us' OR s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
+             CASE WHEN GREATEST(f.updated_at, f.priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000}) THEN f.price END AS price_now,
              f.title, f.image_url, f.rating, f.product_type
       FROM product_volume_snapshots s
       JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
@@ -42,6 +44,7 @@ export async function getDeckCards(region: string): Promise<DeckCard[]> {
   }
 
   const byProduct = new Map<string, DeckRow>();
+  const current = new Map<string, number | null>();
   for (const r of rows) {
     const id = String(r.product_id);
     let row = byProduct.get(id);
@@ -57,7 +60,9 @@ export async function getDeckCards(region: string): Promise<DeckCard[]> {
     };
     row.snaps.push(snap);
     row.volume = snap.volume;
+    current.set(id, Number(r.price_now) || null);
   }
+  for (const [id, row] of byProduct) row.snaps[row.snaps.length - 1].price ??= current.get(id) ?? null;
 
   return withHebrewTitles(region, buildDeckCards([...byProduct.values()]), (c) => c.id);
 }

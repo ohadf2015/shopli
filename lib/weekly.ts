@@ -64,6 +64,8 @@ export interface ProductMeta {
   imageUrl: string;
   rating: number;
   category: string;
+  /** The stored current price, shown when the week's own reading has none. Never judged against a usual price. */
+  price?: number;
 }
 
 export interface WeeklySeller {
@@ -315,7 +317,7 @@ export function buildWeeklyIssue(
       }
     }
 
-    if (m && spanDays > 0 && m.rating >= SELLER_MIN_RATING && now.volume >= SELLER_MIN_ORDERS && now.price) {
+    if (m && spanDays > 0 && m.rating >= SELLER_MIN_RATING && now.volume >= SELLER_MIN_ORDERS && (now.price || m.price)) {
       sellers.push({
         id,
         title: m.title,
@@ -324,7 +326,7 @@ export function buildWeeklyIssue(
         category: m.category,
         rating: m.rating,
         volume: now.volume,
-        price: now.price,
+        price: now.price || m.price!,
         perDay: round1(perDay),
         weekOrders,
         spanDays,
@@ -406,7 +408,7 @@ export function weeklyDescription(issue: WeeklyIssue, lang: Lang): string {
   if (lang === 'he') {
     return [
       top ? `הנמכר ביותר השבוע: ${shortTitle(top.title, 50)}, כ-${fmtInt(top.perDay, lang)} הזמנות ביום.` : '',
-      n ? `${n} מוצרים זולים השבוע ב-10% ומעלה מהמחיר הרגיל שלהם.` : 'השבוע אין ירידות מחיר אמיתיות של 10% ומעלה.',
+      n ? `${n} מוצרים זולים השבוע ב-10% ומעלה מהמחיר הרגיל שלהם.` : issue.stats.judged ? 'השבוע אין ירידות מחיר אמיתיות של 10% ומעלה.' : '',
       'הכל מנתוני המחיר וההזמנות שאנחנו רושמים כל יום.',
     ]
       .filter(Boolean)
@@ -414,7 +416,7 @@ export function weeklyDescription(issue: WeeklyIssue, lang: Lang): string {
   }
   return [
     top ? `Top seller this week: ${shortTitle(top.title, 50)}, about ${fmtInt(top.perDay, lang)} orders a day.` : '',
-    n ? `${n} products are 10%+ under their own usual price.` : 'No real 10%+ price drops this week.',
+    n ? `${n} products are 10%+ under their own usual price.` : issue.stats.judged ? 'No real 10%+ price drops this week.' : '',
     'All from the prices and orders we record every day.',
   ]
     .filter(Boolean)
@@ -493,6 +495,18 @@ export function weeklyInsights(issue: WeeklyIssue, lang: Lang): string[] {
   }
 
   return out;
+}
+
+/** What an empty price-drop list says: none found is a finding, no prices to compare is not. */
+export function noDropsNote(judged: number, lang: Lang): string {
+  if (!judged) {
+    return lang === 'he'
+      ? 'אין לנו מספיק מחירים מהשבוע הזה כדי לדעת אילו מוצרים באמת ירדו במחיר.'
+      : "We don't have enough prices from this week to tell which products really got cheaper.";
+  }
+  return lang === 'he'
+    ? 'השבוע אף מוצר לא עבר את הרף. זה קורה: רוב ה"מבצעים" הם המחיר הרגיל.'
+    : 'Nothing cleared the bar this week. That happens: most "deals" are the usual price.';
 }
 
 /** Today's date as the database sees it (UTC), for picking the latest issue. */

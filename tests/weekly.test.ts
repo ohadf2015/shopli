@@ -8,6 +8,8 @@ import {
   isIssueDate,
   isSunday,
   sundayOnOrBefore,
+  noDropsNote,
+  weeklyDescription,
   weeklyInsights,
   FIRST_ISSUE,
   type ProductMeta,
@@ -234,4 +236,16 @@ test('weekly prices print the symbol each region reads elsewhere on the site', a
   assert.equal(fmtMoney(0.79, 'USD', 'en'), '$0.79');
   assert.equal(fmtMoney(0.79, 'GBP', 'en'), '£0.79');
   assert.equal(fmtMoney(0.79, 'EUR', 'en'), '€0.79');
+});
+
+test('a week with no usable prices is not reported as a week without drops', () => {
+  assert.notEqual(noDropsNote(0, 'he'), noDropsNote(5, 'he'));
+  const day = (n: number) => addDays('2026-12-13', -n);
+  const series = new Map([['1', [14, 10, 7, 5, 3, 1, 0].map((n) => ({ day: day(n), volume: 5000 - n * 20, price: null }))]]);
+  const meta = new Map([['1', { title: 'Lamp', currency: 'ILS', imageUrl: 'x.jpg', rating: 96, category: 'c', price: 12 }]]);
+  const issue = buildWeeklyIssue('il', '2026-12-13', series, meta);
+  assert.equal(issue.stats.judged, 0);
+  assert.equal(issue.drops.length, 0);
+  assert.equal(issue.sellers[0]?.price, 12);
+  assert.doesNotMatch(weeklyDescription(issue, 'en'), /No real/);
 });
