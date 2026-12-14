@@ -23,6 +23,7 @@ test('alerts name a silent source, a failing naming model and unpushed live page
     { source: 'tiktok', last: null, lastDay: 0, lastWeek: 0 },
     { source: 'google-trends', last: '2026-12-13', lastDay: 3, lastWeek: 9 },
     { source: 'trend-pages', last: '2026-12-14', lastDay: 9, lastWeek: 50 },
+    { source: 'keywords:assistant-landing', last: '2026-12-13', lastDay: 5, lastWeek: 5 },
   ];
   const live = [{ region: 'us', slug: 'a', topic: 'a', source: 'tiktok', liveOn: '2026-12-14', pushedOn: null, daysToLive: 0 }];
   const a = alertsFor({ sources, held: { count: 10, problems: [{ problem: 'name: no product-type name', pages: 7 }] }, live }, '2026-12-14');
