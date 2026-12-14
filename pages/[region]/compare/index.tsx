@@ -11,7 +11,7 @@ import WhatsAppShare from '../../../components/WhatsAppShare';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { trackCompareNextAction } from '../../../lib/analytics';
-import { comparisons as COMPARISON_ARTICLES } from '../../../lib/comparisons';
+import { comparisonServes, comparisons as COMPARISON_ARTICLES } from '../../../lib/comparisons';
 import type { SearchProduct } from '../../../lib/aliexpress';
 import { productImage } from '../../../lib/img';
 import {
@@ -380,7 +380,7 @@ export default function ProductComparePage({
               {tr('Two kinds of product, what each does better, and live AliExpress picks for both.', 'שני סוגי מוצרים, במה כל אחד טוב יותר, ובחירות חיות מאליאקספרס לשניהם.')}
             </p>
             <ul className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {COMPARISON_ARTICLES.map((a) => {
+              {COMPARISON_ARTICLES.filter((a) => comparisonServes(a, region)).map((a) => {
                 const l = config?.lang || 'en';
                 const one = a.product1.localized?.[l]?.name || a.product1.name;
                 const two = a.product2.localized?.[l]?.name || a.product2.name;

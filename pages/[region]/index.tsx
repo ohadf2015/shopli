@@ -20,6 +20,7 @@ import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 import { tileBg } from '../../lib/tile';
 import GiftEditsRow from '../../components/GiftEditsRow';
+import { liveGiftThemes } from '../../lib/gifts';
 import HomeFeed, { type HomeFeedProps } from '../../components/HomeFeed';
 import DealStrip from '../../components/DealStrip';
 import { headlineTitle } from '../../lib/titles';
@@ -219,7 +220,7 @@ function recordedOn(isoDay: string, lang: string): string {
   return d.toLocaleDateString(lang === 'he' ? 'he-IL' : lang, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, feed }: HomePageProps & { saleReport?: boolean; feed?: FeedBlock | null }) {
+export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, openGiftThemes, feed }: HomePageProps & { saleReport?: boolean; openGiftThemes: string[]; feed?: FeedBlock | null }) {
   const t = homeCopy(config.lang);
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
@@ -383,7 +384,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           </p>
         )}
 
-        <GiftEditsRow region={region} lang={config.lang} rtl={rtl} />
+        <GiftEditsRow region={region} lang={config.lang} rtl={rtl} openThemes={openGiftThemes} />
 
         {chips.length > 0 && (
           <section aria-labelledby="browse" className="flex flex-col gap-3">
@@ -451,6 +452,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     props: {
       ...props,
       saleReport: saleReportPromoVisible(todayUtc()),
+      openGiftThemes: liveGiftThemes().map((t) => t.slug),
       feed: feed ? feed.block : null,
     },
   };

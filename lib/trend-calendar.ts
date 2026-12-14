@@ -93,8 +93,15 @@ const SEASONAL: SeasonalCategory[] = [
   },
   {
     key: 'valentines', weight: 36, from: [1, 5], to: [2, 14],
-    keywords: ['valentines gift for her', 'couple gift', 'led ring box'],
+    keywords: ['custom name necklace', 'couple bracelets matching', 'eternal rose gift box'],
     label: { en: "Valentine's Day", he: 'ולנטיין', fr: 'Saint-Valentin', de: 'Valentinstag', es: 'San Valentín', it: 'San Valentino', ru: 'День святого Валентина' },
+  },
+  {
+    // The festival falls between 21 January and 20 February, so the window covers every year's date.
+    key: 'lunar-new-year', weight: 34, from: [1, 5], to: [2, 20],
+    regions: ['eu', 'us', 'uk', 'fr'],
+    keywords: ['red lantern chinese new year', 'red envelope hongbao', 'chinese new year decoration'],
+    label: { en: 'Lunar New Year', he: 'השנה הסינית החדשה', fr: 'Nouvel An chinois', de: 'Chinesisches Neujahr', es: 'Año Nuevo chino', it: 'Capodanno cinese', ru: 'Китайский Новый год' },
   },
   {
     key: 'purim', weight: 35, from: [2, 1], to: [3, 25], regions: ['il'],
@@ -148,4 +155,12 @@ export function getTrendCategories(region: string, date: Date = new Date(), limi
   const rotated = [...EVERGREEN.slice(offset), ...EVERGREEN.slice(0, offset)];
 
   return [...seasonal.sort((a, b) => b.weight - a.weight), ...rotated].slice(0, limit);
+}
+
+/** Seasons that open within `leadDays`: swept early, so a season's page opens on weeks of recorded prices. */
+export function getUpcomingCategories(region: string, leadDays: number, date: Date = new Date()): TrendCategory[] {
+  const ahead = new Date(date.getTime() + leadDays * 86400000);
+  return SEASONAL.filter(
+    (s) => (!s.regions || s.regions.includes(region)) && !inWindow(date, s.from, s.to) && inWindow(ahead, s.from, s.to)
+  ).map(({ key, keywords, label, weight }) => ({ key, keywords, label, weight }));
 }

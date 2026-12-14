@@ -15,7 +15,7 @@ import { moodsForCollection, relatedForCollection } from '../../../lib/related-c
 import { getMoodBoard } from '../../../lib/moodboards';
 import { themeForCollection, themeName as themeLabel } from '../../../lib/collection-themes';
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
-import { getComparison } from '../../../lib/comparisons';
+import { comparisonServes, getComparison } from '../../../lib/comparisons';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
@@ -466,7 +466,7 @@ function buildRelated(slug: string, region: string, lang: string) {
   }
   for (const c of compare) {
     const cmp = getComparison(c);
-    if (cmp) links.push({ href: `/${region}/compare/${c}`, title: pick(cmp.title), kind: 'compare' });
+    if (cmp && comparisonServes(cmp, region)) links.push({ href: `/${region}/compare/${c}`, title: pick(cmp.title), kind: 'compare' });
   }
   // Ready-made kits that use this kind of product fill the slots guides leave.
   for (const m of moodsForCollection(slug)) {

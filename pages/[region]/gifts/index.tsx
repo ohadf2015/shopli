@@ -5,13 +5,14 @@ import DealAlertsForm from '../../../components/DealAlertsForm';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
-import { GIFT_REGIONS, GIFT_THEMES, giftCopy, gt, isGiftLang } from '../../../lib/gifts';
+import { GIFT_REGIONS, giftCopy, giftThemesBySlugs, gt, isGiftLang, liveGiftThemes } from '../../../lib/gifts';
 
-export default function GiftsHub({ region, config }: any) {
+export default function GiftsHub({ region, config, openThemes }: any) {
   const lang = config.lang;
   const t = giftCopy(lang);
   const rtl = config.direction === 'rtl';
   const pageUrl = `${SITE_URL}/${region}/gifts`;
+  const themes = giftThemesBySlugs(openThemes);
   return (
     <>
       <SeoHead
@@ -25,7 +26,7 @@ export default function GiftsHub({ region, config }: any) {
             { name: t.home, url: `${SITE_URL}/${region}` },
             { name: t.nav, url: pageUrl },
           ]),
-          itemListJsonLd(t.hubH1, pageUrl, GIFT_THEMES.map((th, i) => ({
+          itemListJsonLd(t.hubH1, pageUrl, themes.map((th, i) => ({
             name: gt(th.title, lang),
             url: `${pageUrl}/${th.slug}`,
             position: i + 1,
@@ -45,7 +46,7 @@ export default function GiftsHub({ region, config }: any) {
         </section>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
           <ul className="gift-hub-grid">
-            {GIFT_THEMES.map((th) => (
+            {themes.map((th) => (
               <li key={th.slug} className="gift-reveal">
                 <a href={`/${region}/gifts/${th.slug}`} className="gift-card" style={{ '--gift-a': th.tones[0], '--gift-b': th.tones[1] } as React.CSSProperties}>
                   <span aria-hidden="true" className="gift-card-glyph">{th.glyph}</span>
@@ -77,5 +78,5 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   const config = getRegion(region);
   if (!isGiftLang(config.lang)) return { notFound: true };
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
-  return { props: { region, config } };
+  return { props: { region, config, openThemes: liveGiftThemes().map((th) => th.slug) } };
 };

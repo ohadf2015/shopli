@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getTrendCategories, inWindow } from '../lib/trend-calendar';
+import { getTrendCategories, getUpcomingCategories, inWindow } from '../lib/trend-calendar';
 
 const on = (m: number, d: number) => new Date(Date.UTC(2026, m - 1, d));
 const keys = (region: string, date: Date) => getTrendCategories(region, date).map((c) => c.key);
@@ -68,4 +68,22 @@ test('holiday windows: Hanukkah in Israel, Christmas in the west, Valentine ever
   assert.ok(!keys('us', on(12, 26)).includes('christmas'));
   for (const r of ['il', 'us', 'de']) assert.ok(keys(r, on(2, 1)).includes('valentines'));
   assert.ok(!keys('us', on(2, 15)).includes('valentines'));
+});
+
+test('the sweep reaches a season before it opens, without displacing a shown category', () => {
+  const dec14 = on(12, 14);
+  const ahead = (region: string, date: Date) => getUpcomingCategories(region, 28, date).map((c) => c.key);
+  assert.ok(!keys('eu', dec14).includes('valentines'));
+  assert.deepEqual(ahead('us', dec14), ['valentines', 'lunar-new-year']);
+  assert.deepEqual(ahead('il', dec14), ['valentines']);
+  assert.ok(!ahead('us', on(1, 5)).includes('valentines'), 'an open season is already in the main list');
+  assert.ok(keys('us', on(1, 5)).includes('valentines'));
+});
+
+test('Lunar New Year decor shows from January until the latest date the festival can fall on', () => {
+  assert.ok(!keys('uk', on(1, 4)).includes('lunar-new-year'));
+  assert.ok(keys('uk', on(2, 6)).includes('lunar-new-year'));
+  assert.ok(keys('uk', on(2, 20)).includes('lunar-new-year'));
+  assert.ok(!keys('uk', on(2, 21)).includes('lunar-new-year'));
+  assert.ok(!keys('il', on(2, 6)).includes('lunar-new-year'));
 });

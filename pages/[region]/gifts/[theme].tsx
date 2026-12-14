@@ -9,10 +9,10 @@ import { distinct } from '../../../lib/winter';
 import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import {
-  GIFT_REGIONS, GIFT_THEMES, giftCopy, giftThemeBySlug, gt, isGiftLang, mostOrdered, priceCapFor, withinCap,
+  GIFT_REGIONS, giftCopy, giftThemeBySlug, giftThemeOpen, giftThemesBySlugs, gt, isGiftLang, liveGiftThemes, mostOrdered, priceCapFor, recordedFirst, withinCap,
 } from '../../../lib/gifts';
 
-export default function GiftThemePage({ region, config, slug, sections, cap, top }: any) {
+export default function GiftThemePage({ region, config, slug, sections, cap, top, openThemes }: any) {
   const theme = giftThemeBySlug(slug)!;
   const lang = config.lang;
   const t = giftCopy(lang);
@@ -21,7 +21,7 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
   const pageUrl = `${SITE_URL}/${region}/gifts/${slug}`;
   const all = [...(top ? [top] : []), ...sections.flatMap((s: any) => s.products)];
   const brand = rtl ? 'שופלי' : 'Shopli';
-  const others = GIFT_THEMES.filter((o) => o.slug !== slug);
+  const others = giftThemesBySlugs(openThemes).filter((o) => o.slug !== slug);
   const style = { '--gift-a': theme.tones[0], '--gift-b': theme.tones[1] } as React.CSSProperties;
 
   return (
@@ -153,12 +153,17 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
   const theme = giftThemeBySlug(slug);
-  if (!theme || !isGiftLang(config.lang)) return { notFound: true };
+  if (!theme || !giftThemeOpen(theme) || !isGiftLang(config.lang)) return { notFound: true };
   const lang = config.lang;
   const cap = priceCapFor(theme, region);
   const { searchMoodSlots } = await import('../../../lib/aliexpress');
-  // A capped theme searches wider, because the cap removes cards after the search.
-  const found = await searchMoodSlots(region, theme.slots, cap === undefined ? 8 : 16).catch(() => theme.slots.map(() => []));
+  // A capped theme searches wider, because the cap removes cards after the search; a recorded-first one, to have more to pick from.
+  let found = await searchMoodSlots(region, theme.slots, cap === undefined && !theme.recordedFirst ? 8 : 16).catch(() => theme.slots.map(() => []));
+  if (theme.recordedFirst) {
+    const { ratesFor } = await import('../../../lib/trending-pages');
+    const rates = await ratesFor(region, found.flat().map((p) => p.id));
+    found = found.map((list) => recordedFirst(list, rates).slice(0, 8));
+  }
   const built = theme.slots.map((slot, i) => ({
     key: slot.key,
     caption: gt(slot.caption, lang),
@@ -176,5 +181,5 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   const top = mostOrdered(built.flatMap((s) => s.products)) ?? null;
   const sections = built.map((s) => ({ ...s, products: s.products.filter((p) => p.id !== top?.id) }));
   cacheIfNotEmpty(res, built.some((s) => s.products.length > 0) && offersChecked(built.flatMap((s) => s.products)), PRICE_PAGE_CACHE);
-  return { props: { region, config, slug, sections, cap: cap ?? null, top } };
+  return { props: { region, config, slug, sections, cap: cap ?? null, top, openThemes: liveGiftThemes().map((o) => o.slug) } };
 };

@@ -56,6 +56,9 @@ export const COMPARISON_COLLECTIONS: Record<string, string[]> = {
   'kindle-vs-tablet': ['travel'],
   'smart-plug-vs-smart-bulb': ['smart-home', 'lighting'],
   'usb-c-hub-vs-docking-station': ['home-office', 'phone-accessories'],
+  'lace-front-wig-13x4-vs-13x6': ['hair-styling', 'hair-accessories'],
+  'xiaozhi-ai-robot-esp32-s3-vs-c3': ['maker-lab'],
+  'htc-ne79-translator-earbuds-listings': ['wireless-audio'],
 };
 
 /**

@@ -6,12 +6,14 @@ const stem = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss'
 /**
  * The listing that can stand for one side of a comparison. Search also returns filters, key switches and other parts:
  * the title has to name the product, and a price under half the typical one is a part, not a bargain.
+ * `names` null: the side is bound to one exact listing, so there is nothing to tell apart.
  */
-export function headlineListing(listings: Listing[] | undefined, names: string[]) {
+export function headlineListing(listings: Listing[] | undefined, names: string[] | null) {
   const named = (listings || [])
     .map((l) => ({ ...l, price: Number(l.price) }))
     .filter((l) => l.id && l.price > 0)
     .filter((l) => {
+      if (!names) return true;
       const title = new Set(words(l.title || '').map(stem));
       return names.some((n) => words(n).length > 0 && words(n).every((w) => title.has(stem(w))));
     })

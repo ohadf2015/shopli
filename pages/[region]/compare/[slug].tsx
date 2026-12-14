@@ -10,7 +10,7 @@ import { collectionLinks } from '../../../lib/related-links';
 import { collectionsForComparison } from '../../../lib/related-content';
 import { trackCompareNextAction } from '../../../lib/analytics';
 import { compareT, makeTr } from '../../../lib/compare-i18n';
-import { COMPARISON_PUBLISHED, getComparison } from '../../../lib/comparisons';
+import { COMPARISON_PUBLISHED, comparisonServes, getComparison } from '../../../lib/comparisons';
 import { collectionByline, guideCopy } from '../../../lib/collection-content';
 import { headlineListing } from '../../../lib/compare-pick';
 import { productImage } from '../../../lib/img';
@@ -38,6 +38,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
 
   const hasLiveDeals = (prod1Items?.length || 0) + (prod2Items?.length || 0) > 0;
   const deadLanding = !hasLiveDeals;
+  const listingGone = !!c.listings && !(prod1Items?.length && prod2Items?.length);
   const verdictTeaser = (() => {
     const [first = '', second] = (t(c.verdict) || '').split(/(?<=[.!?])\s+/);
     const both = second ? `${first} ${second}` : first;
@@ -48,7 +49,8 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
   const pageUrl = `${SITE_URL}/${region}/compare/${c.slug}`;
   const title = `${t(c.title)} | ${rtl ? 'שופלי' : 'Shopli'}`;
   const description = t(c.metaDesc);
-  const byline = collectionByline(COMPARISON_PUBLISHED, lang);
+  const published = c.published || COMPARISON_PUBLISHED;
+  const byline = collectionByline(published, lang);
 
   const structuredData: Record<string, unknown>[] = [
     breadcrumbJsonLd([
@@ -60,7 +62,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
       headline: t(c.title),
       description,
       url: pageUrl,
-      datePublished: COMPARISON_PUBLISHED,
+      datePublished: published,
     }),
   ];
 
@@ -91,7 +93,8 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
         title={title}
         description={description}
         ogType="article"
-        noindex={deadLanding}
+        noindex={deadLanding || listingGone}
+        hreflang={c.listings ? Object.keys(c.listings) : undefined}
         jsonLd={structuredData}
       />
       <Header currentRegion={region} dir={config?.direction} />
@@ -121,7 +124,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
           </p>
           <div className="grid grid-cols-2 gap-2">
             {sides.map((prod: any, i: number) => {
-              const pick = headlineListing(i === 0 ? prod1Items : prod2Items, [prod.name, (i === 0 ? c.product1 : c.product2).name]);
+              const pick = headlineListing(i === 0 ? prod1Items : prod2Items, c.listings ? null : [prod.name, (i === 0 ? c.product1 : c.product2).name]);
               return (
                 <a
                   key={prod.keyword}
@@ -318,16 +321,19 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   const rtl = config.direction === 'rtl';
 
   const comparison = getComparison(slug);
-  if (!comparison) return { notFound: true };
+  if (!comparison || !comparisonServes(comparison, region)) return { notFound: true };
+  const pair = comparison.listings?.[region];
 
   let prod1Items: any[] = [];
   let prod2Items: any[] = [];
   try {
-    const { searchAliExpress, withProductPageOffers } = await import('../../../lib/aliexpress');
+    const { getProductsByIds, searchAliExpress, withProductPageOffers } = await import('../../../lib/aliexpress');
+    // Copy on a bound side describes that one listing, so a search result never stands in for it.
     const [p1, p2] = await Promise.all(
-      [comparison.product1.keyword, comparison.product2.keyword].map(async (kw) =>
-        withProductPageOffers(await searchAliExpress(kw, region, 4), region)
-      )
+      [comparison.product1.keyword, comparison.product2.keyword].map(async (kw, i) => {
+        const items = pair ? await getProductsByIds([pair[i]], region) : await searchAliExpress(kw, region, 4);
+        return withProductPageOffers(items, region);
+      })
     );
     prod1Items = p1 || [];
     prod2Items = p2 || [];
