@@ -48,18 +48,39 @@ export function publishedOn(html) {
   return m ? m[1] : null;
 }
 
-/** The page loads, names the product and is recent; otherwise null. */
+/** The page when it loads, names the product and is recent; otherwise why it does not count. */
 async function openSource(url, term) {
   try {
     const u = new URL(url);
     const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/140 Safari/537.36' }, signal: AbortSignal.timeout(20000) });
-    if (!r.ok) return null;
+    if (!r.ok) return { url, why: `answers ${r.status}` };
     const html = await r.text();
     const text = html.replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
     const date = publishedOn(html);
-    if (!names(text, term) || (date && Date.now() - Date.parse(date) > MAX_SOURCE_AGE_DAYS * 86400000)) return null;
+    if (!names(text, term)) return { url, why: `never says "${term}"` };
+    if (date && Date.now() - Date.parse(date) > MAX_SOURCE_AGE_DAYS * 86400000) return { url, why: `published ${date}, too old` };
     return { url: u.href, site: u.hostname.replace(/^www\./, ''), date };
-  } catch { return null; }
+  } catch { return { url, why: 'does not load' }; }
+}
+
+const SECOND = obj({ finds: list(obj({ term: str, sources: list(str) })) });
+const sitesOf = (sources) => new Set(sources.map((s) => s.site)).size;
+
+async function openAll(urls, term) {
+  const read = await Promise.all([...new Set(urls)].map((u) => openSource(u, term)));
+  return { good: read.filter((s) => s.site), bad: read.filter((s) => s.why) };
+}
+
+/** One more search for the finds short of two real sources, told which pages failed and why. */
+async function secondLook(finds) {
+  const short = finds.filter((f) => sitesOf(f.sources) < 2);
+  if (!short.length) return;
+  const { finds: again } = ask(`Today is ${new Date().toISOString().slice(0, 10)}. Use web search. Each product type below still needs pages from at least two different sites, published in the last four months, that use these exact words. For each, give up to five new addresses you opened and read. Return an empty list for any that has no such pages: that means it is not real yet. Never invent an address.
+${short.map((f) => `- ${f.term}. Pages that did not count: ${f.bad.map((b) => `${b.url} (${b.why})`).join('; ') || 'none given'}. Already good: ${f.sources.map((s) => s.url).join(', ') || 'none'}.`).join('\n')}`, SECOND);
+  for (const f of short) {
+    const urls = again.find((a) => a.term.trim().toLowerCase() === f.term)?.sources ?? [];
+    f.sources.push(...(await openAll(urls, f.term)).good.filter((s) => !f.sources.some((o) => o.url === s.url)));
+  }
 }
 
 /** This week's YouTube clips for the term, or null when YouTube did not answer (never "no clips"). */
@@ -103,12 +124,18 @@ async function main() {
     console.log(`-- ${beat}`);
     let proposed;
     try { proposed = ask(prompt(beat, [...known], new Date().toISOString().slice(0, 10)), SCHEMA).finds; } catch (e) { console.error(e.message); continue; }
+    const fresh = [];
     for (const p of proposed) {
       const term = p.term.trim().toLowerCase();
       if (known.has(term)) continue;
       known.add(term);
-      const sources = (await Promise.all(p.sources.map((u) => openSource(u, term)))).filter(Boolean);
-      const r = await post({ ...p, term, sources });
+      const { good, bad } = await openAll(p.sources, term);
+      for (const b of bad) console.log(`  ${term}: ${b.url} ${b.why}`);
+      fresh.push({ ...p, term, sources: good, bad });
+    }
+    try { await secondLook(fresh); } catch (e) { console.error(e.message); }
+    for (const { bad, ...find } of fresh) {
+      const r = await post(find);
       say(r); results.push(r);
     }
   }

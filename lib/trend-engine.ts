@@ -33,7 +33,9 @@ import {
 } from './trend-store';
 import {
   buildPrompt,
+  MAX_LISTINGS,
   RISING,
+  withoutTwins,
   checkDraft,
   chooseListings,
   parseDraft,
@@ -77,7 +79,7 @@ export async function gatherFacts(sql: any, topic: RadarTopic, takenSlugs: strin
   // Matched on English titles, which name a product the same way everywhere, then read in the region's language and currency.
   const found = (await searchAliExpress(topic.topic, region, 40, 'EN').catch(() => []))
     .filter((p) => passesFeaturedGate(p) && listingsNaming(topic.topic, [p]) === 1);
-  const ids = chooseListings(found).map((p) => p.id);
+  const ids = chooseListings(found, MAX_LISTINGS * 2).map((p) => p.id);
   const chosen = (await getProductsByIds(ids, region).catch(() => [])).filter((p) => p.price > 0);
   const [tracked, clips] = await Promise.all([
     readTracked(sql, region, ids).catch(() => new Map()),
@@ -117,7 +119,7 @@ export async function gatherFacts(sql: any, topic: RadarTopic, takenSlugs: strin
     search: topic.search ? { growth: topic.search.growth, startedOn: topic.search.startedOn, country: geo } : null,
     sales: topic.sales.products ? { perDayNow: topic.sales.perDayNow, perDayBefore: topic.sales.perDayBefore, products: topic.sales.products } : null,
     clips,
-    listings,
+    listings: withoutTwins(listings).slice(0, MAX_LISTINGS),
     takenSlugs,
   };
 }

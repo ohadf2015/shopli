@@ -95,14 +95,14 @@ const LOCALE: Record<string, string> = { en: 'en-GB', he: 'he-IL', fr: 'fr-FR', 
 
 /** Words a guide may not use: promises we cannot check, and claims a seller makes about its own goods. */
 export const BANNED: RegExp[] = [
-  /guarantee/i, /unbeat\w*/i, /best ever/i, /miracle/i, /100\s?% (safe|natural)/i, /non[- ]?toxic/i, /risk[- ]free/i,
+  /guarantee/i, /unbeat\w*/i, /best ever/i, /miracle/i, /100\s?% (safe|natural)/i, /non[- ]?toxic/i, /risk[- ]free/i, /\bsafest\b/i, /\b(completely|perfectly|totally) safe\b/i,
   /we (tested|tried|used)/i, /hands[- ]on/i, /in our (test|testing)/i,
   /מובטח/, /הכי טוב בעולם/, /לא רעיל/, /garanti/i, /garantiert/i, /garantizado/i, /garantito/i, /гарант/i,
 ];
 /** Search this many times its usual level is a rise worth writing about. */
 export const RISING = 1.2;
 /** Talk about our own measuring, which a shopper has no use for. */
-export const DATA_TALK = /\b(sample reviews?|search interest|(daily|price) readings?|price history|order tracking|our data|the (facts|dataset)|times (prior|previous|the (prior|previous)) weeks)\b/i;
+export const DATA_TALK = /\b(sample reviews?|review sets?|reviews? overlaps?|search interest|(daily|price) readings?|price history|order tracking|our data|the (facts|dataset)|times (prior|previous|the (prior|previous)) weeks)\b/i;
 /** Other shops are not named; the guide states the rule and links the listing. */
 export const OTHER_SHOPS = /\b(amazon|temu|shein|ebay|etsy|walmart|target|wish\.com|five below|tiktok shop)\b/i;
 
@@ -336,6 +336,17 @@ export function toBlogPost(d: ArticleDraft, f: ArticleFacts, publishDate: string
     relatedProducts: related,
     comparison,
   };
+}
+
+/** One listing per product: AliExpress shows the same written reviews on every seller of one item. The better rated seller stays. */
+export function withoutTwins<T extends { reviews: { ratingCount: number; avgStars: number; sample: FactReview[] } | null }>(listings: T[]): T[] {
+  const texts = (l: T) => new Set((l.reviews?.sample ?? []).map((r) => norm(r.text)).filter((t) => t.length >= 25));
+  const out: T[] = [];
+  for (const l of [...listings].sort((a, b) => (b.reviews?.avgStars ?? 0) - (a.reviews?.avgStars ?? 0) || (b.reviews?.ratingCount ?? 0) - (a.reviews?.ratingCount ?? 0))) {
+    const mine = texts(l);
+    if (!out.some((o) => [...texts(o)].filter((t) => mine.has(t)).length >= 2)) out.push(l);
+  }
+  return listings.filter((l) => out.includes(l));
 }
 
 /** Listings worth comparing: well rated, really sold, one per near-identical title, most ordered first. */
