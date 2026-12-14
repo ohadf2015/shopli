@@ -2,7 +2,7 @@ import { GetServerSideProps } from 'next';
 import { SITE_URL, SITE_NAME } from '../lib/seo';
 import { getAllCollections } from '../lib/collections';
 import { blogPosts, type BlogPost } from '../lib/blog';
-import { comparisons } from '../lib/comparisons';
+import { comparisonServes, comparisons } from '../lib/comparisons';
 import { ALL_REGIONS, getRegion } from '../lib/regions';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { IL_VAT_RATE, DUTY_FREE_THRESHOLD_USD } from '../lib/landed-cost';
@@ -78,7 +78,7 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     '',
     '## Comparisons',
     '',
-    ...comparisons.map((c: any) => `- [${en(c.title)}](${SITE_URL}/eu/compare/${c.slug})`),
+    ...comparisons.filter((c) => comparisonServes(c, 'eu')).map((c: any) => `- [${en(c.title)}](${SITE_URL}/eu/compare/${c.slug})`),
     '',
     '## Collections',
     '',

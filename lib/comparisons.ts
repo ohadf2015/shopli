@@ -23,6 +23,10 @@ export interface ComparisonArticle {
   verdict: { [lang: string]: string };
   faq: { q: { [lang: string]: string }; a: { [lang: string]: string } }[];
   keywords: string[];
+  /** The exact listing shown on each side, per region. The page is served only in these regions. */
+  listings?: Record<string, [string, string]>;
+  /** Defaults to COMPARISON_PUBLISHED. */
+  published?: string;
 }
 
 export const comparisons: ComparisonArticle[] = [
@@ -353,7 +357,7 @@ export const comparisons: ComparisonArticle[] = [
       es: 'Dos titanes de la encimera. Instant Pot cocina a presión. Freidora de aire hace crujiente.',
       it: 'Due titani del piano cottura. Instant Pot cuoce a pressione. Friggitrice ad aria rende croccante.',
     },
-    product1: { name: 'Instant Pot (Pressure Cooker)', keyword: 'instant pot duo', pros: ['Cooks beans/meats 70% faster', 'One-pot meals (soup, stew, yogurt)', 'Set-and-forget pressure cooking', 'Stainless steel inner pot', '10+ functions in one', 'Great for meal prep'], cons: ['No crisping (unless air fryer lid)', 'Takes 10-15 min to pressurize', 'Bulky (6-8 qt)', 'Learning curve for pressure release', 'Can\'t check food mid-cook'] },
+    product1: { name: 'Electric Pressure Cooker (like Instant Pot)', keyword: 'instant pot duo', pros: ['Cooks beans/meats 70% faster', 'One-pot meals (soup, stew, yogurt)', 'Set-and-forget pressure cooking', 'Stainless steel inner pot', '10+ functions in one', 'Great for meal prep'], cons: ['No crisping (unless air fryer lid)', 'Takes 10-15 min to pressurize', 'Bulky (6-8 qt)', 'Learning curve for pressure release', 'Can\'t check food mid-cook'] },
     product2: { name: 'Air Fryer', keyword: 'air fryer basket', pros: ['Crispy results with 90% less oil', 'Preheats in 2-3 min', 'Fast cook times (10-20 min)', 'Easy cleanup (basket)', 'Great for frozen foods', 'Compact'], cons: ['No pressure cooking', 'Small capacity', 'Can\'t do soups/stews/yogurt', 'Limited to dry heat', 'Basket blocks airflow if crowded'] },
     verdict: {
       en: 'Get an Instant Pot if you want weeknight dinners (chili, pulled pork, bone broth, yogurt) with minimal active time. Get an air fryer for crispy snacks, reheating pizza, and fast veggie sides. The combo models (Instant Pot Duo Crisp, Ninja Foodi) do both but cost more and are bulkier.',
@@ -485,7 +489,7 @@ export const comparisons: ComparisonArticle[] = [
       es: 'Leer en el móvil funciona hasta que los ojos arden. Los e-readers usan E-Ink que imita el papel.',
       it: 'Leggere sul telefono funziona finché gli occhi non bruciano. Gli e-reader usano E-Ink che imita la carta.',
     },
-    product1: { name: 'Kindle (E-Ink)', keyword: 'kindle paperwhite', pros: ['Zero glare — reads like paper', 'Weeks of battery life', 'Lightweight (160-230g)', 'Waterproof models available', 'Library sync across devices'], cons: ['Slow page turns', 'No color (mostly)', 'Limited apps', 'Can\'t read PDFs well', 'Need separate device'] },
+    product1: { name: 'E-Ink Reader (like Kindle)', keyword: 'kindle paperwhite', pros: ['Zero glare — reads like paper', 'Weeks of battery life', 'Lightweight (160-230g)', 'Waterproof models available', 'Library sync across devices'], cons: ['Slow page turns', 'No color (mostly)', 'Limited apps', 'Can\'t read PDFs well', 'Need separate device'] },
     product2: { name: 'Tablet (LCD/OLED)', keyword: 'tablet for reading', pros: ['Full color — comics, magazines', 'Multi-purpose (video, web, apps)', 'Fast, responsive', 'PDFs render perfectly', 'One device for everything'], cons: ['Eye strain after 30-60 min', 'Glare in sunlight', '4-10 hour battery', 'Heavy (400-600g)', 'Constant notifications'] },
     verdict: {
       en: 'Buy a Kindle if you read 30+ minutes daily, mostly novels/text, and want zero eye strain. Buy a tablet if you read comics, magazines, PDFs, or want one device for everything. Many avid readers own both: Kindle for books, tablet for graphic content.',
@@ -553,6 +557,142 @@ export const comparisons: ComparisonArticle[] = [
         ],
         keywords: ['usb c hub vs docking station', 'laptop hub or dock', 'best usb c hub', 'docking station for laptop', 'macbook hub vs dock'],
       },
+  {
+    slug: 'lace-front-wig-13x4-vs-13x6',
+    published: '2026-12-14',
+    listings: { eu: ['1005012865761879', '1005013336254282'] },
+    title: { en: '13x4 vs 13x6 Lace Front Wig: Which Lace Size to Buy' },
+    metaDesc: { en: '13x4 or 13x6 lace front human hair wig: how far back you can part it, how much lace you have to fit, and one AliExpress listing of each to compare.' },
+    intro: { en: 'The two numbers are the lace area in inches: 13 from ear to ear on both, and either 4 or 6 back from the hairline. That depth decides where you can part the hair and how much lace you have to trim and lay flat. Below is one human hair listing of each size, and each product page shows the prices we have recorded for it.' },
+    product1: { name: '13x4 lace front', keyword: '13x4 lace front wig human hair', pros: ['Less lace to trim and glue down', 'Enough lace for a middle part or a slight side part', 'This listing: chocolate brown body wave, 200 density'], cons: ['A part longer than 4 inches runs past the lace', 'Less room to wear the hair pulled back'] },
+    product2: { name: '13x6 lace front', keyword: '13x6 lace front wig human hair', pros: ['Two more inches of lace for a deep side part', 'More lace to show when the hair is pulled back', 'This listing: blonde (613) body wave, 220 density'], cons: ['More lace to trim and lay flat before the first wear', 'The photos on this listing show a 13x4 cap as well, so check that 13x6 is the size you picked'] },
+    verdict: { en: 'Choose 13x4 if you wear a middle or slight side part and want less lace to fit. Choose 13x6 if you like a deep side part or wear the hair back. These two wigs also differ in colour and density, so the price gap between them is not only about the lace. Compare the length you select on each one too.' },
+    faq: [
+      { q: { en: 'What do 13x4 and 13x6 mean on a wig?' }, a: { en: 'The size of the lace at the front, in inches: 13 from ear to ear, and 4 or 6 from the hairline towards the crown. You can part the hair anywhere inside that area.' } },
+      { q: { en: 'Is a 13x6 wig harder to fit?' }, a: { en: 'There is more lace to trim and lay flat, so allow more time for the first fitting. After that it is worn the same way as a 13x4.' } },
+    ],
+    keywords: ['13x4 vs 13x6 lace front wig', '13x4 or 13x6 wig', 'lace front wig size', 'human hair lace front wig', 'deep part lace wig'],
+  },
+  {
+    slug: 'xiaozhi-ai-robot-esp32-s3-vs-c3',
+    published: '2026-12-14',
+    listings: { eu: ['1005008627679270', '1005010225655367'] },
+    title: { en: 'XiaoZhi AI Voice Robot: ESP32-S3 Ball or ESP32-C3 Board' },
+    metaDesc: { en: 'Two XiaoZhi AI voice chat kits on AliExpress compared: a finished ESP32-S3 ball with a round screen, and a bare ESP32-C3 board you build into your own toy.' },
+    intro: { en: 'Both listings are small Wi-Fi devices for the XiaoZhi voice assistant, but they are not the same kind of purchase. The ESP32-S3 one arrives as a ball with a round screen in it. The ESP32-C3 one is a bare board with a speaker, microphones and a screen to wire up inside something of your own.' },
+    product1: { name: 'ESP32-S3 ball', keyword: 'xiaozhi esp32-s3 robot ball', pros: ['Comes in a ball-shaped case with a 1.28 inch round screen', 'Dual-core chip at up to 240 MHz, the N16R8 version', 'The listing also names ESPHome for Home Assistant', 'Options with touch, a battery or a camera'], cons: ['The basic option has no touch and no battery', 'The shape is fixed, so it is harder to build into another toy'] },
+    product2: { name: 'ESP32-C3 board', keyword: 'esp32-c3 voice robot board xiaozhi', pros: ['Small enough to fit inside a toy or a figure', 'Choice of a 1.54 inch square or 1.28 inch round screen', 'Kits with a battery include the speaker, microphones, buttons and cables'], cons: ['No case: you connect the parts yourself', 'Single-core chip at up to 160 MHz', 'The option called "Only ASR" is just the wake-word module and its programmer, without the board or the screen'] },
+    verdict: { en: 'Take the ESP32-S3 ball if you want something to put on a desk and talk to. Take the ESP32-C3 board if you are putting a voice inside your own project. Check the selected option before comparing prices: on the board listing the lowest price can be for the wake-word module alone.' },
+    faq: [
+      { q: { en: 'What is the difference between ESP32-S3 and ESP32-C3?' }, a: { en: 'Both are Espressif chips with Wi-Fi and Bluetooth LE. The S3 has two cores running at up to 240 MHz and instructions that speed up neural network work. The C3 has one core at up to 160 MHz and is meant for lower-cost devices.' } },
+      { q: { en: 'Does the assistant speak English out of the box?' }, a: { en: 'Neither listing says clearly. Some product photos show Chinese text on the screen, so ask the seller which language the installed firmware uses before you order.' } },
+    ],
+    keywords: ['xiaozhi ai robot', 'xiaozhi esp32-s3 vs esp32-c3', 'esp32 ai voice robot', 'deepseek voice chat robot', 'esp32 voice assistant kit'],
+  },
+  {
+    slug: 'htc-ne79-translator-earbuds-listings',
+    published: '2026-12-14',
+    listings: {
+      us: ['3256812072143101', '3256812408115438'],
+      eu: ['1005012258457853', '1005012594430190'],
+      uk: ['1005012258457853', '1005012594430190'],
+      de: ['1005012258457853', '1005012594430190'],
+      fr: ['1005012258457853', '1005012594430190'],
+      es: ['1005012258457853', '1005012594430190'],
+      it: ['1005012258457853', '1005012594430190'],
+      il: ['1005012258457853', '1005012594430190'],
+      ru: ['1005012258457853', '1005012594430190'],
+    },
+    title: {
+      en: 'HTC NE79 Translator Earbuds: Two Listings Compared',
+      he: 'אוזניות התרגום HTC NE79: השוואה בין שתי מודעות',
+      fr: 'Écouteurs traducteurs HTC NE79 : deux annonces comparées',
+      de: 'HTC NE79 Übersetzer-Ohrhörer: zwei Angebote im Vergleich',
+      es: 'Auriculares traductores HTC NE79: dos anuncios comparados',
+      it: 'Auricolari traduttori HTC NE79: due annunci a confronto',
+      ru: 'Наушники-переводчики HTC NE79: сравнение двух объявлений',
+    },
+    metaDesc: {
+      en: 'Two AliExpress listings of the HTC NE79 compared. Both have versions with and without AI translation, so see which option to pick and what each one costs.',
+      he: 'השוואה בין שתי מודעות של אוזניות HTC NE79 באליאקספרס. בשתיהן יש גרסה עם תרגום AI וגרסה בלי. כך בוחרים את הגרסה הנכונה ומשווים מחיר.',
+      fr: 'Deux annonces AliExpress du HTC NE79 comparées, avec ou sans traduction IA dans chacune. Voici quelle option choisir et comment comparer les prix.',
+      de: 'Zwei AliExpress-Angebote der HTC NE79 im Vergleich, beide mit und ohne KI-Übersetzung. So wählst du die richtige Variante und vergleichst die Preise.',
+      es: 'Comparamos dos anuncios de AliExpress de los HTC NE79, ambos con y sin traducción por IA. Mira qué opción elegir y cómo comparar los precios.',
+      it: 'Due annunci AliExpress degli HTC NE79 a confronto, entrambi con e senza traduzione IA. Ecco quale opzione scegliere e come confrontare i prezzi.',
+      ru: 'Сравниваем два объявления HTC NE79 на AliExpress: в обоих есть версии с ИИ-переводом и без него. Какой вариант выбрать и как сравнить цены.',
+    },
+    intro: {
+      en: 'Both listings sell the same model: Bluetooth 6.0 earbuds in a small case with a battery display. What differs is the choice of colours and the price. In both, only the options with "AI" in their name are the translator version, and the same colour is also sold without it.',
+      he: 'שתי המודעות מוכרות את אותו דגם: אוזניות Bluetooth 6.0 בקופסה קטנה עם תצוגת סוללה. ההבדל הוא במבחר הצבעים ובמחיר. בשתיהן רק אפשרויות שכתוב בהן AI הן גרסת התרגום, ואותו צבע נמכר גם בלעדיה.',
+      fr: 'Les deux annonces vendent le même modèle : des écouteurs Bluetooth 6.0 dans un petit boîtier qui affiche la batterie. Ce qui change, c’est le choix des couleurs et le prix. Dans les deux, seules les options dont le nom contient « AI » sont la version avec traduction, et la même couleur existe aussi sans.',
+      de: 'Beide Angebote verkaufen dasselbe Modell: Bluetooth-6.0-Ohrhörer in einem kleinen Case mit Akkuanzeige. Unterschiedlich sind die Farbauswahl und der Preis. In beiden sind nur die Varianten mit „AI“ im Namen die Übersetzer-Version, und dieselbe Farbe gibt es auch ohne.',
+      es: 'Los dos anuncios venden el mismo modelo: auriculares Bluetooth 6.0 en un estuche pequeño que muestra la batería. Cambian los colores disponibles y el precio. En ambos, solo las opciones con «AI» en el nombre son la versión con traducción, y el mismo color también se vende sin ella.',
+      it: 'I due annunci vendono lo stesso modello: auricolari Bluetooth 6.0 in una piccola custodia che mostra la batteria. Cambiano la scelta dei colori e il prezzo. In entrambi solo le opzioni con «AI» nel nome sono la versione con traduzione, e lo stesso colore è venduto anche senza.',
+      ru: 'В обоих объявлениях продаётся одна модель: наушники с Bluetooth 6.0 в небольшом кейсе с индикатором заряда. Отличаются выбор цветов и цена. В обоих только варианты с «AI» в названии умеют переводить, и тот же цвет продаётся и без перевода.',
+    },
+    product1: {
+      name: 'NE79, listing with more colours', keyword: 'htc ne79 translator earbuds',
+      pros: ['Black, white, blue, wine red and two-tone options', 'Options without translation are marked "No AI" in most colours'],
+      cons: ['Gives three battery figures: 20, 25 and 72 hours'],
+      localized: {
+        he: { name: 'NE79, המודעה עם יותר צבעים', pros: ['שחור, לבן, כחול, אדום יין ודגמים בשני צבעים', 'ברוב הצבעים גרסה בלי תרגום מסומנת "No AI"'], cons: ['מציינת שלושה נתוני סוללה שונים: 20, 25 ו־72 שעות'] },
+        fr: { name: 'NE79, annonce avec plus de couleurs', pros: ['Noir, blanc, bleu, bordeaux et versions bicolores', 'Dans la plupart des couleurs, la version sans traduction est notée « No AI »'], cons: ['Donne trois autonomies différentes : 20, 25 et 72 heures'] },
+        de: { name: 'NE79, Angebot mit mehr Farben', pros: ['Schwarz, Weiß, Blau, Weinrot und zweifarbige Varianten', 'Bei den meisten Farben ist die Version ohne Übersetzung mit „No AI“ markiert'], cons: ['Nennt drei verschiedene Akkulaufzeiten: 20, 25 und 72 Stunden'] },
+        es: { name: 'NE79, anuncio con más colores', pros: ['Negro, blanco, azul, burdeos y opciones en dos colores', 'En la mayoría de los colores, la versión sin traducción aparece como «No AI»'], cons: ['Da tres duraciones de batería distintas: 20, 25 y 72 horas'] },
+        it: { name: 'NE79, annuncio con più colori', pros: ['Nero, bianco, blu, bordeaux e opzioni bicolore', 'Per la maggior parte dei colori la versione senza traduzione è indicata con «No AI»'], cons: ['Indica tre durate diverse della batteria: 20, 25 e 72 ore'] },
+        ru: { name: 'NE79, объявление с большим выбором цветов', pros: ['Чёрный, белый, синий, винный и двухцветные варианты', 'Для большинства цветов версия без перевода помечена «No AI»'], cons: ['Указаны три разных времени работы: 20, 25 и 72 часа'] },
+      },
+    },
+    product2: {
+      name: 'NE79, listing with fewer colours', keyword: 'htc ne79 earbuds led display',
+      pros: ['Names 135 translation languages', 'Photos show the box contents and the touch controls'],
+      cons: ['Only black, black and orange, or blue and orange', 'Options without translation are not marked, they just lack "AI" in the name'],
+      localized: {
+        he: { name: 'NE79, המודעה עם פחות צבעים', pros: ['מציינת תרגום ב־135 שפות', 'בתמונות רואים את תכולת האריזה ואת פקודות המגע'], cons: ['רק שחור, שחור־כתום או כחול־כתום', 'גרסה בלי תרגום לא מסומנת, פשוט לא כתוב בה AI'] },
+        fr: { name: 'NE79, annonce avec moins de couleurs', pros: ['Annonce 135 langues de traduction', 'Les photos montrent le contenu de la boîte et les commandes tactiles'], cons: ['Seulement noir, noir et orange, ou bleu et orange', 'La version sans traduction n’est pas signalée : « AI » manque simplement dans le nom'] },
+        de: { name: 'NE79, Angebot mit weniger Farben', pros: ['Nennt 135 Übersetzungssprachen', 'Fotos zeigen den Lieferumfang und die Touch-Steuerung'], cons: ['Nur Schwarz, Schwarz-Orange oder Blau-Orange', 'Die Version ohne Übersetzung ist nicht markiert, im Namen fehlt nur „AI“'] },
+        es: { name: 'NE79, anuncio con menos colores', pros: ['Indica 135 idiomas de traducción', 'Las fotos muestran el contenido de la caja y los controles táctiles'], cons: ['Solo negro, negro y naranja, o azul y naranja', 'La versión sin traducción no está marcada: simplemente falta «AI» en el nombre'] },
+        it: { name: 'NE79, annuncio con meno colori', pros: ['Indica 135 lingue di traduzione', 'Le foto mostrano il contenuto della confezione e i comandi touch'], cons: ['Solo nero, nero e arancione, o blu e arancione', 'La versione senza traduzione non è segnalata: nel nome manca solo «AI»'] },
+        ru: { name: 'NE79, объявление с меньшим выбором цветов', pros: ['Указан перевод на 135 языков', 'На фото видны комплектация и сенсорное управление'], cons: ['Только чёрный, чёрно-оранжевый или сине-оранжевый', 'Версия без перевода никак не помечена, в названии просто нет «AI»'] },
+      },
+    },
+    verdict: {
+      en: 'Pick the colour first. If both listings have it, open each one, select the "AI" option and buy where that option costs less today. The price shown here is for one option of the listing, so it can change when you select the translator version.',
+      he: 'קודם בוחרים צבע. אם הוא קיים בשתי המודעות, פותחים את שתיהן, בוחרים באפשרות עם AI וקונים איפה שהיא זולה יותר היום. המחיר שמופיע כאן הוא של אפשרות אחת במודעה, ולכן הוא יכול להשתנות כשבוחרים בגרסת התרגום.',
+      fr: 'Choisissez d’abord la couleur. Si les deux annonces la proposent, ouvrez-les, sélectionnez l’option « AI » et achetez là où elle coûte le moins cher aujourd’hui. Le prix affiché ici correspond à une seule option de l’annonce : il peut changer quand vous choisissez la version avec traduction.',
+      de: 'Wähle zuerst die Farbe. Haben beide Angebote sie, öffne beide, wähle die Variante mit „AI“ und kaufe dort, wo sie heute weniger kostet. Der Preis hier gilt für eine Variante des Angebots und kann sich ändern, wenn du die Übersetzer-Version auswählst.',
+      es: 'Elige primero el color. Si está en los dos anuncios, abre ambos, selecciona la opción con «AI» y compra donde cueste menos hoy. El precio que ves aquí es el de una sola opción del anuncio, así que puede cambiar al elegir la versión con traducción.',
+      it: 'Scegli prima il colore. Se c’è in entrambi gli annunci, aprili, seleziona l’opzione con «AI» e compra dove oggi costa meno. Il prezzo che vedi qui vale per una sola opzione dell’annuncio, quindi può cambiare quando scegli la versione con traduzione.',
+      ru: 'Сначала выберите цвет. Если он есть в обоих объявлениях, откройте оба, выберите вариант с «AI» и покупайте там, где он сегодня дешевле. Цена здесь указана для одного варианта и может измениться, когда вы выберете версию с переводом.',
+    },
+    faq: [
+      {
+        q: { en: 'How does the translation work?', he: 'איך התרגום עובד?', fr: 'Comment fonctionne la traduction ?', de: 'Wie funktioniert die Übersetzung?', es: '¿Cómo funciona la traducción?', it: 'Come funziona la traduzione?', ru: 'Как работает перевод?' },
+        a: {
+          en: 'Through an app on your phone. The seller states that translation only works after you download the app, log in and connect the earbuds in it.',
+          he: 'דרך אפליקציה בטלפון. המוכר מציין שהתרגום עובד רק אחרי שמורידים את האפליקציה, מתחברים אליה ומחברים בה את האוזניות.',
+          fr: 'Par une application sur votre téléphone. Le vendeur précise que la traduction ne marche qu’après avoir téléchargé l’application, s’y être connecté et y avoir associé les écouteurs.',
+          de: 'Über eine App auf dem Handy. Laut Verkäufer funktioniert die Übersetzung erst, wenn du die App geladen, dich angemeldet und die Ohrhörer darin verbunden hast.',
+          es: 'Con una aplicación en el móvil. El vendedor indica que la traducción solo funciona después de descargar la aplicación, iniciar sesión y conectar los auriculares en ella.',
+          it: 'Con un’app sul telefono. Il venditore precisa che la traduzione funziona solo dopo aver scaricato l’app, effettuato l’accesso e collegato gli auricolari.',
+          ru: 'Через приложение на телефоне. Продавец указывает, что перевод работает только после того, как вы скачаете приложение, войдёте в него и подключите наушники.',
+        },
+      },
+      {
+        q: { en: 'How long does the battery last?', he: 'כמה זמן הסוללה מחזיקה?', fr: 'Quelle est l’autonomie ?', de: 'Wie lange hält der Akku?', es: '¿Cuánto dura la batería?', it: 'Quanto dura la batteria?', ru: 'На сколько хватает батареи?' },
+        a: {
+          en: 'The listings do not agree. One gives 20, 25 and 72 hours in different places, the other gives 4 to 5 hours. Plan on the shorter figure for one charge of the earbuds until buyer reviews tell you otherwise.',
+          he: 'המודעות לא מסכימות ביניהן. באחת מופיעים 20, 25 ו־72 שעות במקומות שונים, ובשנייה 4 עד 5 שעות. עדיף להניח שהנתון הנמוך הוא הזמן בטעינה אחת של האוזניות, אלא אם ביקורות של קונים אומרות אחרת.',
+          fr: 'Les annonces ne disent pas la même chose. L’une indique 20, 25 et 72 heures à différents endroits, l’autre 4 à 5 heures. Comptez sur le chiffre le plus bas pour une charge des écouteurs, sauf si les avis d’acheteurs disent autre chose.',
+          de: 'Die Angebote widersprechen sich. Eines nennt an verschiedenen Stellen 20, 25 und 72 Stunden, das andere 4 bis 5 Stunden. Rechne pro Ladung der Ohrhörer mit dem kleineren Wert, solange Käuferbewertungen nichts anderes sagen.',
+          es: 'Los anuncios no coinciden. Uno indica 20, 25 y 72 horas en distintos sitios y el otro, de 4 a 5 horas. Cuenta con la cifra más baja para una carga de los auriculares, salvo que las opiniones de compradores digan otra cosa.',
+          it: 'Gli annunci non concordano. Uno indica 20, 25 e 72 ore in punti diversi, l’altro da 4 a 5 ore. Per una carica degli auricolari considera il valore più basso, a meno che le recensioni non dicano altro.',
+          ru: 'Данные в объявлениях расходятся. В одном в разных местах указаны 20, 25 и 72 часа, в другом 4–5 часов. Рассчитывайте на меньшую цифру для одной зарядки наушников, если отзывы покупателей не говорят иного.',
+        },
+      },
+    ],
+    keywords: ['htc ne79', 'htc ne79 translator earbuds', 'ne79 ai vs no ai', 'ai translator earbuds aliexpress', 'ne79 earbuds which listing'],
+  },
 ];
 
 for (const c of comparisons) {
@@ -566,6 +706,8 @@ for (const c of comparisons) {
 export function getComparison(slug: string): ComparisonArticle | undefined {
   return comparisons.find(c => c.slug === slug);
 }
+
+export const comparisonServes = (c: ComparisonArticle, region: string): boolean => !c.listings || !!c.listings[region];
 
 export function getAllComparisonSlugs(): string[] {
   return comparisons.map(c => c.slug);

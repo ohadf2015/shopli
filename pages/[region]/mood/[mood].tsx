@@ -13,7 +13,7 @@ import { kitFacts, kitSummary, moodTitle, pickReason, reasonLine } from '../../.
 import { relatedForMood } from '../../../lib/related-content';
 import { collectionLinks } from '../../../lib/related-links';
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
-import { getComparison } from '../../../lib/comparisons';
+import { comparisonServes, getComparison } from '../../../lib/comparisons';
 import { articleJsonLd, breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { kitUi } from '../../../lib/mood-i18n/ui';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
@@ -245,7 +245,7 @@ function buildMoodLinks(slug: string, region: string, lang: string): RelatedLink
   }
   for (const c of compare) {
     const cmp = getComparison(c);
-    if (cmp) links.push({ href: `/${region}/compare/${c}`, title: pick(cmp.title), kind: 'compare' });
+    if (cmp && comparisonServes(cmp, region)) links.push({ href: `/${region}/compare/${c}`, title: pick(cmp.title), kind: 'compare' });
   }
   // Collections first: they sell the same kind of thing as the board.
   return [...collectionLinks(collections, region, lang), ...links].slice(0, 6);

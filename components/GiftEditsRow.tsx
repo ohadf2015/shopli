@@ -1,7 +1,7 @@
-import { GIFT_THEMES, giftCopy, gt, isGiftLang } from '../lib/gifts';
+import { giftCopy, giftThemesBySlugs, gt, isGiftLang } from '../lib/gifts';
 
 /** Entry point to the gift edit pages. Shown in every region, since the copy exists in all seven site languages. */
-export default function GiftEditsRow({ region, lang, rtl }: { region: string; lang: string; rtl: boolean }) {
+export default function GiftEditsRow({ region, lang, rtl, openThemes }: { region: string; lang: string; rtl: boolean; openThemes: string[] }) {
   if (!isGiftLang(lang)) return null;
   const t = giftCopy(lang);
   return (
@@ -16,7 +16,7 @@ export default function GiftEditsRow({ region, lang, rtl }: { region: string; la
         </a>
       </div>
       <div className="gift-more-grid">
-        {GIFT_THEMES.map((th) => (
+        {giftThemesBySlugs(openThemes).map((th) => (
           <a
             key={th.slug}
             href={`/${region}/gifts/${th.slug}`}

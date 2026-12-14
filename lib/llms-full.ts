@@ -1,7 +1,7 @@
 import { SITE_URL, SITE_NAME, SITE_TAGLINE } from './seo';
 import { getAllCollections } from './collections';
 import { blogPosts, type BlogPost } from './blog';
-import { comparisons } from './comparisons';
+import { comparisonServes, comparisons } from './comparisons';
 
 const en = (obj: any): string => obj?.en || Object.values(obj || {})[0] || '';
 
@@ -44,7 +44,7 @@ export function buildLlmsFullTxt(extra: BlogPost[] = []): string {
   }
 
   out.push('## Comparisons', '');
-  for (const c of comparisons) {
+  for (const c of comparisons.filter((x) => comparisonServes(x, 'eu'))) {
     out.push(`### ${en(c.title)}`, '', `URL: ${SITE_URL}/eu/compare/${c.slug}`, '', en(c.intro), '');
     for (const side of [c.product1, c.product2]) {
       out.push(`#### ${side.name}`, '');

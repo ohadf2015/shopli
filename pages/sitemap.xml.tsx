@@ -15,7 +15,7 @@ import { liveTrendPagesForSitemap, trendSitemapUrls } from '../lib/trend-page-si
 import { listIndexableProductPages } from '../lib/index-pages';
 import { SALE_REPORT } from '../lib/sale-report';
 import { SALE_REPORT_INDEXED_REGIONS, saleReportPath } from '../lib/sale-report-copy';
-import { GIFT_REGIONS, GIFT_THEMES } from '../lib/gifts';
+import { GIFT_REGIONS, liveGiftThemes } from '../lib/gifts';
 const { ENDED_PRODUCTS } = require('../lib/ended-products') as { ENDED_PRODUCTS: Record<string, unknown> };
 
 function xmlEncode(s: string): string {
@@ -60,9 +60,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const { getAllMoodboardSlugs } = await import('../lib/moodboards').catch(() => ({
     getAllMoodboardSlugs: () => [] as string[],
   }));
-  const { getAllComparisonSlugs } = await import('../lib/comparisons').catch(() => ({
-    getAllComparisonSlugs: () => [] as string[],
-  }));
+  const { comparisons, comparisonServes } = await import('../lib/comparisons');
   const { getBlogPostsForRegion, getBlogPostsForRegionLive, blogPostNativeRegions } = await import('../lib/blog').catch(() => ({
     getBlogPostsForRegion: (_r: string) => [] as Array<{ slug: string; publishDate?: string; updatedDate?: string }>,
     getBlogPostsForRegionLive: async (_r: string) => [] as Array<{ slug: string; publishDate?: string; updatedDate?: string }>,
@@ -79,7 +77,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
   const collections = listedCollections(getAllCollections());
   const moodSlugs = getAllMoodboardSlugs();
-  const compareSlugs = getAllComparisonSlugs();
   // Time-boxed: a slow read leaves its pages out, and the route does not cache that.
   const [promos, trendLive, products, blogPosts] = await Promise.all([
     capped(getFeaturedPromos(), [], READ_CAP_MS),
@@ -169,7 +166,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     // Gift edits are written in every site language, so every region lists them.
     if ((GIFT_REGIONS as readonly string[]).includes(region)) {
       urls.push({ loc: `${SITE_URL}/${region}/gifts`, changefreq: 'weekly', priority: 0.8, lastmod: today });
-      for (const theme of GIFT_THEMES) {
+      for (const theme of liveGiftThemes()) {
         urls.push({ loc: `${SITE_URL}/${region}/gifts/${theme.slug}`, changefreq: 'daily', priority: 0.7, lastmod: today });
       }
     }
@@ -286,7 +283,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
   // Comparison pages
   for (const region of regionCodes) {
-    for (const slug of compareSlugs) {
+    for (const { slug } of comparisons.filter((c) => comparisonServes(c, region))) {
       urls.push({
         loc: `${SITE_URL}/${region}/compare/${slug}`,
         changefreq: 'weekly',

@@ -1,4 +1,5 @@
 import type { SlotRule } from './slot-match';
+import { inWindow } from './trend-calendar';
 
 /** Gift edits are written in all seven site languages, so every region gets the pages. */
 export type GiftLang = 'en' | 'he' | 'fr' | 'de' | 'es' | 'it' | 'ru';
@@ -33,6 +34,10 @@ export interface GiftTheme {
   slots: GiftSlot[];
   /** Highest price a card may show, in each region's currency. */
   priceCap?: Record<string, number>;
+  /** Month/day window the page is open each year; outside it the page is not served or linked. */
+  window?: { from: [number, number]; to: [number, number] };
+  /** Put listings we hold a daily order rate for (lib/trending-pages.ts ratesFor) ahead of the rest. */
+  recordedFirst?: boolean;
 }
 
 export const FIDGET_CAP: Record<string, number> = { il: 35, eu: 9, us: 10, uk: 8, fr: 9, de: 9, es: 9, it: 9, ru: 35 };
@@ -488,9 +493,83 @@ export const GIFT_THEMES: GiftTheme[] = [
       },
     ],
   },
+  {
+    slug: 'valentines',
+    glyph: '💝',
+    tones: ['#4a1426', '#a33a55'],
+    window: { from: [1, 5], to: [2, 14] },
+    recordedFirst: true,
+    title: { en: "Valentine's gifts", he: 'מתנות לוולנטיין', fr: 'Cadeaux de Saint-Valentin', de: 'Geschenke zum Valentinstag', es: 'Regalos de San Valentín', it: 'Regali di San Valentino', ru: 'Подарки на День святого Валентина' },
+    metaTitle: { en: "Valentine's gifts: name necklaces, couple bracelets and roses", he: 'מתנות לוולנטיין: שרשראות שם, צמידי זוג וורדים', fr: 'Saint-Valentin : colliers prénom, bracelets de couple et roses', de: 'Geschenke zum Valentinstag: Namensketten, Partnerarmbänder und Rosen', es: 'San Valentín: collares con nombre, pulseras de pareja y rosas', it: 'San Valentino: collane con nome, braccialetti di coppia e rose', ru: 'Ко Дню святого Валентина: кулоны с именем, парные браслеты, розы' },
+    metaDesc: {
+      en: "Name necklaces, matching couple bracelets and roses that last, from AliExpress, with what to check in each listing before you order.",
+      he: 'שרשראות עם שם, צמידי זוג תואמים וורדים שנשמרים, מאליאקספרס, עם מה שכדאי לבדוק בכל מוצר לפני שמזמינים.',
+      fr: 'Colliers prénom, bracelets de couple et roses éternelles sur AliExpress, avec ce qu’il faut vérifier dans chaque annonce avant de commander.',
+      de: 'Namensketten, passende Partnerarmbänder und konservierte Rosen von AliExpress, und worauf du bei jedem Angebot vor der Bestellung achten solltest.',
+      es: 'Collares con nombre, pulseras de pareja a juego y rosas preservadas de AliExpress, con lo que conviene comprobar en cada anuncio antes de pedir.',
+      it: 'Collane con nome, braccialetti di coppia abbinati e rose stabilizzate da AliExpress, con cosa controllare in ogni annuncio prima di ordinare.',
+      ru: 'Кулоны с именем, парные браслеты и стабилизированные розы с AliExpress и что проверить в каждом объявлении перед заказом.',
+    },
+    hub: { en: 'Personal gifts that need time to arrive', he: 'מתנות אישיות שצריכות זמן להגיע', fr: 'Des cadeaux personnels qui demandent du temps pour arriver', de: 'Persönliche Geschenke, die Zeit für den Versand brauchen', es: 'Regalos personales que necesitan tiempo para llegar', it: 'Regali personali che hanno bisogno di tempo per arrivare', ru: 'Личные подарки, которым нужно время на доставку' },
+    h1: { en: "Valentine's gifts to order early", he: 'מתנות לוולנטיין שכדאי להזמין מוקדם', fr: 'Des cadeaux de Saint-Valentin à commander tôt', de: 'Valentinsgeschenke, die man früh bestellen sollte', es: 'Regalos de San Valentín para pedir con tiempo', it: 'Regali di San Valentino da ordinare per tempo', ru: 'Подарки ко Дню святого Валентина, которые лучше заказать заранее' },
+    intro: {
+      en: 'A necklace with a name on it, bracelets for two and a rose that lasts. Engraved pieces are made after you order, and shipping slows around Chinese New Year, so order these well before the 14th.',
+      he: 'שרשרת עם שם, צמידים לשניים וורד שנשמר לאורך זמן. תכשיטים עם חריטה מיוצרים אחרי ההזמנה, והמשלוחים מאטים סביב השנה הסינית החדשה, אז כדאי להזמין הרבה לפני ה־14 בחודש.',
+      fr: 'Un collier avec un prénom, des bracelets pour deux et une rose qui dure. Les bijoux gravés sont fabriqués après la commande et les livraisons ralentissent autour du Nouvel An chinois, alors commandez bien avant le 14.',
+      de: 'Eine Kette mit einem Namen, Armbänder für zwei und eine Rose, die hält. Gravierter Schmuck wird erst nach der Bestellung gefertigt, und rund um das chinesische Neujahr wird der Versand langsamer. Bestelle also lange vor dem 14.',
+      es: 'Un collar con un nombre, pulseras para dos y una rosa que dura. Las piezas grabadas se fabrican después del pedido y los envíos se ralentizan alrededor del Año Nuevo chino, así que pide mucho antes del 14.',
+      it: 'Una collana con un nome, braccialetti per due e una rosa che dura. I gioielli incisi vengono realizzati dopo l’ordine e le spedizioni rallentano intorno al Capodanno cinese, quindi ordina molto prima del 14.',
+      ru: 'Кулон с именем, браслеты на двоих и роза, которая не вянет. Украшения с гравировкой делают после заказа, а доставка замедляется в период китайского Нового года, поэтому заказывайте задолго до 14-го.',
+    },
+    slots: [
+      {
+        key: 'name',
+        keywords: ['custom name necklace', 'personalized initial necklace', 'custom name bracelet'],
+        match: ['name necklace', 'custom name', 'custom necklace', 'personalized necklace', 'personalised necklace', 'initial necklace', 'letter necklace', 'name bracelet'],
+        not: ['pet', 'dog', 'cat', 'collar', 'tag', 'keychain'],
+        caption: { en: 'Name and initial necklaces', he: 'שרשראות שם ואות', fr: 'Colliers prénom et initiale', de: 'Namens- und Initialenketten', es: 'Collares con nombre e inicial', it: 'Collane con nome e iniziale', ru: 'Кулоны с именем и буквой' },
+        line: { en: 'A name, an initial or a date, cut or engraved to order.', he: 'שם, אות או תאריך, בחיתוך או בחריטה לפי הזמנה.', fr: 'Un prénom, une initiale ou une date, découpés ou gravés sur commande.', de: 'Ein Name, ein Buchstabe oder ein Datum, ausgeschnitten oder graviert auf Bestellung.', es: 'Un nombre, una inicial o una fecha, cortados o grabados por encargo.', it: 'Un nome, un’iniziale o una data, tagliati o incisi su ordinazione.', ru: 'Имя, буква или дата, вырезанные или выгравированные на заказ.' },
+        tip: { en: 'Write the name in the order note exactly as it should appear, and check whether the chain is stainless steel or plated.', he: 'כתבו את השם בהערה להזמנה בדיוק כפי שהוא צריך להופיע, ובדקו אם השרשרת מפלדת אל־חלד או מצופה.', fr: 'Écrivez le prénom dans la note de commande exactement comme il doit apparaître, et vérifiez si la chaîne est en acier inoxydable ou plaquée.', de: 'Schreib den Namen genau so in die Bestellnotiz, wie er erscheinen soll, und prüfe, ob die Kette aus Edelstahl oder nur beschichtet ist.', es: 'Escribe el nombre en la nota del pedido tal como debe aparecer y comprueba si la cadena es de acero inoxidable o chapada.', it: 'Scrivi il nome nella nota dell’ordine esattamente come deve apparire e controlla se la catena è in acciaio inossidabile o placcata.', ru: 'Напишите имя в комментарии к заказу точно так, как оно должно выглядеть, и проверьте, из нержавеющей стали цепочка или с покрытием.' },
+      },
+      {
+        key: 'couple',
+        keywords: ['couple bracelets matching', 'couple rings set', 'matching couple necklace'],
+        match: ['couple', 'couples', 'matching', 'his and hers', 'distance bracelet'],
+        also: ['bracelet', 'ring', 'necklace', 'pendant'],
+        not: ['pet', 'dog', 'cat', 'phone case', 'shirt', 'pajama', 'pyjama', 'sock'],
+        caption: { en: 'For two', he: 'לזוג', fr: 'Pour deux', de: 'Für zwei', es: 'Para dos', it: 'Per due', ru: 'Для двоих' },
+        line: { en: 'Matching bracelets, rings and pendants sold as a pair.', he: 'צמידים, טבעות ותליונים תואמים שנמכרים בזוג.', fr: 'Des bracelets, bagues et pendentifs assortis vendus par paire.', de: 'Passende Armbänder, Ringe und Anhänger, die als Paar verkauft werden.', es: 'Pulseras, anillos y colgantes a juego que se venden en pareja.', it: 'Braccialetti, anelli e ciondoli abbinati venduti in coppia.', ru: 'Парные браслеты, кольца и кулоны, которые продаются вдвоём.' },
+        tip: { en: 'Check that the price is for the pair and not for one piece, and read the ring sizes in millimetres.', he: 'בדקו שהמחיר הוא לזוג ולא לפריט אחד, וקראו את מידות הטבעות במילימטרים.', fr: 'Vérifiez que le prix concerne la paire et non une seule pièce, et lisez la taille des bagues en millimètres.', de: 'Prüfe, ob der Preis für das Paar oder nur für ein Stück gilt, und lies die Ringgrößen in Millimetern.', es: 'Comprueba que el precio sea por la pareja y no por una pieza, y mira la talla de los anillos en milímetros.', it: 'Controlla che il prezzo sia per la coppia e non per un solo pezzo, e leggi le misure degli anelli in millimetri.', ru: 'Проверьте, что цена указана за пару, а не за одну вещь, и смотрите размер колец в миллиметрах.' },
+      },
+      {
+        key: 'rose',
+        keywords: ['eternal rose gift box', 'preserved rose glass dome', 'led rose lamp'],
+        match: ['rose'],
+        also: ['eternal', 'preserved', 'forever', 'galaxy', 'glass dome', 'gift box', 'lamp', 'led', 'bear', 'flower'],
+        not: ['rose gold', 'seed', 'plant', 'perfume', 'oil', 'shampoo', 'lipstick', 'soap', 'tea'],
+        caption: { en: 'Roses that last', he: 'ורדים שנשמרים', fr: 'Des roses qui durent', de: 'Rosen, die halten', es: 'Rosas que duran', it: 'Rose che durano', ru: 'Розы, которые не вянут' },
+        line: { en: 'Preserved roses in a box or dome, and rose-shaped lamps.', he: 'ורדים משומרים בקופסה או בכיפת זכוכית, ומנורות בצורת ורד.', fr: 'Des roses éternelles en boîte ou sous cloche, et des lampes en forme de rose.', de: 'Konservierte Rosen in der Box oder unter der Glasglocke und Lampen in Rosenform.', es: 'Rosas preservadas en caja o en cúpula, y lámparas con forma de rosa.', it: 'Rose stabilizzate in scatola o sotto campana, e lampade a forma di rosa.', ru: 'Стабилизированные розы в коробке или под колпаком и лампы в форме розы.' },
+        tip: { en: 'Look at buyer photos for the real size: many domes are smaller than the listing pictures suggest.', he: 'הסתכלו בתמונות של קונים כדי לראות את הגודל האמיתי: הרבה כיפות קטנות ממה שנראה בתמונות המוצר.', fr: 'Regardez les photos des acheteurs pour la vraie taille : beaucoup de cloches sont plus petites que sur les images de l’annonce.', de: 'Schau dir Käuferfotos für die echte Größe an: Viele Glasglocken sind kleiner, als die Bilder im Angebot vermuten lassen.', es: 'Mira las fotos de los compradores para ver el tamaño real: muchas cúpulas son más pequeñas de lo que parecen en las fotos del anuncio.', it: 'Guarda le foto degli acquirenti per la misura reale: molte campane sono più piccole di quanto sembrino nelle immagini dell’annuncio.', ru: 'Смотрите фото покупателей, чтобы понять реальный размер: многие колпаки меньше, чем кажется на снимках в объявлении.' },
+      },
+    ],
+  },
 ];
 
 export const giftThemeBySlug = (slug: string): GiftTheme | undefined => GIFT_THEMES.find((t) => t.slug === slug);
+
+export const giftThemeOpen = (theme: GiftTheme, date: Date = new Date()): boolean =>
+  !theme.window || inWindow(date, theme.window.from, theme.window.to);
+
+/** The themes to serve and link on `date`, the one in season first. */
+export const liveGiftThemes = (date: Date = new Date()): GiftTheme[] =>
+  GIFT_THEMES.filter((t) => giftThemeOpen(t, date)).sort((a, b) => Number(!!b.window) - Number(!!a.window));
+
+export const giftThemesBySlugs = (slugs: string[]): GiftTheme[] => slugs.flatMap((s) => giftThemeBySlug(s) ?? []);
+
+/** Cards we hold a daily order rate for come first; the order is otherwise kept, so an empty `rates` changes nothing. */
+export function recordedFirst<T extends { id: string }>(products: T[], rates: Map<string, number>): T[] {
+  return [...products.filter((p) => rates.has(p.id)), ...products.filter((p) => !rates.has(p.id))];
+}
 
 /** Copy the visitor reads on the gift pages. Written once so the hub, theme pages and footer agree. */
 export const GIFT_COPY: Record<GiftLang, {
@@ -501,10 +580,10 @@ export const GIFT_COPY: Record<GiftLang, {
 }> = {
   en: {
     nav: 'Gift edits',
-    hubTitle: 'Gift edits: eight themes with real AliExpress prices | Shopli',
+    hubTitle: 'Gift edits by theme, with real AliExpress prices | Shopli',
     hubMeta: 'Cameras, projectors, winter comfort, small toys, lights, beauty tools, pet toys and creator gear. Every pick links to AliExpress with the price record Shopli keeps.',
     hubH1: 'Gift edits',
-    hubIntro: 'Eight themes, each with a few live AliExpress picks. Prices are recorded every day, so you can see whether a deal is real before you buy.',
+    hubIntro: 'Gift themes, each with a few live AliExpress picks. Prices are recorded every day, so you can see whether a deal is real before you buy.',
     open: 'See the picks',
     home: 'Home',
     start: 'Start here',
@@ -520,14 +599,14 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Heated winter gear',
     collections: 'All collections',
     homeRow: 'Gift edits',
-    homeRowSub: 'Eight themed pages with live AliExpress picks',
+    homeRowSub: 'Themed pages with live AliExpress picks',
   },
   he: {
     nav: 'מתנות לפי נושא',
-    hubTitle: 'מתנות לפי נושא: שמונה נושאים עם מחירים אמיתיים מאליאקספרס | שופלי',
+    hubTitle: 'מתנות לפי נושא, עם מחירים אמיתיים מאליאקספרס | שופלי',
     hubMeta: 'מצלמות, מקרנים, חורף חם, צעצועים קטנים, אורות, כלי יופי, צעצועי חיות וציוד יוצרים. כל בחירה מקשרת לאליאקספרס עם היסטוריית המחיר ששופלי שומרת.',
     hubH1: 'מתנות לפי נושא',
-    hubIntro: 'שמונה נושאים, ובכל אחד כמה בחירות חיות מאליאקספרס. המחירים נרשמים כל יום, כך שאפשר לראות אם המבצע אמיתי לפני שקונים.',
+    hubIntro: 'נושאים למתנות, ובכל אחד כמה בחירות חיות מאליאקספרס. המחירים נרשמים כל יום, כך שאפשר לראות אם המבצע אמיתי לפני שקונים.',
     open: 'לבחירות',
     home: 'בית',
     start: 'מתחילים כאן',
@@ -543,14 +622,14 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'ציוד חימום לחורף',
     collections: 'כל הקולקציות',
     homeRow: 'מתנות לפי נושא',
-    homeRowSub: 'שמונה דפי נושא עם בחירות חיות מאליאקספרס',
+    homeRowSub: 'דפי נושא עם בחירות חיות מאליאקספרס',
   },
   fr: {
     nav: 'Idées cadeaux par thème',
-    hubTitle: 'Idées cadeaux par thème : huit thèmes aux prix réels AliExpress | Shopli',
+    hubTitle: 'Idées cadeaux par thème, aux prix réels AliExpress | Shopli',
     hubMeta: 'Appareils photo, projecteurs, confort d’hiver, petits jouets, lumières, outils beauté, jouets pour animaux et matériel de créateur. Chaque sélection renvoie vers AliExpress avec l’historique de prix que Shopli conserve.',
     hubH1: 'Idées cadeaux par thème',
-    hubIntro: 'Huit thèmes, chacun avec quelques sélections AliExpress en direct. Les prix sont relevés chaque jour, pour voir si une offre est réelle avant d’acheter.',
+    hubIntro: 'Des thèmes de cadeaux, chacun avec quelques sélections AliExpress en direct. Les prix sont relevés chaque jour, pour voir si une offre est réelle avant d’acheter.',
     open: 'Voir les sélections',
     home: 'Accueil',
     start: 'Commencez ici',
@@ -566,14 +645,14 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Équipement chauffant d’hiver',
     collections: 'Toutes les collections',
     homeRow: 'Idées cadeaux par thème',
-    homeRowSub: 'Huit pages thématiques avec des sélections AliExpress en direct',
+    homeRowSub: 'Des pages thématiques avec des sélections AliExpress en direct',
   },
   de: {
     nav: 'Geschenkideen',
-    hubTitle: 'Geschenkideen: acht Themen mit echten AliExpress-Preisen | Shopli',
+    hubTitle: 'Geschenkideen nach Thema, mit echten AliExpress-Preisen | Shopli',
     hubMeta: 'Kameras, Projektoren, Winterkomfort, kleines Spielzeug, Lichter, Beauty-Tools, Tierspielzeug und Creator-Ausrüstung. Jede Auswahl verlinkt zu AliExpress mit dem Preisverlauf, den Shopli führt.',
     hubH1: 'Geschenkideen',
-    hubIntro: 'Acht Themen, jedes mit ein paar aktuellen AliExpress-Auswahlen. Die Preise werden jeden Tag erfasst, so siehst du vor dem Kauf, ob ein Angebot echt ist.',
+    hubIntro: 'Geschenkthemen, jedes mit ein paar aktuellen AliExpress-Auswahlen. Die Preise werden jeden Tag erfasst, so siehst du vor dem Kauf, ob ein Angebot echt ist.',
     open: 'Zu den Auswahlen',
     home: 'Start',
     start: 'Hier anfangen',
@@ -589,14 +668,14 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Beheizte Wintersachen',
     collections: 'Alle Kollektionen',
     homeRow: 'Geschenkideen',
-    homeRowSub: 'Acht Themenseiten mit aktuellen AliExpress-Auswahlen',
+    homeRowSub: 'Themenseiten mit aktuellen AliExpress-Auswahlen',
   },
   es: {
     nav: 'Ideas de regalo',
-    hubTitle: 'Ideas de regalo: ocho temas con precios reales de AliExpress | Shopli',
+    hubTitle: 'Ideas de regalo por tema, con precios reales de AliExpress | Shopli',
     hubMeta: 'Cámaras, proyectores, confort de invierno, juguetes pequeños, luces, herramientas de belleza, juguetes para mascotas y equipo de creador. Cada elección enlaza a AliExpress con el historial de precios que guarda Shopli.',
     hubH1: 'Ideas de regalo',
-    hubIntro: 'Ocho temas, cada uno con unas cuantas elecciones en directo de AliExpress. Los precios se registran cada día, así puedes ver si una oferta es real antes de comprar.',
+    hubIntro: 'Temas de regalo, cada uno con unas cuantas elecciones en directo de AliExpress. Los precios se registran cada día, así puedes ver si una oferta es real antes de comprar.',
     open: 'Ver las elecciones',
     home: 'Inicio',
     start: 'Empieza aquí',
@@ -612,14 +691,14 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Equipo con calefacción para el invierno',
     collections: 'Todas las colecciones',
     homeRow: 'Ideas de regalo',
-    homeRowSub: 'Ocho páginas temáticas con elecciones en directo de AliExpress',
+    homeRowSub: 'Páginas temáticas con elecciones en directo de AliExpress',
   },
   it: {
     nav: 'Idee regalo',
-    hubTitle: 'Idee regalo: otto temi con prezzi reali di AliExpress | Shopli',
+    hubTitle: 'Idee regalo per tema, con prezzi reali di AliExpress | Shopli',
     hubMeta: 'Fotocamere, proiettori, comfort invernale, piccoli giochi, luci, strumenti di bellezza, giochi per animali e attrezzatura da creator. Ogni scelta rimanda ad AliExpress con lo storico dei prezzi che Shopli conserva.',
     hubH1: 'Idee regalo',
-    hubIntro: 'Otto temi, ognuno con alcune scelte live da AliExpress. I prezzi vengono registrati ogni giorno, così puoi vedere se un’offerta è reale prima di acquistare.',
+    hubIntro: 'Temi regalo, ognuno con alcune scelte live da AliExpress. I prezzi vengono registrati ogni giorno, così puoi vedere se un’offerta è reale prima di acquistare.',
     open: 'Vedi le scelte',
     home: 'Home',
     start: 'Inizia qui',
@@ -635,14 +714,14 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Attrezzatura riscaldata per l’inverno',
     collections: 'Tutte le collezioni',
     homeRow: 'Idee regalo',
-    homeRowSub: 'Otto pagine tematiche con scelte live da AliExpress',
+    homeRowSub: 'Pagine tematiche con scelte live da AliExpress',
   },
   ru: {
     nav: 'Идеи подарков',
-    hubTitle: 'Идеи подарков: восемь тем с реальными ценами AliExpress | Shopli',
+    hubTitle: 'Идеи подарков по темам, с реальными ценами AliExpress | Shopli',
     hubMeta: 'Камеры, проекторы, уют на зиму, маленькие игрушки, огни, бьюти-гаджеты, игрушки для питомцев и оборудование для блогеров. Каждая подборка ведёт на AliExpress с историей цен, которую ведёт Shopli.',
     hubH1: 'Идеи подарков',
-    hubIntro: 'Восемь тем, в каждой несколько актуальных подборок с AliExpress. Цены записываются каждый день, поэтому можно увидеть, настоящая ли скидка, до покупки.',
+    hubIntro: 'Темы подарков, в каждой несколько актуальных подборок с AliExpress. Цены записываются каждый день, поэтому можно увидеть, настоящая ли скидка, до покупки.',
     open: 'Смотреть подборку',
     home: 'Главная',
     start: 'Начните здесь',
@@ -658,7 +737,7 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Вещи с подогревом на зиму',
     collections: 'Все коллекции',
     homeRow: 'Идеи подарков',
-    homeRowSub: 'Восемь тематических страниц с актуальными подборками AliExpress',
+    homeRowSub: 'Тематические страницы с актуальными подборками AliExpress',
   },
 };
 

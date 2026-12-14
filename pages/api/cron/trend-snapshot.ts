@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { searchCollection } from '../../../lib/aliexpress';
-import { getTrendCategories } from '../../../lib/trend-calendar';
+import { getTrendCategories, getUpcomingCategories } from '../../../lib/trend-calendar';
 import { getAllCollections } from '../../../lib/collections';
 import { recordVolumes } from '../../../lib/trend-velocity';
 import { recordFeedProducts, pruneFeedProducts } from '../../../lib/feed-store';
@@ -10,6 +10,8 @@ import { collectionsForSweep } from '../../../lib/collection-rotation';
 
 /** Collections a non-IL region reads per day; the rest follow on later days. */
 const COLLECTIONS_PER_OTHER_REGION = 10;
+/** Seasons opening this many days ahead are swept already, so their pages open on recorded prices. */
+const SEASON_LEAD_DAYS = 28;
 /** Stop starting collection searches this long into the run, so the 300s ceiling is never reached. */
 const COLLECTION_SWEEP_BUDGET_MS = 150_000;
 
@@ -93,6 +95,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         collect(products, label, DEFAULT_GOOGLE_CATEGORY);
       }
 
+      // Price and order readings only: in the product feed these would carry a season's label weeks early.
+      const upcoming = await Promise.all(
+        getUpcomingCategories(code, SEASON_LEAD_DAYS).map((cat) => searchCollection(code, cat.keywords, 20).catch(() => []))
+      );
+
       const collectionResults = await Promise.all(
         collections.map(async ({ coll, keyword }) => {
           // Past the budget a collection is skipped, not cut off mid-search.
@@ -107,6 +114,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           coll.name?.[lang] || coll.name?.en || coll.slug,
           collectionGoogleCategory(coll.slug, coll.googleCategory)
         );
+      }
+
+      for (const p of upcoming.flat()) {
+        if (p.id && !seen.has(p.id)) seen.set(p.id, { id: p.id, volume: p.volume, price: p.price });
       }
 
       results[code] = await recordVolumes(code, Array.from(seen.values()));

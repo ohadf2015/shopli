@@ -362,14 +362,23 @@ const T = {
     it: 'Confronta tutte le offerte e i prezzi',
     ru: 'Сравнить все предложения и цены',
   }),
-  browse: (name: string): Record<Lang, string> => ({
-    en: `Browse ${name} deals`,
-    he: `דילים על ${name}`,
-    fr: `Offres ${name}`,
-    de: `${name}-Angebote ansehen`,
-    es: `Ofertas de ${name}`,
-    it: `Offerte ${name}`,
-    ru: `Скидки на ${name}`,
+  noMatch: (_: null): Record<Lang, string> => ({
+    en: 'No match right now',
+    he: 'אין כרגע התאמה',
+    fr: 'Aucune offre exacte',
+    de: 'Kein genauer Treffer',
+    es: 'Sin oferta exacta',
+    it: 'Nessun risultato',
+    ru: 'Совпадений пока нет',
+  }),
+  searchResults: (_: null): Record<Lang, string> => ({
+    en: 'Search listings',
+    he: 'חיפוש הצעות',
+    fr: 'Rechercher',
+    de: 'Angebote suchen',
+    es: 'Buscar ofertas',
+    it: 'Cerca offerte',
+    ru: 'Найти товары',
   }),
 };
 

@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIFT_THEMES, GIFT_COPY, GIFT_LANGS, GIFT_REGIONS, FIDGET_CAP, giftThemeBySlug, mostOrdered, withinCap, priceCapFor, isGiftLang } from '../lib/gifts';
+import { GIFT_THEMES, GIFT_COPY, GIFT_LANGS, GIFT_REGIONS, FIDGET_CAP, giftThemeBySlug, liveGiftThemes, mostOrdered, recordedFirst, withinCap, priceCapFor, isGiftLang } from '../lib/gifts';
 import { slotMatches } from '../lib/slot-match';
 import { REGIONS } from '../lib/regions';
 
 const slot = (theme: string, key: string) => giftThemeBySlug(theme)!.slots.find((s) => s.key === key)!;
 
-test('eight themes with unique slugs and three slots each', () => {
-  assert.equal(GIFT_THEMES.length, 8);
-  assert.equal(new Set(GIFT_THEMES.map((t) => t.slug)).size, 8);
+test('nine themes with unique slugs and three slots each', () => {
+  assert.equal(GIFT_THEMES.length, 9);
+  assert.equal(new Set(GIFT_THEMES.map((t) => t.slug)).size, 9);
   for (const t of GIFT_THEMES) assert.equal(t.slots.length, 3, t.slug);
 });
 
@@ -120,4 +120,31 @@ test('the spotlight is the most-ordered product, and only when orders are report
   assert.equal(mostOrdered([{ volume: 5 }, { volume: 90 }, { volume: 7 }])!.volume, 90);
   assert.equal(mostOrdered([{ volume: 0 }, {}]), null);
   assert.equal(mostOrdered([]), null);
+});
+
+test('the Valentine edit opens on 5 January and closes after the 14th, every year', () => {
+  const live = (y: number, m: number, d: number) => liveGiftThemes(new Date(Date.UTC(y, m - 1, d))).some((t) => t.slug === 'valentines');
+  assert.equal(live(2026, 12, 14), false);
+  assert.equal(live(2027, 1, 4), false);
+  assert.equal(live(2027, 1, 5), true);
+  assert.equal(live(2027, 2, 14), true);
+  assert.equal(live(2027, 2, 15), false);
+  assert.equal(live(2028, 1, 20), true);
+  assert.equal(liveGiftThemes(new Date(Date.UTC(2026, 6, 1))).length, GIFT_THEMES.length - 1);
+  assert.equal(liveGiftThemes(new Date(Date.UTC(2027, 0, 5)))[0].slug, 'valentines', 'the theme in season leads');
+});
+
+test('recordedFirst moves cards with a recorded rate up and drops none', () => {
+  const cards = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.deepEqual(recordedFirst(cards, new Map([['c', 4]])).map((c) => c.id), ['c', 'a', 'b']);
+  assert.deepEqual(recordedFirst(cards, new Map()), cards);
+});
+
+test('Valentine slots take the gifts and leave the look-alikes', () => {
+  assert.ok(slotMatches('custom name necklace stainless steel for women', slot('valentines', 'name')));
+  assert.ok(!slotMatches('custom name dog collar tag', slot('valentines', 'name')));
+  assert.ok(slotMatches('matching couple bracelets for lovers', slot('valentines', 'couple')));
+  assert.ok(!slotMatches('couple pajama set', slot('valentines', 'couple')));
+  assert.ok(slotMatches('eternal rose in glass dome led light gift', slot('valentines', 'rose')));
+  assert.ok(!slotMatches('rose gold necklace in gift box', slot('valentines', 'rose')));
 });
