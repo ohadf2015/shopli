@@ -39,7 +39,15 @@ export function ask(prompt, schema, model = WRITER) {
 let token;
 export async function site(path, body, method = body ? 'POST' : 'GET') {
   token ??= execFileSync('security', ['find-generic-password', '-s', 'Shopli - ADMIN_TOKEN (Vercel prod)', '-w'], { encoding: 'utf8' }).trim();
-  const r = await fetch(SITE + path, { method, headers: { 'x-admin-token': token, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(150000) });
+  // A model call takes minutes, long enough for the kept connection to die. Every call here can safely be sent twice.
+  const send = () => fetch(SITE + path, { method, headers: { 'x-admin-token': token, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(150000) });
+  let r;
+  for (let i = 0; ; i++) {
+    try { r = await send(); break; } catch (e) {
+      if (i === 2) throw new Error(`${method} ${path}: ${e.cause?.message || e.message}`);
+      await new Promise((done) => setTimeout(done, 3000 * (i + 1)));
+    }
+  }
   const text = await r.text();
   if (!r.ok) throw new Error(`${method} ${path} ${r.status}: ${text.slice(0, 300)}`);
   return JSON.parse(text);
