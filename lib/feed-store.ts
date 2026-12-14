@@ -140,6 +140,7 @@ export async function getFeedProducts(region: string, limit = 500): Promise<GmcF
       FROM feed_products
       WHERE region = ${region}
         AND GREATEST(updated_at, priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000})
+        AND (price_tried_at IS NULL OR price_tried_at < GREATEST(updated_at, priced_at))
       ORDER BY volume DESC, updated_at DESC
       LIMIT ${limit}`;
     const items = rows.map((r) => ({
@@ -276,14 +277,16 @@ export function getRecommendationCatalogue(
                    GREATEST(updated_at, priced_at) AS updated_at
             FROM feed_products
             WHERE region = ${region}
-              AND updated_at > now() - interval '14 days'`,
+              AND updated_at > now() - interval '14 days'
+              AND (price_tried_at IS NULL OR price_tried_at < GREATEST(updated_at, priced_at))`,
           sql`
             SELECT product_id, body->>'title' AS title, body->>'price' AS price, body->>'currency' AS currency,
                    body->>'imageUrl' AS image_url, body->>'categoryPath' AS category_path,
                    body->>'volume' AS volume, body->>'rating' AS rating, GREATEST(saved_at, priced_at) AS updated_at
             FROM product_copies
             WHERE region = ${region}
-              AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`,
+              AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
+              AND (price_tried_at IS NULL OR price_tried_at < GREATEST(saved_at, priced_at))`,
         ])
       )
       .then(([feed, copies]: Array<Array<Record<string, any>>>) => {

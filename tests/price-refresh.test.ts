@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { SearchProduct } from '../lib/aliexpress';
-import { offerOf, REPRICE_AFTER_HOURS, savePrice } from '../lib/price-refresh';
+import { readFileSync } from 'node:fs';
+import { localListingId, type SearchProduct } from '../lib/aliexpress';
+import { batchByRegion, markNotSold, offerOf, REPRICE_AFTER_HOURS, savePrices } from '../lib/price-refresh';
 import { pdpPicksFromCatalogue, PRICE_FRESH_MS } from '../lib/recommend';
 
 const product = (id: string, price: number) =>
@@ -22,15 +23,32 @@ test('a refreshed price leaves the saved title, photos and tracked buy link alon
   for (const k of ['title', 'images', 'imageUrl', 'affiliateLink']) assert.ok(!keys.includes(k), k);
 });
 
-test('a product AliExpress left out or sent without a price is marked tried, never freshly priced', async () => {
-  for (const answer of [undefined, product('1', 0)]) {
-    const { sql, calls } = recorder();
-    assert.equal(await savePrice(sql, { id: '1', region: 'de' }, answer), false);
-    assert.ok(calls.length === 2 && calls.every((c) => c.text.includes('price_tried_at = now()') && !c.text.includes('priced_at')));
-  }
+test('a call holds one region and at most the given number of products', () => {
+  const due = [{ id: '1', region: 'us' }, { id: '2', region: 'de' }, { id: '3', region: 'us' }, { id: '4', region: 'us' }];
+  assert.deepEqual(batchByRegion(due, 2), [{ region: 'us', ids: ['1', '3'] }, { region: 'de', ids: ['2'] }, { region: 'us', ids: ['4'] }]);
+});
+
+test('a product with no offer is marked, never freshly priced', async () => {
   const { sql, calls } = recorder();
-  assert.equal(await savePrice(sql, { id: '1', region: 'de' }, product('1', 5)), true);
-  assert.ok(calls.length === 2 && calls.every((c) => c.text.includes('priced_at = now()') && c.values.includes('de')));
+  await markNotSold(sql, 'de', ['1']);
+  assert.ok(calls.length === 2 && calls.every((c) => c.text.includes('price_tried_at = now()') && !c.text.includes('priced_at')));
+  await savePrices(sql, 'de', []);
+  assert.equal(calls.length, 2);
+});
+
+test('outside the US a US listing number is asked for by its local number', () => {
+  assert.equal(localListingId('3256812288574738', 'il'), '1005012474889490');
+  assert.equal(localListingId('3256812288574738', 'us'), '3256812288574738');
+  for (const id of ['1005012474889490', '32853338300', '4001148046473', 'abc']) assert.equal(localListingId(id, 'de'), id);
+});
+
+test('price lookups send the buyer country under the name each call reads', () => {
+  const src = readFileSync('lib/aliexpress.ts', 'utf8');
+  const calls = src.split(/method: 'aliexpress\.affiliate\./).slice(1).map((c) => c.slice(0, 450));
+  const detail = calls.filter((c) => c.startsWith('productdetail.get'));
+  assert.equal(detail.length, 2);
+  for (const c of detail) assert.match(c, /\n\s+country: cfg\.shipToCountry/);
+  for (const c of calls.filter((x) => x.startsWith('product.query'))) assert.match(c, /ship_to_country: cfg\.shipToCountry/);
 });
 
 test('product page picks use only products with a current price', () => {

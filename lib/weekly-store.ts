@@ -7,7 +7,7 @@
  */
 
 import { withHebrewTitles } from './hebrew-titles';
-import { PRICE_SERIES_START } from './verdict';
+import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { buildIlDealsPage, type IlDealsPage } from './il-weekly-deals';
 import {
   addDays,
@@ -54,7 +54,7 @@ export async function loadWeeklySnapshots(region: WeeklyRegion, issueDate: strin
       sql`
         SELECT product_id,
                json_agg(json_build_array(to_char(seen_on, 'YYYY-MM-DD'), volume,
-                 CASE WHEN seen_on >= ${PRICE_SERIES_START}::date OR ${issueDate}::date < ${PRICE_SERIES_START}::date THEN price END)
+                 CASE WHEN seen_on < ${MISPRICED_FROM}::date OR seen_on >= ${MISPRICED_UNTIL}::date THEN price END)
                  ORDER BY seen_on) AS s
         FROM product_volume_snapshots
         WHERE region = ${region}

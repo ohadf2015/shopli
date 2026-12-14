@@ -575,20 +575,31 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
 
 const KNOWN_MISS = {};
 
+/** AliExpress lists one product under two numbers, one for the US site and one for everywhere else, always this far apart. */
+const US_LISTING_OFFSET = 2 ** 51;
+
+/** The number a product is sold under in a region; asked for by its US number, AliExpress finds nothing outside the US. */
+export function localListingId(id: string, region: string): string {
+  const n = Number(id);
+  return region !== 'us' && Number.isSafeInteger(n) && n > US_LISTING_OFFSET + 1e15 ? String(n - US_LISTING_OFFSET) : id;
+}
+
+const asAsked = (p: SearchProduct, askedAs: Map<string, string>): SearchProduct => ({ ...p, id: askedAs.get(p.id) ?? p.id });
+
 /**
  * Fetch products by AliExpress product IDs (for comparison pages).
  * Uses affiliate productdetail.get, falls back to product.query with product_ids.
+ * productdetail.get takes the destination as `country`, the search calls as `ship_to_country`. A wrong name is
+ * ignored without an error, and the answer is then a price no buyer in that country is shown.
  */
 export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean } = {}): Promise<SearchProduct[]> {
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
   if (cleanIds.length === 0) return [];
 
-  // AliExpress quotes about a fifth of products lower when ids share a request, so each is asked for alone.
-  if (cleanIds.length > 1) return (await Promise.all(cleanIds.map((id) => getProductsByIds([id], region, opts)))).flat();
-
   const cfg = REGION_MAP[region] || REGION_MAP.eu;
-  const productIds = cleanIds[0];
-  const remembersMiss = Boolean(opts.offerOnly);
+  const askedAs = new Map(cleanIds.map((id) => [localListingId(id, region), id]));
+  const productIds = [...askedAs.keys()].join(',');
+  const remembersMiss = Boolean(opts.offerOnly) && askedAs.size === 1;
   let askedKey = '';
   let detailEmpty = false;
 
@@ -604,7 +615,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       product_ids: productIds,
       target_language: cfg.language,
       target_currency: cfg.currency,
-      ship_to_country: cfg.shipToCountry,
+      country: cfg.shipToCountry,
     }, 2, remembersMiss ? async (key) => {
       askedKey = key;
       const miss = opts.recheck ? null : await readApiCache(missKey(key), 'aliexpress.affiliate.productdetail.get');
@@ -617,7 +628,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
     const products = result?.products?.product || result?.ae_item_list || [];
     const list = Array.isArray(products) ? products : products ? [products] : [];
     if (list.length > 0) {
-      const mapped = list.map((p: any) => mapRawProduct(p, cfg));
+      const mapped = list.map((p: any) => asAsked(mapRawProduct(p, cfg), askedAs));
       // Preserve requested order
       const ordered = cleanIds
         .map(id => mapped.find((p: SearchProduct) => p.id === id))
@@ -649,7 +660,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
     const products = result?.products?.product || [];
     const list = Array.isArray(products) ? products : [];
     if (list.length > 0) {
-      const mapped = list.map((p: any) => mapRawProduct(p, cfg));
+      const mapped = list.map((p: any) => asAsked(mapRawProduct(p, cfg), askedAs));
       const ordered = cleanIds
         .map(id => mapped.find((p: SearchProduct) => p.id === id))
         .filter(Boolean) as SearchProduct[];
@@ -664,13 +675,17 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   return [];
 }
 
+/** Ids per call in the price refresh. */
+export const OFFERS_PER_CALL = 20;
+
 /**
- * One product's current offer for the price refresh: no promotion links, no stored answers read or written.
- * Null when AliExpress did not answer, so a refused call is never taken for an ended listing.
+ * Current offers for the price refresh: no promotion links, no stored answers read or written.
+ * Null when AliExpress did not answer, so a refused call is never taken for ended listings.
  */
-export async function getOffer(id: string, region: string): Promise<SearchProduct[] | null> {
-  if (!ALIE_KEY || !ALIE_SECRET) return null;
+export async function getOffers(ids: string[], region: string): Promise<SearchProduct[] | null> {
+  if (!ALIE_KEY || !ALIE_SECRET || !ids.length) return null;
   const cfg = REGION_MAP[region] || REGION_MAP.eu;
+  const askedAs = new Map(ids.map((id) => [localListingId(id, region), id]));
   const data = await callApiLive({
     app_key: ALIE_KEY,
     format: 'json',
@@ -678,15 +693,15 @@ export async function getOffer(id: string, region: string): Promise<SearchProduc
     sign_method: 'md5',
     method: 'aliexpress.affiliate.productdetail.get',
     ...(TRACKING_ID ? { tracking_id: TRACKING_ID } : {}),
-    product_ids: id,
+    product_ids: [...askedAs.keys()].join(','),
     target_language: cfg.language,
     target_currency: cfg.currency,
-    ship_to_country: cfg.shipToCountry,
+    country: cfg.shipToCountry,
   }, 2);
   const answer = data?.aliexpress_affiliate_productdetail_get_response?.resp_result;
   if (![200, 405].includes(Number(answer?.resp_code))) return null;
   const list = [answer.result?.products?.product ?? []].flat();
-  return list.map((p: any) => mapRawProduct(p, cfg)).filter((p: SearchProduct) => p.id === id);
+  return list.map((p: any) => asAsked(mapRawProduct(p, cfg), askedAs)).filter((p: SearchProduct) => ids.includes(p.id));
 }
 
 export interface PromoProduct extends SearchProduct {

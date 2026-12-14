@@ -1,5 +1,5 @@
 import { ensureFeedProductsTable } from './feed-store';
-import { PRICE_SERIES_START } from './verdict';
+import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { withHebrewTitles } from './hebrew-titles';
 import { buildDeckCards, type DeckRow } from './deck-build';
 import { DECK_WINDOW_DAYS, type DeckCard } from './deck';
@@ -30,7 +30,7 @@ export async function getDeckCards(region: string): Promise<DeckCard[]> {
   try {
     rows = await sql`
       SELECT s.product_id, s.seen_on, s.volume,
-             CASE WHEN s.seen_on >= ${PRICE_SERIES_START}::date THEN s.price END AS price,
+             CASE WHEN s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
              f.title, f.image_url, f.rating, f.product_type
       FROM product_volume_snapshots s
       JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
