@@ -24,7 +24,7 @@ export const post: BlogPost = {
         en: `Researchers at Arizona State University measured cars parked in summer sun. After one hour the cabin air averaged 47°C (116°F) and the dashboard 69°C (157°F), while a dashboard in the shade averaged 48°C (118°F) [1]. The A810S and the M310 Plus 2K are both rated to run from -10°C to 60°C (14-140°F) [2][3], so a camera in direct sun can be pushed close to its limit or past it.
 
 That is why the part that stores power matters. 70mai fits the A810S with a supercapacitor built to withstand up to 85°C (185°F), in place of the 500 mAh lithium battery in the older A810 [2]. The A210 has a supercapacitor too [4]. The M310 Plus 2K page does not say what it uses, so ask the seller if your car lives outdoors. A sunshade or a shaded spot helps every camera.`,
-        he: `חוקרים מאוניברסיטת אריזונה סטייט מדדו מכוניות שחנו בשמש בקיץ. אחרי שעה האוויר בתא הנוסעים היה בממוצע 47 מעלות והדשבורד 69 מעלות. בצל הדשבורד הגיע ל-48 [1]. ה-A810S וה-M310 Plus 2K מיועדות לעבוד בין 10- ל-60 מעלות [2][3], כך שמצלמה בשמש ישירה יכולה להגיע לגבול שלה ואפילו לעבור אותו.
+        he: `חוקרים מאוניברסיטת אריזונה סטייט מדדו מכוניות שחנו בשמש בקיץ. אחרי שעה האוויר בתא הנוסעים היה בממוצע 47 מעלות והדשבורד 69 מעלות. בצל הדשבורד הגיע ל-48 [1]. ה-A810S וה-M310 Plus 2K מיועדות לעבוד בין מינוס 10 ל-60 מעלות [2][3], כך שמצלמה בשמש ישירה יכולה להגיע לגבול שלה ואפילו לעבור אותו.
 
 לכן חשוב איפה המצלמה שומרת חשמל. ב-A810S יש סופר-קבל שלפי 70mai עומד בחום של עד 85 מעלות, במקום סוללת הליתיום של 500mAh שהייתה ב-A810 הקודמת [2]. גם ב-A210 יש סופר-קבל [4]. בעמוד של ה-M310 Plus 2K לא כתוב מה יש בפנים, אז אם הרכב חונה בחוץ כל הקיץ תשאלו את המוכר. מגן שמש או חניה בצל עוזרים לכל מצלמה.`,
       },

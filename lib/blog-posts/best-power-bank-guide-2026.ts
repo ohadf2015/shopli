@@ -8,7 +8,7 @@ export const post: BlogPost = {
     he: 'איזה מטען נייד לקנות? מדריך לבחירת סוללת גיבוי לטלפון, למחשב ולטיסה (2026)',
   },
   metaDesc: {
-    en: 'Why a 20,000 mAh power bank gives about 12,000 mAh, the wattage a laptop needs, the 2026 limit of two power banks per flight, and the listings to skip.',
+    en: 'Why a 20,000 mAh power bank gives about 12,000 mAh, the wattage a laptop needs, the 2026 limit of two power banks per passenger, and the listings to skip.',
     he: 'למה מטען נייד של 20,000mAh נותן בערך 12,000, כמה וואט צריך למחשב נייד, כמה מטענים מותר להעלות לטיסה ב-2026 ועל אילו מודעות כדאי לדלג.',
   },
   intro: {
@@ -26,7 +26,7 @@ Good listings give a second, lower figure called "rated capacity". That is the h
 Weight is what you pay for the extra charge. Anker puts a typical 10,000 mAh bank at 180-250 g (6-9 oz) and a 20,000 mAh one at 350-500 g (12-18 oz) [2]. The first fits a pocket. The second belongs in a bag.`,
         he: `הקיבולת שמודפסת על המטען נמדדת במתח של התא, 3.7V, אבל USB מתחיל ב-5V. החישוב של Anker למטען של 20,000mAh הולך ככה: יש בתאים 74 ואט-שעה, אחרי ההמרה נשארים בערך 82% מזה, כלומר 60.7 ואט-שעה, שהם 12,140mAh במתח של 5V [1]. גם הטלפון מאבד עוד כ-15% בזמן הטעינה, ובסוף יוצאות בערך 2.8 טעינות מלאות של טלפון עם סוללה של 18.5 ואט-שעה [1]. זו סוללה של כ-5,000mAh, כמו בהרבה טלפונים גדולים. במטען של 10,000 מקבלים חצי: קצת פחות מטעינה וחצי.
 
-במודעות טובות מופיע גם מספר שני ונמוך יותר, Rated Capacity. זה המספר שצריך להשוות לפיו, או לפי ואט-שעה (Wh).
+במודעות טובות מופיע גם מספר שני ונמוך יותר, הקיבולת בפועל (באנגלית Rated Capacity). זה המספר שצריך להשוות לפיו, או לפי ואט-שעה (Wh).
 
 על הקיבולת הנוספת משלמים במשקל. לפי Anker, מטען טיפוסי של 10,000 שוקל 180-250 גרם, ושל 20,000 שוקל 350-500 גרם [2]. הראשון נכנס לכיס, השני כבר הולך לתיק.`,
       },
@@ -49,14 +49,14 @@ A stronger bank will not push too much power into a phone. Under USB Power Deliv
     {
       heading: { en: '3. Flying with a power bank in 2026', he: '3. מטען נייד בטיסה: הכללים של 2026' },
       body: {
-        en: `Power banks travel in the cabin, never in checked luggage, and if your carry-on is taken at the gate the bank comes out and stays with you [5]. Up to 100 Wh needs no approval, 101-160 Wh needs the airline's agreement [5]. To find the Wh, multiply mAh by 3.7 and divide by 1,000. A 20,000 mAh bank is 74 Wh, and the 100 Wh limit works out at about 27,000 mAh.
+        en: `Power banks travel in the cabin, never in checked luggage, and if your carry-on is taken at the gate the bank comes out and stays with you [5]. Treat 100 Wh as the limit: the FAA still mentions airline approval for 101-160 Wh [5], but IATA's 2026 guidance lists power banks of that size as forbidden [6]. To find the Wh, multiply mAh by 3.7 and divide by 1,000. A 20,000 mAh bank is 74 Wh, and the 100 Wh limit works out at about 27,000 mAh.
 
-New international rules were added this year. Each passenger may carry no more than two power banks, they must not be recharged on board, and they should not be used to charge other devices during the flight [6]. Each one has to be protected against short circuits, for example in its own pouch.
+Since 27 March 2026 stricter international rules apply. Each passenger may carry no more than two power banks, they must not be recharged on board, and they should not be used to charge other devices during the flight [6]. Countries adopt these rules on their own timetable [6]. Each bank has to be protected against short circuits, for example in its own pouch.
 
 Airlines can be stricter. El Al's battery table allows one power bank per passenger and refuses those of 101-160 Wh altogether [7]. Buy a bank with the Wh printed on its case, so nobody at the airport has to guess, and read your airline's page before you pack.`,
-        he: `מטען נייד טס רק בתא הנוסעים, אף פעם לא במזוודה שנשלחת לבטן המטוס. אם לוקחים לכם את הטרולי בשער, מוציאים ממנו את המטען ומשאירים אותו אצלכם [5]. עד 100 ואט-שעה לא צריך אישור, ובין 101 ל-160 צריך הסכמה של חברת התעופה [5]. החישוב פשוט: מכפילים את ה-mAh ב-3.7 ומחלקים ב-1,000. מטען של 20,000 הוא 74Wh, והגבול של 100Wh יוצא בערך 27,000.
+        he: `מטען נייד טס רק בתא הנוסעים, אף פעם לא במזוודה שנשלחת לבטן המטוס. אם לוקחים לכם את הטרולי בשער, מוציאים ממנו את המטען ומשאירים אותו אצלכם [5]. כדאי להתייחס ל-100 ואט-שעה כגבול: רשות התעופה האמריקאית עדיין מזכירה אישור מחברת התעופה ל-101 עד 160 [5], אבל בהנחיה של IATA מ-2026 מטענים ניידים בגודל הזה מסומנים כאסורים [6]. החישוב פשוט: מכפילים את ה-mAh ב-3.7 ומחלקים ב-1,000. מטען של 20,000 הוא 74Wh, והגבול של 100Wh יוצא בערך 27,000.
 
-השנה נוספו כללים בינלאומיים. כל נוסע יכול להעלות עד שני מטענים ניידים, אסור להטעין אותם במטוס, ולא מומלץ לטעון מהם מכשירים אחרים בזמן הטיסה [6]. כל מטען צריך להיות מוגן מקצר, למשל בשקית נפרדת.
+מאז 27 במרץ 2026 חלים כללים בינלאומיים מחמירים יותר. כל נוסע יכול להעלות עד שני מטענים ניידים, אסור להטעין אותם במטוס, ולא מומלץ לטעון מהם מכשירים אחרים בזמן הטיסה [6]. כל מדינה מאמצת את הכללים בקצב שלה [6]. כל מטען צריך להיות מוגן מקצר, למשל בשקית נפרדת.
 
 חברות תעופה יכולות להחמיר. בטבלת הסוללות של אל על מותר מטען נייד אחד לנוסע, ומטענים של 101-160Wh אסורים לגמרי [7]. כדאי לקנות מטען שה-Wh מודפס עליו, כדי שאף אחד בשדה לא יצטרך לנחש, ולקרוא את הכללים של החברה לפני שאורזים.`,
       },
@@ -80,9 +80,9 @@ So treat a magnetic bank as a top-up you will really carry, make sure the magnet
 The second is impossible capacity. If a real 20,000 mAh bank weighs 350-500 g [2], a slim "30,000 mAh" one at half that weight cannot be telling the truth. Look for the weight, the Wh and the rated capacity on the listing, and skip it if all three are missing.
 
 Safety is the other reason to buy from a brand's official store: you can look the model up if it is ever recalled. Damaged or recalled batteries may not go on a plane unless they have been made safe [5]. Stop using a bank that swells, smells or gets too hot to hold, and take it to a battery collection point instead of the bin.`,
-        he: `בחיפוש מטענים ניידים חוזרות שתי מלכודות. הראשונה היא קופסה ריקה: מודעה ל-Power Bank Case לתאי 18650 מוכרת מארז בלי סוללות. אחת כזאת הופיעה במקום השלישי בחיפוש שלנו אחרי מטענים של 20,000 ב-15 בנובמבר, במחיר שאף מטען אמיתי בגודל הזה לא מגיע אליו.
+        he: `בחיפוש מטענים ניידים חוזרות שתי מלכודות. הראשונה היא קופסה ריקה: מודעה למארז לתאי 18650 (באנגלית Power Bank Case) מוכרת קופסה בלי סוללות. אחת כזאת הופיעה במקום השלישי בחיפוש שלנו אחרי מטענים של 20,000 ב-15 בנובמבר, במחיר שאף מטען אמיתי בגודל הזה לא מגיע אליו.
 
-השנייה היא קיבולת בלתי אפשרית. אם מטען אמיתי של 20,000 שוקל 350-500 גרם [2], מטען דק של "30,000" ששוקל חצי מזה לא יכול להיות אמיתי. חפשו במודעה את המשקל, את ה-Wh ואת ה-Rated Capacity. אם אף אחד מהם לא כתוב, עוברים הלאה.
+השנייה היא קיבולת בלתי אפשרית. אם מטען אמיתי של 20,000 שוקל 350-500 גרם [2], מטען דק של "30,000" ששוקל חצי מזה לא יכול להיות אמיתי. חפשו במודעה את המשקל, את ה-Wh ואת הקיבולת בפועל. אם אף אחד מהם לא כתוב, עוברים הלאה.
 
 יש גם עניין של בטיחות. כשקונים מהחנות הרשמית של המותג יש שם דגם שאפשר לבדוק אם יש עליו ריקול. סוללה פגומה או כזאת שהוכרז עליה ריקול אסורה בטיסה, אלא אם כבר טופלה ונעשתה בטוחה [5]. אם המטען התנפח, מריח מוזר או מתחמם עד שקשה להחזיק אותו, מפסיקים להשתמש בו ולוקחים אותו למתקן לאיסוף סוללות, לא לפח.`,
       },

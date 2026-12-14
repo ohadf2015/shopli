@@ -3,6 +3,7 @@ import {
   BOI_CUSTOMS_FX_UPLIFT,
   DUTY_FREE_THRESHOLD_USD as FREE,
   DUTY_WAIVER_CEILING_USD as CEILING,
+  IL_IMPORT_RULES_CHECKED,
   IL_VAT_RATE,
   KOL_ZCHUT_IMPORT_URL,
   TAX_AUTHORITY_CALC_URL,
@@ -10,6 +11,10 @@ import {
 
 const VAT_PCT = Math.round(IL_VAT_RATE * 100);
 const FX_PCT = (BOI_CUSTOMS_FX_UPLIFT * 100).toFixed(1);
+const monthYear = (locale: string) =>
+  new Date(IL_IMPORT_RULES_CHECKED).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const CHECKED_EN = monthYear('en-US');
+const CHECKED_HE = monthYear('he-IL');
 const SHIPPING = 10;
 const UNDER = FREE - 3;
 const OVER = FREE + 3;
@@ -35,10 +40,10 @@ export const post: BlogPost = {
     {
       heading: { he: 'איפה הכללים עומדים היום', en: 'Where the rules stand now' },
       body: {
-        he: `הפטור הוא עד ${FREE}$ [1]. הוא זז פעמיים בתוך שנה, ולכן מסתובבים ברשת גם מספרים אחרים. צו אחד של שר האוצר העלה אותו ל-150$ החל מ-24 בדצמבר 2025 [2], וצו שני, מ-24 בפברואר 2026, החליף את ה-${FREE}$ ב-130$ [3]. שני השינויים לא החזיקו מעמד. הפטור של 130$ היה בתוקף מ-25 בפברואר עד 1 ביוני 2026, ומאז חזרנו ל-${FREE}$ [1]. חבילה של 100$ שהייתה פטורה באביב חייבת היום במע״מ.
+        he: `הפטור הוא עד ${FREE}$ [1]. בתוך שנה הוא הועלה פעמיים ובשתיהן חזר, ולכן מסתובבים ברשת גם מספרים אחרים. צו אחד של שר האוצר העלה אותו ל-150$ החל מ-24 בדצמבר 2025 [2], וצו שני, מ-24 בפברואר 2026, החליף את ה-${FREE}$ ב-130$ [3]. הפטור של 130$ היה בתוקף מ-25 בפברואר עד 1 ביוני 2026, ומאז חזרנו ל-${FREE}$ [1]. חבילה של 100$ שהייתה פטורה באביב חייבת היום במע״מ.
 
 אם קראתם מדריך שמדבר על 130$ או 150$, הוא ישן. לפני הזמנה גדולה כדאי לבדוק שוב את המספר, כי הוא כבר השתנה יותר מפעם אחת.`,
-        en: `The exemption covers goods up to $${FREE} [1]. It moved twice within a year, which is why other figures are still going around. One order by the finance minister raised it to $150 from 24 December 2025 [2], and a second, dated 24 February 2026, replaced $${FREE} with $130 [3]. Neither lasted. The $130 exemption applied from 25 February to 1 June 2026, and since then the figure has been $${FREE} again [1]. A $100 parcel that was exempt in spring 2026 now carries VAT.
+        en: `The exemption covers goods up to $${FREE} [1]. Within a year it was raised twice and reversed both times, which is why other figures are still going around. One order by the finance minister raised it to $150 from 24 December 2025 [2], and a second, dated 24 February 2026, replaced $${FREE} with $130 [3]. The $130 exemption applied from 25 February to 1 June 2026, and since then the figure has been $${FREE} again [1]. A $100 parcel that was exempt in spring 2026 now carries VAT.
 
 A guide that still quotes $130 or $150 is out of date. Check the figure again before a large order, since it has already changed more than once.`,
       },
@@ -53,7 +58,7 @@ A guide that still quotes $130 or $150 is out of date. Check the figure again be
 מעל ${CEILING}$: מע״מ על הכול, ועל חלק מהמוצרים גם מכס ומס קנייה לפי סוג המוצר. מעל 1,000$ המיסוי הוא כמו של יבואן מסחרי [1].
 
 טבק ואלכוהול לא נכנסים לפטור בשום סכום [1]. במחשבון של רשות המסים בוחרים קטגוריה של מוצר, מזינים מחיר ומקבלים את המס [4]. כדאי לעבור בו לפני כל הזמנה מעל ${CEILING}$, כי שם סוג המוצר קובע.`,
-        en: `These are the brackets as of December 2026.
+        en: `These are the brackets as of ${CHECKED_EN}.
 
 Up to $${FREE}: fully exempt, with no VAT, customs duty or purchase tax [1].
 
@@ -95,10 +100,10 @@ Splitting an order does not always help. Two or more parcels sent by the same su
       body: {
         he: `בדואר רגיל משלמים בסניף, במזומן בלבד, או מראש בכרטיס אשראי דרך יישום התשלום המקוון, ובשביל זה צריך את מספר האסמכתה [1]. בדואר מהיר (EMS) ובחברות בלדרות החברה משלמת את המס וגובה אותו מכם במסירה, ורוב החברות שולחות קודם הודעה ומאפשרות לשלם מראש [1].
 
-דואר ישראל וחברות הבלדרות גובים בדרך כלל גם עמלה על הטיפול, בנוסף למס [1]. אם שילמתם מע״מ כבר בקופה של האתר, תשמרו את אישור ההזמנה עם הסכום. אם תגיע דרישה נוספת, תצטרכו להראות אותו.`,
+דואר ישראל וחברות הבלדרות גובים בדרך כלל גם עמלה על הטיפול, בנוסף למס [1].`,
         en: `For regular post you pay at the branch, in cash only, or in advance by credit card through the online payment service, for which you need the parcel's reference number [1]. With express mail (EMS) and couriers, the company pays the tax and collects it from you on delivery, and most of them message you first and let you pay ahead [1].
 
-Israel Post and the couriers generally charge a handling fee on top of the tax [1]. If you already paid VAT at the store's checkout, keep the order confirmation that shows the amount. You will need it if a second demand arrives.`,
+Israel Post and the couriers generally charge a handling fee on top of the tax [1].`,
       },
     },
     {
@@ -149,8 +154,8 @@ Some goods need approval whatever they cost. The Ministry of Communications hand
     {
       q: { he: 'הפטור עוד ישתנה?', en: 'Will the threshold change again?' },
       a: {
-        he: `ייתכן. בתוך שנה הוא כבר עמד על 150$, על 130$ ושוב על ${FREE}$. המספרים כאן נכונים לדצמבר 2026, ולפני הזמנה גדולה כדאי לבדוק בכל זכות או במחשבון של רשות המסים.`,
-        en: `Possibly. Within a year it has stood at $150, at $130 and again at $${FREE}. The figures here are correct for December 2026, so check Kol Zchut or the Tax Authority calculator before a large order.`,
+        he: `ייתכן. בתוך שנה הוא כבר עמד על 150$, על 130$ ושוב על ${FREE}$. המספרים כאן נכונים לפי הבדיקה האחרונה, ${CHECKED_HE}, ולפני הזמנה גדולה כדאי לבדוק בכל זכות או במחשבון של רשות המסים.`,
+        en: `Possibly. Within a year it has stood at $150, at $130 and again at $${FREE}. The figures here are correct as of ${CHECKED_EN}, so check Kol Zchut or the Tax Authority calculator before a large order.`,
       },
     },
   ],
