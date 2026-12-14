@@ -4,6 +4,7 @@ import { waitUntil } from '@vercel/functions';
 import { answeredWithout, cacheKey, missKey, readApiCache, writeApiCache, writeApiMiss } from './api-cache';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
+import { isCheckedCode } from './coupons';
 import { keepLinkable, keepLinkableWithin } from './linkable';
 import { dropPriceOutliers, keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
 
@@ -299,6 +300,12 @@ export function parsePromoCode(info: any, now = new Date()): PromoCode | null {
   return { code, value: String(info.code_value || '').trim(), minSpend: Number.isFinite(min) ? min : null, endsAt };
 }
 
+/** The listing's code, only when checkout in the shopper's country accepted it (lib/coupons.ts). */
+export function checkedPromo(info: any, country: string, now = new Date()): PromoCode | null {
+  const promo = parsePromoCode(info, now);
+  return promo && isCheckedCode(promo.code, country, now) ? promo : null;
+}
+
 export interface SearchProduct {
   id: string;
   sku: string;
@@ -379,7 +386,7 @@ export async function hotProducts(region: string, pageNo = 1, pageSize = 50, cat
   return mapApiProducts(result?.products?.product || [], cfg);
 }
 
-async function mapApiProducts(products: any[], cfg: { language: string; currency: string }): Promise<SearchProduct[]> {
+async function mapApiProducts(products: any[], cfg: { language: string; currency: string; shipToCountry: string }): Promise<SearchProduct[]> {
   const mapped = products.map((p: any) => {
     const rawTitle: string = p.product_title || 'Product';
     return {
@@ -403,7 +410,7 @@ async function mapApiProducts(products: any[], cfg: { language: string; currency
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
-    promoCode: parsePromoCode(p.promo_code_info),
+    promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
     };
   });
   const tracked = await withPromotionLinks(mapped as SearchProduct[]);
@@ -558,7 +565,7 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
     commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
-    promoCode: parsePromoCode(p.promo_code_info),
+    promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
   };
 }
 
@@ -649,6 +656,34 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
 
   if (!detailEmpty && opts.throwOnFailure) throw new Error('product lookup failed');
   return [];
+}
+
+/** The most product ids one productdetail.get call is asked for. */
+export const OFFERS_PER_CALL = 50;
+
+/**
+ * Current offers for the price refresh: no promotion links, no stored answers read or written.
+ * Null when AliExpress did not answer, so a refused call is never taken for ended listings.
+ */
+export async function getOffers(ids: string[], region: string): Promise<SearchProduct[] | null> {
+  if (!ALIE_KEY || !ALIE_SECRET || !ids.length) return null;
+  const cfg = REGION_MAP[region] || REGION_MAP.eu;
+  const data = await callApiLive({
+    app_key: ALIE_KEY,
+    format: 'json',
+    v: '2.0',
+    sign_method: 'md5',
+    method: 'aliexpress.affiliate.productdetail.get',
+    ...(TRACKING_ID ? { tracking_id: TRACKING_ID } : {}),
+    product_ids: ids.slice(0, OFFERS_PER_CALL).join(','),
+    target_language: cfg.language,
+    target_currency: cfg.currency,
+    ship_to_country: cfg.shipToCountry,
+  }, 2);
+  const answer = data?.aliexpress_affiliate_productdetail_get_response?.resp_result;
+  if (![200, 405].includes(Number(answer?.resp_code))) return null;
+  const list = [answer.result?.products?.product ?? []].flat();
+  return list.map((p: any) => mapRawProduct(p, cfg)).filter((p: SearchProduct) => ids.includes(p.id));
 }
 
 export interface PromoProduct extends SearchProduct {

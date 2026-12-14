@@ -1,5 +1,7 @@
 import { isPromotionLink, type SearchProduct } from './aliexpress';
 import { GO_PATH } from './out-link';
+import { isCheckedCode } from './coupons';
+import { getRegion } from './regions';
 import { capped } from './api-cache';
 import { ttlMemo } from './memo';
 
@@ -29,6 +31,8 @@ export async function ensureCopiesTable(sql: any): Promise<void> {
       region     TEXT NOT NULL,
       body       JSONB NOT NULL,
       saved_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+      priced_at      TIMESTAMPTZ,
+      price_tried_at TIMESTAMPTZ,
       PRIMARY KEY (product_id, region)
     )`;
   await sql`CREATE INDEX IF NOT EXISTS product_copies_region_saved_at ON product_copies (region, saved_at)`;
@@ -74,7 +78,9 @@ export async function getProductCopy(productId: string, region: string, sql: any
     })(),
     null,
   );
-  return p ? { ...p, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) } : null;
+  if (!p) return null;
+  const promoCode = p.promoCode && isCheckedCode(p.promoCode.code, getRegion(region).defaultShipTo) ? p.promoCode : null;
+  return { ...p, promoCode, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) };
 }
 
 /** Watched products whose copy is missing or a week old, for the daily refresh. */

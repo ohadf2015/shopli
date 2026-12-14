@@ -168,6 +168,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
     { href: `${base}/compare`, label: t.compare },
     { href: `${base}/blog`, label: t.guides },
     { href: `/deals?region=${currentRegion}`, label: t.deals },
+    ...(region.code === 'il' ? [{ href: '/il/coupons', label: 'קופונים' }] : []),
     { href: `${base}/wishlist`, label: t.wishlist },
     { href: popcornPath(region.code), label: NAV_LABELS.popcorn[lang] },
     ...(isDeskRobotRegion(region.code) ? [{ href: deskRobotPath(region.code), label: NAV_LABELS.deskRobots[lang === 'he' ? 'he' : 'en'] }] : []),

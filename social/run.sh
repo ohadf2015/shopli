@@ -4,7 +4,7 @@
 set -uo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 cd "$(dirname "$0")" || exit 1
-git pull -q --ff-only origin main >/dev/null 2>&1; [ -d node_modules ] || npm ci --silent
+git pull -q --ff-only origin main >/dev/null 2>&1; { [ -d node_modules ] && [ node_modules/.package-lock.json -nt package-lock.json ]; } || npm ci --silent
 LOG="$HOME/.cache/shopli-social/run.log"
 mkdir -p "$(dirname "$LOG")"
 dir_of() { sed -n 's/.*"dir":"\([^"]*\)".*/\1/p' <<<"$1" | head -1; }

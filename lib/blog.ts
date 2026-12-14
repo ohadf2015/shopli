@@ -328,7 +328,10 @@ export async function getBlogPostsForRegionLive(region: string): Promise<BlogPos
 export async function getBlogPostLive(slug: string, region: string): Promise<BlogPost | undefined> {
   if (isBlogPostInRegion(slug, region)) return getBlogPost(slug);
   if (getBlogPost(slug)) return undefined;
-  return (await trendPosts()).find((p) => p.slug === slug && (!p.regions || p.regions.includes(region)));
+  const cached = (await trendPosts()).find((p) => p.slug === slug && (!p.regions || p.regions.includes(region)));
+  if (cached) return cached;
+  const { freshTrendPost } = await import('./trend-store');
+  return (await freshTrendPost(slug, region)) ?? undefined;
 }
 
 /** Every published guide, for the indexes assistants read. */

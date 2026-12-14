@@ -231,6 +231,15 @@ export async function articleClicks(sql: any): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [`${r.region}/${r.slug}`, r.n]));
 }
 
+interface PostRow { post: BlogPost; region: string; published_at: string; refreshed_at: string | null }
+
+const asPost = (r: PostRow): BlogPost => ({
+  ...r.post,
+  regions: [r.region],
+  publishDate: new Date(r.published_at).toISOString().slice(0, 10),
+  ...(r.refreshed_at ? { updatedDate: new Date(r.refreshed_at).toISOString().slice(0, 10) } : {}),
+});
+
 const CACHE_MS = 5 * 60 * 1000;
 let cache: { at: number; posts: BlogPost[] } | null = null;
 
@@ -243,18 +252,22 @@ export async function publishedTrendPosts(): Promise<BlogPost[]> {
   const sql = db();
   if (!sql) return [];
   const read = (async () => {
-    const rows: Array<{ post: BlogPost; region: string; published_at: string; refreshed_at: string | null }> = await sql`
+    const rows: PostRow[] = await sql`
       SELECT post, region, published_at, refreshed_at FROM trend_articles WHERE status = 'published' ORDER BY published_at DESC LIMIT 300`;
-    return rows.map((r) => ({
-      ...r.post,
-      regions: [r.region],
-      publishDate: new Date(r.published_at).toISOString().slice(0, 10),
-      ...(r.refreshed_at ? { updatedDate: new Date(r.refreshed_at).toISOString().slice(0, 10) } : {}),
-    }));
+    return rows.map(asPost);
   })().catch(() => null);
   const posts = await Promise.race([read, new Promise<null>((r) => setTimeout(() => r(null), 800))]);
   if (posts) cache = { at: Date.now(), posts };
   return posts ?? cache?.posts ?? [];
+}
+
+/** One guide read straight from the table, for a guide newer than this server's cached list. Null on a failed read. */
+export async function freshTrendPost(slug: string, region: string): Promise<BlogPost | null> {
+  const sql = db();
+  if (!sql || !/^[a-z0-9-]{3,120}$/.test(slug)) return null;
+  const read = sql`SELECT post, region, published_at, refreshed_at FROM trend_articles
+    WHERE slug = ${slug} AND region = ${region} AND status = 'published'`.then((rows: any[]) => (rows[0] ? asPost(rows[0]) : null), () => null);
+  return Promise.race([read, new Promise<null>((r) => setTimeout(() => r(null), 800))]);
 }
 
 /** A refresh that failed its check still counts as tried, so the same guide is not redrafted every day. */

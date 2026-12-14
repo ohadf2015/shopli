@@ -115,6 +115,12 @@ test('a sound draft passes the gate', () => {
   assert.deepEqual(r.problems, []);
 });
 
+test('the gate stops a draft that talks about our measurements', () => {
+  const d = draft();
+  d.intro += ' We have no daily price readings for this listing.';
+  assert.match(checkDraft(d, facts).problems.join(' | '), /talks about our measurements/);
+});
+
 test('the gate stops invented numbers, unchecked claims, other shops and fake quotes', () => {
   const d = draft();
   d.intro += ' Over 90% of parents agree they are non-toxic, and cheaper than on Amazon.';

@@ -70,6 +70,7 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     '',
     `- [Shopli Israel](${SITE_URL}/il): Hebrew home page with live deals priced in shekels.`,
     `- [AliExpress deals this week in Israel (Hebrew): מבצעים עלי אקספרס](${SITE_URL}/il/aliexpress-deals): weekly verified price drops against each product's own usual price, products whose orders are rising, and the estimated cost delivered in Israel. Rebuilt every Sunday. Markdown: ${SITE_URL}/il/aliexpress-deals.md.`,
+    `- [AliExpress promo codes that work in Israel (Hebrew): קופונים לאליאקספרס](${SITE_URL}/il/coupons): seller codes entered at AliExpress checkout with an address in Israel and accepted, with the amount each took off, its minimum order and end date. Markdown: ${SITE_URL}/il/coupons.md.`,
     `- [Landed-cost calculator](${SITE_URL}/landed): the final price in Israel of an order from abroad, with VAT (${Math.round(IL_VAT_RATE * 100)}%) and the $${DUTY_FREE_THRESHOLD_USD} customs-exemption threshold.`,
     ...MARKETPLACE_HOW_TOS.map(
       (m) => `- [How to buy from ${m.nameEn} in Israel](${SITE_URL}${m.path}): shipping options, customs and VAT for orders to Israel.`

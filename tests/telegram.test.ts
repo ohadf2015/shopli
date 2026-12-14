@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPickPost, escapeHtml, shortTitle } from '../lib/telegram';
+import { IL_CHANNEL_ABOUT, buildCouponPost, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
 import type { Pick, PickReason } from '../lib/picks';
 
 function pick(over: Partial<Pick> = {}): Pick {
@@ -19,7 +19,7 @@ test('a post is a photo with the reason, price and why it is here', () => {
   assert.equal(post.photo, 'https://ae01.alicdn.com/x.jpg');
   assert.match(post.caption, /Selling fast/);
   assert.match(post.caption, /\$5\.98/);
-  assert.match(post.caption, /2,178 sold a day, 4\.0x its usual pace/);
+  assert.match(post.caption, /2,178 sold a day up from 551 on a usual day/);
 });
 
 test('a price drop shows the usual price it dropped from', () => {
@@ -30,15 +30,36 @@ test('a price drop shows the usual price it dropped from', () => {
 
 test('the buy button appears only with a tracked promotion link', () => {
   const withLink = buildPickPost('il', pick(), { currencySymbol: '₪', buyLink: LINK });
-  assert.deepEqual(withLink.buttons.map((b) => b.url), [`https://www.tryshopli.com/api/go?u=${encodeURIComponent(LINK)}&src=telegram&pid=1005001&region=il`, 'https://www.tryshopli.com/il/product/1005001']);
+  assert.deepEqual(withLink.buttons.slice(0, 2).map((b) => b.url), [`https://www.tryshopli.com/api/go?u=${encodeURIComponent(LINK)}&src=telegram&pid=1005001&region=il`, 'https://www.tryshopli.com/il/product/1005001?utm_source=telegram&utm_medium=channel']);
+  assert.match(withLink.buttons[2].url, /^https:\/\/t\.me\/share\/url\?url=https%3A%2F%2Fwww\.tryshopli\.com/);
   const untracked = buildPickPost('il', pick(), { buyLink: 'https://www.aliexpress.com/item/1.html' });
-  assert.equal(untracked.buttons.length, 1);
+  assert.equal(untracked.buttons.length, 2);
   assert.match(untracked.buttons[0].url, /tryshopli\.com\/il\/product\/1005001/);
 });
 
-test('review count is shown when known and omitted rather than zero', () => {
-  assert.match(buildPickPost('us', pick(), { reviews: 124 }).caption, /124 reviews/);
-  assert.doesNotMatch(buildPickPost('us', pick()).caption, /reviews/);
+test('the star average shows only with enough ratings, and the seller percentage never does', () => {
+  assert.match(buildPickPost('us', pick(), { ratings: { stars: 4.8, count: 1240 } }).caption, /4\.8 of 5 from 1,240 ratings/);
+  assert.doesNotMatch(buildPickPost('us', pick(), { ratings: { stars: 5, count: 1 } }).caption, /ratings/);
+  assert.doesNotMatch(buildPickPost('us', pick({ rating: 98 })).caption, /98%/);
+});
+
+test('hashtags say why the product is here and what it is', () => {
+  assert.match(buildPickPost('il', pick({ category: 'שיער וטיפוח' })).caption, /#נמכר_עכשיו #שיער_וטיפוח #אלי_אקספרס$/);
+  assert.equal(hashtag("גאדג׳טים & USB-C"), '#גאדגטים_USB_C');
+  assert.equal(hashtag('2026'), null);
+});
+
+test('the coupon post carries the code ready to copy, its terms and the check', () => {
+  const post = buildCouponPost({
+    code: 'INEEDIT30', country: 'IL', productId: '1005012293041719', title: 'סטרטר לרכב', titleEn: 'Jump starter', kind: 'car', imageUrl: 'https://x/y.jpg',
+    price: 330.05, off: 101.88, currency: 'ILS', minSpend: 169.8, stars: 4.9, sold30: 157, endsAt: '2026-12-31 23:59:59', checkedOn: '2026-12-14',
+  });
+  assert.match(post.caption, /<code>INEEDIT30<\/code>/);
+  assert.match(post.caption, /^🎟 <b>קוד קופון לאלי אקספרס: ₪101\.88 הנחה/);
+  assert.match(post.caption, /₪228\.17/);
+  assert.match(post.caption, /בהזמנה מעל ₪169\.80, עד 31\.12/);
+  assert.match(post.caption, /#קופון #קופונים #אלי_אקספרס #לרכב$/);
+  assert.ok(post.caption.length < 1024);
 });
 
 test('Israel posts are in Hebrew, use the Hebrew title and flag duty-free items', () => {
@@ -59,6 +80,10 @@ test('titles are escaped for HTML and cut at a word', () => {
 });
 
 test('captions stay under the Telegram photo caption limit', () => {
-  const post = buildPickPost('il', pick({ title: 'x '.repeat(500) }), { currencySymbol: '₪', reviews: 99999, buyLink: LINK });
+  const post = buildPickPost('il', pick({ title: 'x '.repeat(500) }), { currencySymbol: '₪', ratings: { stars: 4.9, count: 99999 }, buyLink: LINK });
   assert.ok(post.caption.length < 1024);
+});
+
+test('the channel description fits what Telegram allows', () => {
+  assert.ok(IL_CHANNEL_ABOUT.length <= 255);
 });

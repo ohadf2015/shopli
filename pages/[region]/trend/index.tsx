@@ -8,6 +8,7 @@ import type { HomeCard } from '../../../lib/home-markdown';
 interface Props {
   region: string;
   links: TrendLink[];
+  early: boolean;
   fallback: { mode: HubFallback; cards: HomeCard[] } | null;
 }
 
@@ -19,6 +20,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, re
   const { hubCache, loadHubFallback } = await import('../../../lib/starter-load');
   let links: TrendLink[] = [];
   let failed = false;
+  const early = isTrendRegion(region) && (await import('../../../lib/early-store').then((m) => m.earlyListedRegions()).catch(() => new Set<string>())).has(region);
   if (isTrendRegion(region)) {
     try {
       const [{ listTrendPages }, { db }] = await Promise.all([import('../../../lib/trend-page-store'), import('../../../lib/trend-store')]);
@@ -40,13 +42,13 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, re
   }
   if (links.length) {
     res.setHeader('Cache-Control', hubCache({ pages: links.length, failed, checked: true }));
-    return { props: { region, links, fallback: null } };
+    return { props: { region, links, early, fallback: null } };
   }
   const { mode, cards, checked } = await loadHubFallback(region).catch(() => ({ mode: 'empty' as const, cards: [], checked: false }));
   res.setHeader('Cache-Control', hubCache({ pages: 0, failed, checked: checked && cards.length > 0 }));
-  return { props: { region, links, fallback: { mode, cards } } };
+  return { props: { region, links, early, fallback: { mode, cards } } };
 };
 
-export default function Page({ region, links, fallback }: Props) {
-  return <TrendHub region={region} links={links} fallback={fallback} />;
+export default function Page({ region, links, early, fallback }: Props) {
+  return <TrendHub region={region} links={links} early={early} fallback={fallback} />;
 }

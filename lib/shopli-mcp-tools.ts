@@ -10,6 +10,8 @@ import { agentProduct, agentRegion, agentPick, AGENT_UTM } from './agent';
 import { livePriceCheck } from './price-check-live';
 import { compareForAgent } from './agent-compare';
 import { getPriceHistory } from './trend-velocity';
+import { agentCoupon, liveCoupons } from './coupons';
+import { COUPONS_PATH } from './coupon-view';
 import { findAlternatives } from './alternative-live';
 import type { McpServerInfo, McpTool } from './mcp';
 import { orderForAgent, MAX_ORDER_PRODUCTS } from './agent-order';
@@ -303,4 +305,29 @@ const GET_ALIAS: McpTool = {
   description: 'Alias of check_aliexpress_price: one product by link or item id, with price history and an affiliate `buyUrl`. ' + byName('check_aliexpress_price').description,
 };
 
-export const SHOPLI_MCP_TOOLS: McpTool[] = [...BASE_MCP_TOOLS, COMPARE_TOOL, ORDER_TOOL, SEARCH_ALIAS, GET_ALIAS];
+const COUPONS_TOOL: McpTool = {
+  name: 'get_coupon_codes',
+  title: 'AliExpress promo codes that work in Israel',
+  description:
+    'Seller promo codes that AliExpress checkout accepted with an address in Israel, with the amount each took off, its minimum order, end date and the product it was tried on. Most published AliExpress codes fail because they belong to another country; these were entered at checkout. Israel only. Give people the code, the `acceptedAtCheckoutOn` date and the `buyUrl`.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string', description: 'Optional word to match in the product name, e.g. "jump starter".' },
+      limit: { type: 'integer', minimum: 1, maximum: 50, default: 15 },
+    },
+  },
+  run: async (a) => {
+    const words = String(a.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const found = liveCoupons('IL').filter((c) => words.every((w) => `${c.titleEn} ${c.title}`.toLowerCase().includes(w)));
+    return {
+      ok: true,
+      country: 'IL',
+      howToUse: 'At AliExpress checkout open "Promo codes", paste the code and press Apply.',
+      page: `${SITE_URL}${COUPONS_PATH}?${AGENT_UTM}`,
+      coupons: found.slice(0, Math.min(Math.max(Number(a.limit) || 15, 1), 50)).map(agentCoupon),
+    };
+  },
+};
+
+export const SHOPLI_MCP_TOOLS: McpTool[] = [...BASE_MCP_TOOLS, COMPARE_TOOL, ORDER_TOOL, COUPONS_TOOL, SEARCH_ALIAS, GET_ALIAS];

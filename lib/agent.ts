@@ -162,6 +162,8 @@ export interface AgentProduct {
   imageUrl: string;
   url: string;
   buyUrl: string | null;
+  /** A seller code checkout accepted in this region. */
+  promoCode?: { code: string; terms: string; endsOn: string };
   verdict?: AgentVerdict;
 }
 
@@ -179,6 +181,7 @@ export function agentProduct(p: SearchProduct, region: string, verdict?: Verdict
     imageUrl: p.imageUrl,
     url: productPageUrl(region, p.id),
     buyUrl: agentBuyLink(p.affiliateLink, p.id, region),
+    ...(p.promoCode ? { promoCode: { code: p.promoCode.code, terms: p.promoCode.value, endsOn: p.promoCode.endsAt.slice(0, 10) } } : {}),
     ...(verdict ? { verdict: agentVerdict(verdict, p.currency) } : {}),
   };
 }

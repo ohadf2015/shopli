@@ -58,6 +58,8 @@ async function ensureTable(sql: any): Promise<boolean> {
         google_category TEXT NOT NULL DEFAULT '',
         volume          BIGINT NOT NULL DEFAULT 0,
         updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        priced_at       TIMESTAMPTZ,
+        price_tried_at  TIMESTAMPTZ,
         PRIMARY KEY (product_id, region)
       )`;
     // Added after the table shipped, so it is a separate statement rather than a
@@ -267,14 +269,15 @@ export function getRecommendationCatalogue(
       .then(() =>
         Promise.all([
           sql`
-            SELECT product_id, title, price, currency, image_url, product_type, volume, rating, updated_at
+            SELECT product_id, title, price, currency, image_url, product_type, volume, rating,
+                   GREATEST(updated_at, priced_at) AS updated_at
             FROM feed_products
             WHERE region = ${region}
               AND updated_at > now() - interval '14 days'`,
           sql`
             SELECT product_id, body->>'title' AS title, body->>'price' AS price, body->>'currency' AS currency,
                    body->>'imageUrl' AS image_url, body->>'categoryPath' AS category_path,
-                   body->>'volume' AS volume, body->>'rating' AS rating, saved_at AS updated_at
+                   body->>'volume' AS volume, body->>'rating' AS rating, GREATEST(saved_at, priced_at) AS updated_at
             FROM product_copies
             WHERE region = ${region}
               AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})`,
