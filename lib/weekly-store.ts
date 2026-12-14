@@ -54,7 +54,7 @@ export async function loadWeeklySnapshots(region: WeeklyRegion, issueDate: strin
       sql`
         SELECT product_id,
                json_agg(json_build_array(to_char(seen_on, 'YYYY-MM-DD'), volume,
-                 CASE WHEN seen_on < ${MISPRICED_FROM}::date OR seen_on >= ${MISPRICED_UNTIL}::date THEN price END)
+                 CASE WHEN ${region}::text = 'us' OR seen_on < ${MISPRICED_FROM}::date OR seen_on >= ${MISPRICED_UNTIL}::date THEN price END)
                  ORDER BY seen_on) AS s
         FROM product_volume_snapshots
         WHERE region = ${region}

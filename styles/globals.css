@@ -925,3 +925,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 /* Gifts hub card thumbnails: lazy pictures from our own catalogue, below the glyph. */
 .gift-card-thumbs { display: flex; gap: 0.375rem; margin-block: 0.25rem; }
 .gift-card-thumbs img { width: 2.75rem; height: 2.75rem; object-fit: cover; border-radius: 0.625rem; background: #fff; border: 2px solid rgba(255, 255, 255, 0.55); }
+
+/* Product photos */
+.gallery-strip, .gallery-thumbs { overflow-x: auto; scrollbar-width: none; }
+.gallery-strip::-webkit-scrollbar, .gallery-thumbs::-webkit-scrollbar { display: none; }
+.gallery-strip { scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.gallery-strip:focus-visible { outline-offset: -4px; border-radius: 28px; }
+.gallery-thumb {
+  flex: 0 1 64px; min-width: 44px; aspect-ratio: 1; padding: 3px; overflow: hidden;
+  background: #fff; border: 2px solid transparent; border-radius: 12px; cursor: pointer;
+}
+.gallery-thumb img { border-radius: 7px; }
+.gallery-thumb:hover { border-color: var(--shopli-warm-gray); }
+.gallery-thumb[aria-current='true'] { border-color: var(--shopli-navy); }
+@media (prefers-reduced-motion: no-preference) {
+  .gallery-strip { scroll-behavior: smooth; }
+}

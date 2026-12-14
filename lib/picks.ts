@@ -204,7 +204,7 @@ export async function getPickCandidates(
   try {
     rows = await sql`
       SELECT s.product_id, s.seen_on, s.volume,
-             CASE WHEN s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
+             CASE WHEN ${region}::text = 'us' OR s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
              f.title, f.currency, f.image_url, f.rating, f.product_type, f.video_url
       FROM product_volume_snapshots s
       JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region

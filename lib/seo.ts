@@ -369,7 +369,7 @@ export function productJsonLd({
 }: {
   title: string;
   description?: string;
-  image?: string;
+  image?: string | string[];
   url: string;
   brand?: string;
   /** Store name; not the product's brand. */

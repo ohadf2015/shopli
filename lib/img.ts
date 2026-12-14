@@ -97,6 +97,17 @@ export function productImage(url: string, displayWidth: number, sizes?: string) 
   return { src: cdnImage(url, width), srcSet, sizes, ...common };
 }
 
+/** A product's photos for its gallery: the main one first, each shown once. */
+export function galleryPhotos(main: string, all: string[] = []): string[] {
+  const seen = new Set<string>();
+  return [main, ...all].filter((url) => {
+    const key = baseUrl(url || '').split('/').pop() || '';
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Widths every self-hosted blog hero is also saved at as WebP (`<name>-<w>.webp` in public/blog). */
 export const BLOG_HERO_WIDTHS = [640, 1024, 1600] as const;
 

@@ -393,6 +393,11 @@ export function trackBasketStep(props: { region: string; step: number; items_cou
   trackConversion('basket_step_open', props);
 }
 
+/** The first move past a product's main photo, once per page view. */
+export function trackGallery(props: { product_id: string; region: string; photos: number }) {
+  trackConversion('product_photos_browsed', props);
+}
+
 /** A product page was shown: the step between landing and the click out. */
 export function trackProductViewed(props: { product_id: string; category?: string; price?: number; currency?: string; region: string }) {
   trackConversion('product_viewed', { ...props, via: viaFor(props.product_id) });

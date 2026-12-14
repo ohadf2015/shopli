@@ -1,7 +1,7 @@
 import type { GetServerSideProps } from 'next';
 import SaleReportView, { type SaleReportPageProps } from '../../components/SaleReportView';
 import { getRegion, isValidRegion, type RegionCode } from '../../lib/regions';
-import { SALE_REPORT } from '../../lib/sale-report';
+import { emptyReport, SALE_REPORT, saleReportWithdrawn } from '../../lib/sale-report';
 import { loadSaleReport } from '../../lib/sale-report-store';
 import { todayUtc } from '../../lib/weekly';
 
@@ -19,7 +19,7 @@ export const getServerSideProps: GetServerSideProps<SaleReportPageProps> = async
   if (!isValidRegion(region)) return { notFound: true };
 
   const today = todayUtc();
-  const report = await loadSaleReport(region, today);
+  const report = saleReportWithdrawn(region) ? emptyReport(region) : await loadSaleReport(region, today);
 
   // Live: rebuilt a few times a day as snapshots arrive. Final: the record no longer changes.
   const final = report?.status === 'final';

@@ -244,7 +244,10 @@ export function buildSaleReport(
   return out;
 }
 
+/** Outside the US the record behind the report held US prices (see MISPRICED_FROM), so those regions show no figures. */
+export const saleReportWithdrawn = (region: string): boolean => region !== 'us';
+
 /** The home page and blog index point at the report until promoUntil. */
-export function saleReportPromoVisible(today: string): boolean {
-  return today <= SALE_REPORT.promoUntil;
+export function saleReportPromoVisible(today: string, region: string): boolean {
+  return saleReportWithdrawn(region) ? false : today <= SALE_REPORT.promoUntil;
 }
