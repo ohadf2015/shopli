@@ -345,7 +345,7 @@ export interface SearchProduct {
 }
 
 /** `language` overrides the region's title language; prices and shipping stay the region's. */
-export async function searchAliExpress(keywords: string, region: string, pageSize = 10, language?: string): Promise<SearchProduct[]> {
+export async function searchAliExpress(keywords: string, region: string, pageSize = 10, language?: string, opts: { throwOnFailure?: boolean } = {}): Promise<SearchProduct[]> {
   const cfg = { ...(REGION_MAP[region] || REGION_MAP.eu), ...(language ? { language } : {}) };
   const data = await callApi({
     app_key: ALIE_KEY,
@@ -361,8 +361,10 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
     page_size: String(pageSize),
     sort: 'LAST_VOLUME_DESC',
   });
-  const result = data?.aliexpress_affiliate_product_query_response?.resp_result?.result;
-  return mapApiProducts(result?.products?.product || [], cfg);
+  const answer = data?.aliexpress_affiliate_product_query_response?.resp_result;
+  // 405 is how the API says "no products"; anything else without products is a failed call.
+  if (opts.throwOnFailure && ![200, 405].includes(Number(answer?.resp_code))) throw new Error('product search failed');
+  return mapApiProducts(answer?.result?.products?.product || [], cfg);
 }
 
 /**
