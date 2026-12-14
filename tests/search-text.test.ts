@@ -127,3 +127,10 @@ test('5,000 products answer in a few milliseconds', () => {
   for (const q of ['airfryr', 'heatd gloves', 'power bank 20000mah', 'wirles earb']) searchIndex(ix, q);
   assert.ok((performance.now() - t) / 4 < 100);
 });
+
+test('"set" never stands in for the thing searched for, and both Hebrew spellings of Bluetooth meet', () => {
+  const ix = buildIndex([{ title: '4pcs set Mini Garden Pots' }, { title: 'Winter Gloves Hat Scarf Set' }, { title: "אוזניות בלוטות' מתקפלות" }]);
+  assert.deepEqual(searchIndex(ix, 'garden gloves set', { loose: true }), []);
+  assert.equal(searchIndex(ix, 'אוזניות בלוטוס').length, 1);
+  assert.equal(searchIndex(ix, 'garden pots kit', { loose: true }).length, 1);
+});
