@@ -658,6 +658,34 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   return [];
 }
 
+/** The most product ids one productdetail.get call is asked for. */
+export const OFFERS_PER_CALL = 50;
+
+/**
+ * Current offers for the price refresh: no promotion links, no stored answers read or written.
+ * Null when AliExpress did not answer, so a refused call is never taken for ended listings.
+ */
+export async function getOffers(ids: string[], region: string): Promise<SearchProduct[] | null> {
+  if (!ALIE_KEY || !ALIE_SECRET || !ids.length) return null;
+  const cfg = REGION_MAP[region] || REGION_MAP.eu;
+  const data = await callApiLive({
+    app_key: ALIE_KEY,
+    format: 'json',
+    v: '2.0',
+    sign_method: 'md5',
+    method: 'aliexpress.affiliate.productdetail.get',
+    ...(TRACKING_ID ? { tracking_id: TRACKING_ID } : {}),
+    product_ids: ids.slice(0, OFFERS_PER_CALL).join(','),
+    target_language: cfg.language,
+    target_currency: cfg.currency,
+    ship_to_country: cfg.shipToCountry,
+  }, 2);
+  const answer = data?.aliexpress_affiliate_productdetail_get_response?.resp_result;
+  if (![200, 405].includes(Number(answer?.resp_code))) return null;
+  const list = [answer.result?.products?.product ?? []].flat();
+  return list.map((p: any) => mapRawProduct(p, cfg)).filter((p: SearchProduct) => ids.includes(p.id));
+}
+
 export interface PromoProduct extends SearchProduct {
   /** [first_level_category_id, second_level_category_id], language independent. */
   categoryIds: string[];

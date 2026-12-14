@@ -31,6 +31,8 @@ export async function ensureCopiesTable(sql: any): Promise<void> {
       region     TEXT NOT NULL,
       body       JSONB NOT NULL,
       saved_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+      priced_at      TIMESTAMPTZ,
+      price_tried_at TIMESTAMPTZ,
       PRIMARY KEY (product_id, region)
     )`;
   await sql`CREATE INDEX IF NOT EXISTS product_copies_region_saved_at ON product_copies (region, saved_at)`;
