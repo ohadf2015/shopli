@@ -2,7 +2,6 @@ import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import Icon from '../../../components/icons';
 import BrowseNext from '../../../components/BrowseNext';
-import CompareAboveFoldExit from '../../../components/CompareAboveFoldExit';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
@@ -12,7 +11,8 @@ import { collectionsForComparison } from '../../../lib/related-content';
 import { trackCompareNextAction } from '../../../lib/analytics';
 import { compareT, makeTr } from '../../../lib/compare-i18n';
 import { COMPARISON_PUBLISHED, getComparison } from '../../../lib/comparisons';
-import { collectionByline } from '../../../lib/collection-content';
+import { collectionByline, guideCopy } from '../../../lib/collection-content';
+import { headlineListing } from '../../../lib/compare-pick';
 import { productImage } from '../../../lib/img';
 import { articleJsonLd, breadcrumbJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
@@ -24,20 +24,25 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
   }
 
   const lang = config?.lang || 'en';
-  const t = (obj: any) => obj?.[lang] || obj?.en || '';
+  const t = (obj: any) => guideCopy(obj, lang, region);
 
   const c = comparison;
   if (!c) return null;
   const tr = makeTr(lang);
-  const side = (prod: any) => ({ ...prod, ...prod.localized?.[lang] });
+  const side = (prod: any) => {
+    const own = { ...prod, ...prod.localized?.[lang] };
+    const priced = (lines: string[]) => lines.map((line) => t({ en: line }));
+    return { ...own, pros: priced(own.pros), cons: priced(own.cons) };
+  };
   const sides = [side(c.product1), side(c.product2)];
 
   const hasLiveDeals = (prod1Items?.length || 0) + (prod2Items?.length || 0) > 0;
   const deadLanding = !hasLiveDeals;
   const verdictTeaser = (() => {
-    const full = t(c.verdict) || '';
-    const cut = full.split(/(?<=[.!?])\s+/)[0] || full;
-    return cut.length > 180 ? cut.slice(0, 177) + '…' : cut;
+    const [first = '', second] = (t(c.verdict) || '').split(/(?<=[.!?])\s+/);
+    const both = second ? `${first} ${second}` : first;
+    if (both.length <= 260) return both;
+    return first.length > 180 ? first.slice(0, 177) + '…' : first;
   })();
 
   const pageUrl = `${SITE_URL}/${region}/compare/${c.slug}`;
@@ -100,6 +105,70 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
         <p className="text-sm font-semibold mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
           <time dateTime={byline.iso}>{byline.text}</time>
         </p>
+        <section
+          className="mb-6 rounded-xl border border-orange-100 bg-gradient-to-r from-orange-50 to-amber-50 p-4 sm:p-5"
+          aria-label={tr('Quick pick', 'בחירה מהירה')}
+          data-compare-above-fold="1"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider mb-1 inline-flex items-center gap-1" style={{ color: 'var(--shopli-orange-text)' }}>
+            <Icon name="check" size={12} />
+            {tr('Quick pick', 'בחירה מהירה')}
+          </p>
+          <p className="text-sm font-medium mb-3 leading-snug" style={{ color: 'var(--shopli-navy)' }}>
+            {deadLanding
+              ? tr('We could not load live deals for this comparison. Keep browsing trending or search on-site.', 'לא הצלחנו לטעון דילים חיים להשוואה הזו. המשיכו לטרנדים או חפשו באתר.')
+              : verdictTeaser}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {sides.map((prod: any, i: number) => {
+              const pick = headlineListing(i === 0 ? prod1Items : prod2Items, [prod.name, (i === 0 ? c.product1 : c.product2).name]);
+              return (
+                <a
+                  key={prod.keyword}
+                  href={pick ? `/${region}/product/${encodeURIComponent(pick.id!)}` : `/${region}/search?q=${encodeURIComponent(prod.keyword)}`}
+                  onClick={() =>
+                    trackCompareNextAction({
+                      region,
+                      surface: 'compare_article',
+                      target: pick ? 'pdp' : 'search',
+                      ...(pick ? { product_id: String(pick.id) } : {}),
+                    })
+                  }
+                  className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[#141414] bg-white p-3 text-center"
+                  data-compare-exit={pick ? 'pdp' : 'search'}
+                >
+                  {pick && <img {...productImage(pick.imageUrl || pick.image, 120)} alt="" className="h-16 w-16 object-contain" />}
+                  <span className="text-sm font-bold leading-tight" style={{ color: 'var(--shopli-navy)' }}>{prod.name}</span>
+                  {pick ? (
+                    <>
+                      <span className="text-xs line-clamp-1" style={{ color: 'var(--shopli-warm-gray)' }}>{pick.title}</span>
+                      <span className="text-base font-bold tabular-nums" style={{ color: 'var(--shopli-orange-text)' }} dir="ltr">
+                        {config?.currencySymbol || ''}{pick.price.toFixed(2)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-xs underline" style={{ color: 'var(--shopli-warm-gray)' }}>{tr.t(compareT.browse, prod.name)}</span>
+                  )}
+                </a>
+              );
+            })}
+          </div>
+          {deadLanding ? (
+            <a
+              href={`/${region}/trending`}
+              onClick={() => trackCompareNextAction({ region, surface: 'compare_article', target: 'trending' })}
+              className="btn-primary justify-center text-sm mt-3 w-full sm:w-auto"
+              data-compare-exit="trending"
+            >
+              {tr('Trending now', 'טרנדים עכשיו')}
+            </a>
+          ) : (
+            <a href="#listings" className="btn-primary justify-center text-sm mt-3 w-full sm:w-auto">
+              {tr.t(compareT.seeListings, null)}
+            </a>
+          )}
+        </section>
+
         <p className="max-w-3xl text-base leading-relaxed mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>{t(c.intro)}</p>
         <div className="mb-6">
           <ShareBar
@@ -114,26 +183,8 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
           />
         </div>
 
-        {/* Above-fold value + primary exit — #16 CTAs were below the fold (t_bc8dc5f7) */}
-        <CompareAboveFoldExit
-          region={region}
-          rtl={rtl}
-          lang={lang}
-          surface="compare_article"
-          sides={[
-            { name: sides[0].name, keyword: sides[0].keyword },
-            { name: sides[1].name, keyword: sides[1].keyword },
-          ]}
-          valueLine={
-            deadLanding
-              ? tr('We could not load live deals for this comparison. Keep browsing trending or search on-site.', 'לא הצלחנו לטעון דילים חיים להשוואה הזו. המשיכו לטרנדים או חפשו באתר.')
-              : verdictTeaser
-          }
-          deadLanding={deadLanding}
-        />
-
         {/* Side-by-side comparison */}
-        <div className="grid md:grid-cols-2 gap-6 mb-10">
+        <div id="listings" className="grid md:grid-cols-2 gap-6 mb-10 scroll-mt-24">
           {sides.map((prod: any, pi: number) => {
             const items = pi === 0 ? prod1Items : prod2Items;
             return (
@@ -227,31 +278,6 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
             {tr('The Verdict', 'פסק הדין')}
           </h2>
           <p className="text-gray-700 leading-relaxed text-sm">{t(c.verdict)}</p>
-        </div>
-
-        {/* Next step — route the reader into a real browse path instead of bouncing */}
-        <div className="bg-white rounded-xl  border border-[#141414] p-6 mb-10">
-          <h2 className="text-lg font-bold mb-1" style={{ color: 'var(--shopli-navy)' }}>
-            {tr('Ready to decide? Your next step', 'מוכנים להחליט? הצעד הבא')}
-          </h2>
-          <p className="text-sm mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {tr('See live deals, prices and similar products for each side of the comparison:', 'ראו דילים חיים, מחירים ומוצרים דומים לכל צד של ההשוואה:')}
-          </p>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {sides.map((prod: any, i: number) => (
-              <a
-                key={i}
-                href={`/${region}/search?q=${encodeURIComponent(prod.keyword)}`}
-                onClick={() =>
-                  trackCompareNextAction({ region, surface: 'compare_article', target: 'search' })
-                }
-                className="btn-primary justify-center text-sm"
-              >
-                <Icon name="search" size={16} />
-                {tr.t(compareT.browse, prod.name)}
-              </a>
-            ))}
-          </div>
         </div>
 
         {/* FAQ */}

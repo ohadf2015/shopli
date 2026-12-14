@@ -55,6 +55,12 @@ export function recordView(region: string, item: Omit<ViewedItem, 'at'>) {
   write(viewedKey(region), [{ ...item, at: Date.now() }, ...rest].slice(0, MAX_VIEWED));
 }
 
+export function forgetViewed(region: string, id: string): ViewedItem[] {
+  const rest = readViewed(region).filter((i) => i.id !== id);
+  write(viewedKey(region), rest);
+  return rest;
+}
+
 export function readNotForMe(region: string): NotForMe {
   const v = read<NotForMe>(hiddenKey(region), { ids: [], categories: {} });
   return { ids: Array.isArray(v?.ids) ? v.ids : [], categories: v?.categories && typeof v.categories === 'object' ? v.categories : {} };
