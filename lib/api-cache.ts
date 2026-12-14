@@ -83,12 +83,15 @@ export async function readApiCache(key: string, method: string): Promise<{ body:
   })(), null);
 }
 
-// AliExpress answered "no such product", as opposed to throttling or timing out. Only card price checks
-// remember that; the product page never reads it, so a wrong one cannot turn a live product into a 404.
-export function confirmedEmpty(body: any): boolean {
-  if (!body || body.error_response || worthKeeping(body)) return false;
+// AliExpress answered and this listing is not in the answer, as opposed to throttling or timing out. Asked for
+// a listing it no longer has, product.query often ignores the id and returns an unrelated product.
+// Only card price checks remember it; the product page never reads it, so a wrong one cannot turn a live product into a 404.
+export function answeredWithout(body: any, id: string): boolean {
+  if (!body || body.error_response) return false;
   const answer = Object.entries<any>(body).find(([k]) => /_(productdetail_get|product_query)_response$/.test(k))?.[1]?.resp_result;
-  return [200, 405].includes(Number(answer?.resp_code));
+  if (![200, 405].includes(Number(answer?.resp_code))) return false;
+  const found = answer.result?.products?.product ?? answer.result?.ae_item_list ?? [];
+  return ![found].flat().some((p: any) => String(p?.product_id) === id);
 }
 
 export const missKey = (key: string) => `miss:${key}`;

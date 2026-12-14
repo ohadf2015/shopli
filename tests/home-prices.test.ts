@@ -42,3 +42,19 @@ test('a drop under the minimum is dropped, cards that are not drops pass through
   const hot = { ...drop(5, 10), tone: 'hot', badge: 'Best seller' };
   assert.equal(honestDrop(hot), hot);
 });
+
+test('a lookup past the deadline is handed to the platform to finish after the response', async () => {
+  const context = Symbol.for('@vercel/request-context');
+  const kept: Promise<unknown>[] = [];
+  (globalThis as any)[context] = { get: () => ({ waitUntil: (p: Promise<unknown>) => kept.push(p) }) };
+  try {
+    let finished = false;
+    await pricedLikeProductPage('il', cards, (id) => (id === 'f' ? wait(60, 9).then((n) => { finished = true; return n; }) : wait(1, 5)), 20);
+    assert.equal(finished, false);
+    assert.equal(kept.length, 1);
+    await kept[0];
+    assert.equal(finished, true);
+  } finally {
+    delete (globalThis as any)[context];
+  }
+});

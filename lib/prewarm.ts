@@ -19,7 +19,7 @@ import { GIFT_THEMES } from './gifts';
  * cuts them off before it cuts anything that earns.
  * The CDN caches per edge region and this cron fetches from fra1, so only visitors served by
  * fra1 see the warm copy; US and UK visitors arrive through iad1/lhr1 and were MISS on every
- * warmed path, so their pages are left to the stale window.
+ * warmed path, so only the answers behind their pages are warmed (answerWarmPaths).
  */
 const WARM_REGIONS = ALL_REGIONS.filter(({ code }) => code !== 'us' && code !== 'uk');
 
@@ -41,6 +41,19 @@ export function prewarmPaths(): string[] {
     paths.push(...Object.keys(COLLECTION_CONTENT).map((slug) => `/${code}/collection/${slug}`));
   }
   return paths;
+}
+
+const US_UK_PATHS = ['/us', '/uk', '/us/trending', '/uk/trending'];
+const TICK_MS = 15 * 60_000;
+
+/**
+ * US and UK renders run in fra1 too, so warming them there fills the shared api_cache for misses at
+ * any edge. Every fifth 15-minute tick: stored prices die after 70 minutes, and an earlier render
+ * would serve them stale and refresh only three. The tick in the query makes the CDN miss.
+ */
+export function answerWarmPaths(now: number): string[] {
+  const tick = Math.floor(now / TICK_MS);
+  return tick % 5 === 0 ? US_UK_PATHS.map((p) => `${p}?warm=${tick}`) : [];
 }
 
 /** A new deployment empties the CDN; a MISS on the first page means everything is cold again. */
