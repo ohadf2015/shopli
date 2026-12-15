@@ -27,10 +27,13 @@ export function medianDailyRate(readings: DayVolume[]): number | null {
   return Math.max(0, steps.length % 2 ? steps[mid] : (steps[mid - 1] + steps[mid]) / 2);
 }
 
-/** The usual rate over all readings and the rate over the last 3 changes, both by medianDailyRate. */
+/** How many of the newest one-day changes the recent rate is the median of; page copy prints it. */
+export const RECENT_CHANGES = 3;
+
+/** The usual rate over all readings and the rate over the last RECENT_CHANGES, both by medianDailyRate. */
 export function recentAndUsualRate(readings: DayVolume[]): { usual: number; recent: number } | null {
   const sorted = [...readings].sort((a, b) => a.day.localeCompare(b.day));
   const usual = medianDailyRate(sorted);
-  const recent = medianDailyRate(sorted.slice(-4));
+  const recent = medianDailyRate(sorted.slice(-(RECENT_CHANGES + 1)));
   return usual == null || recent == null ? null : { usual, recent };
 }

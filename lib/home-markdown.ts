@@ -8,7 +8,7 @@ export interface HomeCard {
   imageUrl: string;
   videoUrl?: string;
   price: number;
-  /** Short, factual reason line: "Usually ~€9.99" / "290 sold a day". */
+  /** Short, factual reason line: "Usually ~€9.99" / "290 sold a day lately". */
   why: string;
   badge: string;
   tone: 'drop' | 'hot';

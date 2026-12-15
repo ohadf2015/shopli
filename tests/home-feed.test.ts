@@ -179,7 +179,7 @@ test('a card says what the data shows, in the region language', () => {
   const en = toFeedCard(pick({ recentPerDay: 1234, reason: 'surging', surge: 3.5 }), 'en', '$', 'en-US', 4.6);
   assert.equal(en.tone, 'hot');
   assert.equal(en.badge, '3.5× more orders');
-  assert.equal(en.why, '1,234 sold a day');
+  assert.equal(en.why, '1,234 sold a day lately');
   assert.equal(en.note, undefined);
   assert.equal(en.stars, 4.6);
   const fr = toFeedCard(pick(), 'fr', '€', 'fr-FR', 0);

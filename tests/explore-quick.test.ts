@@ -105,7 +105,7 @@ test('hub copy without trend pages is written in each language and promises no p
 test('Russian sales a day take the form the number needs', () => {
   const sold = feedCopy('ru').soldDay;
   const want: Record<number, string> = { 1: 'продажа', 3: 'продажи', 5: 'продаж', 11: 'продаж', 12: 'продаж', 21: 'продажа', 22: 'продажи', 25: 'продаж', 111: 'продаж', 1203: 'продажи' };
-  for (const [n, word] of Object.entries(want)) assert.equal(sold(n, Number(n)), `${n} ${word} в день`);
+  for (const [n, word] of Object.entries(want)) assert.equal(sold(n, Number(n)), `в последнее время ${n} ${word} в день`);
 });
 
 test('clean path: trailing asterisks from chat formatting are removed, nothing else changes', () => {

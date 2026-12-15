@@ -17,6 +17,7 @@ import { getTrendCategories } from '../../lib/trend-calendar';
 import { dedupeByTitle } from '../../lib/trending';
 import type { RegionConfig } from '../../lib/regions';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../lib/cache';
+import { RECENT_CHANGES } from '../../lib/daily-rate';
 import { ratesFor, readRisers, ShownRiser } from '../../lib/trending-pages';
 import { productImage } from '../../lib/img';
 import { isTrendRegion } from '../../lib/trend-page';
@@ -77,13 +78,13 @@ function getTrendReason(p: SearchProduct, lang: string): string {
  */
 function risingReason(perDay: number, lang: string): string {
   const n = perDay >= 10 ? Math.round(perDay) : Math.round(perDay * 10) / 10;
-  if (lang === 'he') return `נמכרות ~${n} יחידות ביום כרגע`;
-  if (lang === 'ru') return `~${n} шт. в день сейчас`;
-  if (lang === 'fr') return `~${n} vendus par jour en ce moment`;
-  if (lang === 'de') return `~${n} Verkäufe pro Tag`;
-  if (lang === 'es') return `~${n} vendidos al día ahora`;
-  if (lang === 'it') return `~${n} venduti al giorno ora`;
-  return `Selling ~${n}/day right now`;
+  if (lang === 'he') return `~${n} נמכרו ביום השבוע`;
+  if (lang === 'ru') return `~${n} шт. в день на этой неделе`;
+  if (lang === 'fr') return `~${n} vendus par jour cette semaine`;
+  if (lang === 'de') return `~${n} Verkäufe pro Tag diese Woche`;
+  if (lang === 'es') return `~${n} vendidos al día esta semana`;
+  if (lang === 'it') return `~${n} venduti al giorno questa settimana`;
+  return `~${n} sold a day this week`;
 }
 
 function scoreTrending(p: SearchProduct, soldPerDay?: number): number {
@@ -202,13 +203,13 @@ export default function TrendingPage({ region, config, products, risers, trendPa
       ru: 'Быстрее всего продаются на этой неделе',
     },
     risersNote: {
-      en: "Units sold per day, from our own daily count of each listing's AliExpress orders.",
-      he: 'יחידות ליום, לפי ספירה יומית שלנו של ההזמנות של כל מוצר באליאקספרס.',
-      fr: "Unités vendues par jour, d'après notre relevé quotidien des commandes AliExpress de chaque annonce.",
-      de: 'Verkäufe pro Tag, aus unserer täglichen Zählung der AliExpress-Bestellungen je Angebot.',
-      es: 'Unidades vendidas al día, según nuestro recuento diario de pedidos de AliExpress de cada anuncio.',
-      it: 'Unità vendute al giorno, dal nostro conteggio quotidiano degli ordini AliExpress di ogni inserzione.',
-      ru: 'Продаж в день, по нашему ежедневному подсчёту заказов каждого товара на AliExpress.',
+      en: `The typical day over the past week, from our own daily count of each listing's AliExpress orders. The home page shows the last ${RECENT_CHANGES} counts only, so its number for the same product can differ.`,
+      he: `יום רגיל בשבוע האחרון, לפי הספירה היומית שלנו של ההזמנות של כל מוצר באליאקספרס. בעמוד הבית מופיעות רק ${RECENT_CHANGES} הספירות האחרונות, ולכן המספר שם לאותו מוצר יכול להיות שונה.`,
+      fr: `Une journée typique de la semaine écoulée, d'après notre relevé quotidien des commandes AliExpress de chaque annonce. La page d'accueil ne tient compte que des ${RECENT_CHANGES} derniers relevés : le chiffre d'un même produit peut y être différent.`,
+      de: `Ein typischer Tag der letzten Woche, aus unserer täglichen Zählung der AliExpress-Bestellungen je Angebot. Die Startseite zeigt nur die letzten ${RECENT_CHANGES} Zählungen, deshalb kann die Zahl für dasselbe Produkt dort abweichen.`,
+      es: `Un día típico de la última semana, según nuestro recuento diario de pedidos de AliExpress de cada anuncio. La página de inicio usa solo los últimos ${RECENT_CHANGES} recuentos, así que la cifra del mismo producto puede ser distinta.`,
+      it: `Un giorno tipico dell'ultima settimana, dal nostro conteggio quotidiano degli ordini AliExpress di ogni inserzione. La home usa solo gli ultimi ${RECENT_CHANGES} conteggi, quindi il numero dello stesso prodotto può essere diverso.`,
+      ru: `Обычный день за последнюю неделю, по нашему ежедневному подсчёту заказов каждого товара на AliExpress. На главной учитываются только последние ${RECENT_CHANGES} подсчёта, поэтому число для того же товара может отличаться.`,
     },
     updated: {
       en: 'Updated daily ·',
