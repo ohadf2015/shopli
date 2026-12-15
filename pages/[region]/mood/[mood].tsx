@@ -16,6 +16,7 @@ import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { comparisonServes, getComparison } from '../../../lib/comparisons';
 import { articleJsonLd, breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { kitUi } from '../../../lib/mood-i18n/ui';
+import { priceNote } from '../../../lib/price-note';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 
 interface Product { id: string; title: string; price: number; originalPrice: number | null; currency: string; imageUrl: string; affiliateLink: string; rating: number; reviewCount: number; volume: number; shopName: string; discount: string; category?: string; }
@@ -170,7 +171,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
           })}
           {facts && (
             <p className="text-xs max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {ui.method}
+              {ui.method} {priceNote(textLang)}
             </p>
           )}
           <div className="mt-6 flex flex-wrap items-center gap-3">

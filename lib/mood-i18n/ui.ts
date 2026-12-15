@@ -20,7 +20,7 @@ export interface KitUi {
 export const KIT_UI: Record<KitLang, KitUi> = {
   en: {
     home: 'Home',
-    method: 'How we picked: for each piece we search live AliExpress listings, rank them on rating and order volume, and drop items under 90% positive feedback or 100 orders whenever better ones are available. Prices are refreshed about every hour and can change on AliExpress.',
+    method: 'How we picked: for each piece we search live AliExpress listings, rank them on rating and order volume, and drop items under 90% positive feedback or 100 orders whenever better ones are available.',
     share: 'Like this kit? Share it:',
     faq: 'FAQ',
     more: 'More kits',
@@ -35,7 +35,7 @@ export const KIT_UI: Record<KitLang, KitUi> = {
   },
   he: {
     home: 'דף הבית',
-    method: 'איך בחרנו: לכל פריט אנחנו מחפשים מוצרים חיים באליאקספרס, ממיינים לפי דירוג וכמות הזמנות, ומורידים פריטים עם פחות מ-90% משוב חיובי או פחות מ-100 הזמנות כשיש חלופות טובות יותר. המחירים מתעדכנים בערך כל שעה ועשויים להשתנות באליאקספרס.',
+    method: 'איך בחרנו: לכל פריט אנחנו מחפשים מוצרים חיים באליאקספרס, ממיינים לפי דירוג וכמות הזמנות, ומורידים פריטים עם פחות מ-90% משוב חיובי או פחות מ-100 הזמנות כשיש חלופות טובות יותר.',
     share: 'אהבתם את הערכה? שתפו:',
     faq: 'שאלות נפוצות',
     more: 'ערכות דומות',
@@ -50,7 +50,7 @@ export const KIT_UI: Record<KitLang, KitUi> = {
   },
   fr: {
     home: 'Accueil',
-    method: 'Notre méthode : pour chaque pièce, nous cherchons les annonces AliExpress en direct, nous les classons selon la note et le nombre de commandes, et nous écartons celles sous 90 % d’avis positifs ou 100 commandes quand il existe mieux. Les prix sont mis à jour environ toutes les heures et peuvent changer sur AliExpress.',
+    method: 'Notre méthode : pour chaque pièce, nous cherchons les annonces AliExpress en direct, nous les classons selon la note et le nombre de commandes, et nous écartons celles sous 90 % d’avis positifs ou 100 commandes quand il existe mieux.',
     share: 'Ce kit vous plaît ? Partagez-le :',
     faq: 'Questions fréquentes',
     more: 'Autres kits',
@@ -65,7 +65,7 @@ export const KIT_UI: Record<KitLang, KitUi> = {
   },
   de: {
     home: 'Startseite',
-    method: 'So wählen wir aus: Für jedes Teil durchsuchen wir aktuelle AliExpress-Angebote, sortieren sie nach Bewertung und Bestellungen und lassen Artikel unter 90 % positiver Bewertungen oder 100 Bestellungen weg, wenn es bessere gibt. Die Preise werden etwa stündlich aktualisiert und können sich auf AliExpress ändern.',
+    method: 'So wählen wir aus: Für jedes Teil durchsuchen wir aktuelle AliExpress-Angebote, sortieren sie nach Bewertung und Bestellungen und lassen Artikel unter 90 % positiver Bewertungen oder 100 Bestellungen weg, wenn es bessere gibt.',
     share: 'Gefällt dir das Set? Teile es:',
     faq: 'Häufige Fragen',
     more: 'Weitere Sets',
@@ -80,7 +80,7 @@ export const KIT_UI: Record<KitLang, KitUi> = {
   },
   es: {
     home: 'Inicio',
-    method: 'Cómo elegimos: para cada pieza buscamos anuncios de AliExpress en directo, los ordenamos por valoración y número de pedidos, y quitamos los que tienen menos del 90 % de valoraciones positivas o menos de 100 pedidos cuando hay opciones mejores. Los precios se actualizan cada hora más o menos y pueden cambiar en AliExpress.',
+    method: 'Cómo elegimos: para cada pieza buscamos anuncios de AliExpress en directo, los ordenamos por valoración y número de pedidos, y quitamos los que tienen menos del 90 % de valoraciones positivas o menos de 100 pedidos cuando hay opciones mejores.',
     share: '¿Te gusta este kit? Compártelo:',
     faq: 'Preguntas frecuentes',
     more: 'Más kits',
@@ -95,7 +95,7 @@ export const KIT_UI: Record<KitLang, KitUi> = {
   },
   it: {
     home: 'Home',
-    method: 'Come scegliamo: per ogni pezzo cerchiamo le inserzioni AliExpress in tempo reale, le ordiniamo per voto e numero di ordini, e scartiamo quelle sotto il 90% di feedback positivi o 100 ordini quando ce ne sono di migliori. I prezzi si aggiornano circa ogni ora e possono cambiare su AliExpress.',
+    method: 'Come scegliamo: per ogni pezzo cerchiamo le inserzioni AliExpress in tempo reale, le ordiniamo per voto e numero di ordini, e scartiamo quelle sotto il 90% di feedback positivi o 100 ordini quando ce ne sono di migliori.',
     share: 'Ti piace questo kit? Condividilo:',
     faq: 'Domande frequenti',
     more: 'Altri kit',
@@ -110,7 +110,7 @@ export const KIT_UI: Record<KitLang, KitUi> = {
   },
   ru: {
     home: 'Главная',
-    method: 'Как мы выбираем: для каждого предмета мы ищем актуальные объявления на AliExpress, сортируем их по оценке и числу заказов и убираем товары с долей положительных отзывов ниже 90% или меньше чем 100 заказами, если есть варианты лучше. Цены обновляются примерно раз в час и могут меняться на AliExpress.',
+    method: 'Как мы выбираем: для каждого предмета мы ищем актуальные объявления на AliExpress, сортируем их по оценке и числу заказов и убираем товары с долей положительных отзывов ниже 90% или меньше чем 100 заказами, если есть варианты лучше.',
     share: 'Понравился набор? Поделитесь:',
     faq: 'Частые вопросы',
     more: 'Другие наборы',
