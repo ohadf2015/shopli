@@ -19,20 +19,27 @@ export interface PopcornPick {
   checkedAt: string;
 }
 
+// New listings outsell the reviewed ones, so search alone can miss every set with enough reviews.
+const REVIEWED_SETS = ['1005013455391109', '1005013205496740', '1005013386506029'];
+
+/** Search results plus the known sets it missed. A US listing number is the local one plus 2^51. */
+export function withKnownSets<T extends { id: string }>(found: T[], known: T[]): T[] {
+  const listing = (p: T) => Number(p.id) % 2 ** 51;
+  const seen = new Set(found.map(listing));
+  return [...found, ...known.filter((p) => !seen.has(listing(p)))];
+}
+
 /** One live popcorn pen set with what its buyers said. */
 export async function popcornPick(region: string): Promise<PopcornPick | null> {
   // Translated titles word "popcorn" too many ways to filter on, so match on English ones.
   const language = region === 'il' ? undefined : 'EN';
-  const batches = await Promise.all(
-    ['popcorn pen', 'puffy popcorn pens'].map((q) => searchAliExpress(q, region, 20, language).catch(() => [] as SearchProduct[]))
-  );
+  const [known, ...batches] = await Promise.all([
+    getProductsByIds(REVIEWED_SETS, region).catch(() => [] as SearchProduct[]),
+    ...['popcorn pen', 'puffy popcorn pens'].map((q) => searchAliExpress(q, region, 20, language).catch(() => [] as SearchProduct[])),
+  ]);
   const found = new Map(batches.flat().filter((p) => isPopcornPen(p.title)).map((p) => [p.id, p]));
   const candidates = await Promise.all(
-    [...found.values()]
-      .sort((a, b) => b.volume - a.volume)
-      // Outside Israel the well reviewed sets sit lower in the order ranking.
-      .slice(0, region === 'il' ? 8 : 12)
-      .map(async (p) => ({ ...p, reviews: await fetchProductReviews(p.id, region) }))
+    withKnownSets([...found.values()], known).map(async (p) => ({ ...p, reviews: await fetchProductReviews(p.id, region) }))
   );
   const best = pickSet(candidates);
   if (!best) return null;
