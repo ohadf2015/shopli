@@ -1,3 +1,4 @@
+import { hideCollectionFromGoogle } from '../../../lib/index-policy';
 import { GetServerSideProps } from 'next';
 import { useState } from 'react';
 import Header from '../../../components/Header';
@@ -170,6 +171,7 @@ export default function CollectionPage({ region, config, collection, content, se
         image={ogImage}
         ogType="product"
         noindex={noindex}
+        hideFromGoogle={hideCollectionFromGoogle(content, lang)}
         jsonLd={structuredData}
       />
       <Header currentRegion={region} dir={config?.direction} />

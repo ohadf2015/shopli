@@ -217,6 +217,7 @@ export default function SearchPage({
         description={description}
         canonical={pageUrl}
         noindex={!initialQuery}
+        hideFromGoogle
         jsonLd={structuredData}
       />
       <Header currentRegion={region} dir={config.direction} />

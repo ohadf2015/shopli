@@ -72,7 +72,7 @@ test('the family lookup separates the product from its twins, and a failure is n
   assert.equal(family?.self?.readings, 3);
   assert.deepEqual(family?.siblings.map((r) => [r.id, r.volume, r.readings]), [['2', 4000, 12]]);
 
-  assert.deepEqual(await getFamily('7', 'de', 14, fakeSql({ family: [] })), { self: null, siblings: [] });
+  assert.deepEqual(await getFamily('7', 'de', 14, fakeSql({ family: [] })), { self: null, siblings: [], regions: [] });
   const down: Sql = async () => {
     throw new Error('down');
   };
