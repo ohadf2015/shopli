@@ -11,6 +11,7 @@ interface SeoHeadProps {
   ogType?: 'website' | 'article' | 'product';
   canonical?: string;
   noindex?: boolean;
+  hideFromGoogle?: boolean;
   articlePublishedTime?: string;
   articleModifiedTime?: string;
   /** false: no alternates (non-regional pages); a region list: alternates for those regions only */
@@ -28,6 +29,7 @@ export default function SeoHead({
   ogType = 'website',
   canonical,
   noindex,
+  hideFromGoogle,
   articlePublishedTime,
   articleModifiedTime,
   hreflang,
@@ -43,6 +45,7 @@ export default function SeoHead({
     ogType,
     canonical,
     noindex,
+    hideFromGoogle,
     articlePublishedTime,
     articleModifiedTime,
     hreflang,

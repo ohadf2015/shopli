@@ -211,7 +211,7 @@ export async function getFamily(
   if (!sql || !productId || !(await ensureFeedProductsTable(sql))) return null;
   try {
     await ensureLookupIndexes(sql);
-    const rows: Array<Record<string, any>> = await sql`
+    const [rows, regions]: Array<Array<Record<string, any>>> = await Promise.all([sql`
       WITH RECURSIVE recent AS (
         SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url,
                btrim(regexp_replace(lower(f.title), '[^[:alnum:]]+', ' ', 'g')) AS title_key
@@ -236,9 +236,22 @@ export async function getFamily(
                  AND s.seen_on >= ${PRICE_SERIES_START}::date
                  AND s.seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int)::int AS readings
       FROM (SELECT DISTINCT product_id, region, title, price, rating, volume, image_url FROM fam) f
-      LIMIT 200`;
+      LIMIT 200`,
+      sql`
+      SELECT region, COUNT(*)::int AS readings
+      FROM product_volume_snapshots
+      WHERE product_id = ${productId} AND price IS NOT NULL
+        AND seen_on >= ${PRICE_SERIES_START}::date
+        AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+      GROUP BY region
+      HAVING MAX(seen_on) >= CURRENT_DATE - ${maxAgeDays}::int`,
+    ]);
     const self = rows.find((r) => r.is_self);
-    const family = { self: self ? toRow(self) : null, siblings: rows.filter((r) => !r.is_self).map(toRow) };
+    const family = {
+      self: self ? toRow(self) : null,
+      siblings: rows.filter((r) => !r.is_self).map(toRow),
+      regions: regions.map((r) => ({ region: String(r.region), readings: num(r.readings) })),
+    };
     families.set(memoKey, family);
     return family;
   } catch (e) {

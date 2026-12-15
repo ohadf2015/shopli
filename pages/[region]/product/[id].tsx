@@ -33,7 +33,7 @@ import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
 import { waitUntil } from '@vercel/functions';
 import { DEMO_PRODUCT_IDS, getDemoProductById } from '../../../lib/demo-products';
 import { getFamily } from '../../../lib/index-pages';
-import { pageIndexDecision } from '../../../lib/index-policy';
+import { hideProductFromGoogle, pageIndexDecision } from '../../../lib/index-policy';
 import { getProductReviews } from '../../../lib/review-store';
 import type { ProductReviews } from '../../../lib/reviews';
 import {
@@ -80,7 +80,7 @@ interface ProductPageProps {
   /** Day the shown price was read, when that was too long ago to call current. */
   priceDay: string | null;
   /** What search engines are told: noindex for a thin page, a canonical id for a duplicate of a better one. */
-  indexing: { noindex: boolean; canonicalId: string | null };
+  indexing: { noindex: boolean; canonicalId: string | null; hideFromGoogle: boolean };
 }
 
 function ratingStars(rating: number): number {
@@ -247,6 +247,7 @@ export default function ProductPage({
         hreflang={false}
         canonical={indexing.canonicalId ? `${SITE_URL}/${region}/product/${indexing.canonicalId}` : pageUrl}
         noindex={indexing.noindex}
+        hideFromGoogle={indexing.hideFromGoogle}
         jsonLd={structuredData}
       >
         <link rel="alternate" type="text/markdown" href={`/${region}/product/${productId}.md`} />
@@ -760,6 +761,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   const drop = priceDropProof({ priceNow: product.price, history });
   const priceDay = product.pricedAt && !isPriceFresh(product.pricedAt) ? product.pricedAt.slice(0, 10) : null;
 
+  const readings = family?.self?.readings ?? family?.regions?.find((r) => r.region === region)?.readings ?? history.length;
   const indexDecision = pageIndexDecision(
     {
       id: productId,
@@ -769,7 +771,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       rating: product.rating || 0,
       volume: product.volume || 0,
       imageUrl: product.imageUrl || '',
-      readings: family?.self?.readings ?? history.length,
+      readings,
     },
     family,
     (DEMO_PRODUCT_IDS as readonly string[]).includes(productId)
@@ -800,7 +802,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       verdict,
       drop: priceDay ? null : drop,
       priceDay,
-      indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId },
+      indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, readings, family?.regions) },
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },
   };

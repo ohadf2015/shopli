@@ -82,6 +82,13 @@ export interface Family {
   self: IndexRow | null;
   /** Other listings of the same item: same region, same photo or same normalised title. */
   siblings: IndexRow[];
+  /** Daily price readings per region that still lists this product, itself included. */
+  regions?: RegionReadings[];
+}
+
+export interface RegionReadings {
+  region: string;
+  readings: number;
 }
 
 export type IndexDecision =
@@ -205,3 +212,27 @@ export function pageIndexDecision(page: IndexRow, family: Family | null, placeho
 export const TOOL_PAGES: readonly string[] = [DECK_PATH];
 
 export const toolPageIndexable = (slug: string): boolean => !TOOL_PAGES.includes(slug);
+
+/** Product page text exists in Hebrew and in English, so the other eight regions show one text with another price. */
+const textLanguage = (region: string) => (region === 'il' ? 'he' : 'en');
+const GOOGLE_REGION_ORDER = ['us', 'uk', 'eu', 'de', 'fr', 'es', 'it', 'ru', 'il'];
+
+/**
+ * Pages Google is told to skip while Bing and the AI assistants keep them. Google judges the site
+ * as a whole, and the same product repeated per region reads as copies. Google gets a product once
+ * per text language, in the region with the most readings, and only with enough readings for the
+ * page to say something of its own. An unread family or region list changes nothing.
+ */
+export function hideProductFromGoogle(region: string, readings: number, regions: RegionReadings[] | undefined): boolean {
+  if (!regions) return false;
+  if (readings < SITEMAP_MIN_READINGS) return true;
+  const best = regions
+    .filter((r) => textLanguage(r.region) === textLanguage(region) && r.readings >= SITEMAP_MIN_READINGS)
+    .sort((a, b) => b.readings - a.readings || GOOGLE_REGION_ORDER.indexOf(a.region) - GOOGLE_REGION_ORDER.indexOf(b.region))[0];
+  return !!best && best.region !== region;
+}
+
+/** A collection is for Google only where its guide is written in the region's own language; the rest are product grids. */
+export function hideCollectionFromGoogle(guide: { h1: Record<string, string> } | null, lang: string): boolean {
+  return !guide?.h1[lang];
+}

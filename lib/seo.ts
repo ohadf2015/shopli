@@ -68,6 +68,8 @@ interface SeoProps {
   ogType?: 'website' | 'article' | 'product';
   canonical?: string;
   noindex?: boolean;
+  /** Out of Google only; other search engines and AI assistants still index the page. */
+  hideFromGoogle?: boolean;
   articlePublishedTime?: string;
   articleModifiedTime?: string;
   /** false: no alternates (non-regional pages); a region list: alternates for those regions only */
@@ -84,6 +86,7 @@ export function getSeoHead(props: SeoProps) {
     ogType = 'website',
     canonical,
     noindex = false,
+    hideFromGoogle = false,
     articlePublishedTime,
     articleModifiedTime,
     hreflang = true,
@@ -120,6 +123,7 @@ export function getSeoHead(props: SeoProps) {
 
   // Without max-image-preview:large, Google Discover shows a thumbnail at most.
   meta.push({ tag: 'meta', name: 'robots', content: noindex ? 'noindex, follow' : 'max-image-preview:large' });
+  if (hideFromGoogle) meta.push({ tag: 'meta', name: 'googlebot', content: 'noindex, follow' });
 
   if (articlePublishedTime) {
     meta.push({ tag: 'meta', property: 'article:published_time', content: articlePublishedTime });
