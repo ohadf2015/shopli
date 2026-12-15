@@ -1,6 +1,7 @@
 import { collectionFacts, formatOrders, stars, type FactProduct } from '../lib/collection-facts';
 import { productImage } from '../lib/img';
 import { outHref } from '../lib/out-link';
+import { priceNote } from '../lib/price-note';
 import Icon from './icons';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
@@ -13,13 +14,13 @@ const T: Record<string, Record<Lang, string>> = {
   cta: { en: 'View on AliExpress', he: 'לצפייה באליאקספרס', fr: 'Voir sur AliExpress', de: 'Auf AliExpress ansehen', es: 'Ver en AliExpress', it: 'Vedi su AliExpress', ru: 'Смотреть на AliExpress' },
   orders: { en: 'orders', he: 'הזמנות', fr: 'commandes', de: 'Bestellungen', es: 'pedidos', it: 'ordini', ru: 'заказов' },
   method: {
-    en: 'How we picked these: live AliExpress listings for this niche, ranked on rating and order volume, with items under 90% positive feedback or 100 orders dropped whenever better ones are available. Prices update hourly and can change on AliExpress.',
-    he: 'איך בחרנו: מוצרים חיים מאליאקספרס בנישה הזו, ממוינים לפי דירוג וכמות הזמנות, ופריטים עם פחות מ-90% משוב חיובי או פחות מ-100 הזמנות יורדים כשיש חלופות טובות יותר. המחירים מתעדכנים כל שעה ועשויים להשתנות באליאקספרס.',
-    fr: 'Notre sélection : des annonces AliExpress en direct pour cette niche, classées par note et commandes, en écartant les articles sous 90 % d’avis positifs ou 100 commandes dès qu’il existe mieux. Les prix sont mis à jour toutes les heures.',
-    de: 'So wählen wir aus: aktuelle AliExpress-Angebote dieser Nische, sortiert nach Bewertung und Bestellungen; Artikel unter 90 % positiver Bewertungen oder 100 Bestellungen fliegen raus, sobald es Besseres gibt. Preise werden stündlich aktualisiert.',
-    es: 'Cómo elegimos: anuncios en vivo de AliExpress para este nicho, ordenados por valoración y pedidos, descartando artículos con menos del 90 % de valoraciones positivas o 100 pedidos cuando hay mejores opciones. Los precios se actualizan cada hora.',
-    it: 'Come scegliamo: inserzioni AliExpress in tempo reale per questa nicchia, ordinate per voto e ordini, scartando articoli sotto il 90% di feedback positivi o 100 ordini quando ci sono alternative migliori. I prezzi si aggiornano ogni ora.',
-    ru: 'Как мы выбираем: актуальные товары AliExpress в этой нише по рейтингу и числу заказов; позиции с рейтингом ниже 90% или менее 100 заказов убираем, если есть лучше. Цены обновляются каждый час.',
+    en: 'How we picked these: live AliExpress listings for this niche, ranked on rating and order volume, with items under 90% positive feedback or 100 orders dropped whenever better ones are available.',
+    he: 'איך בחרנו: מוצרים חיים מאליאקספרס בנישה הזו, ממוינים לפי דירוג וכמות הזמנות, ופריטים עם פחות מ-90% משוב חיובי או פחות מ-100 הזמנות יורדים כשיש חלופות טובות יותר.',
+    fr: 'Notre sélection : des annonces AliExpress en direct pour cette niche, classées par note et commandes, en écartant les articles sous 90 % d’avis positifs ou 100 commandes dès qu’il existe mieux.',
+    de: 'So wählen wir aus: aktuelle AliExpress-Angebote dieser Nische, sortiert nach Bewertung und Bestellungen; Artikel unter 90 % positiver Bewertungen oder 100 Bestellungen fliegen raus, sobald es Besseres gibt.',
+    es: 'Cómo elegimos: anuncios en vivo de AliExpress para este nicho, ordenados por valoración y pedidos, descartando artículos con menos del 90 % de valoraciones positivas o 100 pedidos cuando hay mejores opciones.',
+    it: 'Come scegliamo: inserzioni AliExpress in tempo reale per questa nicchia, ordinate per voto e ordini, scartando articoli sotto il 90% di feedback positivi o 100 ordini quando ci sono alternative migliori.',
+    ru: 'Как мы выбираем: актуальные товары AliExpress в этой нише по рейтингу и числу заказов; позиции с рейтингом ниже 90% или менее 100 заказов убираем, если есть лучше.',
   },
 };
 
@@ -109,7 +110,7 @@ export default function CollectionGlance({
         ))}
       </div>
       <p className="mt-4 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
-        {T.method[l]}
+        {T.method[l]} {priceNote(l)}
       </p>
     </section>
   );

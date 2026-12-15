@@ -73,7 +73,7 @@ export default function MarketplaceHowTo({ marketplace }: { marketplace: Marketp
             Ordering from {store} to Israel: what you&apos;ll actually pay
           </h1>
           <p className="text-base leading-relaxed mb-8" style={{ color: GRAY }}>
-            Israel taxes a parcel by its value, not by the store it came from. A {store} order with goods worth
+            Israel taxes a parcel by its value, not by the store it came from. {article} {store} order with goods worth
             less than ${FREE} arrives with no VAT and no customs. From ${FREE} up to ${CEILING} you pay {VAT_PCT}%
             VAT on the goods plus shipping, and above ${CEILING} some products also owe customs or purchase tax.
           </p>
