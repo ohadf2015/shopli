@@ -1,7 +1,7 @@
 import { isHebrewRootPath } from '../lib/regions';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPopcornPen, pickSet } from '../lib/popcorn';
+import { isPopcornPen, pickSet, withKnownSets } from '../lib/popcorn';
 import { popcornPath } from '../lib/popcorn-path';
 import { popcornCopy, TIME_ZONES } from '../lib/popcorn-copy';
 import { REGIONS } from '../lib/regions';
@@ -25,6 +25,15 @@ test('links only a set buyers do not complain about', () => {
   assert.equal(pickSet(found)!.id, 'good');
   assert.equal(pickSet([p('complaints', 4.1, 92, 15)]), null);
   assert.equal(pickSet(found.map((x) => ({ ...x, reviews: null }))), null);
+});
+
+test('a reviewed set the search missed is still picked, and is not counted twice under its US number', () => {
+  const p = (id: string, written: number) =>
+    ({ id, price: 5, reviews: { averageStars: 4.8, ratingCount: written, writtenCount: written, histogram: { 1: 0, 2: 0, 3: 0, 4: 0, 5: written } } });
+  const known = [p('1005013455391109', 14)];
+  assert.equal(pickSet([p('1005013714223625', 0)]), null);
+  assert.equal(pickSet(withKnownSets([p('1005013714223625', 0)], known))!.id, '1005013455391109');
+  assert.equal(withKnownSets([p('3256813269076357', 14)], known).length, 1);
 });
 
 test('only the Hebrew root pages are served right to left', () => {
