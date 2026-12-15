@@ -10,7 +10,7 @@ import { productImage, cdnImage } from '../lib/img';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { sparklineSegments } from '../lib/verdict';
 import { earlyCopy } from '../lib/early-copy';
-import { trendCopy } from '../lib/trend-page-copy';
+import { trendCopy, trendHubDescription } from '../lib/trend-page-copy';
 import RailCard from './RailCard';
 import { hubFallbackCopy, type HubFallback } from '../lib/starter-deals';
 import type { HomeCard } from '../lib/home-markdown';
@@ -304,7 +304,7 @@ export function TrendHub({ region, links, early = false, fallback = null }: { re
   const t = trendCopy(config.lang);
   const fb = hubFallbackCopy(config.lang || 'en', fallback?.mode ?? 'empty');
   // The words describe what is listed: trend pages, or the products standing in for them.
-  const c = links.length ? { title: t.hubTitle, description: t.hubDescription, h1: t.hubH1, intro: t.hubIntro } : fb;
+  const c = links.length ? { title: t.hubTitle, description: trendHubDescription(config.lang || 'en', links.map((l) => l.name), config.currency), h1: t.hubH1, intro: t.hubIntro } : fb;
   const cards = links.length ? [] : fallback?.cards ?? [];
   const url = `${SITE_URL}${trendPath(region)}`;
   const cardsRef = useRef<HTMLUListElement>(null);

@@ -43,7 +43,7 @@ export interface TrendCopy {
   };
   more: string;
   hubTitle: string;
-  hubDescription: string;
+  hubDescription: (names: string, count: number, currency: string) => string;
   hubH1: string;
   hubIntro: string;
   hubEmpty: string;
@@ -92,7 +92,7 @@ const en: TrendCopy = {
   },
   more: 'Other trending products',
   hubTitle: 'Trending on AliExpress This Week',
-  hubDescription: 'Product types selling faster by our own daily order count on AliExpress, or taking off in shopping videos this week, each with prices, a top pick and what buyers say.',
+  hubDescription: (names, count, currency) => `Trending on AliExpress this week: ${names}. ${count} product types with prices in ${currency}, a top pick and what buyers say.`,
   hubH1: 'Trending this week',
   hubIntro: 'Each page is a product type selling faster by our daily count or taking off in shopping videos. We record the price and orders of its listings every day and show what buyers say.',
   hubEmpty: 'No product type has enough readings yet. Pages appear here after a week of daily readings.',
@@ -141,7 +141,7 @@ const he: TrendCopy = {
   },
   more: 'עוד מוצרים בטרנד',
   hubTitle: 'טרנדים באליאקספרס השבוע',
-  hubDescription: 'סוגי מוצרים שנמכרים מהר יותר באליאקספרס לפי הספירה היומית שלנו, או שתופסים תאוצה בסרטוני קניות השבוע, עם מחירים, בחירה מובילה ומה הקונים אומרים.',
+  hubDescription: (names, count) => `בטרנד באליאקספרס השבוע: ${names}. ${count} סוגי מוצרים עם מחירים, הבחירה שלנו ומה הקונים אומרים.`,
   hubH1: 'מה בטרנד השבוע',
   hubIntro: 'כל עמוד הוא סוג מוצר שנמכר מהר יותר לפי הספירה היומית שלנו או שתופס תאוצה בסרטוני קניות. אנחנו רושמים כל יום את המחיר ואת מספר ההזמנות, ומראים מה הקונים אומרים.',
   hubEmpty: 'עדיין אין סוג מוצר עם מספיק רישומים. עמודים יופיעו כאן אחרי שבוע של רישום יומי.',
@@ -190,7 +190,7 @@ const de: TrendCopy = {
   },
   more: 'Weitere Trendprodukte',
   hubTitle: 'Trends auf AliExpress diese Woche',
-  hubDescription: 'Produktarten, deren Angebote auf AliExpress nach unserer täglichen Bestellzählung schneller verkauft werden oder die diese Woche in Shopping-Videos durchstarten, jeweils mit Preisen, einer Empfehlung und Käuferstimmen.',
+  hubDescription: (names, count, currency) => `Diese Woche im Trend auf AliExpress: ${names}. ${count} Produktarten mit Preisen in ${currency}, einer Empfehlung und Käuferstimmen.`,
   hubH1: 'Diese Woche im Trend',
   hubIntro: 'Jede Seite ist eine Produktart, die sich nach unserer täglichen Zählung schneller verkauft oder in Shopping-Videos durchstartet. Wir erfassen täglich Preis und Bestellungen der Angebote und zeigen, was Käufer sagen.',
   hubEmpty: 'Noch hat keine Produktart genug Messungen. Seiten erscheinen hier nach einer Woche täglicher Messungen.',
@@ -239,7 +239,7 @@ const fr: TrendCopy = {
   },
   more: 'D’autres produits tendance',
   hubTitle: 'Tendances AliExpress de la semaine',
-  hubDescription: 'Les types de produits dont les annonces AliExpress se vendent plus vite selon notre relevé quotidien des commandes, ou qui décollent cette semaine dans les vidéos d’achat, avec les prix, notre choix et l’avis des acheteurs.',
+  hubDescription: (names, count, currency) => `En tendance sur AliExpress cette semaine : ${names}. ${count} types de produits avec prix en ${currency}, notre choix et l’avis des acheteurs.`,
   hubH1: 'Les tendances de la semaine',
   hubIntro: 'Chaque page est un type de produit qui se vend plus vite selon notre relevé quotidien ou qui décolle dans les vidéos d’achat. Nous relevons chaque jour le prix et les commandes de ses annonces, et montrons ce que disent les acheteurs.',
   hubEmpty: "Aucun type de produit n’a encore assez de relevés. Les pages apparaissent ici après une semaine de relevés quotidiens.",
@@ -288,7 +288,7 @@ const es: TrendCopy = {
   },
   more: 'Otros productos en tendencia',
   hubTitle: 'Tendencias en AliExpress esta semana',
-  hubDescription: 'Tipos de producto cuyos anuncios en AliExpress se venden más rápido según nuestro recuento diario de pedidos, o que despegan esta semana en vídeos de compras, con precios, nuestra elección y opiniones de compradores.',
+  hubDescription: (names, count, currency) => `Tendencias en AliExpress esta semana: ${names}. ${count} tipos de producto con precios en ${currency}, nuestra elección y opiniones de compradores.`,
   hubH1: 'Tendencias de esta semana',
   hubIntro: 'Cada página es un tipo de producto que se vende más rápido según nuestro recuento diario o que despega en vídeos de compras. Registramos cada día el precio y los pedidos de sus anuncios y mostramos lo que dicen los compradores.',
   hubEmpty: 'Todavía ningún tipo de producto tiene suficientes registros. Las páginas aparecen aquí tras una semana de registros diarios.',
@@ -337,7 +337,7 @@ const it: TrendCopy = {
   },
   more: 'Altri prodotti di tendenza',
   hubTitle: 'Tendenze su AliExpress questa settimana',
-  hubDescription: 'Tipi di prodotto le cui inserzioni su AliExpress si vendono più in fretta secondo il nostro conteggio giornaliero degli ordini, o che decollano questa settimana nei video di shopping, con prezzi, la nostra scelta e le opinioni degli acquirenti.',
+  hubDescription: (names, count, currency) => `Di tendenza su AliExpress questa settimana: ${names}. ${count} tipi di prodotto con prezzi in ${currency}, la nostra scelta e le opinioni degli acquirenti.`,
   hubH1: 'Le tendenze della settimana',
   hubIntro: 'Ogni pagina è un tipo di prodotto che si vende più in fretta secondo il nostro conteggio giornaliero o che decolla nei video di shopping. Registriamo ogni giorno il prezzo e gli ordini delle sue inserzioni e mostriamo cosa dicono gli acquirenti.',
   hubEmpty: 'Nessun tipo di prodotto ha ancora abbastanza registrazioni. Le pagine compaiono qui dopo una settimana di registrazioni giornaliere.',
@@ -351,6 +351,17 @@ export const TREND_LANGS = Object.keys(COPY);
 
 export function trendCopy(lang: string): TrendCopy {
   return COPY[lang] || en;
+}
+
+const DESCRIPTION_MAX = 160;
+
+/** The trend hub's search description: the first product types it lists, as many as fit. */
+export function trendHubDescription(lang: string, names: string[], currency: string): string {
+  const { hubDescription } = trendCopy(lang);
+  const text = (shown: number) => hubDescription(names.slice(0, shown).join(', '), names.length, currency);
+  let shown = 1;
+  while (shown < names.length && text(shown + 1).length <= DESCRIPTION_MAX) shown++;
+  return text(shown);
 }
 
 /** Product-type name as written in the language, for the model prompt. */
