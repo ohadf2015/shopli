@@ -9,6 +9,12 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 /** order.list rejects spans over 180 days; settlement lands ~70 days after the order. */
 export const SYNC_WINDOW_DAYS = 175;
+/**
+ * Orders show up in order.list within a few hours of being placed, so the hourly run reads
+ * only the last few days: one page per status. The daily run still reads the whole window
+ * and catches orders moving on to confirmed, settled or invalid.
+ */
+export const RECENT_WINDOW_DAYS = 3;
 const PAGE_SIZE = 50;
 const MAX_PAGES = 40;
 /** Order timestamps from the affiliate API are US Pacific wall-clock time. */
@@ -496,6 +502,8 @@ export interface SyncResult {
   attributed: number;
   /** Orders sent as affiliate_order_placed events in this run. */
   reported?: number;
+  /** Days of orders this run asked the API for. */
+  windowDays?: number;
   watched?: number;
   errors: string[];
 }
@@ -535,9 +543,12 @@ export async function watchBoughtProducts(sql: any, days = SYNC_WINDOW_DAYS): Pr
   return added.length;
 }
 
-export async function syncAffiliateOrders(opts: { dryRun?: boolean; now?: Date; deadlineMs?: number } = {}): Promise<SyncResult> {
+export interface SyncOptions { dryRun?: boolean; now?: Date; deadlineMs?: number; windowDays?: number }
+
+export async function syncAffiliateOrders(opts: SyncOptions = {}): Promise<SyncResult> {
   const deadline = Date.now() + (opts.deadlineMs ?? Infinity);
-  const { orders, fetched, errors } = await fetchOrders(opts.now, callAffiliateApi, SYNC_WINDOW_DAYS, deadline);
+  const windowDays = opts.windowDays ?? SYNC_WINDOW_DAYS;
+  const { orders, fetched, errors } = await fetchOrders(opts.now, callAffiliateApi, windowDays, deadline);
   const sql = db();
   let log: Awaited<ReturnType<typeof loadClicks>> | null = null;
   try {
@@ -550,7 +561,7 @@ export async function syncAffiliateOrders(opts: { dryRun?: boolean; now?: Date; 
   const byStatus: Record<string, number> = {};
   for (const o of orders) byStatus[o.status] = (byStatus[o.status] || 0) + 1;
   const result: SyncResult = {
-    ok: false, written: 0, byStatus, fetched, clickJoin: log ? 'ok' : 'unavailable', clicks: log ? log.clicks.length : null, attributed: clickFor.size, errors,
+    ok: false, written: 0, byStatus, fetched, clickJoin: log ? 'ok' : 'unavailable', clicks: log ? log.clicks.length : null, attributed: clickFor.size, windowDays, errors,
   };
   if (opts.dryRun) {
     result.ok = errors.length === 0;
