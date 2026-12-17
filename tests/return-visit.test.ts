@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { awayFor, parseOut, returnCards, MIN_AWAY_MS, MAX_AWAY_MS } from '../lib/return-visit';
+import { awayFor, parseOut, returnCards, returnShown, MIN_AWAY_MS, MAX_AWAY_MS } from '../lib/return-visit';
 import { PICKS_COPY } from '../lib/pdp-picks';
 
 test('the return section shows only for the same product, after a real look and within half an hour', () => {
@@ -35,4 +35,19 @@ test('every language has the return copy', () => {
   for (const [lang, c] of Object.entries(PICKS_COPY)) {
     assert.ok(c.back && c.backLine && c.hide, lang);
   }
+});
+
+test('the return section stays closed with fewer than two same-kind listings', () => {
+  assert.deepEqual(returnShown([{ price: 5, overlap: 0.4 }, { price: 4, overlap: 0.1 }], 2, 'en'), []);
+  assert.equal(returnShown([{ price: 5, overlap: 0.4 }, { price: 4, overlap: 0.3 }], 2, 'en').length, 2);
+});
+
+test('on Hebrew pages an alternative must also share the category', () => {
+  const cards = [
+    { price: 85, overlap: 0.5, samePath: true },
+    { price: 54, overlap: 0.5, samePath: false },
+    { price: 49, overlap: 0.4, samePath: false },
+  ];
+  assert.deepEqual(returnShown(cards, 2, 'he'), []);
+  assert.equal(returnShown(cards, 2, 'en').length, 3);
 });

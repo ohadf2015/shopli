@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 const OUT_KEY = 'shopli:out';
 /** Shorter than this away is a mis-tap or the store failing to open, not a look at AliExpress. */
 export const MIN_AWAY_MS = 5_000;
@@ -53,9 +55,39 @@ export function clearOut() {
 export const RETURN_OVERLAP = 0.25;
 
 /** Up to three listings of the same thing, cheapest first. */
-export function returnCards<T extends { price: number; overlap?: number }>(cards: T[], n = 3): T[] {
+export function returnCards<T extends { price: number; overlap?: number; samePath?: boolean }>(cards: T[], { needPath = false, n = 3 } = {}): T[] {
   return cards
-    .filter((c) => (c.overlap ?? 0) >= RETURN_OVERLAP)
+    .filter((c) => (c.overlap ?? 0) >= RETURN_OVERLAP && (!needPath || c.samePath === true))
     .sort((a, b) => a.price - b.price)
     .slice(0, n);
+}
+
+/** Machine Hebrew titles are short, so shared words like "electric heating" overlap across unrelated items; there the category must match too. */
+export const needsSamePath = (lang: string) => lang === 'he';
+
+/** Milliseconds the visitor was away if they came back to this product from AliExpress, else null. Rechecked on tab return and back-forward restore. */
+export function useReturnAway(pid: string): number | null {
+  const [away, setAway] = useState<number | null>(null);
+  useEffect(() => {
+    setAway(null);
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      const ms = awayFor(readOut(), pid, Date.now());
+      if (ms != null) setAway((cur) => cur ?? ms);
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', check);
+    };
+  }, [pid]);
+  return away;
+}
+
+/** The listings the return section shows, or none when it stays closed. */
+export function returnShown<T extends { price: number; overlap?: number; samePath?: boolean }>(cards: T[], minRow: number, lang: string): T[] {
+  const r = returnCards(cards, { needPath: needsSamePath(lang) });
+  return r.length >= minRow ? r : [];
 }

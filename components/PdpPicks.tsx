@@ -4,6 +4,7 @@ import type { PdpPickSets } from '../lib/recommend';
 import { MIN_ROW, nextSurprise, personalize, pickCard, picksCopy, rememberVia, type PickCard, type PickRow } from '../lib/pdp-picks';
 import { readNotForMe, readViewed, type NotForMe, type ViewedItem } from '../lib/recently-viewed';
 import { trackRails } from '../lib/rail-beacon';
+import { needsSamePath, returnShown, useReturnAway } from '../lib/return-visit';
 import { trackPdpPickClick, trackPdpPicksView, trackSurpriseReveal } from '../lib/analytics';
 
 interface Props {
@@ -42,8 +43,11 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
     setShown([]);
   }, [region, source.id]);
 
+  const away = useReturnAway(source.id);
+  // Listings already offered in the return section are not offered again further down.
+  const inReturn = new Set(away != null ? returnShown(personalize(cards.instead, [], nfm, source.id), MIN_ROW, lang).map((c) => c.productId) : []);
   const personalized = viewed.some((v) => v.id !== source.id);
-  const instead = personalize(cards.instead, viewed, nfm, source.id);
+  const instead = personalize(cards.instead.filter((c) => !inReturn.has(c.productId) && (!needsSamePath(lang) || c.samePath)), viewed, nfm, source.id);
   const others = personalize(cards.with, viewed, nfm, source.id);
   const showInstead = instead.length >= MIN_ROW;
   const showWith = others.length >= MIN_ROW;
@@ -143,6 +147,7 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
   );
 
   const idp = `pdp-picks-${layout}`;
+  if (!showInstead && !showWith) return null;
   return (
     <section
       ref={ref}
