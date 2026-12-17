@@ -48,6 +48,7 @@ export interface PickCard {
   why: string;
   reason: ReasonKind;
   overlap?: number;
+  samePath?: boolean;
 }
 
 const ORDERS_MIN = 50;
@@ -68,7 +69,7 @@ function fmtCount(n: number, lang: string): string {
 export function pickCard(r: Recommendation, src: { price: number; currency: string }, sym: string, lang: string, row: PickRow): PickCard | null {
   if (r.price == null || !(r.price > 0)) return null;
   const copy = picksCopy(lang);
-  const base = { productId: r.productId, title: r.title, imageUrl: r.imageUrl, price: r.price, category: r.category, overlap: r.overlap, stars: r.rating > 0 ? Math.round((r.rating / 20) * 10) / 10 : 0 };
+  const base = { productId: r.productId, title: r.title, imageUrl: r.imageUrl, price: r.price, category: r.category, overlap: r.overlap, samePath: r.samePath, stars: r.rating > 0 ? Math.round((r.rating / 20) * 10) / 10 : 0 };
   const diff = src.price - r.price;
   if (row === 'instead' && r.currency === src.currency && diff >= Math.max(1, src.price * 0.05)) {
     return { ...base, why: copy.less(`${sym}${diff.toFixed(2)}`), reason: 'cheaper' };

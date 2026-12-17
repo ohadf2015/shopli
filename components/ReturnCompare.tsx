@@ -3,7 +3,7 @@ import RailCard from './RailCard';
 import type { PdpPickSets } from '../lib/recommend';
 import { MIN_ROW, personalize, pickCard, picksCopy, rememberVia, type PickCard } from '../lib/pdp-picks';
 import { readNotForMe } from '../lib/recently-viewed';
-import { awayFor, clearOut, markOut, readOut, returnCards } from '../lib/return-visit';
+import { clearOut, markOut, returnShown, useReturnAway } from '../lib/return-visit';
 import { trackPdpPickClick, trackReturnView } from '../lib/analytics';
 
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
 export default function ReturnCompare({ region, lang, rtl, sym, source, picks }: Props) {
   const t = picksCopy(lang);
   const ref = useRef<HTMLElement>(null);
-  const [awayMs, setAwayMs] = useState<number | null>(null);
+  const awayMs = useReturnAway(source.id);
   const [hidden, setHidden] = useState(false);
 
   const cards = useMemo(
@@ -28,33 +28,19 @@ export default function ReturnCompare({ region, lang, rtl, sym, source, picks }:
   );
 
   useEffect(() => {
-    setAwayMs(null);
     setHidden(false);
-    const check = () => {
-      if (document.visibilityState !== 'visible') return;
-      const away = awayFor(readOut(), source.id, Date.now());
-      if (away != null) setAwayMs((cur) => cur ?? away);
-    };
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as Element | null)?.closest?.('a[data-cta^="pdp_"]');
-      if (a) markOut(source.id);
+      if ((e.target as Element | null)?.closest?.('a[data-cta^="pdp_"]')) markOut(source.id);
     };
-    check();
     document.addEventListener('click', onClick, true);
-    document.addEventListener('visibilitychange', check);
-    window.addEventListener('pageshow', check);
-    return () => {
-      document.removeEventListener('click', onClick, true);
-      document.removeEventListener('visibilitychange', check);
-      window.removeEventListener('pageshow', check);
-    };
+    return () => document.removeEventListener('click', onClick, true);
   }, [source.id]);
 
   const shown = useMemo(() => {
     if (awayMs == null) return [];
-    return returnCards(personalize(cards, [], readNotForMe(region), source.id));
-  }, [awayMs, cards, region, source.id]);
-  const open = awayMs != null && !hidden && shown.length >= MIN_ROW;
+    return returnShown(personalize(cards, [], readNotForMe(region), source.id), MIN_ROW, lang);
+  }, [awayMs, cards, region, source.id, lang]);
+  const open = !hidden && shown.length > 0;
 
   useEffect(() => {
     if (!open || awayMs == null) return;

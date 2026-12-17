@@ -401,8 +401,7 @@ export default function ProductPage({
               <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
 
-            {/* Israel's catalogue holds machine Hebrew titles, whose word overlap can't tell a heated jacket from a heating mat. */}
-            {picks && lang !== 'he' && (
+            {picks && (
               <ReturnCompare region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} />
             )}
 

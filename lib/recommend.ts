@@ -45,6 +45,8 @@ export interface Recommendation {
   category: string;
   /** "Instead" rows only: name-word overlap with the product, measured on the catalogue's own titles before any translation. */
   overlap?: number;
+  /** "Instead" rows only: same AliExpress second-level category as the product. */
+  samePath?: boolean;
 }
 
 /** Title overlap that makes two products the same kind even across categories. */
@@ -210,7 +212,7 @@ export function pdpPicksFromCatalogue(
     (r) => !skip.has(r.product_id) && r.price > 0 && isPriceFresh(r.updated_at, now) && passesQualityGate(r) && tokenOverlap(tokens, tokensOf(r)) < CLONE_OVERLAP
   );
 
-  const instead: Array<{ row: CatalogueRow; title: string; overlap: number; distance: number }> = [];
+  const instead: Array<{ row: CatalogueRow; title: string; overlap: number; distance: number; samePath: boolean }> = [];
   const withRows: Array<{ row: CatalogueRow; title: string; category: string }> = [];
   for (const r of eligible) {
     const overlap = tokenOverlap(tokens, tokensOf(r));
@@ -220,7 +222,7 @@ export function pdpPicksFromCatalogue(
     const sameShelf = sameSet || (!!seed.collection && r.product_type === seed.collection);
     if (overlap >= STRONG_OVERLAP || ((samePath || sameShelf) && overlap >= SAME_ITEM_OVERLAP)) {
       const distance = seed.currency === r.currency && seed.price > 0 ? Math.abs(Math.log(r.price / seed.price)) : Infinity;
-      instead.push({ row: r, title: r.title, overlap, distance });
+      instead.push({ row: r, title: r.title, overlap, distance, samePath });
     } else if (samePath || sameSet) {
       withRows.push({ row: r, title: r.title, category: '' });
     }
@@ -255,7 +257,7 @@ export function pdpPicksFromCatalogue(
     category: r.product_type || level2(r.category_path),
   });
   return {
-    instead: insteadKept.map((x) => ({ ...out(x.row), overlap: Math.round(x.overlap * 100) / 100 })),
+    instead: insteadKept.map((x) => ({ ...out(x.row), overlap: Math.round(x.overlap * 100) / 100, samePath: x.samePath })),
     with: withPicked.map(out),
     surprise: surprise.map(out),
   };
