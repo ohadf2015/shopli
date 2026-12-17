@@ -590,7 +590,7 @@ export function trackPdpPickClick(props: {
   region: string;
   product_id: string;
   source_product_id: string;
-  row: 'instead' | 'with' | 'surprise';
+  row: 'instead' | 'with' | 'surprise' | 'return';
   rank: number;
   reason: string;
   personalized: boolean;
@@ -599,6 +599,11 @@ export function trackPdpPickClick(props: {
 }
 
 /** The Surprise me card was opened, or asked for another find. */
+/** The "Still deciding?" alternatives appeared after a visitor came back from AliExpress. */
+export function trackReturnView(props: { region: string; product_id: string; away_s: number; cards: number }) {
+  capture('pdp_return_view', props);
+}
+
 export function trackSurpriseReveal(props: { region: string; source_product_id: string; product_id: string; n: number }) {
   capture('surprise_reveal', props);
 }

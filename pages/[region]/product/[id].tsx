@@ -7,6 +7,7 @@ import ShareBar from '../../../components/ShareBar';
 import ProductGallery from '../../../components/ProductGallery';
 import PdpRail from '../../../components/PdpRail';
 import PdpPicks, { hasPdpPicks } from '../../../components/PdpPicks';
+import ReturnCompare from '../../../components/ReturnCompare';
 import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import PriceDropAlert from '../../../components/PriceDropAlert';
@@ -399,6 +400,11 @@ export default function ProductPage({
               </p>
               <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" />
             </div>
+
+            {/* Israel's catalogue holds machine Hebrew titles, whose word overlap can't tell a heated jacket from a heating mat. */}
+            {picks && lang !== 'he' && (
+              <ReturnCompare region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} />
+            )}
 
             <RegionHint region={region} />
 
