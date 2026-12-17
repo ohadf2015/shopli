@@ -2,7 +2,7 @@ import type { Recommendation } from './recommend';
 import { tokenizeTitle, tokenOverlap } from './similar';
 import type { NotForMe, ViewedItem } from './recently-viewed';
 
-export type PickRow = 'instead' | 'with' | 'surprise';
+export type PickRow = 'instead' | 'with' | 'surprise' | 'return';
 
 /** Sets cut by season or price, not by use: products in them don't go together. */
 export const BROAD_SETS = new Set(['halloween', 'summer-essentials', 'back-to-school', 'gadgets-under-10', 'advent-and-stocking-stuffers']);
@@ -19,16 +19,19 @@ export interface PicksCopy {
   badge: string;
   less: (amount: string) => string;
   orders: (n: string) => string;
+  back: string;
+  backLine: string;
+  hide: string;
 }
 
 export const PICKS_COPY: Record<string, PicksCopy> = {
-  en: { instead: 'Instead of this', with: 'Goes with it', surprise: 'Surprise me', surpriseLine: 'Tap for a find you might not expect.', another: 'Another surprise', badge: 'Surprise', less: (a) => `${a} less`, orders: (n) => `${n}+ orders` },
-  he: { instead: 'במקום זה', with: 'הולך טוב עם זה', surprise: 'תפתיעו אותי', surpriseLine: 'לחצו כדי לגלות מציאה שלא ציפיתם לה.', another: 'עוד הפתעה', badge: 'הפתעה', less: (a) => `${a} פחות`, orders: (n) => `${n}+ הזמנות` },
-  fr: { instead: 'À la place', with: 'Va bien avec', surprise: 'Surprenez-moi', surpriseLine: 'Touchez pour une trouvaille inattendue.', another: 'Une autre surprise', badge: 'Surprise', less: (a) => `${a} de moins`, orders: (n) => `${n}+ commandes` },
-  de: { instead: 'Stattdessen', with: 'Passt dazu', surprise: 'Überrasch mich', surpriseLine: 'Tippe für einen Fund, den du nicht erwartest.', another: 'Noch eine Überraschung', badge: 'Überraschung', less: (a) => `${a} günstiger`, orders: (n) => `${n}+ Bestellungen` },
-  es: { instead: 'En lugar de esto', with: 'Combina con esto', surprise: 'Sorpréndeme', surpriseLine: 'Toca para descubrir algo que no esperabas.', another: 'Otra sorpresa', badge: 'Sorpresa', less: (a) => `${a} menos`, orders: (n) => `${n}+ pedidos` },
-  it: { instead: 'Al posto di questo', with: 'Si abbina bene', surprise: 'Sorprendimi', surpriseLine: 'Tocca per una scoperta che non ti aspetti.', another: "Un'altra sorpresa", badge: 'Sorpresa', less: (a) => `${a} in meno`, orders: (n) => `${n}+ ordini` },
-  ru: { instead: 'Вместо этого', with: 'Подойдёт к нему', surprise: 'Удиви меня', surpriseLine: 'Нажмите, чтобы увидеть неожиданную находку.', another: 'Ещё сюрприз', badge: 'Сюрприз', less: (a) => `на ${a} дешевле`, orders: (n) => `${n}+ заказов` },
+  en: { instead: 'Instead of this', with: 'Goes with it', surprise: 'Surprise me', surpriseLine: 'Tap for a find you might not expect.', another: 'Another surprise', badge: 'Surprise', less: (a) => `${a} less`, orders: (n) => `${n}+ orders`, back: 'Still deciding?', backLine: 'Similar listings, cheapest first.', hide: 'Hide' },
+  he: { instead: 'במקום זה', with: 'הולך טוב עם זה', surprise: 'תפתיעו אותי', surpriseLine: 'לחצו כדי לגלות מציאה שלא ציפיתם לה.', another: 'עוד הפתעה', badge: 'הפתעה', less: (a) => `${a} פחות`, orders: (n) => `${n}+ הזמנות`, back: 'עדיין מתלבטים?', backLine: 'מוצרים דומים, מהזול ביותר.', hide: 'הסתרה' },
+  fr: { instead: 'À la place', with: 'Va bien avec', surprise: 'Surprenez-moi', surpriseLine: 'Touchez pour une trouvaille inattendue.', another: 'Une autre surprise', badge: 'Surprise', less: (a) => `${a} de moins`, orders: (n) => `${n}+ commandes`, back: 'Vous hésitez encore ?', backLine: 'Annonces similaires, la moins chère en premier.', hide: 'Masquer' },
+  de: { instead: 'Stattdessen', with: 'Passt dazu', surprise: 'Überrasch mich', surpriseLine: 'Tippe für einen Fund, den du nicht erwartest.', another: 'Noch eine Überraschung', badge: 'Überraschung', less: (a) => `${a} günstiger`, orders: (n) => `${n}+ Bestellungen`, back: 'Noch unentschlossen?', backLine: 'Ähnliche Angebote, das günstigste zuerst.', hide: 'Ausblenden' },
+  es: { instead: 'En lugar de esto', with: 'Combina con esto', surprise: 'Sorpréndeme', surpriseLine: 'Toca para descubrir algo que no esperabas.', another: 'Otra sorpresa', badge: 'Sorpresa', less: (a) => `${a} menos`, orders: (n) => `${n}+ pedidos`, back: '¿Todavía lo estás pensando?', backLine: 'Anuncios parecidos, el más barato primero.', hide: 'Ocultar' },
+  it: { instead: 'Al posto di questo', with: 'Si abbina bene', surprise: 'Sorprendimi', surpriseLine: 'Tocca per una scoperta che non ti aspetti.', another: "Un'altra sorpresa", badge: 'Sorpresa', less: (a) => `${a} in meno`, orders: (n) => `${n}+ ordini`, back: 'Ancora indeciso?', backLine: 'Annunci simili, il più economico per primo.', hide: 'Nascondi' },
+  ru: { instead: 'Вместо этого', with: 'Подойдёт к нему', surprise: 'Удиви меня', surpriseLine: 'Нажмите, чтобы увидеть неожиданную находку.', another: 'Ещё сюрприз', badge: 'Сюрприз', less: (a) => `на ${a} дешевле`, orders: (n) => `${n}+ заказов`, back: 'Всё ещё выбираете?', backLine: 'Похожие товары, сначала самые дешёвые.', hide: 'Скрыть' },
 };
 
 export const picksCopy = (lang?: string) => PICKS_COPY[lang || 'en'] || PICKS_COPY.en;
@@ -44,6 +47,7 @@ export interface PickCard {
   stars: number;
   why: string;
   reason: ReasonKind;
+  overlap?: number;
 }
 
 const ORDERS_MIN = 50;
@@ -64,7 +68,7 @@ function fmtCount(n: number, lang: string): string {
 export function pickCard(r: Recommendation, src: { price: number; currency: string }, sym: string, lang: string, row: PickRow): PickCard | null {
   if (r.price == null || !(r.price > 0)) return null;
   const copy = picksCopy(lang);
-  const base = { productId: r.productId, title: r.title, imageUrl: r.imageUrl, price: r.price, category: r.category, stars: r.rating > 0 ? Math.round((r.rating / 20) * 10) / 10 : 0 };
+  const base = { productId: r.productId, title: r.title, imageUrl: r.imageUrl, price: r.price, category: r.category, overlap: r.overlap, stars: r.rating > 0 ? Math.round((r.rating / 20) * 10) / 10 : 0 };
   const diff = src.price - r.price;
   if (row === 'instead' && r.currency === src.currency && diff >= Math.max(1, src.price * 0.05)) {
     return { ...base, why: copy.less(`${sym}${diff.toFixed(2)}`), reason: 'cheaper' };
@@ -133,7 +137,7 @@ export function viaFor(productId: string | undefined): PickRow | undefined {
   if (!productId) return undefined;
   try {
     const v = JSON.parse(sessionStorage.getItem(VIA_KEY) || '{}')[productId];
-    return v === 'instead' || v === 'with' || v === 'surprise' ? v : undefined;
+    return v === 'instead' || v === 'with' || v === 'surprise' || v === 'return' ? v : undefined;
   } catch {
     return undefined;
   }

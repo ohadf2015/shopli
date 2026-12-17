@@ -29,7 +29,7 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
   const t = picksCopy(lang);
   const ref = useRef<HTMLElement>(null);
   const cards = useMemo(() => {
-    const make = (row: PickRow) => picks[row].map((r) => pickCard(r, source, sym, lang, row)).filter((c): c is PickCard => !!c);
+    const make = (row: Exclude<PickRow, 'return'>) => picks[row].map((r) => pickCard(r, source, sym, lang, row)).filter((c): c is PickCard => !!c);
     return { instead: make('instead'), with: make('with'), surprise: make('surprise') };
   }, [picks, source, sym, lang]);
 

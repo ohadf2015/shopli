@@ -43,6 +43,8 @@ export interface Recommendation {
   rating: number;
   volume: number;
   category: string;
+  /** "Instead" rows only: name-word overlap with the product, measured on the catalogue's own titles before any translation. */
+  overlap?: number;
 }
 
 /** Title overlap that makes two products the same kind even across categories. */
@@ -226,7 +228,8 @@ export function pdpPicksFromCatalogue(
   instead.sort((a, b) => b.overlap - a.overlap || a.distance - b.distance || b.row.volume - a.row.volume || a.row.product_id.localeCompare(b.row.product_id));
   withRows.sort((a, b) => b.row.volume - a.row.volume || a.row.product_id.localeCompare(b.row.product_id));
 
-  const insteadPicked = dedupePicks(instead, { maxPerCategory: Infinity, limit: PICKS_PER_ROW, overlap: CLONE_OVERLAP }).map((x) => x.row);
+  const insteadKept = dedupePicks(instead, { maxPerCategory: Infinity, limit: PICKS_PER_ROW, overlap: CLONE_OVERLAP });
+  const insteadPicked = insteadKept.map((x) => x.row);
   // Three kettles is one pick; the row is for the different things that go with this one.
   const withPicked = dedupePicks(withRows, { maxPerCategory: Infinity, limit: PICKS_PER_ROW, overlap: STRONG_OVERLAP }).map((x) => x.row);
 
@@ -251,5 +254,9 @@ export function pdpPicksFromCatalogue(
     volume: r.volume,
     category: r.product_type || level2(r.category_path),
   });
-  return { instead: insteadPicked.map(out), with: withPicked.map(out), surprise: surprise.map(out) };
+  return {
+    instead: insteadKept.map((x) => ({ ...out(x.row), overlap: Math.round(x.overlap * 100) / 100 })),
+    with: withPicked.map(out),
+    surprise: surprise.map(out),
+  };
 }
