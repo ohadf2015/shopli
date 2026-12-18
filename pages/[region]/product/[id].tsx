@@ -479,7 +479,29 @@ export default function ProductPage({
         {/* What buyers say — real reviews, clearly attributed to AliExpress */}
         {reviews && (
           <div id="buyer-reviews" className="scroll-mt-24">
-            <BuyerReviews reviews={reviews} rtl={rtl} lang={lang} />
+            <BuyerReviews
+              reviews={reviews}
+              rtl={rtl}
+              lang={lang}
+              buy={
+                product
+                  ? {
+                      href: outHref(product.affiliateLink),
+                      label: copy.cta,
+                      price: `${config.currencySymbol}${product.price.toFixed(2)}`,
+                      priceNote: checkedOn ? `(${checkedOn})` : copy.now,
+                      product: {
+                        id: product.id,
+                        title: product.title,
+                        price: product.price.toFixed(2),
+                        currency: config.currencySymbol,
+                        category: product.category || '',
+                        region,
+                      },
+                    }
+                  : null
+              }
+            />
           </div>
         )}
 
