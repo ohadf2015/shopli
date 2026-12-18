@@ -44,7 +44,7 @@ interface Copy {
   mentionNote: string;
   worth: string;
   concernNote: string;
-  critical: string;
+  downsideFrom: string;
   topVariant: string;
   ofReviews: (n: string, of: string) => string;
   fit: string;
@@ -71,7 +71,7 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'How many buyers picked each tag on AliExpress.',
     worth: 'Worth knowing',
     concernNote: 'Complaints buyers picked on AliExpress.',
-    critical: 'From the lowest-rated review here',
+    downsideFrom: "From a buyer's review",
     topVariant: 'Most reviewed version',
     ofReviews: (n, of) => `${n} of ${of} reviews`,
     fit: 'Fit',
@@ -96,7 +96,7 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'כמה קונים בחרו כל תגית באליאקספרס.',
     worth: 'כדאי לדעת',
     concernNote: 'תלונות שקונים בחרו באליאקספרס.',
-    critical: 'מתוך הביקורת עם הדירוג הנמוך ביותר כאן',
+    downsideFrom: 'מתוך ביקורת של קונה',
     topVariant: 'הגרסה שהכי הרבה קונים כתבו עליה',
     ofReviews: (n, of) => `${n} מתוך ${of} ביקורות`,
     fit: 'מידה',
@@ -121,7 +121,7 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Nombre d’acheteurs ayant choisi chaque mot-clé sur AliExpress.',
     worth: 'Bon à savoir',
     concernNote: 'Réserves choisies par les acheteurs sur AliExpress.',
-    critical: 'Extrait de l’avis le moins bien noté ici',
+    downsideFrom: 'Extrait de l’avis d’un acheteur',
     topVariant: 'Version la plus commentée',
     ofReviews: (n, of) => `${n} avis sur ${of}`,
     fit: 'Taille',
@@ -146,7 +146,7 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Wie viele Käufer jedes Stichwort auf AliExpress gewählt haben.',
     worth: 'Gut zu wissen',
     concernNote: 'Kritikpunkte, die Käufer auf AliExpress gewählt haben.',
-    critical: 'Aus der am schlechtesten bewerteten Rezension hier',
+    downsideFrom: 'Aus der Rezension eines Käufers',
     topVariant: 'Am häufigsten bewertete Variante',
     ofReviews: (n, of) => `${n} von ${of} Rezensionen`,
     fit: 'Passform',
@@ -171,7 +171,7 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Cuántos compradores eligieron cada etiqueta en AliExpress.',
     worth: 'Conviene saber',
     concernNote: 'Quejas que eligieron los compradores en AliExpress.',
-    critical: 'De la reseña con la nota más baja aquí',
+    downsideFrom: 'De la reseña de un comprador',
     topVariant: 'Versión con más reseñas',
     ofReviews: (n, of) => `${n} de ${of} reseñas`,
     fit: 'Talla',
@@ -196,7 +196,7 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Quanti acquirenti hanno scelto ogni etichetta su AliExpress.',
     worth: 'Da sapere',
     concernNote: 'Critiche scelte dagli acquirenti su AliExpress.',
-    critical: 'Dalla recensione con il voto più basso qui',
+    downsideFrom: 'Dalla recensione di un acquirente',
     topVariant: 'Versione più recensita',
     ofReviews: (n, of) => `${n} recensioni su ${of}`,
     fit: 'Vestibilità',
@@ -221,7 +221,7 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Сколько покупателей выбрали каждую метку на AliExpress.',
     worth: 'Стоит знать',
     concernNote: 'Претензии, которые покупатели выбрали на AliExpress.',
-    critical: 'Из отзыва с самой низкой оценкой здесь',
+    downsideFrom: 'Из отзыва покупателя',
     topVariant: 'Вариант, о котором больше всего отзывов',
     ofReviews: (n, of) => `${n} из ${of} отзывов`,
     fit: 'Размер',
@@ -258,14 +258,6 @@ function Stars({ n, size = '' }: { n: number; size?: string }) {
   );
 }
 
-/** A long review cut at a sentence or word boundary for the "worth knowing" quote. */
-function excerpt(text: string, max = 240): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
-  return stop > max * 0.5 ? cut.slice(0, stop + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
-}
-
 export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
@@ -294,7 +286,7 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
     window.posthog?.capture('review_photo_open', { product_id: reviews.productId });
   };
 
-  const hasWorth = s.concerns.length > 0 || s.critical;
+  const hasWorth = s.concerns.length > 0 || s.downsides.length > 0;
   const label = 'text-xs font-bold uppercase tracking-wide';
 
   return (
@@ -390,18 +382,18 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
                     <p className="mt-2 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{c.concernNote}</p>
                   </>
                 )}
-                {s.critical && (
-                  <figure className="mt-2">
+                {s.downsides.map((d) => (
+                  <figure key={d.review.id} className={s.concerns.length ? 'mt-3' : 'mt-2.5'}>
                     <blockquote className="text-sm leading-relaxed" style={{ color: 'var(--shopli-navy)' }}>
-                      “{excerpt(s.critical.text)}”
+                      “{d.text}”
                     </blockquote>
-                    <figcaption className="mt-1.5 text-xs flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--shopli-warm-gray)' }}>
-                      {c.critical}
-                      <Stars n={s.critical.stars} />
-                      {s.critical.country && <span>{FLAGS[s.critical.country] || ''} {s.critical.country}</span>}
+                    <figcaption className="mt-1 text-xs flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--shopli-warm-gray)' }}>
+                      {c.downsideFrom}
+                      <Stars n={d.review.stars} />
+                      {d.review.country && <span>{FLAGS[d.review.country] || ''} {d.review.country}</span>}
                     </figcaption>
                   </figure>
-                )}
+                ))}
                 {s.fit && (
                   <div className={hasWorth ? 'mt-3' : 'mt-2.5'}>
                     <div className="text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>{c.fit}</div>

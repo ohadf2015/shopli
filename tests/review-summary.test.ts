@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseFeedback, type BuyerReview, type ProductReviews } from '../lib/reviews';
-import { isGenericTag, summarizeReviews, variantLabel } from '../lib/review-summary';
+import { findDownsides, isGenericTag, summarizeReviews, variantLabel } from '../lib/review-summary';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '..', '..', 'tests', 'fixtures', 'aliexpress-feedback.json'), 'utf8'));
 
@@ -41,9 +41,10 @@ test('the recorded response gives buyer-picked praise without the delivery and f
     [['good sound', 80], ['good value for price', 60], ['good sound quality', 39]]
   );
   assert.deepEqual(s.concerns, []);
-  // No complaint tag, so the lowest-rated written review says what to watch for.
-  assert.equal(s.critical?.stars, 4);
-  assert.match(s.critical!.text, /buzzing/);
+  // No complaint tag, so a buyer's own sentence about a drawback says what to watch for.
+  assert.equal(s.downsides.length, 2);
+  assert.match(s.downsides[0].text, /Touch sensitivity is a little much/);
+  assert.match(s.downsides[1].text, /^The case is smaller than expected but overall it is a great buy\.$/);
   assert.deepEqual(s.topVariant, { label: 'Color: LP40 white', count: 3, of: 3 });
   assert.equal(s.withPhotos, 1);
 });
@@ -56,11 +57,13 @@ test('complaint tags replace the quoted review in "worth knowing"', () => {
         { id: '2', text: 'warm', count: 90, positive: true },
         { id: '3', text: 'slow delivery', count: 50, positive: false },
       ],
-      reviews: [review({ stars: 3, text: 'The sleeves are short for me and the zip feels cheap after a week.' })],
+      reviews: [review({ stars: 3, text: 'The sleeves are short for me. Unfortunately the zip feels cheap after a week.' })],
     })
   );
   assert.deepEqual(s.concerns, [{ text: 'Runs small', count: 30 }]);
-  assert.equal(s.critical, null);
+  // With a complaint tag shown, one quote backs it up.
+  assert.equal(s.downsides.length, 1);
+  assert.match(s.downsides[0].text, /zip feels cheap/i);
   assert.deepEqual(s.praise, [{ text: 'warm', count: 90 }]);
 });
 
@@ -86,7 +89,34 @@ test('variant labels drop where the parcel ships from', () => {
   assert.equal(variantLabel('Emitting Color:12 in 1 Projector Plug Type:USB Plug Ships From:spain'), 'Emitting Color: 12 in 1 Projector Plug Type: USB Plug');
 });
 
-test('only five-star reviews leave no quote, and a one-liner is not quoted', () => {
-  const s = summarizeReviews(base({ reviews: [review({}), review({ stars: 3, text: 'meh' })] }));
-  assert.equal(s.critical, null);
+test('praise is never quoted as a downside, whatever the stars', () => {
+  const praise = [
+    "The equipment arrived correctly, it does what it promises, it's a basic headset but due to the promotion and the price I paid, it was well worth it.",
+    'I was skeptical at first but the sound is clear and the bass is strong.',
+    'Cheap but good, would buy again for my kids.',
+    'meh',
+  ];
+  assert.deepEqual(findDownsides(praise.map((text) => review({ stars: 4, text }))), []);
+});
+
+test('a drawback a happy buyer names is found inside a long review', () => {
+  const [d] = findDownsides([
+    review({
+      stars: 5,
+      text: "The audio is great and it effectively mutes out noise. The battery lasts a long time. The only issue is that it bothers me at the top of my ear, but I think that depends on the person. Overall, it's a very good headset.",
+    }),
+  ]);
+  assert.equal(d.text, 'The only issue is that it bothers me at the top of my ear, but I think that depends on the person.');
+});
+
+test('drawbacks are found in the other page languages, and delivery gripes are not product drawbacks', () => {
+  const texts = [
+    'Le son est bon mais le boîtier est un peu fragile.',
+    'Leider hält der Akku nur zwei Stunden.',
+    'Звук хороший, но кейс немного великоват.',
+    'הסאונד טוב אבל הקופסה קצת גדולה.',
+    'Unfortunately the delivery took a month.',
+  ];
+  const found = findDownsides(texts.map((text) => review({ text })), 10).map((d) => d.text);
+  assert.deepEqual(found.sort(), texts.slice(0, 4).sort());
 });
