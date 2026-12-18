@@ -143,6 +143,12 @@ export async function getPriceHistory(
 export const WATCH_NEW_PER_DAY = 300;
 /** The same for pages assistants sent visitors to, counted apart so neither crowds out the other. Bounded too: anyone can fake the source tag. */
 export const WATCH_LANDED_PER_DAY = 300;
+/** Listings /api/cron/catalogue-seeds adds, all regions together. */
+export const WATCH_SEEDED_PER_DAY = 140;
+
+/** Who put a product on the daily record: an assistant's visitor, the catalogue seeds, or (null) a search or price check. */
+export type WatchVia = 'landing' | 'seed' | null;
+const dailyCap = (via: WatchVia) => (via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : WATCH_NEW_PER_DAY);
 
 let watchEnsured = false;
 async function ensureWatchedTable(sql: any): Promise<boolean> {
@@ -174,7 +180,7 @@ export async function watchProduct(
   region: string,
   product: { id: string; volume?: number; price?: number },
   src: 'search' | 'id' = 'id',
-  via: 'landing' | null = null
+  via: WatchVia = null
 ): Promise<boolean> {
   const sql = db();
   if (!sql || !(await ensureWatchedTable(sql))) return false;
@@ -183,7 +189,7 @@ export async function watchProduct(
       INSERT INTO watched_products (product_id, region, via)
       SELECT ${product.id}, ${region}, ${via}::text
       WHERE EXISTS (SELECT 1 FROM watched_products WHERE product_id = ${product.id} AND region = ${region})
-         OR (SELECT count(*) FROM watched_products WHERE added_on = CURRENT_DATE AND via IS NOT DISTINCT FROM ${via}::text) < ${via ? WATCH_LANDED_PER_DAY : WATCH_NEW_PER_DAY}::int
+         OR (SELECT count(*) FROM watched_products WHERE added_on = CURRENT_DATE AND via IS NOT DISTINCT FROM ${via}::text) < ${dailyCap(via)}::int
       ON CONFLICT (product_id, region) DO UPDATE SET checks = watched_products.checks + 1
       RETURNING product_id`;
     if (!rows.length) return false;
