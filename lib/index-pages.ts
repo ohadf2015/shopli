@@ -99,7 +99,9 @@ export async function listIndexableProductPages(
         ORDER BY f.volume DESC
         LIMIT ${limit}`,
       sql`
-        SELECT c.product_id, c.region, c.body, c.saved_at, COALESCE(h.readings, 0)::int AS readings, h.changed_on
+        SELECT c.product_id, c.region, c.saved_at, COALESCE(h.readings, 0)::int AS readings, h.changed_on,
+               jsonb_build_object('title', c.body->'title', 'originalTitle', c.body->'originalTitle', 'price', c.body->'price',
+                                  'rating', c.body->'rating', 'volume', c.body->'volume', 'imageUrl', c.body->'imageUrl') AS body
         FROM product_copies c
         JOIN watched_products w ON w.product_id = c.product_id AND w.region = c.region
         LEFT JOIN (
@@ -117,7 +119,7 @@ export async function listIndexableProductPages(
         ) h ON h.product_id = c.product_id AND h.region = c.region
         WHERE c.saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
         ORDER BY w.checks DESC, c.saved_at DESC
-        LIMIT 2000`,
+        LIMIT ${limit}`,
     ]);
 
     type Row = IndexRow & { seenOn: string; demand: boolean };
