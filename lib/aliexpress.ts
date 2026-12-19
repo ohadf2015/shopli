@@ -5,6 +5,7 @@ import { answeredWithout, cacheKey, missKey, readApiCache, writeApiCache, writeA
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
 import { isCheckedCode } from './coupons';
+import { joinLookups, OFFERS_PER_CALL } from './join-lookups';
 import { keepLinkable, keepLinkableWithin } from './linkable';
 import { dropPriceOutliers, keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
 
@@ -108,6 +109,9 @@ function refreshBehind(key: string, refresh: () => Promise<unknown>): void {
   waitUntil(refresh().catch(() => undefined).finally(() => refreshing.delete(key)));
 }
 
+// A shared call that fails leaves a whole row of cards unpriced, so it gets one more try.
+const lookUpOne = joinLookups((params) => callApiLive(params, params.product_ids.includes(',') ? 3 : 2));
+
 async function callApi(params: Record<string, string>, attempts = 2, beforeLive?: (key: string) => Promise<any>): Promise<any> {
   // An empty tracking id is not sent at all, rather than signed as "".
   if (params.tracking_id === '') {
@@ -117,7 +121,8 @@ async function callApi(params: Record<string, string>, attempts = 2, beforeLive?
   const key = cacheKey(params);
   const stored = key ? await readApiCache(key, params.method) : null;
   const refresh = async () => {
-    const data = await callApiLive(params, attempts);
+    const oneProduct = params.method === 'aliexpress.affiliate.productdetail.get' && /^\d+$/.test(params.product_ids || '');
+    const data = await (oneProduct ? lookUpOne(params) : callApiLive(params, attempts));
     if (key) await writeApiCache(key, params.method, data);
     return data;
   };
@@ -495,7 +500,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
       if (!list.length) return list;
       const local = new Map<string, SearchProduct>();
       const kept = await keepLinkable(list, async (ids) => {
-        const found = await getProductsByIds(ids, region);
+        const found = await getProductsByIds(ids, region, { throwOnFailure: true });
         for (const f of found) local.set(f.id, f);
         return found;
       });
@@ -509,7 +514,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
 }
 
 export function withProductPageOffers<T extends SearchProduct>(products: T[], region: string, capMs?: number): Promise<T[]> {
-  const lookup = (ids: string[]) => getProductsByIds(ids, region, { offerOnly: true });
+  const lookup = (ids: string[]) => getProductsByIds(ids, region, { offerOnly: true, throwOnFailure: true });
   return capMs ? keepLinkableWithin(products, lookup, capMs) : keepLinkable(products, lookup);
 }
 
@@ -675,8 +680,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   return [];
 }
 
-/** Ids per call in the price refresh. */
-export const OFFERS_PER_CALL = 20;
+export { OFFERS_PER_CALL };
 
 /**
  * Current offers for the price refresh: no promotion links, no stored answers read or written.
