@@ -15,7 +15,7 @@ import { collectionByline, guideCopy } from '../../../lib/collection-content';
 import { headlineListing } from '../../../lib/compare-pick';
 import { COMPARE_SIDES, fitsSide } from '../../../lib/compare-sides';
 import { productImage } from '../../../lib/img';
-import { articleJsonLd, breadcrumbJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
+import { articleJsonLd, breadcrumbJsonLd, isEnglishCopy, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 import { outHref } from '../../../lib/out-link';
 
@@ -95,6 +95,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
         description={description}
         ogType="article"
         noindex={deadLanding || listingGone}
+        hideFromGoogle={isEnglishCopy(`/${region}/compare/`) && (!c.listings || !!c.listings.eu)}
         hreflang={c.listings ? Object.keys(c.listings) : undefined}
         jsonLd={structuredData}
       />

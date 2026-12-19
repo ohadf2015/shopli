@@ -18,6 +18,7 @@ import {
   howToFaqEn,
   type ImportBand,
   type MarketplaceHowToId,
+  GOOGLE_HOW_TO,
 } from '../lib/landed-guide';
 
 const VAT_PCT = Math.round(IL_VAT_RATE * 100);
@@ -58,6 +59,7 @@ export default function MarketplaceHowTo({ marketplace }: { marketplace: Marketp
         path={spec.path}
         canonical={`${SITE_URL}${spec.path}`}
         hreflang={false}
+        hideFromGoogle={spec.id !== GOOGLE_HOW_TO}
         title={`${store} to Israel: taxes and the real cost | Shopli`}
         description={`${article} ${store} order under $${FREE} reaches Israel with no VAT or customs. From $${FREE} to $${CEILING} you pay ${VAT_PCT}% VAT. See worked examples in shekels.`}
         jsonLd={faqJsonLd(faq)}

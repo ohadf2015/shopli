@@ -151,7 +151,7 @@ export type WatchVia = 'landing' | 'seed' | null;
 const dailyCap = (via: WatchVia) => (via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : WATCH_NEW_PER_DAY);
 
 let watchEnsured = false;
-async function ensureWatchedTable(sql: any): Promise<boolean> {
+export async function ensureWatchedTable(sql: any): Promise<boolean> {
   if (watchEnsured) return true;
   try {
     await sql`

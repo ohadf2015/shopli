@@ -84,6 +84,8 @@ export interface Family {
   siblings: IndexRow[];
   /** Daily price readings per region that still lists this product, itself included. */
   regions?: RegionReadings[];
+  /** How often people asked for this product, over all regions. */
+  asked?: number;
 }
 
 export interface RegionReadings {
@@ -215,21 +217,28 @@ export const toolPageIndexable = (slug: string): boolean => !TOOL_PAGES.includes
 
 /** Product page text exists in Hebrew and in English, so the other eight regions show one text with another price. */
 const textLanguage = (region: string) => (region === 'il' ? 'he' : 'en');
-const GOOGLE_REGION_ORDER = ['us', 'uk', 'eu', 'de', 'fr', 'es', 'it', 'ru', 'il'];
+const GOOGLE_REGION_ORDER = ['eu', 'us', 'uk', 'de', 'fr', 'es', 'it', 'ru', 'il'];
+/** A month of our own daily prices: history the seller's page does not show. */
+export const GOOGLE_MIN_READINGS = 28;
+/** Visits from assistants, price checks and buy clicks, over all regions. */
+export const GOOGLE_MIN_ASKED = 3;
+/** The day these rules last changed. The sitemap gives it to hidden pages so Google comes back and reads the tag. */
+export const GOOGLE_RULES_SINCE = '2026-12-19';
 
 /**
  * Pages Google is told to skip while Bing and the AI assistants keep them. Google judges the site
- * as a whole, and the same product repeated per region reads as copies. Google gets a product once
- * per text language, in the region with the most readings, and only with enough readings for the
- * page to say something of its own. An unread family or region list changes nothing.
+ * as a whole, and thousands of listings that mostly repeat the seller's text read as a copied shop.
+ * Google gets a product once per text language, in a fixed region order so the choice never flips
+ * from day to day, and only with a month of our own prices and people who asked for it. An unread
+ * family or region list changes nothing.
  */
-export function hideProductFromGoogle(region: string, readings: number, regions: RegionReadings[] | undefined): boolean {
-  if (!regions) return false;
-  if (readings < SITEMAP_MIN_READINGS) return true;
-  const best = regions
-    .filter((r) => textLanguage(r.region) === textLanguage(region) && r.readings >= SITEMAP_MIN_READINGS)
-    .sort((a, b) => b.readings - a.readings || GOOGLE_REGION_ORDER.indexOf(a.region) - GOOGLE_REGION_ORDER.indexOf(b.region))[0];
-  return !!best && best.region !== region;
+export function hideProductFromGoogle(region: string, regions: RegionReadings[] | undefined, asked: number | undefined): boolean {
+  if (!regions || asked === undefined) return false;
+  if (asked < GOOGLE_MIN_ASKED) return true;
+  const shown = regions
+    .filter((r) => textLanguage(r.region) === textLanguage(region) && r.readings >= GOOGLE_MIN_READINGS)
+    .sort((a, b) => GOOGLE_REGION_ORDER.indexOf(a.region) - GOOGLE_REGION_ORDER.indexOf(b.region))[0];
+  return shown?.region !== region;
 }
 
 /** A collection is for Google only where its guide is written in the region's own language; the rest are product grids. */
