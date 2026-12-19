@@ -72,12 +72,12 @@ test('card price checks remember a gone listing; the product page still asks, an
       'a timeout on the second call': (m) => { if (m !== DETAIL) throw new DOMException('timed out', 'TimeoutError'); return EMPTY(m); },
     };
     let id = 10;
-    await Promise.all(Object.entries(unclear).map(async ([why, reply]) => {
+    for (const [why, reply] of Object.entries(unclear)) {
       const mine = String(id++);
       replies.set(mine, reply);
       assert.deepEqual(await check(mine, { offerOnly: true }), [], why);
       assert.equal(misses(), 1, `${why} is not remembered`);
-    }));
+    }
 
     replies.set('30', (m) => (m === DETAIL ? EMPTY(m) : UNRELATED(m)));
     assert.deepEqual(await check('30', { offerOnly: true }), []);

@@ -3,7 +3,7 @@ import { callAffiliateApi } from '../../../lib/aliexpress';
 import { authorized } from '../../../lib/admin-auth';
 
 /** Product reads only: nothing here can issue links or read orders. */
-const METHODS = /^aliexpress\.affiliate\.product(\.[a-z]+)*\.(get|query)$|^aliexpress\.affiliate\.productdetail\.get$/;
+const METHODS = /^aliexpress\.affiliate\.product(\.[a-z]+)*\.(get|query)$|^aliexpress\.affiliate\.(productdetail\.get|product\.smartmatch|promotion\.info\.get)$/;
 
 /** AliExpress's untouched answer to one product call, for checking our prices against the source. */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

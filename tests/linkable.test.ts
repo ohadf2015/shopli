@@ -21,6 +21,16 @@ test('looks up each id on its own, the way the product page does', async () => {
   assert.deepEqual(calls, [['1'], ['2'], ['3']]);
 });
 
+test('a failed lookup keeps its card, unchecked, while a gone product is dropped', async () => {
+  const lookup = async ([id]: string[]) => {
+    if (id === '2') throw new Error('rate limited');
+    return id === '3' ? [] : [{ id, price: 7 }];
+  };
+  const kept = await keepLinkable([card('1', 5), card('2', 6), card('3', 8)], lookup);
+  assert.deepEqual(kept.map((x) => [x.id, x.price]), [['1', 7], ['2', 6]]);
+  assert.equal(offersChecked(kept), false);
+});
+
 test('every lookup coming back empty is an outage, not a verdict: keeps all', async () => {
   const kept = await keepLinkable([p('1'), p('2')], async () => []);
   assert.deepEqual(kept.map((x) => x.id), ['1', '2']);
