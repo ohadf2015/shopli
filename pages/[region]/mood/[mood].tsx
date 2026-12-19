@@ -10,6 +10,7 @@ import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
 import { getMoodBoard, getMoodBoardsByTag, slotRules } from '../../../lib/moodboards';
 import { kitFacts, kitSummary, moodTitle, pickReason, reasonLine } from '../../../lib/mood-facts';
+import { collectionByline } from '../../../lib/collection-content';
 import { relatedForMood } from '../../../lib/related-content';
 import { collectionLinks } from '../../../lib/related-links';
 import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
@@ -36,6 +37,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
   const relatedBoards = related?.filter((r: any) => r.slug !== board?.slug)?.slice(0, 3) || [];
   const pageUrl = `${SITE_URL}/${region}/mood/${board.slug}`;
   const name = get(board.h1);
+  const byline = collectionByline(board.published, lang);
   const facts = kitFacts(itemGroups || []);
   const title = `${facts ? moodTitle(name, textLang, facts, money) : get(board.metaTitle)} | ${rtl ? 'שופלי' : 'Shopli'}`;
   const pdpUrl = (p: Product) => `${SITE_URL}/${region}/product/${encodeURIComponent(p.id)}`;
@@ -55,7 +57,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
       { name: ui.home, url: `${SITE_URL}/${region}` },
       { name, url: pageUrl },
     ]),
-    articleJsonLd({ headline: name, description: get(board.metaDesc), url: pageUrl }),
+    articleJsonLd({ headline: name, description: get(board.metaDesc), url: pageUrl, datePublished: board.published }),
   ];
   if (leads.length > 0) {
     structuredData.push(
@@ -104,6 +106,9 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
           <h1 className="text-2xl md:text-4xl font-extrabold leading-tight mb-3" style={{ color: 'var(--shopli-navy)' }}>
             {name}
           </h1>
+          <p className="text-sm font-semibold mb-3" style={{ color: 'var(--shopli-warm-gray)' }}>
+            <time dateTime={byline.iso}>{byline.text}</time>
+          </p>
           <p className="max-w-2xl text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
             {get(board.intro)}
           </p>

@@ -30,3 +30,11 @@ test('comparison articles share one real ISO publish date', async () => {
   assert.match(COMPARISON_PUBLISHED, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(!Number.isNaN(Date.parse(COMPARISON_PUBLISHED)));
 });
+
+test('every mood board carries a real ISO publish date', async () => {
+  const { MOOD_BOARDS } = await import('../lib/moodboards');
+  for (const [slug, b] of Object.entries(MOOD_BOARDS)) {
+    assert.match(b.published, /^\d{4}-\d{2}-\d{2}$/, slug);
+    assert.ok(!Number.isNaN(Date.parse(b.published)), slug);
+  }
+});

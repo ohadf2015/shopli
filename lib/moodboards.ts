@@ -22,6 +22,8 @@ export interface MoodBoardItem {
 
 export interface MoodBoard {
   slug: string;
+  /** Day the board first went live, YYYY-MM-DD. */
+  published: string;
   metaTitle: Record<string, string>;
   metaDesc: Record<string, string>;
   h1: Record<string, string>;
@@ -75,6 +77,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 // ====== PURIM / COSTUMES ======
   'jack-sparrow': {
     slug: 'jack-sparrow',
+    published: '2026-07-12',
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'The Complete Jack Sparrow Costume: Pirate Cosplay', he: 'תחפושת ג\'ק ספארו המלאה: קוספליי שודד ים' },
     metaDesc: { en: 'Every item you need for an authentic Jack Sparrow look: tricorn hat, pirate shirt, compass necklace, wig, boots & sword. Complete cosplay guide.', he: 'כל מה שצריך למראה ג\'ק ספארו אותנטי: כובע משולש, חולצת פיראט, שרשרת מצפן, פאה, מגפיים וחרב. מדריך קוספליי מלא.' },
@@ -93,6 +96,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'sushi-night': {
     slug: 'sushi-night',
+    published: '2026-07-12',
     cats: ['home', 'food'],
     metaTitle: { en: 'DIY Sushi Night Kit: Make Restaurant-Quality Sushi at Home', he: 'ערכת סושי ביתית: להכין סושי ברמה של מסעדה' },
     metaDesc: { en: 'Everything for a sushi night at home: sushi maker, rice paddle, soy sauce dish, chopsticks, bamboo mat & nori seaweed.', he: 'כל מה שצריך לערב סושי ביתי: מכונת סושי, מצקת אורז, צלוחית סויה, מקלות אכילה, מחצלת במבוק ואצות נורי.' },
@@ -114,6 +118,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'mechanical-keyboard': {
     slug: 'mechanical-keyboard',
+    published: '2026-07-12',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Custom Mechanical Keyboard Setup: Build Your Dream Typing Experience', he: 'מקלדת מכאנית מותאמת אישית' },
     metaDesc: { en: 'Complete custom keyboard setup: hot-swap keyboard, PBT keycaps, artisan keycap, coiled cable, wrist rest & switch puller.', he: 'מקלדת מכאנית מותאמת אישית: מקלדת hot-swap, כפתורי PBT, כבל מפותל, משענת יד ומוציא סוויצ\'ים.' },
@@ -132,6 +137,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'study-corner': {
     slug: 'study-corner',
+    published: '2026-07-12',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Aesthetic Study Corner: Build a Focused Workspace', he: 'פינת לימוד אסתטית: מרחב למידה ממוקד' },
     metaDesc: { en: 'Everything for a distraction-free study space: desk lamp, cork board, storage caddy, desk mat, timer & plant.', he: 'כל מה שצריך לפינת לימוד: מנורת שולחן, לוח שעם, מארגן, משטח שולחן, טיימר ועציץ.' },
@@ -150,6 +156,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'beach-day': {
     slug: 'beach-day',
+    published: '2026-07-12',
     cats: ['sports', 'home', 'consumer', 'phones', 'luggage', 'apparel', 'beauty', 'women', 'men', 'toys', 'novelty', 'mother'],
     metaTitle: { en: 'Beach Day Essentials: Stress-Free Beach Kit', he: 'ערכת יום חוף מושלמת' },
     metaDesc: { en: 'Everything for the perfect beach day: waterproof phone pouch, beach mat, cooler bag, float, hat, and speaker.', he: 'כל מה שצריך ליום חוף מושלם: שקית פלאפון אטומה, מזרן חוף, צידנית, מתנפח, כובע ורמקול.' },
@@ -171,6 +178,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'home-bar': {
     slug: 'home-bar',
+    published: '2026-07-12',
     cats: ['home', 'food'],
     metaTitle: { en: 'Home Bar Starter Kit: Mix Cocktails Like a Bartender', he: 'בר ביתי למתחילים: להכין קוקטיילים כמו ברמן' },
     metaDesc: { en: 'Complete bar setup: shaker set, jigger, muddler, strainer, cocktail glasses, ice molds & garnish tools.', he: 'ערכת בר שלמה: שייקר, מידות, מודלר, מסנן, כוסות קוקטייל, תבניות קרח וכלי קישוט.' },
@@ -189,6 +197,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'morning-routine': {
     slug: 'morning-routine',
+    published: '2026-07-12',
     cats: ['consumer', 'home', 'office', 'sports', 'beauty', 'phones', 'lights'],
     metaTitle: { en: 'Perfect Morning Routine Kit: Start Your Day Right', he: 'ערכת בוקר מושלמת: להתחיל את היום נכון' },
     metaDesc: { en: 'Everything for a calm, productive morning: smart alarm clock, French press, gratitude journal, yoga mat, water bottle, and diffuser.', he: 'כל מה שצריך לבוקר רגוע ופרודוקטיבי: שעון מעורר חכם, פרנץ\' פרס, יומן הכרת תודה, מזרן יוגה, בקבוק מים ומפזר.' },
@@ -207,6 +216,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'camping-coffee': {
     slug: 'camping-coffee',
+    published: '2026-07-12',
     cats: ['sports', 'home'],
     metaTitle: { en: 'Camping Coffee Kit: Brew in the Wild', he: 'ערכת קפה לקמפינג: קפה בשטח' },
     metaDesc: { en: 'Everything for great coffee while camping: portable espresso maker, camping stove, folding mug, coffee grinder, and aeropress.', he: 'כל מה שצריך לקפה מעולה בקמפינג: מכונת אספרסו ניידת, כיריים מתקפלות, ספל, מטחנה ואירופרס.' },
@@ -225,6 +235,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
   // ====== MORE COSTUME PAGES ======
   'queen-esther': {
     slug: 'queen-esther',
+    published: '2026-07-12',
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Queen Esther Costume: Royal Purim Look', he: 'תחפושת אסתר המלכה: מראה מלכותי לפורים' },
     metaDesc: { en: 'Complete Queen Esther costume: royal dress, crown, jewelry, scepter, and cape. Perfect for Purim celebrations.', he: 'תחפושת אסתר המלכה המלאה: שמלה מלכותית, כתר, תכשיטים, שרביט וגלימה. מושלם לחג פורים.' },
@@ -242,6 +253,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'pikachu': {
     slug: 'pikachu',
+    published: '2026-07-12',
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Pikachu Costume: Cutest Pokemon Cosplay', he: 'תחפושת פיקאצ\'ו: הקוספליי הכי חמוד לפורים' },
     metaDesc: { en: 'Everything for a perfect Pikachu costume: onesie, hat with ears, cheek stickers, tail, gloves and Pokéball prop.', he: 'כל מה שצריך לתחפושת פיקאצ\'ו מושלמת: סרבל, כובע עם אוזניים, מדבקות לחיים, זנב, כפפות וכדור פוקימון.' },
@@ -260,6 +272,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'japandi-office': {
     slug: 'japandi-office',
+    published: '2026-07-12',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Japandi Home Office: Minimalist Workspace', he: 'משרד ביתי בסגנון יפנדי: מרחב עבודה מינימליסטי' },
     metaDesc: { en: 'Design a serene Japandi workspace: bamboo desk organizer, wooden monitor stand, paper lamp, ceramic planter, linen cushion & minimalist clock.', he: 'לעצב חלל עבודה יפנדי שליו: מארגן שולחן במבוק, מעמד צג מעץ, מנורת נייר, עציץ קרמי, כרית פשתן ושעון מינימליסטי.' },
@@ -281,6 +294,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'gamer-den': {
     slug: 'gamer-den',
+    published: '2026-07-12',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Ultimate Gamer Den: RGB Gaming Setup', he: 'פינת גיימינג אולטימטיבית: עמדת משחק RGB' },
     metaDesc: { en: 'Build the ultimate gaming setup: RGB LED strips, gaming chair, XL mouse pad, monitor stand, cable sleeve, and desk shelf.', he: 'בנו את עמדת המשחק האולטימטיבית: פסי RGB, כיסא גיימינג, משטח עכבר ענק, מעמד צג, ארגון כבלים ומדף שולחן.' },
@@ -299,6 +313,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'boho-bedroom': {
     slug: 'boho-bedroom',
+    published: '2026-07-12',
     cats: ['home', 'lights', 'furniture', 'mother', 'toys', 'office'],
     metaTitle: { en: 'Boho Bedroom Makeover: Cozy Aesthetic', he: 'עיצוב חדר בוהו: אווירה נעימה' },
     metaDesc: { en: 'Transform your bedroom with boho style: macrame wall hanging, tassel blanket, woven rug, fairy lights, floor cushion & dream catcher.', he: 'לשדרג את חדר השינה בסגנון בוהו: תליית מקרמה, שמיכת ציציות, שטיח ארוג, אורות פיות, כרית רצפה ולוכד חלומות.' },
@@ -317,6 +332,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'scandinavian-reading-nook': {
     slug: 'scandinavian-reading-nook',
+    published: '2026-07-12',
     cats: ['home', 'lights', 'furniture', 'mother', 'toys', 'office'],
     metaTitle: { en: 'Scandinavian Reading Nook: Cozy Corner', he: 'פינת קריאה סקנדינבית: פינה נעימה' },
     metaDesc: { en: 'Create a hygge reading corner: floor lamp, armchair, blanket, side table, book stand, and candle holder set.', he: 'יצירת פינת קריאה נעימה בסגנון הייגה: מנורת רצפה, כורסה, שמיכה, שולחן צד, מעמד ספרים וסט פמוטים.' },
@@ -335,6 +351,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'indoor-jungle': {
     slug: 'indoor-jungle',
+    published: '2026-07-12',
     cats: ['home', 'lights', 'furniture', 'mother', 'toys', 'office'],
     metaTitle: { en: 'Indoor Jungle Room: Home Plant Corner', he: 'ג\'ונגל ביתי: פינת צמחים' },
     metaDesc: { en: 'Build an indoor jungle: macrame plant hangers, shelf, watering can, mister, ceramic pots, and grow light.', he: 'לבנות ג\'ונגל ביתי: תליוני צמחים מקרמה, מדף, מזלף, מרסס, עציצים קרמיים ונורת גידול.' },
@@ -355,6 +372,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'spiderman': {
     slug: 'spiderman',
+    published: '2026-07-12',
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Spider-Man Costume: Complete Superhero Look', he: 'תחפושת ספיידרמן: מראה גיבור על שלם' },
     metaDesc: { en: 'Every piece for an amazing Spider-Man costume: bodysuit, mask, web shooters, lens frames, gloves, and shoe covers.', he: 'כל חלק לתחפושת ספיידרמן מדהימה: חליפה, מסכה, מטילי קורים, עדשות, כפפות וכיסויי נעליים.' },
@@ -371,6 +389,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'wonder-woman': {
     slug: 'wonder-woman',
+    published: '2026-07-12',
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Wonder Woman Costume: Amazon Warrior Look', he: 'תחפושת וונדר וומן: מראה לוחמת אמזונות' },
     metaDesc: { en: 'Complete Wonder Woman cosplay: bodice armor, skirt, tiara, bracelets, lasso, boots and sword.', he: 'קוספליי וונדר וומן מלא: שריון גוף, חצאית, נזר, צמידים, לאסו, מגפיים וחרב.' },
@@ -389,6 +408,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'ninja-turtle': {
     slug: 'ninja-turtle',
+    published: '2026-07-12',
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Ninja Turtle Costume: Heroes in a Half Shell', he: 'תחפושת צבי נינג\'ה: גיבורי חצי קליפה' },
     metaDesc: { en: 'Build a Teenage Mutant Ninja Turtle costume: shell, mask, eye bandana, knee pads, weapon set and green bodysuit.', he: 'לבנות תחפושת צבי נינג\'ה: שריון גב, מסכה, בנדנה, מגני ברכיים, סט נשקים וחליפה ירוקה.' },
@@ -409,6 +429,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'superman': {
     slug: 'superman',
+    published: '2026-07-12',
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Superman Costume: Classic Man of Steel', he: 'תחפושת סופרמן: איש הפלדה הקלאסי' },
     metaDesc: { en: 'Complete Superman costume: bodysuit, cape, chest emblem, boots, belt and cuffs. The iconic look.', he: 'תחפושת סופרמן מלאה: חליפה, גלימה, סמל חזה, מגפיים, חגורה וצמידים. המראה האייקוני.' },
@@ -428,6 +449,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'digital-nomad': {
     slug: 'digital-nomad',
+    published: '2026-07-12',
     cats: ['consumer', 'phones', 'computer', 'luggage', 'home', 'office'],
     metaTitle: { en: 'Digital Nomad Kit: Remote Work Anywhere', he: 'ערכת נווד דיגיטלי: לעבוד מרחוק מכל מקום' },
     metaDesc: { en: 'Everything a digital nomad needs: universal adapter, power bank, laptop stand, packing cubes, cable organizer, and travel mouse.', he: 'כל מה שנווד דיגיטלי צריך: מתאם אוניברסלי, בנק כוח, מעמד למחשב, קוביות אריזה, מארגן כבלים ועכבר נייד.' },
@@ -446,6 +468,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'streaming-setup': {
     slug: 'streaming-setup',
+    published: '2026-07-12',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Game Streaming Setup: Go Live', he: 'עמדת סטרימינג: לשדר בשידור חי' },
     metaDesc: { en: 'Everything to start streaming: ring light, USB mic, phone tripod, RGB strip, capture card, and streaming chat display.', he: 'כל מה שצריך כדי להתחיל לשדר: תאורת טבעת, מיקרופון USB, חצובה לפלאפון, פס RGB, כרטיס לכידה ותצוגת צ\'אט.' },
@@ -464,6 +487,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'dessert-baking': {
     slug: 'dessert-baking',
+    published: '2026-07-12',
     cats: ['home', 'food'],
     metaTitle: { en: 'Dessert Baking Kit: Bake Like a Pro', he: 'ערכת אפיית קינוחים: לאפות כמו מקצוען' },
     metaDesc: { en: 'Every baking tool you need: mixing bowls, hand mixer, measuring cups, piping set, silicone mat and cooling rack.', he: 'כל כלי האפייה שצריך: קערות ערבוב, מיקסר ידני, כוסות מדידה, צנרת, משטח סיליקון ורשת קירור.' },
@@ -482,6 +506,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'jewelry-making': {
     slug: 'jewelry-making',
+    published: '2026-07-12',
     cats: ['jewelry', 'tools', 'home', 'office', 'beads'],
     metaTitle: { en: 'Jewelry Making Starter Kit: Design Your Own', he: 'ערכת תכשיטנות: לעצב תכשיטים משלך' },
     metaDesc: { en: 'Complete jewelry making kit: pliers set, bead organizer, wire, findings, charms and mat. Start your handmade jewelry hobby.', he: 'ערכת תכשיטנות מלאה: סט צבתות, מארגן חרוזים, חוט, מחברים, תליונים ומשטח. התחילו את תחביב התכשיטים בעבודת יד.' },
@@ -501,6 +526,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'home-gym-pro': {
     slug: 'home-gym-pro',
+    published: '2026-07-12',
     cats: ['sports'],
     metaTitle: { en: 'Home Gym Pro: Serious Workout Setup', he: 'חדר כושר ביתי מקצועי: מתקדם' },
     metaDesc: { en: 'Level up your home gym: adjustable dumbbells, pull-up bar, battle ropes, ab roller, foam roller, and jump rope pro.', he: 'לשדרג את חדר הכושר הביתי: משקולות מתכווננות, מוט מתח, חבלי קרב, גלגל בטן, רולר וחבל קפיצה מקצועי.' },
@@ -521,6 +547,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'kitchen-makeover': {
     slug: 'kitchen-makeover',
+    published: '2026-07-12',
     cats: ['home', 'food'],
     metaTitle: { en: 'Kitchen Makeover: Functional & Beautiful', he: 'מהפך מטבח: פונקציונלי ויפה' },
     metaDesc: { en: 'Upgrade your kitchen: magnetic knife strip, spice jars, utensil crock, cutting board, countertop organizer & dish rack.', he: 'לשדרג את המטבח: פס מגנטי לסכינים, צנצנות תבלינים, כלי כפות, קרש חיתוך, מארגן משטח ומתקן ייבוש.' },
@@ -539,6 +566,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'nursery-room': {
     slug: 'nursery-room',
+    published: '2026-07-12',
     cats: ['home', 'lights', 'furniture', 'mother', 'toys', 'office', 'consumer', 'beauty'],
     metaTitle: { en: 'Nursery Room Setup: Sweet Baby Space', he: 'עיצוב חדר תינוקות: חלל מתוק לקטנטנים' },
     metaDesc: { en: 'Everything for a cozy nursery: crib mobile, night light, sound machine, storage baskets, changing caddy & wall decals.', he: 'כל מה שצריך לחדר תינוקות נעים: מובייל לעריסה, מנורת לילה, מכונת צליל, סלי אחסון, תיק החתלה ומדבקות קיר.' },
@@ -560,6 +588,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'craft-room': {
     slug: 'craft-room',
+    published: '2026-07-12',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Craft Room Organization: Creative Studio', he: 'חדר יצירה מאורגן: סטודיו יצירתי' },
     metaDesc: { en: 'Organize your craft space: pegboard wall, thread organizer, ribbon dispenser, paper storage, label maker & rolling cart.', he: 'לארגן את חדר היצירה: לוח תלייה מנוקב, מארגן חוטים, מתקן סרטים, אחסון נייר, מכונת תוויות ועגלה ניידת.' },
@@ -578,6 +607,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
 
   'back-to-school': {
     slug: 'back-to-school',
+    published: '2026-07-14',
     cats: ['office', 'luggage', 'home', 'sports', 'computer', 'mother', 'toys', 'consumer'],
     metaTitle: { en: 'Back to School Supplies', he: 'ציוד לבית הספר' },
     metaDesc: { en: 'Everything students need for the new school year: backpack, stationery, lunch box, calculator, and more.', he: 'כל מה שצריך לתלמידים: תיק, כלי כתיבה, קופסת אוכל, מחשבון ועוד.' },
@@ -597,6 +627,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
   // ====== NEW: WIRELESS AUDIO SETUP ======
   'wireless-audio': {
     slug: 'wireless-audio',
+    published: '2026-07-15',
     cats: ['consumer', 'phones', 'computer', 'luggage', 'automobiles', 'home'],
     metaTitle: { en: 'Ultimate Wireless Audio Setup: Earbuds, Headphones & Speakers', he: 'מערך אודיו אלחוטי מושלם: אוזניות ורמקולים' },
     metaDesc: { en: 'Build the perfect wireless audio kit: TWS earbuds, over-ear headphones, bluetooth speaker, charging station, and carry case.', he: 'בנו ערכת אודיו אלחוטית מושלמת: אוזניות TWS, אוזניות קשת, רמקול בלוטוס, עמדת טעינה ונרתיק.' },
@@ -619,6 +650,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
   // ====== NEW: PHONE ACCESSORIES KIT ======
   'phone-accessories': {
     slug: 'phone-accessories',
+    published: '2026-07-15',
     cats: ['consumer', 'phones', 'computer', 'automobiles'],
     metaTitle: { en: 'Complete Phone Accessories Kit: Protect, Charge & Mount', he: 'ערכת אביזרים מלאה לטלפון: הגנה, טעינה והרכבה' },
     metaDesc: { en: 'Everything your phone needs: protective case, tempered glass, car mount, power bank, fast charger cable, pop socket & wireless charger.', he: 'כל מה שהטלפון צריך: כיסוי מגן, זכוכית מחוסמת, אוחז לרכב, בנק כוח, כבל טעינה מהיר, פופ סוקט ומטען אלחוטי.' },
@@ -642,6 +674,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
   // ====== NEW: SUMMER ESSENTIALS SURVIVAL KIT ======
   'summer-essentials': {
     slug: 'summer-essentials',
+    published: '2026-07-15',
     cats: ['sports', 'home', 'consumer', 'phones', 'luggage', 'apparel', 'beauty', 'women', 'men', 'toys', 'mother'],
     metaTitle: { en: 'Summer Essentials Survival Kit: Beat the Heat', he: 'ערכת הישרדות קיץ: לנצח את החום' },
     metaDesc: { en: 'Your complete summer survival kit: portable fan, cooling towel, insulated water bottle, UV umbrella, sunscreen, and beach bag.', he: 'ערכת ההישרדות השלמה לקיץ: מאוורר נייד, מגבת קירור, בקבוק מים מבודד, מטריית UV, קרם הגנה ותיק חוף.' },
@@ -662,6 +695,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
   },
   'budget-gaming-setup': {
     slug: 'budget-gaming-setup',
+    published: '2026-07-16',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Budget Gaming Setup: Mouse, Keyboard, Headset and More', he: 'עמדת גיימינג תקציבית' },
     metaDesc: { en: 'Everything you need for a complete gaming setup: mouse, keyboard, headset, mouse pad and mic, all from AliExpress.', he: 'כל מה שצריך לעמדת גיימינג שלמה: עכבר, מקלדת, אוזניות, משטח עכבר ומיקרופון, הכל מאליאקספרס.' },
@@ -681,6 +715,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
   },
   'minimalist-desk': {
     slug: 'minimalist-desk',
+    published: '2026-07-16',
     cats: ['computer', 'consumer', 'office', 'home', 'lights', 'furniture', 'phones', 'tools', 'electronic'],
     metaTitle: { en: 'Minimalist Desk Setup: Clean & Productive Workspace', he: 'שולחן עבודה מינימליסטי: מרחב עבודה נקי ופרודוקטיבי' },
     metaDesc: { en: 'Build a distraction-free minimalist desk: monitor arm, desk mat, cable tray, wooden pen holder, desk lamp, and plant.', he: 'בנו שולחן עבודה מינימליסטי נטול הסחות: זרוע מסך, משטח שולחן, תעלת כבלים, עפרון עץ, מנורת שולחן ועציץ.' },
@@ -701,6 +736,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
   },
   'pet-corner': {
     slug: 'pet-corner',
+    published: '2026-07-16',
     cats: ['pet', 'home'],
     metaTitle: { en: 'Pet Corner Setup: Complete Dog & Cat Station', he: 'פינת חיית מחמד: עמדה שלמה לכלב או חתול' },
     metaDesc: { en: 'Everything for a dedicated pet corner: bed, feeding station, toy storage, grooming station, water fountain, and mat.', he: 'כל מה שצריך לפינת חיית מחמד: מיטה, עמדת האכלה, אחסון צעצועים, עמדת טיפוח, מזרקת מים ומשטח.' },
