@@ -1,0 +1,80 @@
+{
+  "name": {
+    "message": "Shopli: historial de precios de AliExpress"
+  },
+  "description": {
+    "message": "Muestra en la página de AliExpress los precios que Shopli registró para el producto en los últimos 14 días."
+  },
+  "title": {
+    "message": "Historial de precios de Shopli"
+  },
+  "market": {
+    "message": "Zona de entrega: $1. Moneda: $2."
+  },
+  "flat": {
+    "message": "El precio apenas ha cambiado en los últimos 14 días."
+  },
+  "lowest": {
+    "message": "El último precio que registró Shopli es el más bajo de los últimos 14 días."
+  },
+  "highest": {
+    "message": "El último precio que registró Shopli es el más alto de los últimos 14 días."
+  },
+  "between": {
+    "message": "El último precio que registró Shopli está un $1 % por encima del más bajo de los últimos 14 días."
+  },
+  "few": {
+    "message": "Precios registrados en los últimos 14 días: $1. Son pocos para valorar el precio de hoy."
+  },
+  "none": {
+    "message": "Todavía no hay historial. Shopli no ha registrado ningún precio de este producto."
+  },
+  "older": {
+    "message": "Shopli no ha registrado este precio en los últimos 14 días, pero tiene precios anteriores."
+  },
+  "record": {
+    "message": "Registrar este precio a diario"
+  },
+  "recording": {
+    "message": "Shopli ya registra este precio. Vuelve en unos días para ver cómo cambia."
+  },
+  "full": {
+    "message": "Shopli no ha podido añadir este producto hoy. Inténtalo de nuevo mañana."
+  },
+  "missing": {
+    "message": "AliExpress no dio a Shopli ningún precio de este producto. País de entrega: $1."
+  },
+  "uncovered": {
+    "message": "Shopli no registra precios para este país de entrega: $1."
+  },
+  "failed": {
+    "message": "El historial de precios de Shopli no se ha cargado."
+  },
+  "retry": {
+    "message": "Reintentar"
+  },
+  "latestLabel": {
+    "message": "Último precio"
+  },
+  "lowestLabel": {
+    "message": "Más bajo"
+  },
+  "highestLabel": {
+    "message": "Más alto"
+  },
+  "link": {
+    "message": "Ver todos los precios registrados en Shopli"
+  },
+  "priceNote": {
+    "message": "La opción elegida, las ofertas para nuevos clientes, los cupones y el envío pueden cambiar el precio final."
+  },
+  "commission": {
+    "message": "Shopli puede recibir una comisión si compras con un enlace de su web."
+  },
+  "minimise": {
+    "message": "Minimizar"
+  },
+  "lang": {
+    "message": "es"
+  }
+}

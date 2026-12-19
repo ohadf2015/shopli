@@ -1,20 +1,43 @@
-import { getProductsByIds } from './aliexpress';
-import { getPriceHistory, watchProduct } from './trend-velocity';
+import { getProductsByIds, otherListingId } from './aliexpress';
+import { readPriceHistory, watchProduct } from './trend-velocity';
 import { priceCheck, type PriceCheckResult } from './agent';
+import type { PricePoint } from './verdict';
 
 function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([p, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
 
-/** `watch` adds the product to the daily record, `via` says when an assistant's visitor did; off for crawler-facing reads, where any id can arrive. */
-export function livePriceCheck(input: unknown, region: string, { watch = true, via = null }: { watch?: boolean; via?: 'landing' | null } = {}): Promise<PriceCheckResult> {
+/** One product, two listing numbers (US and everywhere else): the longer record wins. Null when a read failed and neither holds anything. */
+export function longerRecord(id: string, own: PricePoint[] | null, otherId: string | null, other: PricePoint[] | null): { id: string; points: PricePoint[] | null } {
+  if (otherId && other && other.length > (own?.length ?? 0)) return { id: otherId, points: other };
+  if (own?.length || (own && other)) return { id, points: own };
+  return { id, points: null };
+}
+
+interface LiveOptions {
+  /** Adds the product to the daily record. Off for crawler-facing reads, where any id can arrive, and for views nobody asked to record. */
+  watch?: boolean;
+  /** Says when an assistant's visitor added it. */
+  via?: 'landing' | null;
+  /** Also looks for the record under the product's other listing number. */
+  eitherNumber?: boolean;
+}
+
+export function livePriceCheck(input: unknown, region: string, { watch = true, via = null, eitherNumber = false }: LiveOptions = {}): Promise<PriceCheckResult> {
+  let recordId: string | null = null;
   return priceCheck(input, region, {
     getProduct: (id, r) => within(getProductsByIds([id], r).then((ps) => ps[0] || null).catch(() => null), 6000, null),
-    getHistory: (id, r) => within(getPriceHistory(id, r), 2000, []),
+    getHistory: async (id, r) => {
+      const read = (n: string) => within(readPriceHistory(n, r), 2000, null);
+      const otherId = eitherNumber ? otherListingId(id) : null;
+      const [own, other] = await Promise.all([read(id), otherId ? read(otherId) : []]);
+      const record = longerRecord(id, own, otherId, other);
+      recordId = record.id;
+      return record.points;
+    },
+    recordId: () => recordId,
     watch: watch
-      ? async (id, r, p) => {
-          await within(watchProduct(r, { id, volume: p.volume, price: p.price }, 'id', via), 2000, false);
-        }
+      ? (id, r, p) => within(watchProduct(r, { id, volume: p.volume, price: p.price }, 'id', via), 2000, false)
       : undefined,
   });
 }
