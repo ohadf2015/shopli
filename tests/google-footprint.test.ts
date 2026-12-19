@@ -1,25 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hideCollectionFromGoogle, hideProductFromGoogle } from '../lib/index-policy';
-import { getSeoHead } from '../lib/seo';
+import { GOOGLE_MIN_ASKED, GOOGLE_MIN_READINGS, hideCollectionFromGoogle, hideProductFromGoogle } from '../lib/index-policy';
+import { getSeoHead, isEnglishCopy } from '../lib/seo';
 
-const inAll = ['il', 'us', 'uk', 'eu', 'de', 'fr', 'es', 'it', 'ru'].map((region) => ({ region, readings: 20 }));
+const inAll = ['il', 'us', 'uk', 'eu', 'de', 'fr', 'es', 'it', 'ru'].map((region) => ({ region, readings: GOOGLE_MIN_READINGS }));
+const shown = (rows: typeof inAll, asked = GOOGLE_MIN_ASKED) => rows.filter((r) => !hideProductFromGoogle(r.region, rows, asked)).map((r) => r.region);
 
 test('Google gets a product once per text language', () => {
-  assert.deepEqual(inAll.filter((r) => !hideProductFromGoogle(r.region, r.readings, inAll)).map((r) => r.region), ['il', 'us']);
+  assert.deepEqual(shown(inAll), ['il', 'eu']);
 });
 
-test('the region with the most readings wins over the fixed order', () => {
-  const rows = [{ region: 'us', readings: 6 }, { region: 'de', readings: 25 }];
-  assert.equal(hideProductFromGoogle('us', 6, rows), true);
-  assert.equal(hideProductFromGoogle('de', 25, rows), false);
+test('more readings elsewhere never move a product to another region', () => {
+  assert.deepEqual(shown([{ region: 'eu', readings: 30 }, { region: 'de', readings: 60 }]), ['eu']);
+  assert.deepEqual(shown([{ region: 'eu', readings: 2 }, { region: 'de', readings: 60 }]), ['de']);
 });
 
-test('too few readings hides a product; a failed lookup never does', () => {
-  assert.equal(hideProductFromGoogle('us', 1, [{ region: 'us', readings: 1 }]), true);
-  assert.equal(hideProductFromGoogle('us', 0, []), true);
-  assert.equal(hideProductFromGoogle('us', 0, undefined), false);
+test('a short history or nobody asking hides a product; a failed lookup never does', () => {
+  assert.deepEqual(shown([{ region: 'eu', readings: GOOGLE_MIN_READINGS - 1 }]), []);
+  assert.deepEqual(shown(inAll, GOOGLE_MIN_ASKED - 1), []);
+  assert.equal(hideProductFromGoogle('us', undefined, undefined), false);
+});
+
+test('US and UK copies are out of Google; their home, trend and product pages are not decided by this rule', () => {
+  for (const p of ['/us/mood/gamer-den', '/uk/collections', '/uk/about']) assert.equal(isEnglishCopy(p), true, p);
+  for (const p of ['/us', '/uk', '/eu/mood/gamer-den', '/us/trend/beanie', '/us/product/1', '/us/aliexpress-12-12-fake-discounts', '/deals']) assert.equal(isEnglishCopy(p), false, p);
+  const tag = (region: 'us' | 'eu', hideFromGoogle?: boolean) => getSeoHead({ region, path: '/blog/x', hideFromGoogle }).meta.some((m) => m.name === 'googlebot');
+  assert.deepEqual([tag('us'), tag('eu'), tag('us', false)], [true, false, false]);
 });
 
 test('a collection needs a guide in the language of its region', () => {
@@ -30,7 +37,7 @@ test('a collection needs a guide in the language of its region', () => {
 
 test('hiding from Google leaves the rule for every other crawler open', () => {
   const tags = (hideFromGoogle: boolean) =>
-    getSeoHead({ region: 'us', hideFromGoogle }).meta.filter((m) => m.name === 'robots' || m.name === 'googlebot').map((m) => `${m.name}=${m.content}`);
+    getSeoHead({ region: 'eu', hideFromGoogle }).meta.filter((m) => m.name === 'robots' || m.name === 'googlebot').map((m) => `${m.name}=${m.content}`);
   assert.deepEqual(tags(true), ['robots=max-image-preview:large', 'googlebot=noindex, follow']);
   assert.deepEqual(tags(false), ['robots=max-image-preview:large']);
 });

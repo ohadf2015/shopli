@@ -4,12 +4,13 @@ import { popcornPath } from '../lib/popcorn-path';
 import { GetServerSideProps } from 'next';
 import { REGIONS } from '../lib/regions';
 import { cacheIfNotEmpty } from '../lib/cache';
-import { SITE_URL, getCollectionOgImage } from '../lib/seo';
-import { listedCollections } from '../lib/collection-content';
+import { SITE_URL, getCollectionOgImage, isEnglishCopy } from '../lib/seo';
+import { GOOGLE_RULES_SINCE, hideCollectionFromGoogle } from '../lib/index-policy';
+import { COLLECTION_CONTENT, listedCollections } from '../lib/collection-content';
 import { getFeaturedPromos } from '../lib/aliexpress';
 import { capped } from '../lib/api-cache';
 import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
-import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
+import { GOOGLE_HOW_TO, MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
 import { liveCoupons } from '../lib/coupons';
 import { COUPONS_MIN_INDEXED, COUPONS_PATH, lastCheck } from '../lib/coupon-view';
@@ -36,6 +37,8 @@ interface SitemapUrl {
   priority: number;
   lastmod?: string;
   images?: string[];
+  /** Out of Google. Left out: the shared rule for the US and UK copies decides. */
+  hidden?: boolean;
 }
 
 function buildUrlEntry(u: SitemapUrl): string {
@@ -54,6 +57,12 @@ ${u.lastmod ? `    <lastmod>${u.lastmod}</lastmod>\n` : ''}    <changefreq>${u.c
   </url>`;
 }
 
+/** A page Google was told to drop changed on the day it got the tag, and Google has to come back to see it. */
+function withGoogleDate(u: SitemapUrl): SitemapUrl {
+  const hidden = u.hidden ?? isEnglishCopy(new URL(u.loc).pathname);
+  return hidden && (u.lastmod ?? '') < GOOGLE_RULES_SINCE ? { ...u, lastmod: GOOGLE_RULES_SINCE } : u;
+}
+
 const READ_CAP_MS = 4000;
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
@@ -70,10 +79,9 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     blogPostNativeRegions: (_p: unknown) => [] as string[],
   }));
 
-  // lastmod: today only for pages whose content is live AliExpress data
-  // (prices and picks change daily). Static pages carry their real date or no
-  // lastmod at all — stamping every URL with today taught Google to ignore the
-  // field, including on the guides where it is true.
+  // lastmod: today only for the home pages, /trending and /deals, where the day's picks are the page.
+  // Everything else carries the date its content changed, or none: a page dated today every day
+  // teaches search engines to ignore the field, and half the list claimed that.
   const now = new Date();
   const today = now.toISOString().split('T')[0];
   const regionCodes = Object.keys(REGIONS);
@@ -118,11 +126,11 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     loc: `${SITE_URL}/landed`,
     changefreq: 'weekly',
     priority: 0.85,
-    lastmod: today,
   });
   for (const m of MARKETPLACE_HOW_TOS) {
     urls.push({
       loc: `${SITE_URL}${m.path}`,
+      hidden: m.id !== GOOGLE_HOW_TO,
       changefreq: 'weekly',
       priority: 0.7,
     });
@@ -155,24 +163,24 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     // Outside Israel the popcorn hub is noindex until a live pick exists (components/PopcornHubView.tsx).
     if (region === 'il') urls.push({ loc: `${SITE_URL}${popcornPath(region)}`, changefreq: 'daily', priority: 0.8, images: [`${SITE_URL}/popcorn/hero.webp`] });
     urls.push({ loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 });
-    urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8, lastmod: today });
+    urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8 });
     // Winter gear guides are written in English and Hebrew only.
     if (isWinterGearRegion(region)) {
-      for (const kind of WINTER_GEAR_KINDS) urls.push({ loc: `${SITE_URL}${winterGearPath(region, kind)}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+      for (const kind of WINTER_GEAR_KINDS) urls.push({ loc: `${SITE_URL}${winterGearPath(region, kind)}`, changefreq: 'daily', priority: 0.7 });
     }
     // AI desk robot pages are written in English and Hebrew only.
     if (isDeskRobotRegion(region)) {
-      urls.push({ loc: `${SITE_URL}${deskRobotPath(region)}`, changefreq: 'daily', priority: 0.8, lastmod: today });
-      for (const kind of DESK_ROBOT_KINDS) urls.push({ loc: `${SITE_URL}${deskRobotPath(region, kind)}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+      urls.push({ loc: `${SITE_URL}${deskRobotPath(region)}`, changefreq: 'daily', priority: 0.8 });
+      for (const kind of DESK_ROBOT_KINDS) urls.push({ loc: `${SITE_URL}${deskRobotPath(region, kind)}`, changefreq: 'daily', priority: 0.7 });
     }
     // Trend pages that passed their gates, and their hub once it lists three (lib/trend-page-sitemap.ts).
     urls.push(...trendSitemapUrls(region, trendLive));
-    if (earlyIn.has(region)) urls.push({ loc: `${SITE_URL}/${region}/early`, changefreq: 'daily', priority: 0.8, lastmod: today });
+    if (earlyIn.has(region)) urls.push({ loc: `${SITE_URL}/${region}/early`, changefreq: 'daily', priority: 0.8 });
     // Gift edits are written in every site language, so every region lists them.
     if ((GIFT_REGIONS as readonly string[]).includes(region)) {
-      urls.push({ loc: `${SITE_URL}/${region}/gifts`, changefreq: 'weekly', priority: 0.8, lastmod: today });
+      urls.push({ loc: `${SITE_URL}/${region}/gifts`, changefreq: 'weekly', priority: 0.8 });
       for (const theme of liveGiftThemes()) {
-        urls.push({ loc: `${SITE_URL}/${region}/gifts/${theme.slug}`, changefreq: 'daily', priority: 0.7, lastmod: today });
+        urls.push({ loc: `${SITE_URL}/${region}/gifts/${theme.slug}`, changefreq: 'daily', priority: 0.7 });
       }
     }
     // Collections hub — links every collection page, grouped by theme
@@ -270,9 +278,9 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
           : coll.image;
       urls.push({
         loc: `${SITE_URL}/${region}/collection/${coll.slug}`,
+        hidden: hideCollectionFromGoogle(COLLECTION_CONTENT[coll.slug] || null, lang) || undefined,
         changefreq: 'daily',
         priority: 0.8,
-        lastmod: today,
         images: [og, staticImg].filter(Boolean) as string[],
       });
     }
@@ -285,19 +293,18 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         loc: `${SITE_URL}/${region}/mood/${slug}`,
         changefreq: 'weekly',
         priority: 0.7,
-        lastmod: today,
       });
     }
   }
 
   // Comparison pages
   for (const region of regionCodes) {
-    for (const { slug } of comparisons.filter((c) => comparisonServes(c, region))) {
+    for (const c of comparisons.filter((c) => comparisonServes(c, region))) {
       urls.push({
-        loc: `${SITE_URL}/${region}/compare/${slug}`,
+        loc: `${SITE_URL}/${region}/compare/${c.slug}`,
+        hidden: comparisonServes(c, 'eu') ? undefined : false,
         changefreq: 'weekly',
         priority: 0.6,
-        lastmod: today,
       });
     }
   }
@@ -323,6 +330,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       const { slug, publishDate, updatedDate } = post;
       urls.push({
         loc: `${SITE_URL}/${region}/blog/${slug}`,
+        hidden: blogPostNativeRegions(post as any).includes('eu') ? undefined : false,
         changefreq: 'monthly',
         priority: 0.6,
         lastmod: (updatedDate || publishDate)?.slice(0, 10),
@@ -332,7 +340,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${urls.map(buildUrlEntry).join('\n')}
+${urls.map((u) => buildUrlEntry(withGoogleDate(u))).join('\n')}
 </urlset>`;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

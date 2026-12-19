@@ -829,7 +829,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       verdict,
       drop: priceDay ? null : drop,
       priceDay,
-      indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, readings, family?.regions) },
+      indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, family?.regions, family?.asked) },
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },
   };

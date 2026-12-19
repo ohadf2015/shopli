@@ -34,6 +34,7 @@ import {
   itemListJsonLd,
   productJsonLd,
   SITE_URL,
+  isEnglishCopy,
 } from '../../../lib/seo';
 
 const SOURCES_HEADING: Record<string, string> = {
@@ -171,7 +172,7 @@ export default function CollectionPage({ region, config, collection, content, se
         image={ogImage}
         ogType="product"
         noindex={noindex}
-        hideFromGoogle={hideCollectionFromGoogle(content, lang)}
+        hideFromGoogle={hideCollectionFromGoogle(content, lang) || isEnglishCopy(`/${region}/collection/`)}
         jsonLd={structuredData}
       />
       <Header currentRegion={region} dir={config?.direction} />

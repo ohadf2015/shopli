@@ -17,7 +17,7 @@ import RelatedReads from '../../../components/RelatedReads';
 import BlogComparison from '../../../components/BlogComparison';
 import { collectionLinks } from '../../../lib/related-links';
 import { collectionsForBlog } from '../../../lib/related-content';
-import { blogPostingJsonLd, breadcrumbJsonLd, faqJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
+import { blogPostingJsonLd, breadcrumbJsonLd, faqJsonLd, isEnglishCopy, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import ProductCard, { ProductCardProduct } from '../../../components/ProductCard';
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import MoodBoardsRow from '../../../components/MoodBoardsRow';
@@ -218,6 +218,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
       <SeoHead
         region={region as RegionCode}
         path={`/blog/${p.slug}`}
+        hideFromGoogle={isEnglishCopy(`/${region}/blog/`) && !!nativeRegions?.includes('eu')}
         title={title}
         description={withCouponNote(description, pageCoupons?.coupons.length || 0)}
         ogType="article"

@@ -143,6 +143,9 @@ export const MARKETPLACE_HOW_TOS: readonly MarketplaceHowToSpec[] = [
   { id: 'myntra', nameEn: 'Myntra', path: '/how-to-myntra-israel' },
 ];
 
+/** The store guides share one text, so Google is shown the one for the store this site covers. */
+export const GOOGLE_HOW_TO: MarketplaceHowToId = 'aliexpress';
+
 export function getMarketplaceHowTo(id: MarketplaceHowToId): MarketplaceHowToSpec {
   const found = MARKETPLACE_HOW_TOS.find((m) => m.id === id);
   if (!found) throw new Error(`unknown marketplace how-to: ${id}`);

@@ -1,13 +1,17 @@
+import { ensureWatchedTable } from './trend-velocity';
 import { ensureFeedProductsTable } from './feed-store';
 import { ttlMemo } from './memo';
 import { COPY_MAX_AGE_DAYS, ensureCopiesTable } from './product-copy';
 import { PRICE_SERIES_START, SAME_PRICE_BAND } from './verdict';
 import {
+  GOOGLE_RULES_SINCE,
+  hideProductFromGoogle,
   LISTED_WITHIN_DAYS,
   READINGS_WINDOW_DAYS,
   selectSitemapProducts,
   type Family,
   type IndexRow,
+  type RegionReadings,
 } from './index-policy';
 
 /**
@@ -77,7 +81,8 @@ export async function listIndexableProductPages(
   if (!sql || !(await ensureFeedProductsTable(sql))) return [];
   try {
     await ensureCopiesTable(sql);
-    const [catalogue, demand]: Array<Array<Record<string, any>>> = await Promise.all([
+    await ensureWatchedTable(sql);
+    const [catalogue, demand, askedRows]: Array<Array<Record<string, any>>> = await Promise.all([
       sql`
         SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url, f.updated_at,
                COALESCE(h.readings, 0)::int AS readings, h.changed_on
@@ -120,6 +125,7 @@ export async function listIndexableProductPages(
         WHERE c.saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
         ORDER BY w.checks DESC, c.saved_at DESC
         LIMIT ${limit}`,
+      sql`SELECT product_id, SUM(checks)::int AS asked FROM watched_products GROUP BY product_id`,
     ]);
 
     type Row = IndexRow & { seenOn: string; demand: boolean };
@@ -160,11 +166,15 @@ export async function listIndexableProductPages(
         demand: true,
       });
     }
+    const asked = new Map(askedRows.map((r) => [String(r.product_id), num(r.asked)]));
+    const regions = new Map<string, RegionReadings[]>();
+    for (const r of rows.values()) regions.set(r.id, [...(regions.get(r.id) || []), { region: r.region, readings: r.readings }]);
+    const hidden = (r: Row) => hideProductFromGoogle(r.region, regions.get(r.id), asked.get(r.id) ?? 0);
     return selectSitemapProducts([...rows.values()]).map((r) => ({
       region: r.region,
       productId: r.id,
       imageUrl: r.imageUrl,
-      seenOn: r.seenOn,
+      seenOn: hidden(r) && r.seenOn < GOOGLE_RULES_SINCE ? GOOGLE_RULES_SINCE : r.seenOn,
       demand: r.demand,
     }));
   } catch (e) {
@@ -213,7 +223,8 @@ export async function getFamily(
   if (!sql || !productId || !(await ensureFeedProductsTable(sql))) return null;
   try {
     await ensureLookupIndexes(sql);
-    const [rows, regions]: Array<Array<Record<string, any>>> = await Promise.all([sql`
+    await ensureWatchedTable(sql);
+    const [rows, regions, askedRows]: Array<Array<Record<string, any>>> = await Promise.all([sql`
       WITH RECURSIVE recent AS (
         SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url,
                btrim(regexp_replace(lower(f.title), '[^[:alnum:]]+', ' ', 'g')) AS title_key
@@ -247,12 +258,14 @@ export async function getFamily(
         AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
       GROUP BY region
       HAVING MAX(seen_on) >= CURRENT_DATE - ${maxAgeDays}::int`,
+      sql`SELECT COALESCE(SUM(checks), 0)::int AS asked FROM watched_products WHERE product_id = ${productId}`,
     ]);
     const self = rows.find((r) => r.is_self);
     const family = {
       self: self ? toRow(self) : null,
       siblings: rows.filter((r) => !r.is_self).map(toRow),
       regions: regions.map((r) => ({ region: String(r.region), readings: num(r.readings) })),
+      asked: num(askedRows[0]?.asked),
     };
     families.set(memoKey, family);
     return family;

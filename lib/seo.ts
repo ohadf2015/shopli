@@ -76,6 +76,13 @@ interface SeoProps {
   hreflang?: boolean | string[];
 }
 
+/**
+ * The US and UK pages repeat the /eu text with other prices, so Google is shown /eu only. The two
+ * home pages stay, and so do trend pages and the sale report, which differ per region.
+ */
+export const isEnglishCopy = (pathname: string): boolean =>
+  /^\/(us|uk)\/(?!trend\/|product\/|aliexpress-)./.test(pathname);
+
 export function getSeoHead(props: SeoProps) {
   const {
     region,
@@ -86,7 +93,6 @@ export function getSeoHead(props: SeoProps) {
     ogType = 'website',
     canonical,
     noindex = false,
-    hideFromGoogle = false,
     articlePublishedTime,
     articleModifiedTime,
     hreflang = true,
@@ -94,6 +100,7 @@ export function getSeoHead(props: SeoProps) {
 
   const config = REGIONS[region];
   const url = canonical || getCanonical(region, path);
+  const hideFromGoogle = props.hideFromGoogle ?? isEnglishCopy(new URL(url).pathname);
   const finalTitle = title || config?.meta?.title || SITE_NAME;
   const finalDesc = clampDescription(description || config?.meta?.description || SITE_TAGLINE);
   const finalImage = image || OG_IMAGE_URL;
