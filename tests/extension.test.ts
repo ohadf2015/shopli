@@ -63,6 +63,8 @@ test('extension: the sentence matches the days the chart draws', () => {
 
 test('extension: too few, old, missing and unreadable records are told apart', () => {
   assert.equal(H.summarize(answer(9, [[2, 10], [1, 10], [0, 9]]), TODAY).kind, 'few');
+  const first = H.summarize(answer(9, [[0, 9]]), TODAY);
+  assert.deepEqual([first.kind, first.readings], ['few', 1]);
   assert.equal(H.summarize(answer(9, [[20, 10]]), TODAY).kind, 'older');
   assert.equal(H.summarize(answer(9, []), TODAY).kind, 'none');
   assert.equal(H.summarize(answer(9, [], { historyUnavailable: true }), TODAY).kind, 'failed');

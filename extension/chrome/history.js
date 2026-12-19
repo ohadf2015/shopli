@@ -51,13 +51,13 @@
     if (data.historyUnavailable || !Array.isArray(data.history)) return { kind: 'failed' };
 
     const now = Date.parse(today);
-    const past = data.history.filter((p) => p && /^\d{4}-\d{2}-\d{2}$/.test(p.day) && isPrice(p.price) && p.day < today);
-    const recent = past.filter((p) => now - Date.parse(p.day) < DAYS * DAY_MS);
+    const recorded = data.history.filter((p) => p && /^\d{4}-\d{2}-\d{2}$/.test(p.day) && isPrice(p.price) && p.day <= today);
+    const recent = recorded.filter((p) => now - Date.parse(p.day) < DAYS * DAY_MS);
     const base = { id: product.id, currency: product.currency, latest: product.price };
-    if (!past.length) return { kind: 'none', ...base };
+    if (!recorded.length) return { kind: 'none', ...base };
     if (!recent.length) return { kind: 'older', ...base };
 
-    const points = [...new Map(recent.map((p) => [p.day, { day: p.day, price: p.price }])).values()].sort((a, b) => (a.day < b.day ? -1 : 1));
+    const points = [...new Map(recent.filter((p) => p.day < today).map((p) => [p.day, { day: p.day, price: p.price }])).values()].sort((a, b) => (a.day < b.day ? -1 : 1));
     points.push({ day: today, price: product.price });
     const prices = points.map((p) => p.price);
     const low = Math.min(...prices);

@@ -147,7 +147,8 @@
       if (res.status === 404 && data.error === 'not_found') return { kind: 'missing' };
       if (!res.ok) return { kind: 'failed' };
       const summary = H.summarize(data, new Date().toISOString().slice(0, 10));
-      return record && summary.kind === 'none' ? { ...summary, kind: data.recording === true ? 'recording' : 'full' } : summary;
+      if (!record || !['none', 'few'].includes(summary.kind)) return summary;
+      return { kind: data.recording === true ? 'recording' : 'full', currency: summary.currency };
     } catch {
       return { kind: 'failed' };
     }
