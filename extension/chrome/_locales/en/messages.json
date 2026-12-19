@@ -1,0 +1,80 @@
+{
+  "name": {
+    "message": "Shopli price history for AliExpress"
+  },
+  "description": {
+    "message": "See the prices Shopli recorded for an AliExpress product over the last 14 days, on the product page itself."
+  },
+  "title": {
+    "message": "Price history from Shopli"
+  },
+  "market": {
+    "message": "Delivery area: $1. Currency: $2."
+  },
+  "flat": {
+    "message": "The price has barely moved in the last 14 days."
+  },
+  "lowest": {
+    "message": "The latest price Shopli recorded is the lowest of the last 14 days."
+  },
+  "highest": {
+    "message": "The latest price Shopli recorded is the highest of the last 14 days."
+  },
+  "between": {
+    "message": "The latest price Shopli recorded is $1% above the lowest of the last 14 days."
+  },
+  "few": {
+    "message": "Prices recorded in the last 14 days: $1. That is too few to judge today's price."
+  },
+  "none": {
+    "message": "No history yet. Shopli has not recorded a price for this product."
+  },
+  "older": {
+    "message": "Shopli has not recorded this price in the last 14 days. It has older prices."
+  },
+  "record": {
+    "message": "Record this price daily"
+  },
+  "recording": {
+    "message": "Shopli now records this price. Come back in a few days to see how it moves."
+  },
+  "full": {
+    "message": "Shopli could not add this product today. Try again tomorrow."
+  },
+  "missing": {
+    "message": "AliExpress gave Shopli no price for this product. Delivery country: $1."
+  },
+  "uncovered": {
+    "message": "Shopli does not record prices for this delivery country: $1."
+  },
+  "failed": {
+    "message": "Shopli's price history did not load."
+  },
+  "retry": {
+    "message": "Try again"
+  },
+  "latestLabel": {
+    "message": "Latest price"
+  },
+  "lowestLabel": {
+    "message": "Lowest"
+  },
+  "highestLabel": {
+    "message": "Highest"
+  },
+  "link": {
+    "message": "See the full record on Shopli"
+  },
+  "priceNote": {
+    "message": "Options, new-shopper deals, coupons and delivery can change what you pay."
+  },
+  "commission": {
+    "message": "Shopli may earn a commission if you buy through a link on its site."
+  },
+  "minimise": {
+    "message": "Minimise"
+  },
+  "lang": {
+    "message": "en"
+  }
+}

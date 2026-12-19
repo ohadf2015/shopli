@@ -106,17 +106,22 @@ export async function recordVolumes(
  */
 const histories = ttlMemo<Array<{ day: string; price: number; volume: number }>>();
 
-export async function getPriceHistory(
+export async function getPriceHistory(productId: string, region: string, windowDays = 60): Promise<Array<{ day: string; price: number; volume: number }>> {
+  return (await readPriceHistory(productId, region, windowDays)) ?? [];
+}
+
+/** The same record, with null when it could not be read, for callers that must not call an outage "no history". */
+export async function readPriceHistory(
   productId: string,
   region: string,
   windowDays = 60
-): Promise<Array<{ day: string; price: number; volume: number }>> {
+): Promise<Array<{ day: string; price: number; volume: number }> | null> {
   const memoKey = `${productId}|${region}|${windowDays}`;
   const held = histories.get(memoKey);
   if (held) return held;
   const sql = db();
-  if (!sql || !productId) return [];
-  if (!(await ensureTable(sql))) return [];
+  if (!productId) return [];
+  if (!sql || !(await ensureTable(sql))) return null;
   try {
     const rows: Array<{ seen_on: string | Date; price: string | number | null; volume: string | number }> = await sql`
       SELECT seen_on, price, volume
@@ -135,7 +140,7 @@ export async function getPriceHistory(
     histories.set(memoKey, history);
     return history;
   } catch {
-    return [];
+    return null;
   }
 }
 

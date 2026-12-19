@@ -193,14 +193,17 @@ export function agentRegion(input: unknown): string {
 
 export interface PriceCheckDeps {
   getProduct: (id: string, region: string) => Promise<SearchProduct | null>;
-  getHistory: (id: string, region: string) => Promise<PricePoint[]>;
-  /** Starts (or continues) the daily record for a product someone asked about. */
-  watch?: (id: string, region: string, product: SearchProduct) => Promise<void>;
+  /** Null when the record could not be read, which is not the same as having none. */
+  getHistory: (id: string, region: string) => Promise<PricePoint[] | null>;
+  /** The number the daily record is kept under, known once getHistory has answered. */
+  recordId?: () => string | null;
+  /** Starts (or continues) the daily record for a product someone asked about; false when it was not added. */
+  watch?: (id: string, region: string, product: SearchProduct) => Promise<boolean | void>;
   fetchImpl?: typeof fetch;
 }
 
 export type PriceCheckResult =
-  | { ok: true; product: AgentProduct; history: PricePoint[] }
+  | { ok: true; product: AgentProduct; history: PricePoint[]; historyUnavailable?: true; recording?: boolean }
   | { ok: false; error: 'bad_input' | 'unresolved_link' | 'not_found'; message: string };
 
 export async function priceCheck(input: unknown, region: string, deps: PriceCheckDeps): Promise<PriceCheckResult> {
@@ -208,11 +211,20 @@ export async function priceCheck(input: unknown, region: string, deps: PriceChec
   if (!ref) return { ok: false, error: 'bad_input', message: 'Send an AliExpress product link or item id.' };
   const id = 'id' in ref ? ref.id : await resolveShortLink(ref.shortUrl, deps.fetchImpl);
   if (!id) return { ok: false, error: 'unresolved_link', message: 'That link did not lead to an AliExpress product. Open it, then copy the address of the product page.' };
-  const [product, history] = await Promise.all([deps.getProduct(id, region), deps.getHistory(id, region)]);
+  const [found, read] = await Promise.all([deps.getProduct(id, region), deps.getHistory(id, region)]);
+  const recordId = deps.recordId?.() ?? id;
+  const product = found && recordId !== id ? { ...found, id: recordId } : found;
+  const history = read ?? [];
   if (!product || !(product.price > 0)) {
     return { ok: false, error: 'not_found', message: 'AliExpress did not return this product for this region. It may have ended or not ship here.' };
   }
-  if (deps.watch) await deps.watch(id, region, product).catch(() => undefined);
+  const recording = deps.watch ? await deps.watch(recordId, region, product).catch(() => false) : undefined;
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
-  return { ok: true, product: agentProduct(product, region, verdict), history };
+  return {
+    ok: true,
+    product: agentProduct(product, region, verdict),
+    history,
+    ...(read ? {} : { historyUnavailable: true as const }),
+    ...(typeof recording === 'boolean' ? { recording } : {}),
+  };
 }

@@ -589,6 +589,13 @@ export function localListingId(id: string, region: string): string {
   return region !== 'us' && Number.isSafeInteger(n) && n > US_LISTING_OFFSET + 1e15 ? String(n - US_LISTING_OFFSET) : id;
 }
 
+/** The other number the same product is listed under. */
+export function otherListingId(id: string): string | null {
+  const n = Number(id);
+  if (!Number.isSafeInteger(n) || n < 1e15) return null;
+  return String(n > US_LISTING_OFFSET + 1e15 ? n - US_LISTING_OFFSET : n + US_LISTING_OFFSET);
+}
+
 const asAsked = (p: SearchProduct, askedAs: Map<string, string>): SearchProduct => ({ ...p, id: askedAs.get(p.id) ?? p.id });
 
 /**

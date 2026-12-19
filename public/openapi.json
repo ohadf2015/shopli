@@ -15,7 +15,7 @@
       "get": {
         "operationId": "checkAliexpressPrice",
         "summary": "Is this AliExpress price a real deal?",
-        "description": "Compares today's price with the prices recorded for the product on previous days. Accepts a product URL, an app share link or an item id. A product not tracked yet gets verdict kind 'new' and is tracked daily from then on.",
+        "description": "Compares today's price with the prices recorded for the product on previous days. Accepts a product URL, an app share link or an item id. A product not tracked yet gets verdict kind 'new' and joins the daily record, up to a daily limit on new products (see recording).",
         "parameters": [
           {
             "name": "product",
@@ -45,6 +45,17 @@
               "default": "us"
             },
             "description": "Sets currency, language and shipping destination."
+          },
+          {
+            "name": "watch",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0"
+              ]
+            },
+            "description": "Send 0 to read the record without adding the product to the daily record."
           }
         ],
         "responses": {
@@ -97,6 +108,14 @@
                       "items": {
                         "type": "object"
                       }
+                    },
+                    "historyUnavailable": {
+                      "type": "boolean",
+                      "description": "True when the daily record could not be read just now. An empty history without this flag means no price has been recorded."
+                    },
+                    "recording": {
+                      "type": "boolean",
+                      "description": "Whether the product is on the daily record after this call. Absent with watch=0."
                     }
                   }
                 }

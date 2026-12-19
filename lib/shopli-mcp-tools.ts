@@ -63,7 +63,7 @@ const BASE_MCP_TOOLS: McpTool[] = [
     _meta: viewMeta('Checking the price history', 'Price checked'),
     run: async (a) => {
       const region = agentRegion(a.region);
-      const r = await livePriceCheck(a.product, region);
+      const r = await livePriceCheck(a.product, region, { eitherNumber: true });
       return r.ok ? { ok: true, region, product: r.product, priceHistory: r.history.map(({ day, price }) => ({ day, price })) } : r;
     },
   },
