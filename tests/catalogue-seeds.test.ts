@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chooseSeeds, isHumanHair } from '../lib/catalogue-seeds';
+import { chooseNeighbours, chooseSeeds, isHumanHair, neighbourQuery, topClickedSources, NEIGHBOUR_SOURCES } from '../lib/catalogue-seeds';
 import { listIndexableProductPages } from '../lib/index-pages';
 
 // Titles as the live search returned them on 2026-12-19.
@@ -42,7 +42,7 @@ test('seeds need a sales record, skip what is held and count a reposted listing 
 });
 
 test('what a listing pays is never read when seeds are chosen', () => {
-  for (const f of ['lib/catalogue-seeds.ts', 'pages/api/cron/catalogue-seeds.ts']) assert.doesNotMatch(readFileSync(f, 'utf8'), /commission/i);
+  for (const f of ['lib/catalogue-seeds.ts', 'pages/api/cron/catalogue-seeds.ts', 'pages/api/cron/catalogue-neighbours.ts']) assert.doesNotMatch(readFileSync(f, 'utf8'), /commission/i);
 });
 
 test('the sitemap read of watched pages is not cut shorter than the catalogue read', async () => {
@@ -52,4 +52,39 @@ test('the sitemap read of watched pages is not cut shorter than the catalogue re
     return [];
   });
   assert.deepEqual(limits, [12345, 12345]);
+});
+
+test('a neighbour search is the first words of the clicked title that carry meaning', () => {
+  assert.equal(neighbourQuery('2026 New Portable Mini Projector 4K WiFi Bluetooth Home Theater'), 'portable mini projector wifi bluetooth');
+  assert.equal(neighbourQuery('100 pcs'), null);
+  assert.equal(neighbourQuery(''), null);
+});
+
+test('neighbours are like the clicked product, sold before, new to the region, and the product itself is skipped', () => {
+  const source = { id: 's', title: 'Portable Mini Projector WiFi Bluetooth Home Theater' };
+  const found = [
+    { id: 's', title: source.title, volume: 9000, rating: 97 },
+    { id: 'a', title: 'Mini Projector Portable WiFi 6 Bluetooth 5.0 Home Theater', volume: 3000, rating: 96 },
+    { id: 'b', title: 'Projector Screen 100 Inch Foldable', volume: 5000, rating: 96 },
+    { id: 'c', title: 'Portable Projector Mini WiFi Bluetooth Home Theater Outdoor', volume: 20, rating: 96 },
+    { id: 'd', title: 'Portable Mini Projector WiFi Bluetooth Home Cinema Android', volume: 1500, rating: 95 },
+  ];
+  assert.deepEqual(chooseNeighbours(found, source, new Set()).map((p) => p.id), ['a', 'd']);
+  assert.deepEqual(chooseNeighbours(found, source, new Set(['a'])).map((p) => p.id), ['d']);
+});
+
+test('the most-clicked pages of each seeded region are the sources, and unseeded regions are left out', () => {
+  const rows = [
+    { region: 'fr', id: '1', title: 'Robe femme', clicks: 2 },
+    { region: 'fr', id: '2', title: 'Lampe LED', clicks: 9 },
+    { region: 'il', id: '3', title: 'Human hair wig', clicks: 4 },
+    { region: 'jp', id: '4', title: 'Desk robot', clicks: 50 },
+    { region: 'fr', id: '5', title: '', clicks: 30 },
+  ];
+  const got = topClickedSources(rows);
+  assert.deepEqual(got.get('fr')!.map((s) => s.id), ['2', '1']);
+  assert.deepEqual(got.get('il')!.map((s) => s.id), ['3']);
+  assert.equal(got.has('jp'), false);
+  const many = Array.from({ length: 20 }, (_, i) => ({ region: 'eu', id: String(i), title: 'x y', clicks: i }));
+  assert.equal(topClickedSources(many).get('eu')!.length, NEIGHBOUR_SOURCES);
 });

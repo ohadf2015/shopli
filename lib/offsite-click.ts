@@ -11,6 +11,32 @@ export interface OffsiteClick {
   linkHost: string;
   /** The visitor's country; the event is sent from our server, so its IP says nothing. */
   country?: string;
+  /** What the request itself says about who opened the link (requestSignals). */
+  signals?: RequestSignals;
+}
+
+export interface RequestSignals {
+  /** The browser said a person activated the link (Sec-Fetch-User: ?1). */
+  fetch_user: boolean;
+  has_referer: boolean;
+  ua_mobile: boolean;
+  ua_browser: string;
+}
+
+/**
+ * Coarse facts about the request that opened a buy link, so offsite clicks can
+ * be told apart afterwards: a person tapping a link in a chat app sends a click
+ * flag and usually a phone user agent; a link checker sends neither.
+ */
+export function requestSignals(headers: { referer?: string; 'sec-fetch-user'?: string | string[] }, ua: string | undefined): RequestSignals {
+  const u = String(ua ?? '');
+  const browser = /Edg\//.test(u) ? 'edge' : /OPR\/|Opera/.test(u) ? 'opera' : /SamsungBrowser/.test(u) ? 'samsung' : /Firefox\/|FxiOS/.test(u) ? 'firefox' : /Chrome\/|CriOS/.test(u) ? 'chrome' : /Safari\//.test(u) ? 'safari' : u ? 'other' : 'none';
+  return {
+    fetch_user: headers['sec-fetch-user'] === '?1',
+    has_referer: !!headers.referer,
+    ua_mobile: /Mobi|Android|iPhone|iPad/.test(u),
+    ua_browser: browser,
+  };
 }
 
 /** Our own buy links use rel=noreferrer, so the browser's Sec-Fetch-Site is what says a click came from our page. */
@@ -50,7 +76,7 @@ export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: strin
 /** A buy link followed from outside our pages: no page script runs, so the redirect itself records the affiliate_click. */
 export function offsiteClickEvents(c: OffsiteClick, now = new Date()) {
   const distinctId = randomUUID();
-  const props = { placement: `offsite_${c.via}`, product_id: c.productId, region: c.region, link_host: c.linkHost, $lib: 'shopli-server' };
+  const props = { placement: `offsite_${c.via}`, product_id: c.productId, region: c.region, link_host: c.linkHost, ...(c.signals ?? {}), $lib: 'shopli-server' };
   return {
     growthRadar: {
       key: GROWTH_RADAR_KEY,

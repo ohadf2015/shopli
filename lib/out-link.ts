@@ -26,14 +26,17 @@ export function isTrackedExit(link: string | null | undefined): boolean {
  * page rendered) goes out as `?id=`, so /api/go asks for a promotion link at
  * click time instead of sending the shopper to an untracked page.
  */
-export function outHref(link: string): string {
+export function outHref(link: string, productId?: string): string {
   const url = aliexpressUrl(link);
   if (!url) return link;
   if (!isTrackedExit(link)) {
     const id = ITEM_ID_RE.exec(url.pathname)?.[1];
     if (id) return `${GO_PATH}?id=${id}`;
   }
-  return `${GO_PATH}?u=${encodeURIComponent(link)}`;
+  // A tracked link names no product, so the product rides along: a click on a copy
+  // of this link made outside our pages is then still tied to the product.
+  const pid = goProductId(productId);
+  return `${GO_PATH}?u=${encodeURIComponent(link)}${pid ? `&pid=${pid}` : ''}`;
 }
 
 /** A deal card's direct buy exit: our redirect, which issues a promotion link at click time. */

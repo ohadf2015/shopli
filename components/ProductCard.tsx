@@ -110,7 +110,7 @@ export default function ProductCard({
   const productPageUrl = region && product.id && !directAffiliate
     ? `/${region}/product/${encodeURIComponent(product.id)}`
     : undefined;
-  const externalHref = outHref(product.affiliateLink || fallbackUrl || '#');
+  const externalHref = outHref(product.affiliateLink || fallbackUrl || '#', product.id);
   const isExternal = !productPageUrl;
   const cardHref = productPageUrl || externalHref;
   // Shares always point at the on-site product page (canonical URL) so every
@@ -291,7 +291,7 @@ export default function ProductCard({
       {(!compact || dealButton) && product.affiliateLink && (
         <div className="px-0.5 pt-2 relative z-10">
           <a
-            href={outHref(product.affiliateLink)}
+            href={outHref(product.affiliateLink, product.id)}
             target="_blank"
             rel="noopener noreferrer sponsored"
             data-cta="card_button"
