@@ -47,6 +47,13 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'AI assistants',
+        content: [
+          'Assistants such as ChatGPT and Claude can use Shopli\'s MCP server to search products, compare them and prepare an order list. For each request we record which tool was used, the site region, whether it worked, how many products it returned, and the kind of assistant, read from its user agent. We do not record what was searched for, the links that were sent, or anything that identifies the person using the assistant.',
+          'When a person opens a buy link an assistant gave them, the click is recorded as described under affiliate link tracking.',
+        ],
+      },
+      {
         title: 'Wishlist and email alerts',
         content: [
           'Your wishlist is kept in your browser\'s localStorage, on your device. Clearing your browser data clears it.',
@@ -107,6 +114,13 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
           '• האזור המשוער שלכם',
           'מידע זה עוזר לנו להבין אילו מוצרים באמת פופולריים. זה לא כולל נתונים אישיים.',
           'קישורי אפיליאט של אליאקספרס עשויים גם לשאת מזהה הפעלה שלכם בכתובת URL. זה שולט על ידי אליאקספרס, לא שופלי, והוא הכרחי כדי שנוכל להרוויח את עמלת האפיליאט.',
+        ],
+      },
+      {
+        title: 'עוזרי בינה מלאכותית',
+        content: [
+          'עוזרים כמו ChatGPT ו-Claude יכולים להשתמש בשרת ה-MCP של שופלי כדי לחפש מוצרים, להשוות ביניהם ולהכין רשימת הזמנה. על כל בקשה אנחנו שומרים באיזה כלי השתמשו, את אזור האתר, אם הבקשה הצליחה, כמה מוצרים חזרו ואת סוג העוזר, לפי הזיהוי שהוא שולח. אנחנו לא שומרים מה חיפשו, אילו קישורים נשלחו או כל פרט שמזהה את מי שמשתמש בעוזר.',
+          'כשמישהו פותח קישור קנייה שעוזר נתן לו, הלחיצה נרשמת כמו שמתואר בסעיף על מעקב אחר קישורי שותפים.',
         ],
       },
       {
@@ -173,6 +187,13 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'Assistants d\'IA',
+        content: [
+          'Des assistants comme ChatGPT et Claude peuvent utiliser le serveur MCP de Shopli pour chercher des produits, les comparer et préparer une liste de commande. Pour chaque requête, nous enregistrons l\'outil utilisé, la région du site, si la requête a abouti, le nombre de produits renvoyés et le type d\'assistant, lu dans son user agent. Nous n\'enregistrons ni ce qui a été cherché, ni les liens envoyés, ni rien qui identifie la personne qui utilise l\'assistant.',
+          'Quand une personne ouvre un lien d\'achat qu\'un assistant lui a donné, le clic est enregistré comme décrit dans la partie sur le suivi des liens d\'affiliation.',
+        ],
+      },
+      {
         title: 'Liste de souhaits et alertes par e-mail',
         content: [
           'Votre liste de souhaits est conservée dans le localStorage de votre navigateur, sur votre appareil. Effacer les données du navigateur l\'efface.',
@@ -233,6 +254,13 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
           '• Ihre ungefähre Region',
           'Diese Informationen helfen uns zu verstehen, welche Produkte wirklich beliebt sind. Es enthält keine persönlichen Daten.',
           'AliExpress-Affiliate-Links können auch Ihre Sitzungskennung in der URL enthalten. Dies wird von AliExpress kontrolliert, nicht von Shopli, und ist erforderlich, damit wir die Affiliate-Provision verdienen.',
+        ],
+      },
+      {
+        title: 'KI-Assistenten',
+        content: [
+          'Assistenten wie ChatGPT und Claude können den MCP-Server von Shopli nutzen, um Produkte zu suchen, zu vergleichen und eine Bestellliste vorzubereiten. Für jede Anfrage speichern wir, welches Werkzeug genutzt wurde, die Region der Seite, ob die Anfrage geklappt hat, wie viele Produkte zurückkamen und die Art des Assistenten, gelesen aus seinem User-Agent. Wir speichern nicht, wonach gesucht wurde, welche Links gesendet wurden oder etwas, das die Person hinter dem Assistenten erkennbar macht.',
+          'Öffnet jemand einen Kauflink, den ein Assistent ihm gegeben hat, wird der Klick so erfasst, wie es im Abschnitt zur Verfolgung von Affiliate-Links steht.',
         ],
       },
       {
@@ -299,6 +327,13 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'Asistentes de IA',
+        content: [
+          'Asistentes como ChatGPT y Claude pueden usar el servidor MCP de Shopli para buscar productos, compararlos y preparar una lista de pedido. De cada solicitud guardamos qué herramienta se usó, la región del sitio, si funcionó, cuántos productos devolvió y el tipo de asistente, leído de su user agent. No guardamos lo que se buscó, los enlaces enviados ni nada que identifique a la persona que usa el asistente.',
+          'Cuando alguien abre un enlace de compra que le dio un asistente, el clic se registra como se describe en el apartado sobre el seguimiento de enlaces de afiliado.',
+        ],
+      },
+      {
         title: 'Lista de deseos y avisos por email',
         content: [
           'Tu lista de deseos se guarda en el localStorage de tu navegador, en tu dispositivo. Si borras los datos del navegador, se borra.',
@@ -362,6 +397,13 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'Assistenti di IA',
+        content: [
+          'Assistenti come ChatGPT e Claude possono usare il server MCP di Shopli per cercare prodotti, confrontarli e preparare una lista d\'ordine. Per ogni richiesta registriamo quale strumento è stato usato, la regione del sito, se la richiesta è riuscita, quanti prodotti ha restituito e il tipo di assistente, letto dal suo user agent. Non registriamo cosa è stato cercato, i link inviati o qualsiasi cosa che identifichi la persona che usa l\'assistente.',
+          'Quando qualcuno apre un link di acquisto che un assistente gli ha dato, il clic viene registrato come descritto nella parte sul tracciamento dei link di affiliazione.',
+        ],
+      },
+      {
         title: 'Lista dei desideri e avvisi via email',
         content: [
           'La tua lista dei desideri resta nel localStorage del browser, sul tuo dispositivo. Se cancelli i dati del browser, si cancella anche lei.',
@@ -422,6 +464,13 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
           '• Ваш приблизительный регион',
           'Эта информация помогает нам понять, какие продукты действительно популярны. Она не включает личные данные.',
           'Партнёрские ссылки AliExpress могут также содержать ваш идентификатор сеанса в URL-адресе. Это контролируется AliExpress, а не Shopli, и необходимо для того, чтобы мы получали партнёрскую комиссию.',
+        ],
+      },
+      {
+        title: 'ИИ-ассистенты',
+        content: [
+          'Ассистенты вроде ChatGPT и Claude могут пользоваться MCP-сервером Shopli, чтобы искать товары, сравнивать их и готовить список заказа. По каждому запросу мы записываем, какой инструмент использовался, регион сайта, успешен ли запрос, сколько товаров он вернул и тип ассистента по подписи, которую он присылает. Мы не записываем, что искали, какие ссылки отправили, и ничего, что указывает на человека, который пользуется ассистентом.',
+          'Когда человек открывает ссылку на покупку, которую дал ему ассистент, клик записывается так, как описано в разделе об отслеживании партнёрских ссылок.',
         ],
       },
       {

@@ -1,9 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { waitUntil } from '@vercel/functions';
 import { handleMcp } from '../../../lib/mcp';
 import { SHOPLI_MCP_INFO, SHOPLI_MCP_TOOLS } from '../../../lib/shopli-mcp-tools';
 import { MCP_CARD_PATH } from '../../../lib/agent-discovery';
 import { SITE_URL } from '../../../lib/seo';
 import { mcpOriginAllowed } from '../../../lib/mcp-origin';
+import { mcpRequestEvents } from '../../../lib/agent-telemetry';
+import { sendServerEvents } from '../../../lib/offsite-click';
 
 export const config = { maxDuration: 30 };
 
@@ -40,6 +43,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   const oidc = req.headers['x-vercel-oidc-token'];
   const out = await handleMcp(body, SHOPLI_MCP_TOOLS, SHOPLI_MCP_INFO, { gatewayToken: typeof oidc === 'string' ? oidc : undefined });
+  // Which assistants call which tools; sent after the answer so it never slows one down.
+  try {
+    waitUntil(sendServerEvents(mcpRequestEvents(body, out, req.headers['user-agent']), 3000));
+  } catch {}
   if (out === null) return res.status(202).end();
   res.status(200).json(out);
 }
