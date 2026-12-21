@@ -165,7 +165,7 @@ export default function WishlistPage() {
   const rtl = config.direction === 'rtl';
   const lang = config.lang || 'en';
 
-  const { items: wishlistItems, remove, count } = useWishlist();
+  const { items: wishlistItems, remove, count, ready } = useWishlist();
   const { opened, markOpened, reset } = useBasketOpened();
   const basket = basketCopy(lang);
   const [email, setEmail] = useState('');
@@ -239,7 +239,7 @@ export default function WishlistPage() {
             </span>
           </h1>
           <p className="text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {count > 0
+            {!ready ? '\u00a0' : count > 0
               ? (rtl
                   ? `יש לך ${count} מוצרים שמורים`
                   : `You have ${count} saved ${count === 1 ? 'product' : 'products'}`)
@@ -250,7 +250,7 @@ export default function WishlistPage() {
           )}
         </div>
 
-        {count === 0 ? (
+        {!ready ? null : count === 0 ? (
           /* Empty state */
           <div className="text-center py-20">
             <div className="w-20 h-20 mx-auto mb-6 rounded-3xl flex items-center justify-center" style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}>

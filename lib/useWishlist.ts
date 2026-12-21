@@ -35,10 +35,14 @@ function readWishlist(): WishlistItem[] {
 }
 
 export function useWishlist() {
-  const [items, setItems] = useState<WishlistItem[]>(readWishlist);
+  // Empty until mounted: the server has no saved list, and a first render that differs from its HTML is thrown away.
+  const [items, setItems] = useState<WishlistItem[]>([]);
+  const [ready, setReady] = useState(false);
 
   // Sync across tabs and from syncAdd/syncRemove
   useEffect(() => {
+    setItems(readWishlist());
+    setReady(true);
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY) setItems(readWishlist());
     };
@@ -92,6 +96,8 @@ export function useWishlist() {
   return {
     items,        // WishlistItem[], newest-first
     count: items.length,
+    /** False until the browser's list has been read. */
+    ready,
     add,
     remove,
     toggle,
