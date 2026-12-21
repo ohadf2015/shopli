@@ -1,3 +1,4 @@
+import { US_LISTING_OFFSET } from './listing-id';
 import crypto from 'crypto';
 import { rankForFeature } from './quality';
 import { waitUntil } from '@vercel/functions';
@@ -579,9 +580,6 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
 }
 
 const KNOWN_MISS = {};
-
-/** AliExpress lists one product under two numbers, one for the US site and one for everywhere else, always this far apart. */
-const US_LISTING_OFFSET = 2 ** 51;
 
 /** The number a product is sold under in a region; asked for by its US number, AliExpress finds nothing outside the US. */
 export function localListingId(id: string, region: string): string {

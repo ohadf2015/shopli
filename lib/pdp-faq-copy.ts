@@ -137,7 +137,6 @@ export const FAQ_COPY: Record<string, FaqCopy> = {
 export const CUSTOMS_COPY = {
   ru: {
     q: 'Нужно ли платить налог при ввозе в Израиль?',
-    free: (usd: string, limit: number) => `Нет. Товар стоит около ${usd}, это меньше $${limit}, поэтому НДС и пошлины нет. Считается вся посылка: если заказать вместе несколько вещей, их цены складываются.`,
     vat: (usd: string, limit: number, pct: number, vat: string, total: string) => `Да. Товар стоит около ${usd}, это больше $${limit}, поэтому добавляется НДС ${pct}%, примерно ${vat}. Вместе с налогом выходит около ${total} без учёта доставки.`,
   },
 };

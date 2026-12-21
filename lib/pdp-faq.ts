@@ -187,7 +187,7 @@ export function buildPdpFaq({ product, reviews, history, lang, region, priceIsCu
   function customsAnswer(): FaqItem | null {
     if (region !== 'ru' || !priceIsCurrent) return null;
     const est = estimateLandedCost({ price: product.price, currency: product.currency });
-    if (!est) return null;
+    if (!est || est.dutyFree) return null;
     const c = CUSTOMS_COPY.ru;
     const usd = `$${est.usdPrice.toFixed(0)}`;
     const ils = (n: number) => `${Math.round(n)} ₪`;
@@ -195,9 +195,7 @@ export function buildPdpFaq({ product, reviews, history, lang, region, priceIsCu
       topic: 'customs',
       q: c.q,
       quotes: [],
-      fact: est.dutyFree
-        ? c.free(usd, DUTY_FREE_THRESHOLD_USD)
-        : c.vat(usd, DUTY_FREE_THRESHOLD_USD, Math.round(IL_VAT_RATE * 100), ils(est.vatIls), ils(est.totalIls)),
+      fact: c.vat(usd, DUTY_FREE_THRESHOLD_USD, Math.round(IL_VAT_RATE * 100), ils(est.vatIls), ils(est.totalIls)),
     };
   }
 }

@@ -5,6 +5,8 @@ import { productImage } from '../lib/img';
 import { storeBuyHref } from '../lib/out-link';
 import { getRegion } from '../lib/regions';
 import { fill, searchBoxCopy, type SearchCopy } from '../lib/search-copy';
+import { CHEAPER_COPY } from '../lib/cheaper-listing-copy';
+import { cheapestOf } from '../lib/listing-id';
 import type { PageHit, PageKind, ProductHit, StoreHit } from '../lib/search-results';
 import { tileBg } from '../lib/tile';
 import { useSuggestions } from '../lib/useSuggestions';
@@ -62,7 +64,14 @@ const ProductRow = memo(function ProductRow({ hit, region, symbol, id, active, p
       className={rowClass(active)}
     >
       <Thumb id={hit.id} src={hit.imageUrl} />
-      <span className="flex-1 min-w-0 text-sm leading-snug line-clamp-2">{hit.title}</span>
+      <span className="flex-1 min-w-0">
+        <span className="text-sm leading-snug line-clamp-2">{hit.title}</span>
+        {cheapestOf(hit) > 0 && (
+          <span className="block text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
+            {(CHEAPER_COPY[getRegion(region).lang || 'en'] || CHEAPER_COPY.en).cheapestOf(cheapestOf(hit))}
+          </span>
+        )}
+      </span>
       {hit.price != null && <Price symbol={symbol} value={hit.price} />}
     </Link>
   );

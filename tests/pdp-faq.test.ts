@@ -70,7 +70,7 @@ test('the price answer needs five days and a current price', () => {
 test('import tax is answered only on the page that has no customs box', () => {
   const at = (region: string, price: number) => ask({ region, lang: region === 'ru' ? 'ru' : 'he', product: { title: 'x', price, currency: 'USD' } });
   assert.deepEqual(at('il', 20), []);
-  assert.match(faqAnswer(at('ru', 20)[0]), /^Нет/);
+  assert.deepEqual(at('ru', 20), []);
   assert.match(faqAnswer(at('ru', 120)[0]), /^Да.*НДС/);
   assert.ok(CUSTOMS_COPY.ru.q);
 });

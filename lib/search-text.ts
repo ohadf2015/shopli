@@ -73,6 +73,8 @@ export interface SearchDoc {
   title: string;
   /** Other text that finds the document: its untranslated title, its English title, its keywords. */
   also?: string;
+  /** What kind of thing it is: its category path, in the page's language and in English. Counts least. */
+  kind?: string;
   category?: string;
   rating?: number;
   volume?: number;
@@ -80,6 +82,7 @@ export interface SearchDoc {
 
 type Hit = [doc: number, pos: number];
 const ALSO = 1000;
+const KIND = 2000;
 
 export interface SearchIndex<T extends SearchDoc = SearchDoc> {
   docs: T[];
@@ -112,6 +115,7 @@ export function buildIndex<T extends SearchDoc>(docs: T[]): SearchIndex<T> {
     title.forEach(add);
     const also = foldWords(d.also || '');
     also.forEach((w) => add(w, ALSO));
+    foldWords(d.kind || '').forEach((w) => add(w, KIND));
     for (const [list, at] of [[title, 0], [also, ALSO]] as const) {
       for (let i = 1; i < list.length; i++) push(ix.joined, list[i - 1] + list[i], [doc, at || i - 1]);
     }
@@ -200,6 +204,8 @@ export function queryWords(q: string): string[] {
 export interface Match<T> {
   doc: T;
   score: number;
+  /** Only its category says so, none of its names do. */
+  byKind: boolean;
 }
 
 /**
@@ -211,7 +217,7 @@ export function searchIndex<T extends SearchDoc>(ix: SearchIndex<T>, q: string, 
   const words = queryWords(q);
   if (words.join('').length < 2) return [];
   const known = new Map<string, Map<string, number>>();
-  const best = new Map<number, number>();
+  const best = new Map<number, { score: number; byKind: boolean }>();
 
   const run = (parts: string[], missable: number, discount: number) => {
     const found = new Map<number, Array<[sure: number, pos: number] | undefined>>();
@@ -224,7 +230,8 @@ export function searchIndex<T extends SearchDoc>(ix: SearchIndex<T>, q: string, 
           for (const [doc, pos] of hits || []) {
             let row = found.get(doc);
             if (!row) found.set(doc, (row = []));
-            const s = pos === ALSO ? sure - 0.1 : sure;
+            if (pos === KIND && sure < STARTS - 0.1) continue;
+            const s = pos === KIND ? sure - 0.35 : pos === ALSO ? sure - 0.1 : sure;
             if (!row[n] || s > row[n]![0]) row[n] = [s, pos];
           }
         }
@@ -235,10 +242,10 @@ export function searchIndex<T extends SearchDoc>(ix: SearchIndex<T>, q: string, 
       if (got.length < parts.length - missable) continue;
       const sure = got.reduce((n, g) => n + g[0], 0) / parts.length - discount;
       const pos = got.map((g) => g[1]);
-      const phrase = got.length > 1 && pos.every((p, i) => p !== ALSO && (!i || p === pos[i - 1] + 1));
+      const phrase = got.length > 1 && pos.every((p, i) => p < ALSO && (!i || p === pos[i - 1] + 1));
       const first = Math.min(...pos);
-      const score = Math.round(sure * 20) + (phrase ? 3 : 0) + (first < 4 ? 2 : 0) - (offTarget(ix.titles[doc], ix.docs[doc].category, words, first === ALSO ? -1 : first, pos[pos.length - 1]) ? 12 : 0);
-      if (score > (best.get(doc) ?? -Infinity)) best.set(doc, score);
+      const score = Math.round(sure * 20) + (phrase ? 3 : 0) + (first < 4 ? 2 : 0) - (offTarget(ix.titles[doc], ix.docs[doc].category, words, first >= ALSO ? -1 : first, pos[pos.length - 1]) ? 12 : 0);
+      if (score > (best.get(doc)?.score ?? -Infinity)) best.set(doc, { score, byKind: first === KIND });
     }
   };
 
@@ -249,8 +256,8 @@ export function searchIndex<T extends SearchDoc>(ix: SearchIndex<T>, q: string, 
   if (!best.size && loose && core.length > 2) run(core, 1, 0);
 
   return [...best]
-    .map(([doc, score]) => ({ doc: ix.docs[doc], score }))
-    .sort((a, b) => b.score - a.score || bySales(a.doc, b.doc))
+    .map(([doc, m]) => ({ doc: ix.docs[doc], ...m }))
+    .sort((a, b) => Number(a.byKind) - Number(b.byKind) || b.score - a.score || bySales(a.doc, b.doc))
     .slice(0, limit);
 }
 

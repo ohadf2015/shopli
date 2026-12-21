@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { trackSearchResultsViewed } from '../lib/analytics';
+import { CHEAPER_COPY } from '../lib/cheaper-listing-copy';
+import { cheapestOf } from '../lib/listing-id';
 import { fill, searchBoxCopy } from '../lib/search-copy';
+import { applyFilters, filterChoices, FILTER_COPY, NO_FILTERS } from '../lib/search-filters';
 import type { SearchCard } from '../lib/search-live';
 import { mergeLive, type LiveResults, type StoreHit } from '../lib/search-results';
 import { sortProducts, type SortKey } from '../lib/sort-products';
+import FilterBar from './FilterBar';
 import Icon from './icons';
 import ProductCard from './ProductCard';
 import SortBar from './SortBar';
@@ -33,6 +37,7 @@ export default function SearchResults({ region, query, recorded, offers, settled
   const [products, setProducts] = useState(recorded);
   const [live, setLive] = useState<Live>(settled ? 'answered' : 'asking');
   const [sort, setSort] = useState<SortKey>('default');
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [attempt, setAttempt] = useState(0);
   const text = searchBoxCopy(lang);
   const asking = live === 'asking';
@@ -80,11 +85,14 @@ export default function SearchResults({ region, query, recorded, offers, settled
     };
   }, []);
 
-  const cards = sortProducts(products, sort);
+  const filtered = applyFilters(products, filters);
+  const cards = sortProducts(filtered, sort);
+  const filterText = FILTER_COPY[lang] || FILTER_COPY.en;
+  const listings = (CHEAPER_COPY[lang] || CHEAPER_COPY.en).cheapestOf;
   // Places held for AliExpress's answer, so it fills the page instead of pushing it.
   const waiting = asking ? Math.max(4, LEAD - cards.length) : 0;
   const card = (p: SearchCard) => (
-    <ProductCard key={p.id} product={p} currencySymbol={symbol} rtl={rtl} locale={lang} region={region} category="search" showCompareLink />
+    <ProductCard key={p.id} product={p} currencySymbol={symbol} rtl={rtl} locale={lang} region={region} category="search" showCompareLink note={cheapestOf(p) ? listings(cheapestOf(p)) : undefined} />
   );
   const held = (n: number) =>
     Array.from({ length: n }, (_, i) => (
@@ -95,7 +103,13 @@ export default function SearchResults({ region, query, recorded, offers, settled
       </div>
     ));
   const inLead = Math.min(waiting, Math.max(0, LEAD - cards.length));
-  const empty = !asking && !cards.length;
+  const empty = !asking && !products.length;
+  const narrowed = filtered.length < products.length;
+  const clear = (
+    <button type="button" onClick={() => setFilters(NO_FILTERS)} className="font-semibold underline underline-offset-2 min-h-[44px]" style={{ color: 'var(--shopli-ink)' }}>
+      {filterText.clear}
+    </button>
+  );
   const again = (
     <button type="button" onClick={() => setAttempt((n) => n + 1)} className="font-semibold underline underline-offset-2 min-h-[44px]" style={{ color: 'var(--shopli-ink)' }}>
       {text.retry}
@@ -110,6 +124,12 @@ export default function SearchResults({ region, query, recorded, offers, settled
         ) : (
           !empty && <span>{fill(copy.results, { n: products.length, q: query })}</span>
         )}
+        {narrowed && (
+          <>
+            <span>{fill(filterText.shown, { n: filtered.length, m: products.length })}</span>
+            {clear}
+          </>
+        )}
         {live === 'failed' && !empty && (
           <>
             <span>{text.partial}</span>
@@ -122,8 +142,11 @@ export default function SearchResults({ region, query, recorded, offers, settled
       {(!settled || products.length > 1) && (
         <div className={asking || products.length > 1 ? '' : 'invisible'}>
           <SortBar value={sort} onChange={setSort} lang={lang} />
+          <FilterBar choices={filterChoices(products, filters)} value={filters} onChange={setFilters} symbol={symbol} lang={lang} />
         </div>
       )}
+
+      {!empty && !asking && !cards.length && <p className="py-10 text-center text-sm" style={{ color: 'var(--shopli-navy)' }}>{filterText.none}</p>}
 
       {!empty && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4" aria-busy={asking}>

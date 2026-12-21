@@ -44,7 +44,7 @@ test('a price is shown only when it is recent and in the region currency', () =>
 });
 
 test('an Israeli product is found by its Hebrew title, its AliExpress title and its English one', () => {
-  const docs = productDocs([row('1', 'סיר טיגון אוויר', { currency: 'ILS' })], 'ILS', { now, hebrew: new Map([['1', 'טיגון ללא שמן 5 ליטר']]), english: new Map([['1', 'Digital Air Fryer 5L']]) });
+  const docs = productDocs([row('1', 'סיר טיגון אוויר', { currency: 'ILS' })], 'ILS', { now, hebrew: new Map([['1', 'טיגון ללא שמן 5 ליטר']]), english: new Map([['1', { title: 'Digital Air Fryer 5L', path: 'Home Appliances > Kitchen Appliances' }]]) });
   const ix = buildIndex(docs);
   for (const q of ['ללא שמן', 'אוויר', 'airfryr', 'טיגו']) assert.equal(searchIndex(ix, q).length, 1, q);
   assert.equal(docs[0].hit.title, 'טיגון ללא שמן 5 ליטר');

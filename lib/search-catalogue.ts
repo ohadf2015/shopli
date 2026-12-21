@@ -6,10 +6,12 @@ import { comparisons, comparisonServes } from './comparisons';
 import { ENDED_PRODUCTS } from './ended-products';
 import { getRecommendationCatalogue } from './feed-store';
 import { getHebrewTitles } from './hebrew-titles';
+import { listingKey } from './listing-id';
 import { passesQualityGate } from './quality';
 import { PRICE_FRESH_MS, type CatalogueRow } from './recommend';
 import { getRegion } from './regions';
-import type { PageHit, ProductHit, Suggestions } from './search-results';
+import { groupSameItem } from './same-item';
+import { categoryName, type PageHit, type ProductHit, type Suggestions } from './search-results';
 import { buildIndex, searchIndex, type SearchDoc, type SearchIndex } from './search-text';
 import { searchStoreOffers } from './store-search';
 import { listTrendPages } from './trend-page-store';
@@ -24,27 +26,39 @@ import { db as trendDb } from './trend-store';
 
 export interface ProductDoc extends SearchDoc {
   hit: ProductHit;
+  /** Its most detailed title, to tell two versions of an item apart. */
+  fullTitle: string;
+}
+
+/** What the US listing of an item adds to a page in another language. */
+export interface EnglishName {
+  title: string;
+  path: string;
 }
 
 /** Products worth suggesting, findable by their page title, AliExpress's own title and their English title. */
 export function productDocs(
   rows: CatalogueRow[],
   currency: string,
-  { hebrew = new Map(), english = new Map(), now = Date.now() }: { hebrew?: Map<string, string>; english?: Map<string, string>; now?: number } = {}
+  { hebrew = new Map(), english = new Map(), inEnglish = false, now = Date.now() }: { hebrew?: Map<string, string>; english?: Map<string, EnglishName>; inEnglish?: boolean; now?: number } = {}
 ): ProductDoc[] {
   return rows
     .filter((r) => r.price > 0 && r.image_url && passesQualityGate(r) && !(r.product_id in ENDED_PRODUCTS))
     .map((r) => {
       const title = hebrew.get(r.product_id) || r.title;
-      const also = [title === r.title ? '' : r.title, english.get(r.product_id) || ''].join(' , ');
+      const us = english.get(listingKey(r.product_id));
+      const also = [title === r.title ? '' : r.title, us?.title || ''].join(' , ');
+      const kind = categoryName(r.category_path) || r.product_type;
       const fresh = r.currency === currency && now - Date.parse(r.updated_at) < PRICE_FRESH_MS;
       return {
         title,
         also,
-        category: r.category_path.split('>')[0].trim() || undefined,
+        fullTitle: us?.title || r.title,
+        kind: [r.category_path, r.product_type, us?.path || ''].join(' , '),
+        category: (us?.path || (inEnglish ? r.category_path : '')).split('>')[0].trim() || undefined,
         rating: r.rating,
         volume: r.volume,
-        hit: { id: r.product_id, title, price: fresh ? r.price : null, currency: r.currency, imageUrl: r.image_url, rating: r.rating, volume: r.volume },
+        hit: { id: r.product_id, title, ...(title === r.title ? {} : { originalTitle: r.title }), kind, price: fresh ? r.price : null, currency: r.currency, imageUrl: r.image_url, rating: r.rating, volume: r.volume },
       };
     });
 }
@@ -70,26 +84,29 @@ async function productIndex(region: string, capMs: number): Promise<SearchIndex<
     region === 'il' ? capped(getHebrewTitles(rows.map((r) => r.product_id)), new Map<string, string>(), capMs) : null,
     lang === 'en' ? null : getRecommendationCatalogue('us', { capMs }),
   ]);
-  const english = new Map((us || []).map((r) => [r.product_id, r.title]));
-  const index = buildIndex(productDocs(rows, currency, { hebrew: hebrew || undefined, english }));
+  const english = new Map((us || []).map((r) => [listingKey(r.product_id), { title: r.title, path: r.category_path }]));
+  const index = buildIndex(productDocs(rows, currency, { hebrew: hebrew || undefined, english, inEnglish: lang === 'en' }));
   const whole = (region !== 'il' || !!hebrew?.size) && (lang === 'en' || !!us);
   products.set(region, { rows, index, until: whole ? Infinity : Date.now() + RETRY_MS });
   return index;
 }
 
-/** Products matching a search, best first; null when our records could not be read in time. */
-export async function searchProducts(region: string, q: string, { limit = 6, capMs = 700, loose = false } = {}): Promise<ProductHit[] | null> {
+/**
+ * Products matching a search, one card per item, best first; null when our records could not be read
+ * in time. `kinds` asks for those only the category speaks for ('only') or leaves them out ('leave').
+ */
+export async function searchProducts(region: string, q: string, { limit = 6, capMs = 700, loose = false, kinds = 'last' as 'last' | 'leave' | 'only' } = {}): Promise<ProductHit[] | null> {
   const index = await productIndex(region, capMs);
   if (!index) return null;
-  const seen = new Set<string>();
-  // The same item is often listed by several sellers under one title or one photo.
-  const repeat = (h: ProductHit) => seen.has(h.title) || seen.has(h.imageUrl) || (seen.add(h.title).add(h.imageUrl), false);
-  return searchIndex(index, q, { limit: limit * 6, loose })
-    .map((m, i) => ({ hit: m.doc.hit, i, score: m.score - (m.doc.hit.price == null ? 4 : 0) }))
-    .sort((a, b) => b.score - a.score || a.i - b.i)
-    .map((m) => m.hit)
-    .filter((h) => !repeat(h))
-    .slice(0, limit);
+  const ranked = searchIndex(index, q, { limit: Infinity, loose })
+    .filter((m) => kinds === 'last' || m.byKind === (kinds === 'only'))
+    .slice(0, limit * 6)
+    .map((m, i) => ({ doc: m.doc, byKind: m.byKind, i, score: m.score - (m.doc.hit.price == null ? 4 : 0) }))
+    .sort((a, b) => Number(a.byKind) - Number(b.byKind) || b.score - a.score || a.i - b.i)
+    .map(({ doc }) => ({ ...doc.hit, originalTitle: doc.fullTitle, shown: doc.hit.originalTitle }));
+  return groupSameItem(ranked)
+    .slice(0, limit)
+    .map(({ shown, originalTitle, ...hit }) => (shown ? { ...hit, originalTitle: shown } : hit));
 }
 
 /** Our pages written in the region's language, with the keywords they are about. */

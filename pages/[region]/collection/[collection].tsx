@@ -5,6 +5,9 @@ import Header from '../../../components/Header';
 import Icon from '../../../components/icons';
 import ProductCard from '../../../components/ProductCard';
 import SortBar from '../../../components/SortBar';
+import { CHEAPER_COPY } from '../../../lib/cheaper-listing-copy';
+import { cheapestOf } from '../../../lib/listing-id';
+import { groupSameItem } from '../../../lib/same-item';
 import { sortProducts, type SortKey } from '../../../lib/sort-products';
 import ShareBar from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
@@ -278,6 +281,7 @@ export default function CollectionPage({ region, config, collection, content, se
                       category={section.heading}
                       showShare
                       showCompareLink
+                      note={cheapestOf(p) ? (CHEAPER_COPY[lang] || CHEAPER_COPY.en).cheapestOf(cheapestOf(p)) : undefined}
                       compact
                       dealButton
                     />
@@ -404,7 +408,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
         content.sections.map((section) => sc(region, section.keywords, 6, budget).catch(() => []))
       );
       // The same listing (or a relisting under another id) used to show in two sections.
-      const distinct = dedupePageSections(results.map(affordable), (p) => p.id, (p) => p.title || '');
+      const distinct = dedupePageSections(results.map((products) => groupSameItem(affordable(products))), (p) => p.id, (p) => p.title || '');
       content.sections.forEach((section, i) => {
         sections.push({
           heading: get(section.heading),
@@ -415,7 +419,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     } else if (coll.keywords?.length) {
       // Collections without editorial content still show products
       const { searchCollection: sc } = await import('../../../lib/aliexpress');
-      const [products] = dedupePageSections([affordable(await sc(region, coll.keywords, 14, budget))], (p) => p.id, (p) => p.title || '').map((l) => l.slice(0, 12));
+      const [products] = dedupePageSections([groupSameItem(affordable(await sc(region, coll.keywords, 14, budget)))], (p) => p.id, (p) => p.title || '').map((l) => l.slice(0, 12));
       if (products.length > 0) {
         // The H1 and intro above already carry the name and description;
         // repeating both as this section's H2 was the whole page twice.

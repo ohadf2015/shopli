@@ -134,3 +134,20 @@ test('"set" never stands in for the thing searched for, and both Hebrew spelling
   assert.equal(searchIndex(ix, 'אוזניות בלוטוס').length, 1);
   assert.equal(searchIndex(ix, 'garden pots kit', { loose: true }).length, 1);
 });
+
+test('a category finds what no title says, after everything whose title does', () => {
+  const docs: SearchDoc[] = [
+    { title: 'Clear Silicone Cover for iPhone 17', kind: 'Phones & Telecommunications > Phone Cases', ...good, volume: 90000 },
+    { title: 'Smart Phone Android 8GB', kind: 'Phones & Telecommunications > Cellphones', ...good, volume: 100 },
+    { title: 'Pearl Drop Studs', kind: 'Jewelry & Accessories > Earrings', ...good },
+    { title: 'Black Hoodie Oversized', kind: "Men's Clothing > Hoodies", category: "Men's Clothing", ...good, volume: 10 },
+    { title: 'Zip Sweatshirt Fleece', kind: "Men's Clothing > Hoodies", category: "Men's Clothing", ...good, volume: 90000 },
+  ];
+  assert.equal(find(docs, 'phone')[0], docs[1].title);
+  assert.equal(find(docs, 'phone case')[0], docs[0].title);
+  assert.deepEqual(find(docs, 'hoodie'), [docs[3].title, docs[4].title]);
+  assert.deepEqual(find(docs, 'earrings'), [docs[2].title]);
+  assert.deepEqual(searchIndex(buildIndex(docs), 'hoodie').map((m) => m.byKind), [false, true]);
+  assert.deepEqual(find([{ title: 'סיר מוקה', kind: 'בית וגן > כלי מטבח', ...good }], 'כלי מטבח'), ['סיר מוקה']);
+  assert.deepEqual(find([{ title: 'Moka Kanne', kind: 'Heim und Garten > Küche', ...good }], 'küche'), ['Moka Kanne']);
+});
