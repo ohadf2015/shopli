@@ -29,7 +29,7 @@ export function productMarkdown(
   if (p.rating != null) lines.push(`- Positive buyer feedback: ${p.rating}%`);
   lines.push(`- Total orders: ${p.totalOrders}`, `- Shop: ${p.shop || 'n/a'}`);
   if (p.category) lines.push(`- Category: ${p.category}`);
-  lines.push(`- Region: ${region} (prices in ${p.currency})`, '');
+  lines.push(`- Region: ${region} (prices in ${p.currency}, for buyers in ${new Intl.DisplayNames(['en'], { type: 'region' }).of(p.priceCountry)}; other countries can differ)`, '');
   if (p.buyUrl) lines.push(`[Buy on AliExpress](${p.buyUrl})`, '');
   lines.push(`[Price chart and buyer reviews on Shopli](${p.url})`, '');
   if (history.length) {

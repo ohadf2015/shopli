@@ -1,7 +1,7 @@
 import { SITE_URL } from './seo';
 import { aliexpressIdFromInput } from './ae-link';
 import { GO_PATH, goByIdPath } from './out-link';
-import { isValidRegion } from './regions';
+import { getRegion, isValidRegion } from './regions';
 import { computeVerdict, verdictLabel, verdictReason, type PricePoint, type Verdict } from './verdict';
 import type { SearchProduct } from './aliexpress';
 
@@ -154,6 +154,8 @@ export interface AgentProduct {
   title: string;
   price: number;
   currency: string;
+  /** ISO country the price is for; AliExpress charges other countries differently. */
+  priceCountry: string;
   sellerListPrice: number | null;
   rating: number | null;
   totalOrders: number;
@@ -173,6 +175,7 @@ export function agentProduct(p: SearchProduct, region: string, verdict?: Verdict
     title: p.title,
     price: p.price,
     currency: p.currency,
+    priceCountry: getRegion(region).defaultShipTo,
     sellerListPrice: p.originalPrice && p.originalPrice > p.price ? p.originalPrice : null,
     rating: p.rating > 0 ? p.rating : null,
     totalOrders: p.volume,

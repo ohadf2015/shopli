@@ -39,6 +39,43 @@ export function regionForVisitor(timeZone: string | undefined, language: string 
   return null;
 }
 
+/** Countries with a euro page of their own, by time zone only: a German speaker in Vienna does not pay the German price. */
+const EURO_HOME: Partial<Record<string, RegionCode>> = {
+  'Europe/Berlin': 'de', 'Europe/Busingen': 'de', 'Europe/Paris': 'fr', 'Europe/Rome': 'it',
+  'Europe/Madrid': 'es', 'Atlantic/Canary': 'es', 'Africa/Ceuta': 'es',
+};
+
+/**
+ * The region whose page shows the same currency but the price of another country, when the visitor is in a
+ * country we have a page for. AliExpress charges different prices for one listing across the euro countries.
+ */
+export function homePriceRegion(current: RegionCode, timeZone: string | undefined): RegionCode | null {
+  const home = EURO_HOME[timeZone || ''];
+  if (!home || REGIONS[home].currency !== REGIONS[current]?.currency) return null;
+  return REGIONS[home].defaultShipTo === REGIONS[current].defaultShipTo ? null : home;
+}
+
+/** The line that shows a visitor the price in their own country. */
+export const HOME_PRICE_HINT: Partial<Record<RegionCode, string>> = {
+  de: 'Für Käufer in Deutschland kostet es {price}.',
+  fr: 'Pour les acheteurs en France, il coûte {price}.',
+  it: "Per chi acquista dall'Italia costa {price}.",
+  es: 'Para compradores en España cuesta {price}.',
+};
+
+/** Whose price a page shows. Whole sentences, one per region: country names bend with the grammar around them. */
+export const PRICE_FOR: Record<RegionCode, string> = {
+  il: 'המחיר לקונים בישראל.',
+  ru: 'Цена для покупателей в Израиле.',
+  eu: 'This is the price for buyers in France. It can differ in your country.',
+  uk: 'This is the price for buyers in the UK.',
+  us: 'This is the price for buyers in the US.',
+  fr: 'Prix pour les acheteurs en France.',
+  de: 'Preis für Käufer in Deutschland.',
+  it: "Prezzo per chi acquista dall'Italia.",
+  es: 'Precio para compradores en España.',
+};
+
 /**
  * The region to point a visitor to from a page in `current`, or null when
  * the page already shows their currency or we cannot tell where they are.

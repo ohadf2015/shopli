@@ -1,29 +1,54 @@
 import { useEffect, useState } from 'react';
 import { REGIONS, type RegionCode } from '../lib/regions';
 import Icon, { type IconName } from './icons';
-import { REGION_HINT, pathInRegion, suggestedRegion } from '../lib/visitor-region';
+import { HOME_PRICE_HINT, REGION_HINT, homePriceRegion, pathInRegion, suggestedRegion } from '../lib/visitor-region';
+import { SAME_PRICE_BAND } from '../lib/verdict';
+
+/** The product's price in another region, or null when AliExpress gave none there. */
+async function priceIn(region: RegionCode, productId: string): Promise<number | null> {
+  const res = await fetch(`/api/products/by-ids?ids=${productId}&region=${region}`);
+  const p = (await res.json()).products?.[0];
+  return p?.price > 0 && p.currency === REGIONS[region].currency ? p.price : null;
+}
 
 /**
- * One line under the price for a visitor who reached the regional copy priced
- * in someone else's currency, linking to the copy priced in theirs. Decided
- * in the browser from the time zone and language; nothing renders until then,
- * so the cached page stays the same for everyone.
+ * One line under the price for a visitor who reached a page priced for another
+ * country: in someone else's currency, or in euros but at another country's
+ * price. Decided in the browser from the time zone and language; nothing
+ * renders until then, so the cached page stays the same for everyone.
  */
-export default function RegionHint({ region }: { region: RegionCode }) {
-  const [target, setTarget] = useState<{ region: RegionCode; href: string } | null>(null);
+export default function RegionHint({ region, productId, price }: { region: RegionCode; productId: string; price: number }) {
+  const [target, setTarget] = useState<{ region: RegionCode; href: string; text: string } | null>(null);
 
   useEffect(() => {
+    let left = false;
+    setTarget(null);
+    const show = (to: RegionCode, text: string, props: Record<string, unknown> = {}) => {
+      const href = pathInRegion(window.location.pathname, to);
+      if (!href || left) return;
+      setTarget({ region: to, href: `${href}${window.location.search}`, text });
+      window.posthog?.capture('region_hint_view', { from_region: region, to_region: to, ...props });
+    };
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const to = suggestedRegion(region, tz, navigator.language);
-      const href = to ? pathInRegion(window.location.pathname, to) : null;
-      if (!to || !href) return;
-      setTarget({ region: to, href: `${href}${window.location.search}` });
-      window.posthog?.capture('region_hint_view', { from_region: region, to_region: to });
+      if (to) show(to, REGION_HINT[to]);
+      const home = to ? null : homePriceRegion(region, tz);
+      if (home) {
+        priceIn(home, productId)
+          .then((there) => {
+            if (there == null || Math.abs(there - price) <= price * SAME_PRICE_BAND) return;
+            show(home, HOME_PRICE_HINT[home]!.replace('{price}', `${REGIONS[home].currencySymbol}${there.toFixed(2)}`), {
+              price_gap_pct: Math.round((there / price - 1) * 100),
+            });
+          })
+          .catch(() => {});
+      }
     } catch {
       /* a hint is optional; the page works without it */
     }
-  }, [region]);
+    return () => { left = true; };
+  }, [region, productId, price]);
 
   if (!target) return null;
   const to = REGIONS[target.region];
@@ -43,7 +68,7 @@ export default function RegionHint({ region }: { region: RegionCode }) {
       }}
     >
       <Icon name={`${target.region}-flag` as IconName} size={18} />
-      <span className="flex-1">{REGION_HINT[target.region]}</span>
+      <span className="flex-1">{target.text}</span>
       <Icon name={to.direction === 'rtl' ? 'chevron-left' : 'chevron-right'} size={16} />
     </a>
   );

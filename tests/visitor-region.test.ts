@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pathInRegion, regionForVisitor, suggestedRegion, REGION_HINT } from '../lib/visitor-region';
+import { HOME_PRICE_HINT, homePriceRegion, pathInRegion, PRICE_FOR, regionForVisitor, suggestedRegion, REGION_HINT } from '../lib/visitor-region';
 import { REGIONS } from '../lib/regions';
+import { REGION_MAP } from '../lib/aliexpress';
 
 test('time zone and language pick the region priced in the visitor’s currency', () => {
   assert.equal(regionForVisitor('Asia/Jerusalem', 'he-IL'), 'il');
@@ -39,4 +40,27 @@ test('the link keeps the page and swaps only the region', () => {
 
 test('every region has its hint line', () => {
   for (const code of Object.keys(REGIONS)) assert.ok(REGION_HINT[code], code);
+});
+
+test('a visitor in a euro country with its own page is offered that country’s price', () => {
+  assert.equal(homePriceRegion('eu', 'Europe/Berlin'), 'de');
+  assert.equal(homePriceRegion('eu', 'Atlantic/Canary'), 'es');
+  assert.equal(homePriceRegion('de', 'Europe/Rome'), 'it');
+  assert.equal(homePriceRegion('de', 'Europe/Paris'), 'fr');
+  // Both pages already show the price for France.
+  assert.equal(homePriceRegion('eu', 'Europe/Paris'), null);
+  assert.equal(homePriceRegion('de', 'Europe/Berlin'), null);
+  // No page holds the Austrian or Dutch price, so none is offered.
+  assert.equal(homePriceRegion('eu', 'Europe/Vienna'), null);
+  assert.equal(homePriceRegion('de', 'Europe/Amsterdam'), null);
+  // Another currency is the other hint's job.
+  assert.equal(homePriceRegion('uk', 'Europe/Berlin'), null);
+});
+
+test('every page names the country its price is asked for', () => {
+  for (const [code, r] of Object.entries(REGIONS)) {
+    assert.equal(r.defaultShipTo, REGION_MAP[code].shipToCountry, code);
+    assert.ok(PRICE_FOR[code], code);
+  }
+  for (const text of Object.values(HOME_PRICE_HINT)) assert.equal(text!.split('{price}').length, 2);
 });

@@ -20,6 +20,7 @@ import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory, recordVisitPrice } from '../../../lib/trend-velocity';
+import { PRICE_FOR } from '../../../lib/visitor-region';
 import { recordedReadings } from '../../../lib/swept-prices';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
@@ -343,6 +344,9 @@ export default function ProductPage({
                 </span>
               )}
             </div>
+            <p className="mb-0.5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }} data-price-country={config.defaultShipTo}>
+              {PRICE_FOR[region]}
+            </p>
             <p className="mb-5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
               {checkedOn ? (
                 checkedOn
@@ -406,7 +410,7 @@ export default function ProductPage({
               <ReturnCompare region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} />
             )}
 
-            <RegionHint region={region} />
+            <RegionHint region={region} productId={product.id} price={product.price} />
 
             {/* IL landed-cost breakdown: duty-free under $75 vs +18% VAT */}
             {region === 'il' && (
