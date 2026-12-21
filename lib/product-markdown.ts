@@ -34,7 +34,7 @@ export function productMarkdown(
   lines.push(`[Price chart and buyer reviews on Shopli](${p.url})`, '');
   if (history.length) {
     lines.push('## Daily price record', '', '| Day | Price | Total orders |', '| --- | --- | --- |');
-    for (const h of [...history].reverse().slice(0, 30)) lines.push(`| ${h.day} | ${money(h.price)} | ${h.volume} |`);
+    for (const h of [...history].reverse().slice(0, 30)) lines.push(`| ${h.day} | ${money(h.price)} | ${h.volume ?? 'n/a'} |`);
     lines.push('');
   }
   if (reviews && reviews.ratingCount > 0) {

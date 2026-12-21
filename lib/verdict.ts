@@ -15,7 +15,8 @@ export interface PricePoint {
   /** YYYY-MM-DD */
   day: string;
   price: number;
-  volume: number;
+  /** Total orders that day; null for a day only the price was read (lib/swept-prices.ts). */
+  volume: number | null;
 }
 
 export type VerdictKind = 'good' | 'fair' | 'wait' | 'mixed' | 'new';
@@ -77,10 +78,11 @@ export function computeVerdict(input: {
 
   // Orders/day from the last ~7 days of readings: what is selling now, not in August.
   let perDay: number | null = null;
-  if (readings > 1) {
-    const last = history[readings - 1];
-    const from = [...history].reverse().find((p) => daysBetween(p.day, last.day) >= 3 && daysBetween(p.day, last.day) <= 10)
-      || history[0];
+  const counted = history.filter((p): p is PricePoint & { volume: number } => p.volume !== null);
+  if (counted.length > 1) {
+    const last = counted[counted.length - 1];
+    const from = [...counted].reverse().find((p) => daysBetween(p.day, last.day) >= 3 && daysBetween(p.day, last.day) <= 10)
+      || counted[0];
     const d = daysBetween(from.day, last.day);
     if (d > 0 && last.volume >= from.volume) perDay = Math.round((last.volume - from.volume) / d);
   }

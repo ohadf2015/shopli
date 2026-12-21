@@ -19,7 +19,8 @@ import { findOtherStoreOffer, type OtherStoreOffer } from '../../../lib/store-of
 import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
-import { getPriceHistory } from '../../../lib/trend-velocity';
+import { getPriceHistory, recordVisitPrice } from '../../../lib/trend-velocity';
+import { recordedReadings } from '../../../lib/swept-prices';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
 import { galleryPhotos } from '../../../lib/img';
@@ -682,7 +683,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
     getProductsByIds: async (ids, r) => {
       const found = await getProductsByIds(ids, r);
       live = found[0];
-      if (live) waitUntil(saveProductCopy(r, live));
+      if (live) waitUntil(Promise.all([saveProductCopy(r, live), recordVisitPrice(r, live)]));
       return found;
     },
     getStoredProduct: storedProduct,
@@ -788,7 +789,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   const drop = priceDropProof({ priceNow: product.price, history });
   const priceDay = product.pricedAt && !isPriceFresh(product.pricedAt) ? product.pricedAt.slice(0, 10) : null;
 
-  const readings = family?.self?.readings ?? family?.regions?.find((r) => r.region === region)?.readings ?? history.length;
+  const readings = family?.self?.readings ?? family?.regions?.find((r) => r.region === region)?.readings ?? recordedReadings(history);
   const indexDecision = pageIndexDecision(
     {
       id: productId,

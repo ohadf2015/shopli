@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getOffers, OFFERS_PER_CALL } from '../../../lib/aliexpress';
 import { authorized } from '../../../lib/admin-auth';
 import { batchByRegion, markNotSold, pricesDue, savePrices } from '../../../lib/price-refresh';
+import { pruneSwept, recordSwept } from '../../../lib/swept-prices';
 
 const DEADLINE_MS = 240_000;
 /** Below the in-flight cap in lib/aliexpress.ts; live page views share the app key. */
@@ -35,6 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let priced = 0;
   let notSold = 0;
   let unanswered = 0;
+  let unrecorded = 0;
   let failuresInARow = 0;
   await Promise.all(
     Array.from({ length: CONCURRENCY }, async () => {
@@ -51,6 +53,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const missing = ids.filter((id) => !found.some((p) => p.id === id));
         if (!dry) {
           await savePrices(sql, region, found);
+          if (!(await recordSwept(sql, region, found))) unrecorded++;
           await markNotSold(sql, region, missing);
         }
         priced += found.length;
@@ -58,7 +61,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     })
   );
-  const summary = { dry, due: due.length, calls: batches.length, priced, notSold, unanswered, ms: Date.now() - started };
+  if (!dry) await pruneSwept(sql);
+  const summary = { dry, due: due.length, calls: batches.length, priced, notSold, unanswered, unrecorded, ms: Date.now() - started };
   console.warn('refresh-prices', summary);
   res.setHeader('Cache-Control', 'no-store');
   res.status(failuresInARow >= MAX_FAILURES ? 502 : 200).json(summary);

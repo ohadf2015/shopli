@@ -1,4 +1,5 @@
-import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
+import { MISPRICED_FROM, MISPRICED_UNTIL, type PricePoint } from './verdict';
+import { mergeHistory, readSwept, recordSwept } from './swept-prices';
 import { ttlMemo } from './memo';
 
 /**
@@ -104,9 +105,9 @@ export async function recordVolumes(
  * (lib/verdict.ts). Fails open to [] like everything else here: no history
  * means the page says "new to our tracking", never that it errors.
  */
-const histories = ttlMemo<Array<{ day: string; price: number; volume: number }>>();
+const histories = ttlMemo<PricePoint[]>();
 
-export async function getPriceHistory(productId: string, region: string, windowDays = 60): Promise<Array<{ day: string; price: number; volume: number }>> {
+export async function getPriceHistory(productId: string, region: string, windowDays = 60): Promise<PricePoint[]> {
   return (await readPriceHistory(productId, region, windowDays)) ?? [];
 }
 
@@ -115,7 +116,7 @@ export async function readPriceHistory(
   productId: string,
   region: string,
   windowDays = 60
-): Promise<Array<{ day: string; price: number; volume: number }> | null> {
+): Promise<PricePoint[] | null> {
   const memoKey = `${productId}|${region}|${windowDays}`;
   const held = histories.get(memoKey);
   if (held) return held;
@@ -123,6 +124,7 @@ export async function readPriceHistory(
   if (!productId) return [];
   if (!sql || !(await ensureTable(sql))) return null;
   try {
+    const sweptRead = readSwept(sql, productId, region, windowDays);
     const rows: Array<{ seen_on: string | Date; price: string | number | null; volume: string | number }> = await sql`
       SELECT seen_on, price, volume
       FROM product_volume_snapshots
@@ -132,16 +134,22 @@ export async function readPriceHistory(
         AND seen_on >= CURRENT_DATE - ${windowDays}::int
         AND NOT (${region}::text <> 'us' AND seen_on >= ${MISPRICED_FROM}::date AND seen_on < ${MISPRICED_UNTIL}::date)
       ORDER BY seen_on ASC`;
-    const history = rows.map((r) => ({
+    const recorded = rows.map((r) => ({
       day: new Date(r.seen_on).toISOString().slice(0, 10),
       price: Number(r.price),
       volume: Number(r.volume),
     }));
+    const history = mergeHistory(recorded, await sweptRead);
     histories.set(memoKey, history);
     return history;
   } catch {
     return null;
   }
+}
+
+/** Keeps the price a product page was just rendered with: the sweep skips pages people visit, because their copy is fresh. */
+export async function recordVisitPrice(region: string, product: { id: string; price: number }): Promise<void> {
+  await recordSwept(db(), region, [product]);
 }
 
 /** New products a visitor or agent can add to the daily record per day; past it, checks still answer but nothing new is tracked. */
