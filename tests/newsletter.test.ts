@@ -269,5 +269,14 @@ test('a chosen price is confirmed only when it is saved, and refused when the it
   assert.equal((await run('abc')).status, 400);
   assert.equal((await run(30, { lookup: async () => [] })).status, 503, 'no known price: say so');
   assert.equal((await run(30, { lookup: async () => [], stored: async () => item })).status, 200, 'our saved copy stands in');
-  assert.equal((await run(30, { seed: async () => false })).status, 503, 'not saved: never say it is');
+  const unsaved = await run(30, { seed: async () => false });
+  assert.equal(unsaved.status, 503, 'not saved: never say it is');
+  assert.equal(unsaved.mails.length, 0, 'nor send a confirm email that says so');
+});
+
+test('a full list keeps the item just signed up for', () => {
+  const full = stored({ wishlist_ids: Array.from({ length: 50 }, (_, i) => String(1000100 + i)) });
+  const ids = planSignup(full, { ...ALERT, wishlistIds: ['2000001'] }, NOW).wishlist_ids!;
+  assert.equal(ids.length, 50);
+  assert.ok(ids.includes('2000001'));
 });

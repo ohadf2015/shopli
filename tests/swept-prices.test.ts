@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mergeHistory, readSwept, recordedReadings, recordSwept } from '../lib/swept-prices';
+import { longerRecord } from '../lib/price-check-live';
 import { computeVerdict } from '../lib/verdict';
 
 const swept = (day: string, price: number) => ({ day, price, volume: null });
@@ -35,4 +36,9 @@ test('a missing table or a failed write leaves the rest of the page and the swee
   const broken = async () => { throw new Error('relation "swept_prices" does not exist'); };
   assert.deepEqual(await readSwept(broken, '1', 'de', 60), []);
   assert.equal(await recordSwept(broken, 'de', [{ id: '1', price: 5 }]), false);
+});
+
+test('swept days never decide which of two listing numbers is recorded', () => {
+  const own = [{ day: '2026-12-15', price: 10, volume: 150 }];
+  assert.equal(longerRecord('1', own, '2', [swept('2026-12-16', 10), swept('2026-12-17', 10)]).id, '1');
 });

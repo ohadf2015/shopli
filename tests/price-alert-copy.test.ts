@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertBelow, DROP_PCT, DROP_RATIO, parsePrice, priceOff } from '../lib/price-drop-rule';
+import { alertBelow, DROP_PCT, DROP_RATIO, parsePrice, priceOff, targetFits } from '../lib/price-drop-rule';
 import { DROP_RATIO as WATCH_RATIO, isPriceDrop } from '../lib/price-watch';
 import { MAIL_COPY } from '../lib/mail-copy';
 
@@ -25,9 +25,13 @@ test('every language has the alert box, with today’s price in its warning', ()
 });
 
 test('a shortcut is always under the price, and a typed price takes a comma', () => {
-  for (const price of [0.1, 0.99, 7.77, 38.9, 249.99]) for (const pct of [5, DROP_PCT]) assert.ok(priceOff(price, pct) < price, `${pct}% of ${price}`);
+  for (const price of [0.1, 0.99, 7.77, 38.9, 249.99]) for (const pct of [5, DROP_PCT]) assert.ok(targetFits(priceOff(price, pct), price), `${pct}% of ${price}`);
   assert.equal(priceOff(100, 5), 95);
   assert.equal(parsePrice('9,90'), 9.9);
   assert.equal(parsePrice(12), 12);
-  for (const bad of ['', '0', '-3', '1.234,50', 'abc', 'Infinity', null, {}, '1e5']) assert.equal(parsePrice(bad), null, String(bad));
+  assert.equal(parsePrice('1,299'), 1299);
+  assert.equal(parsePrice('1.234,50'), 1234.5);
+  assert.equal(targetFits(99, 100), true);
+  assert.equal(targetFits(99.5, 100), false);
+  for (const bad of ['', '0', '-3', 'abc', 'Infinity', null, {}, '1e5']) assert.equal(parsePrice(bad), null, String(bad));
 });

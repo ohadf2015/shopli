@@ -76,7 +76,8 @@ export function planSignup(existing: StoredRow | null, input: SignupInput, now: 
   const prev = restart ? null : existing;
   // New marketing consent needs its own confirmation, even on an address confirmed for price alerts.
   const newConsent = input.marketing && !prev?.consent_at;
-  const ids = [...new Set([...(prev?.wishlist_ids ?? []), ...input.wishlistIds])].slice(0, 50);
+  // The newest stay when the list is full: they are the ones just promised an alert.
+  const ids = [...(prev?.wishlist_ids ?? []).filter((id) => !input.wishlistIds.includes(id)), ...new Set(input.wishlistIds)].slice(-50);
   return {
     email: input.email.toLowerCase(),
     region: input.region,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { posthogDistinctId, trackConversion } from '../lib/analytics';
 import { mailCopy, signupMessage } from '../lib/mail-copy';
-import { DROP_PCT, parsePrice, priceOff } from '../lib/price-drop-rule';
+import { DROP_PCT, parsePrice, priceOff, targetFits } from '../lib/price-drop-rule';
 
 /** The shortcuts next to the price field, in percent under today's price. */
 const SHORTCUTS = [5, DROP_PCT];
@@ -83,7 +83,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
     const onSubmit = (e: { preventDefault: () => void }) => {
       e.preventDefault();
       const wanted = parsePrice(target);
-      if (!wanted || wanted >= price) return setTooHigh(price);
+      if (!wanted || !targetFits(wanted, price)) return setTooHigh(price);
       const address = (email || savedEmail()).trim();
       if (address.includes('@')) save(address, consent, wanted);
     };
@@ -109,7 +109,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
                 onChange={(e) => { setTarget(e.target.value); setTooHigh(null); }}
                 aria-invalid={tooHigh != null}
                 aria-describedby={tooHigh != null ? 'price-alert-too-high' : undefined}
-                className="w-20 bg-transparent ps-1 text-[15px] tabular-nums focus:outline-none"
+                className="w-16 bg-transparent ps-1 text-[15px] tabular-nums focus:outline-none"
               />
             </span>
           </label>
@@ -121,11 +121,12 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
                 key={pct}
                 type="button"
                 aria-pressed={on}
+                aria-label={copy.alert.off(pct)}
                 onClick={() => { setTarget(value); setTooHigh(null); }}
                 className="rounded-lg border px-3 text-sm font-semibold cursor-pointer"
                 style={{ minHeight: 44, borderColor: on ? 'var(--shopli-ink)' : 'var(--shopli-line)', background: '#FFFFFF', color: 'var(--shopli-navy)' }}
               >
-                {copy.alert.off(pct)}
+                <span dir="ltr">−{pct}%</span>
               </button>
             );
           })}

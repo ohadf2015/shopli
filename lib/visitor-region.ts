@@ -57,8 +57,8 @@ export function homePriceRegion(current: RegionCode, timeZone: string | undefine
 
 /** The line that shows a visitor the price in their own country. */
 export const HOME_PRICE_HINT: Partial<Record<RegionCode, string>> = {
-  de: 'Für Käufer in Deutschland kostet es {price}.',
-  fr: 'Pour les acheteurs en France, il coûte {price}.',
+  de: 'Für Käufer in Deutschland kostet der Artikel {price}.',
+  fr: 'Pour les acheteurs en France, cet article coûte {price}.',
   it: "Per chi acquista dall'Italia costa {price}.",
   es: 'Para compradores en España cuesta {price}.',
 };

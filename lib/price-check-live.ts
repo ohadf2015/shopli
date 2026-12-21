@@ -1,15 +1,16 @@
 import { getProductsByIds, otherListingId } from './aliexpress';
 import { readPriceHistory, watchProduct } from './trend-velocity';
 import { priceCheck, type PriceCheckResult } from './agent';
+import { recordedReadings } from './swept-prices';
 import type { PricePoint } from './verdict';
 
 function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([p, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
 
-/** One product, two listing numbers (US and everywhere else): the longer record wins. Null when a read failed and neither holds anything. */
+/** One product, two listing numbers (US and everywhere else): the longer daily record wins, since the winner is what gets recorded from then on. Null when a read failed and neither holds anything. */
 export function longerRecord(id: string, own: PricePoint[] | null, otherId: string | null, other: PricePoint[] | null): { id: string; points: PricePoint[] | null } {
-  if (otherId && other && other.length > (own?.length ?? 0)) return { id: otherId, points: other };
+  if (otherId && other && recordedReadings(other) > recordedReadings(own ?? [])) return { id: otherId, points: other };
   if (own?.length || (own && other)) return { id, points: own };
   return { id, points: null };
 }

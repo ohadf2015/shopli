@@ -7,7 +7,7 @@ import { chunkIds, createNeonWatchStore, ensureWatchTable, FetchedPrice, seedBas
 import { isValidEmail, MailInput, MailResult, sendMail } from '../../lib/mail';
 import { consentScope } from '../../lib/mail-copy';
 import { isValidRegion } from '../../lib/regions';
-import { parsePrice } from '../../lib/price-drop-rule';
+import { parsePrice, targetFits } from '../../lib/price-drop-rule';
 import { getProductCopy } from '../../lib/product-copy';
 
 const SOURCES = ['shopli_web', 'shopli_wishlist', 'shopli_price_alert', 'home', 'collection', 'mood', 'weekly'];
@@ -97,7 +97,9 @@ export function createSignupHandler(deps: {
       if (target) {
         first ??= (wishlistIds[0] && (await deps.stored?.(wishlistIds[0], where))) || undefined;
         if (!first) return res.status(503).json({ ok: false, message: 'Price unavailable' });
-        if (target >= first.price) return res.status(409).json({ ok: false, message: 'Already at that price', price: first.price });
+        if (!targetFits(target, first.price)) return res.status(409).json({ ok: false, message: 'Already at that price', price: first.price });
+        // Saved before the email goes out: a confirmed address must never be promised a price nobody is watching.
+        if (!(await deps.seed?.(address, where, [first], true, target))) return res.status(503).json({ ok: false, message: 'Service unavailable' });
       }
       const confirmation = await signup(
         store,
@@ -118,10 +120,7 @@ export function createSignupHandler(deps: {
         },
       );
       // A refused confirmation (the hourly cap) records nothing either, so the form cannot be used to load the price API.
-      if (target && first && confirmation !== 'not_sent') {
-        // Awaited: nobody is told their price is being watched unless it was saved.
-        if (!(await deps.seed?.(address, where, [first], true, target))) return res.status(503).json({ ok: false, message: 'Service unavailable' });
-      } else if (deps.seed && wishlistIds.length && confirmation !== 'not_sent') {
+      if (!target && deps.seed && wishlistIds.length && confirmation !== 'not_sent') {
         const seed = deps.seed;
         const rest = wishlistIds.slice(0, SEED_MAX).filter((id) => !known.some((p) => p.id === id));
         const more = rest.length && deps.lookup ? deps.lookup(rest, where).catch(() => [] as FetchedPrice[]) : Promise.resolve([] as FetchedPrice[]);

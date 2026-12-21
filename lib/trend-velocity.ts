@@ -1,6 +1,7 @@
 import { MISPRICED_FROM, MISPRICED_UNTIL, type PricePoint } from './verdict';
 import { mergeHistory, readSwept, recordSwept } from './swept-prices';
 import { ttlMemo } from './memo';
+import { capped } from './api-cache';
 
 /**
  * Real sales velocity, from AliExpress order counts we snapshot ourselves.
@@ -124,7 +125,7 @@ export async function readPriceHistory(
   if (!productId) return [];
   if (!sql || !(await ensureTable(sql))) return null;
   try {
-    const sweptRead = readSwept(sql, productId, region, windowDays);
+    const sweptRead = capped(readSwept(sql, productId, region, windowDays), [], 800);
     const rows: Array<{ seen_on: string | Date; price: string | number | null; volume: string | number }> = await sql`
       SELECT seen_on, price, volume
       FROM product_volume_snapshots

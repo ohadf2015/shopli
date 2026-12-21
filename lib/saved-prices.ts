@@ -64,11 +64,11 @@ interface SavedCopy {
 export const SAVED_COPY: Record<BasketLang, SavedCopy> = {
   en: { save: 'Save', saved: 'Saved', fell: (n) => `${n === 1 ? '1 price has' : `${n} prices have`} dropped since your last visit.`, down: (p, d) => `${p}% cheaper than on ${d}`, up: (p, d) => `${p}% more than on ${d}` },
   he: { save: 'שמירה', saved: 'נשמר', fell: (n) => (n === 1 ? 'מחיר אחד ירד מאז הביקור הקודם שלכם.' : `${n} מחירים ירדו מאז הביקור הקודם שלכם.`), down: (p, d) => `זול ב־${p}% לעומת ${d}`, up: (p, d) => `יקר ב־${p}% לעומת ${d}` },
-  fr: { save: 'Enregistrer', saved: 'Enregistré', fell: (n) => (n === 1 ? '1 prix a baissé depuis votre dernière visite.' : `${n} prix ont baissé depuis votre dernière visite.`), down: (p, d) => `${p} % moins cher que le ${d}`, up: (p, d) => `${p} % plus cher que le ${d}` },
+  fr: { save: 'Enregistrer', saved: 'Enregistré', fell: (n) => (n === 1 ? '1 prix a baissé depuis votre dernière visite.' : `${n} prix ont baissé depuis votre dernière visite.`), down: (p, d) => `${p} % moins cher qu'avant (${d})`, up: (p, d) => `${p} % plus cher qu'avant (${d})` },
   de: { save: 'Merken', saved: 'Gemerkt', fell: (n) => (n === 1 ? '1 Preis ist seit Ihrem letzten Besuch gefallen.' : `${n} Preise sind seit Ihrem letzten Besuch gefallen.`), down: (p, d) => `${p} % günstiger als am ${d}`, up: (p, d) => `${p} % teurer als am ${d}` },
   es: { save: 'Guardar', saved: 'Guardado', fell: (n) => (n === 1 ? '1 precio ha bajado desde tu última visita.' : `${n} precios han bajado desde tu última visita.`), down: (p, d) => `${p} % más barato que el ${d}`, up: (p, d) => `${p} % más caro que el ${d}` },
-  it: { save: 'Salva', saved: 'Salvato', fell: (n) => (n === 1 ? '1 prezzo è sceso dalla tua ultima visita.' : `${n} prezzi sono scesi dalla tua ultima visita.`), down: (p, d) => `${p}% in meno rispetto al ${d}`, up: (p, d) => `${p}% in più rispetto al ${d}` },
-  ru: { save: 'Сохранить', saved: 'Сохранено', fell: (n) => `Цен снизилось с прошлого визита: ${n}.`, down: (p, d) => `На ${p}% дешевле, чем ${d}`, up: (p, d) => `На ${p}% дороже, чем ${d}` },
+  it: { save: 'Salva', saved: 'Salvato', fell: (n) => (n === 1 ? '1 prezzo è sceso dalla tua ultima visita.' : `${n} prezzi sono scesi dalla tua ultima visita.`), down: (p, d) => `${p}% in meno rispetto a prima (${d})`, up: (p, d) => `${p}% in più rispetto a prima (${d})` },
+  ru: { save: 'Сохранить', saved: 'Сохранено', fell: (n) => `Подешевело товаров с прошлого визита: ${n}.`, down: (p, d) => `На ${p}% дешевле, чем ${d}`, up: (p, d) => `На ${p}% дороже, чем ${d}` },
 };
 
 export const savedCopy = (lang: string | undefined): SavedCopy => SAVED_COPY[(lang || 'en') as BasketLang] || SAVED_COPY.en;

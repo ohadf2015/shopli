@@ -172,7 +172,7 @@ export default function WishlistPage() {
   const [emailStatus, setEmailStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const fresh = useSavedPrices(wishlistItems.map((i) => i.id), region);
+  const fresh = useSavedPrices([...wishlistItems].sort((a, b) => b.addedAt - a.addedAt).map((i) => i.id), region);
   const moveFor = (id: string) => fresh.get(id)?.move ?? null;
   const fell = wishlistItems.filter((i) => (moveFor(i.id)?.pct ?? 0) < 0).length;
   // Price drops first, then newest.

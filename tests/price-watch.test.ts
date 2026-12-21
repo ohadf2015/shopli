@@ -367,3 +367,13 @@ test('a chosen price can be a smaller drop than the standard rule', async () => 
   await runPriceDropAlerts(store, deps);
   assert.equal(sent.length, 1);
 });
+
+test('choosing a price again clears the cooldown; signing up without one drops the old price', async () => {
+  const store = new MemStore([]);
+  const item = [{ id: '1000001', title: 'Widget A', price: 100, currency: 'USD' }];
+  await store.upsertWatch({ email: 'a@x.com', region: 'us', product_id: '1000001', baseline_price: 120, last_price: 120, last_checked_at: null, alerted_at: new Date(), target_price: 110 });
+  await seedBaselines(store, 'a@x.com', 'us', item, { overwrite: true, target: 90 });
+  assert.deepEqual([store.get('a@x.com', 'us', '1000001')!.target_price, store.get('a@x.com', 'us', '1000001')!.alerted_at], [90, null]);
+  await seedBaselines(store, 'a@x.com', 'us', item, { overwrite: true });
+  assert.equal(store.get('a@x.com', 'us', '1000001')!.target_price, null);
+});

@@ -346,8 +346,8 @@ export async function runPriceDropAlerts(
  * threshold the product page quoted is the one the daily check holds it to.
  * With `overwrite` (the product page's alert, which quotes today's price) an
  * item already watched is re-anchored too; otherwise only new items are added.
- * An item already alerted keeps its alerted_at, so signing up again cannot skip
- * the cooldown.
+ * An item already alerted keeps its alerted_at, so signing up again without a
+ * price of one's own cannot skip the cooldown.
  */
 export async function seedBaselines(
   store: Pick<WatchStore, 'loadWatch' | 'upsertWatch'>,
@@ -371,8 +371,9 @@ export async function seedBaselines(
       baseline_price: p.price,
       last_price: p.price,
       last_checked_at: now,
-      alerted_at: existing?.alerted_at ?? null,
-      target_price: opts.target ?? existing?.target_price ?? null,
+      // A newly chosen price is under today's, so only a real move can meet it and the cooldown would just hide it.
+      alerted_at: opts.target ? null : existing?.alerted_at ?? null,
+      target_price: opts.target ?? null,
     });
     seeded++;
   }
