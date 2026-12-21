@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
-import type { BuyerReview, ProductReviews } from '../lib/reviews';
-import { summarizeReviews } from '../lib/review-summary';
+import { useState } from 'react';
+import type { ProductReviews } from '../lib/reviews';
+import { pickReviews, summarizeReviews, variantLabel, type PickedReview, type ReviewGroup } from '../lib/review-summary';
 import { cdnImage } from '../lib/img';
 
 /**
@@ -44,7 +44,6 @@ interface Copy {
   mentionNote: string;
   worth: string;
   concernNote: string;
-  downsideFrom: string;
   topVariant: string;
   ofReviews: (n: string, of: string) => string;
   fit: string;
@@ -52,11 +51,13 @@ interface Copy {
   fitOk: string;
   fitLarge: string;
   fitOf: (n: string) => string;
-  photos: string;
-  photoHint: string;
   photoAlt: (i: number) => string;
   bought: string;
-  more: (n: string) => string;
+  /** Under the heading: why these reviews and not all of them. */
+  picked: string;
+  groups: Record<ReviewGroup, { title: string; sub: string }>;
+  readWhole: string;
+  moreWorth: (n: string) => string;
   countries: string;
   rated: (avg: string) => string;
 }
@@ -71,7 +72,6 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'How many buyers picked each tag on AliExpress.',
     worth: 'Worth knowing',
     concernNote: 'Complaints buyers picked on AliExpress.',
-    downsideFrom: "From a buyer's review",
     topVariant: 'Most reviewed version',
     ofReviews: (n, of) => `${n} of ${of} reviews`,
     fit: 'Fit',
@@ -79,13 +79,18 @@ const COPY: Record<string, Copy> = {
     fitOk: 'True to size',
     fitLarge: 'Runs large',
     fitOf: (n) => `${n} buyers rated the fit`,
-    photos: 'Buyer photos',
-    photoHint: 'Tap a photo to read its review',
     photoAlt: (i) => `Photo ${i} from a buyer. Opens the review.`,
     bought: 'Bought',
-    more: (n) => `Read ${n} more reviews`,
     countries: 'Buyers in',
     rated: (avg) => `Buyers rate it ${avg} out of 5`,
+    picked: 'Picked because they say something you can use.',
+    groups: {
+      good: { title: 'The good', sub: 'What buyers liked' },
+      bad: { title: 'The bad', sub: 'What bugged them' },
+      real: { title: 'In real life', sub: 'Their own photos' },
+    },
+    readWhole: 'Read the whole review',
+    moreWorth: (n) => `${n} more reviews worth reading`,
   },
   he: {
     heading: 'מה הקונים אומרים',
@@ -96,7 +101,6 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'כמה קונים בחרו כל תגית באליאקספרס.',
     worth: 'כדאי לדעת',
     concernNote: 'תלונות שקונים בחרו באליאקספרס.',
-    downsideFrom: 'מתוך ביקורת של קונה',
     topVariant: 'הגרסה שהכי הרבה קונים כתבו עליה',
     ofReviews: (n, of) => `${n} מתוך ${of} ביקורות`,
     fit: 'מידה',
@@ -104,13 +108,18 @@ const COPY: Record<string, Copy> = {
     fitOk: 'מתאים למידה',
     fitLarge: 'גדול מהמידה',
     fitOf: (n) => `${n} קונים דירגו את המידה`,
-    photos: 'תמונות מקונים',
-    photoHint: 'הקישו על תמונה כדי לקרוא את הביקורת',
     photoAlt: (i) => `תמונה ${i} מקונה או קונה. פותחת את הביקורת.`,
     bought: 'נרכש',
-    more: (n) => `עוד ${n} ביקורות`,
     countries: 'קונים מ',
     rated: (avg) => `הקונים נותנים ${avg} מתוך 5`,
+    picked: 'נבחרו כי יש בהן משהו שימושי.',
+    groups: {
+      good: { title: 'הטוב', sub: 'מה הקונים אהבו' },
+      bad: { title: 'הרע', sub: 'מה הפריע להם' },
+      real: { title: 'בחיים האמיתיים', sub: 'התמונות שלהם' },
+    },
+    readWhole: 'לביקורת המלאה',
+    moreWorth: (n) => `עוד ${n} ביקורות ששווה לקרוא`,
   },
   fr: {
     heading: 'Ce qu’en disent les acheteurs',
@@ -121,7 +130,6 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Nombre d’acheteurs ayant choisi chaque mot-clé sur AliExpress.',
     worth: 'Bon à savoir',
     concernNote: 'Réserves choisies par les acheteurs sur AliExpress.',
-    downsideFrom: 'Extrait de l’avis d’un acheteur',
     topVariant: 'Version la plus commentée',
     ofReviews: (n, of) => `${n} avis sur ${of}`,
     fit: 'Taille',
@@ -129,13 +137,18 @@ const COPY: Record<string, Copy> = {
     fitOk: 'Taille normalement',
     fitLarge: 'Taille grand',
     fitOf: (n) => `${n} acheteurs ont noté la taille`,
-    photos: 'Photos des acheteurs',
-    photoHint: 'Touchez une photo pour lire son avis',
     photoAlt: (i) => `Photo ${i} d’un acheteur. Ouvre son avis.`,
     bought: 'Acheté',
-    more: (n) => `Lire ${n} avis de plus`,
     countries: 'Acheteurs en',
     rated: (avg) => `Les acheteurs lui donnent ${avg} sur 5`,
+    picked: 'Choisis parce qu’ils disent quelque chose d’utile.',
+    groups: {
+      good: { title: 'Le bon', sub: 'Ce qui a plu' },
+      bad: { title: 'Le moins bon', sub: 'Ce qui a gêné' },
+      real: { title: 'En vrai', sub: 'Leurs propres photos' },
+    },
+    readWhole: 'Lire l’avis complet',
+    moreWorth: (n) => `${n} autres avis utiles`,
   },
   de: {
     heading: 'Was Käufer sagen',
@@ -146,7 +159,6 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Wie viele Käufer jedes Stichwort auf AliExpress gewählt haben.',
     worth: 'Gut zu wissen',
     concernNote: 'Kritikpunkte, die Käufer auf AliExpress gewählt haben.',
-    downsideFrom: 'Aus der Rezension eines Käufers',
     topVariant: 'Am häufigsten bewertete Variante',
     ofReviews: (n, of) => `${n} von ${of} Rezensionen`,
     fit: 'Passform',
@@ -154,13 +166,18 @@ const COPY: Record<string, Copy> = {
     fitOk: 'Passt genau',
     fitLarge: 'Fällt groß aus',
     fitOf: (n) => `${n} Käufer haben die Passform bewertet`,
-    photos: 'Fotos von Käufern',
-    photoHint: 'Tippe auf ein Foto, um die Rezension zu lesen',
     photoAlt: (i) => `Foto ${i} von einem Käufer. Öffnet die Rezension.`,
     bought: 'Gekauft',
-    more: (n) => `${n} weitere Rezensionen lesen`,
     countries: 'Käufer aus',
     rated: (avg) => `Käufer geben ${avg} von 5`,
+    picked: 'Ausgewählt, weil sie etwas Brauchbares sagen.',
+    groups: {
+      good: { title: 'Das Gute', sub: 'Was Käufern gefiel' },
+      bad: { title: 'Das Schlechte', sub: 'Was sie störte' },
+      real: { title: 'In echt', sub: 'Ihre eigenen Fotos' },
+    },
+    readWhole: 'Ganze Rezension lesen',
+    moreWorth: (n) => `${n} weitere lesenswerte Rezensionen`,
   },
   es: {
     heading: 'Lo que dicen los compradores',
@@ -171,7 +188,6 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Cuántos compradores eligieron cada etiqueta en AliExpress.',
     worth: 'Conviene saber',
     concernNote: 'Quejas que eligieron los compradores en AliExpress.',
-    downsideFrom: 'De la reseña de un comprador',
     topVariant: 'Versión con más reseñas',
     ofReviews: (n, of) => `${n} de ${of} reseñas`,
     fit: 'Talla',
@@ -179,13 +195,18 @@ const COPY: Record<string, Copy> = {
     fitOk: 'Talla correcta',
     fitLarge: 'Talla grande',
     fitOf: (n) => `${n} compradores valoraron la talla`,
-    photos: 'Fotos de compradores',
-    photoHint: 'Toca una foto para leer su reseña',
     photoAlt: (i) => `Foto ${i} de un comprador. Abre la reseña.`,
     bought: 'Comprado',
-    more: (n) => `Leer ${n} reseñas más`,
     countries: 'Compradores en',
     rated: (avg) => `Los compradores le dan ${avg} de 5`,
+    picked: 'Elegidas porque dicen algo útil.',
+    groups: {
+      good: { title: 'Lo bueno', sub: 'Lo que gustó' },
+      bad: { title: 'Lo malo', sub: 'Lo que molestó' },
+      real: { title: 'En la vida real', sub: 'Sus propias fotos' },
+    },
+    readWhole: 'Leer la reseña completa',
+    moreWorth: (n) => `${n} reseñas más que vale la pena leer`,
   },
   it: {
     heading: 'Cosa dicono gli acquirenti',
@@ -196,7 +217,6 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Quanti acquirenti hanno scelto ogni etichetta su AliExpress.',
     worth: 'Da sapere',
     concernNote: 'Critiche scelte dagli acquirenti su AliExpress.',
-    downsideFrom: 'Dalla recensione di un acquirente',
     topVariant: 'Versione più recensita',
     ofReviews: (n, of) => `${n} recensioni su ${of}`,
     fit: 'Vestibilità',
@@ -204,13 +224,18 @@ const COPY: Record<string, Copy> = {
     fitOk: 'Taglia giusta',
     fitLarge: 'Veste grande',
     fitOf: (n) => `${n} acquirenti hanno valutato la taglia`,
-    photos: 'Foto degli acquirenti',
-    photoHint: 'Tocca una foto per leggere la recensione',
     photoAlt: (i) => `Foto ${i} di un acquirente. Apre la recensione.`,
     bought: 'Acquistato',
-    more: (n) => `Leggi altre ${n} recensioni`,
     countries: 'Acquirenti in',
     rated: (avg) => `Gli acquirenti gli danno ${avg} su 5`,
+    picked: 'Scelte perché dicono qualcosa di utile.',
+    groups: {
+      good: { title: 'Il buono', sub: 'Cosa è piaciuto' },
+      bad: { title: 'Il brutto', sub: 'Cosa ha dato fastidio' },
+      real: { title: 'Dal vivo', sub: 'Le loro foto' },
+    },
+    readWhole: 'Leggi la recensione completa',
+    moreWorth: (n) => `Altre ${n} recensioni utili`,
   },
   ru: {
     heading: 'Что говорят покупатели',
@@ -221,7 +246,6 @@ const COPY: Record<string, Copy> = {
     mentionNote: 'Сколько покупателей выбрали каждую метку на AliExpress.',
     worth: 'Стоит знать',
     concernNote: 'Претензии, которые покупатели выбрали на AliExpress.',
-    downsideFrom: 'Из отзыва покупателя',
     topVariant: 'Вариант, о котором больше всего отзывов',
     ofReviews: (n, of) => `${n} из ${of} отзывов`,
     fit: 'Размер',
@@ -229,13 +253,18 @@ const COPY: Record<string, Copy> = {
     fitOk: 'Соответствует размеру',
     fitLarge: 'Большемерит',
     fitOf: (n) => `Размер оценили покупателей: ${n}`,
-    photos: 'Фото покупателей',
-    photoHint: 'Нажмите на фото, чтобы прочитать отзыв',
     photoAlt: (i) => `Фото ${i} от покупателя. Открывает отзыв.`,
     bought: 'Куплено',
-    more: (n) => `Ещё отзывы: ${n}`,
     countries: 'Покупатели из',
     rated: (avg) => `Покупатели ставят ${avg} из 5`,
+    picked: 'Выбраны, потому что в них есть что-то полезное.',
+    groups: {
+      good: { title: 'Хорошее', sub: 'Что понравилось' },
+      bad: { title: 'Плохое', sub: 'Что мешало' },
+      real: { title: 'В жизни', sub: 'Их собственные фото' },
+    },
+    readWhole: 'Читать отзыв целиком',
+    moreWorth: (n) => `Ещё полезные отзывы: ${n}`,
   },
 };
 
@@ -247,7 +276,32 @@ const FLAGS: Record<string, string> = {
   JP: '🇯🇵', TR: '🇹🇷', SA: '🇸🇦', PT: '🇵🇹', SE: '🇸🇪', CL: '🇨🇱', CO: '🇨🇴', AR: '🇦🇷',
 };
 
-const INITIAL = 3;
+/** Reviews each group shows before "show more": three groups, six reviews at most. */
+const PER_GROUP = 2;
+const GROUPS: ReviewGroup[] = ['good', 'bad', 'real'];
+
+const TONE: Record<ReviewGroup, { bg: string; fg: string; tilt: string }> = {
+  good: { bg: 'var(--shopli-drop-bg)', fg: 'var(--shopli-drop)', tilt: '-rotate-2' },
+  bad: { bg: '#FFE9D6', fg: 'var(--shopli-orange-text)', tilt: 'rotate-1' },
+  real: { bg: '#FFE58A', fg: 'var(--shopli-ink)', tilt: '-rotate-1' },
+};
+
+function GroupIcon({ group }: { group: ReviewGroup }) {
+  const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+  if (group === 'real') {
+    return (
+      <svg {...common}>
+        <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+        <circle cx="12" cy="13" r="3.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common} style={group === 'bad' ? { transform: 'scaleY(-1)' } : undefined}>
+      <path d="M7 11v9H4v-9h3zm0 0 4-8a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 16.8 20H7" />
+    </svg>
+  );
+}
 
 function Stars({ n, size = '' }: { n: number; size?: string }) {
   return (
@@ -260,33 +314,31 @@ function Stars({ n, size = '' }: { n: number; size?: string }) {
 
 export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
   const [expanded, setExpanded] = useState(false);
-  const [flash, setFlash] = useState<string | null>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const [tab, setTab] = useState<ReviewGroup | null>(null);
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
   const c = COPY[lang] || (rtl ? COPY.he : COPY.en);
   const locale = LOCALE[lang] || 'en-US';
   const num = (n: number) => n.toLocaleString(locale);
   const s = summarizeReviews(reviews);
 
-  const shown = expanded ? reviews.reviews : reviews.reviews.slice(0, INITIAL);
-  const photos = reviews.reviews
-    .flatMap((r, i) => r.photos.map((src) => ({ src, review: r, index: i })))
-    .slice(0, 10);
+  // Only reviews that help decide, sorted into the good, the bad and the ones with photos.
+  const picked = pickReviews(reviews.reviews);
+  const byGroup = Object.fromEntries(GROUPS.map((g) => [g, picked.filter((p) => p.group === g)])) as Record<ReviewGroup, PickedReview[]>;
+  const groups = GROUPS.filter((g) => byGroup[g].length > 0);
+  const hidden = groups.reduce((n, g) => n + Math.max(0, byGroup[g].length - PER_GROUP), 0);
+  // On a phone one group shows at a time; the first one with reviews leads.
+  const active = tab && groups.includes(tab) ? tab : groups[0];
   const maxBar = Math.max(1, ...([5, 4, 3, 2, 1] as const).map((n) => reviews.histogram[n]));
+  const toggle = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
-  const openReview = (r: BuyerReview, index: number) => {
-    if (index >= INITIAL) setExpanded(true);
-    setFlash(r.id);
-    // After the list has rendered the review, bring it into view.
-    window.setTimeout(() => {
-      const el = listRef.current?.querySelector<HTMLElement>(`[data-review="${CSS.escape(r.id)}"]`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el?.focus({ preventScroll: true });
-    }, 30);
-    window.setTimeout(() => setFlash(null), 1800);
-    window.posthog?.capture('review_photo_open', { product_id: reviews.productId });
-  };
-
-  const hasWorth = s.concerns.length > 0 || s.downsides.length > 0;
+  // The bad group quotes the drawbacks; this box keeps the complaint tags and the fit.
+  const hasWorth = s.concerns.length > 0;
   const label = 'text-xs font-bold uppercase tracking-wide';
 
   return (
@@ -382,18 +434,6 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
                     <p className="mt-2 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{c.concernNote}</p>
                   </>
                 )}
-                {s.downsides.map((d) => (
-                  <figure key={d.review.id} className={s.concerns.length ? 'mt-3' : 'mt-2.5'}>
-                    <blockquote className="text-sm leading-relaxed" style={{ color: 'var(--shopli-navy)' }}>
-                      “{d.text}”
-                    </blockquote>
-                    <figcaption className="mt-1 text-xs flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--shopli-warm-gray)' }}>
-                      {c.downsideFrom}
-                      <Stars n={d.review.stars} />
-                      {d.review.country && <span>{FLAGS[d.review.country] || ''} {d.review.country}</span>}
-                    </figcaption>
-                  </figure>
-                ))}
                 {s.fit && (
                   <div className={hasWorth ? 'mt-3' : 'mt-2.5'}>
                     <div className="text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>{c.fit}</div>
@@ -437,94 +477,130 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
         )}
       </div>
 
-      {photos.length > 0 && (
-        <div className="mt-5">
-          <div className="flex items-baseline justify-between gap-3 mb-2">
-            <span className="text-sm font-bold" style={{ color: 'var(--shopli-navy)' }}>{c.photos}</span>
-            <span className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{c.photoHint}</span>
-          </div>
-          <div className="flex gap-2.5 overflow-x-auto pb-1">
-            {photos.map((p, i) => (
-              <button
-                key={p.src}
-                type="button"
-                onClick={() => openReview(p.review, p.index)}
-                className="shrink-0 rounded-xl overflow-hidden border-[1.5px] border-[#141414] transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                {/* Buyer photos come straight from AliExpress' CDN; next/image would
-                    need every one of their hosts allowlisted for no benefit here. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  // 96px slot: the 200px CDN variant covers 2x screens. The raw
-                  // URL is the full upload (540px+, up to 40 KB per thumb).
-                  src={cdnImage(p.src, 200)}
-                  alt={c.photoAlt(i + 1)}
-                  loading="lazy"
-                  decoding="async"
-                  width={96}
-                  height={96}
-                  className="w-24 h-24 object-cover block"
-                />
-              </button>
+      {groups.length > 0 && (
+        <div className="mt-6">
+          <p className="mb-3 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>{c.picked}</p>
+
+          {/* Phone: one group at a time, picked with these tabs. Wider screens show all three. */}
+          {groups.length > 1 && (
+            <div className="md:hidden -mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={c.heading}>
+              {groups.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={active === g}
+                  onClick={() => setTab(g)}
+                  className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full border-2 border-[#141414] text-sm font-bold"
+                  style={{ background: active === g ? TONE[g].bg : '#FFFFFF', color: 'var(--shopli-navy)', boxShadow: '2px 2px 0 #141414' }}
+                >
+                  <GroupIcon group={g} />
+                  {c.groups[g].title}
+                  <span className="font-medium">{num(byGroup[g].length)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-x-6 gap-y-8">
+            {groups.map((g) => (
+              <div key={g} className={`${active === g ? 'block' : 'hidden'} md:block flex-1 basis-72 min-w-0`}>
+                <div className="mb-3.5 flex items-center gap-2.5 flex-wrap">
+                  <h3
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border-2 border-[#141414] text-lg font-bold ${TONE[g].tilt}`}
+                    style={{ background: TONE[g].bg, color: TONE[g].fg, boxShadow: '3px 3px 0 #141414' }}
+                  >
+                    <GroupIcon group={g} />
+                    {c.groups[g].title}
+                  </h3>
+                  <span className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{c.groups[g].sub}</span>
+                </div>
+                <ul className="flex flex-col gap-3.5">
+                  {(expanded ? byGroup[g] : byGroup[g].slice(0, PER_GROUP)).map(({ review: r, key }) => {
+                    const whole = !key || open.has(r.id);
+                    return (
+                      <li
+                        key={r.id}
+                        className="rounded-2xl border-2 border-[#141414] bg-white px-4 py-3.5"
+                        style={{ boxShadow: '3px 3px 0 #141414' }}
+                      >
+                        <div className="flex items-center gap-2 flex-wrap text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
+                          <Stars n={r.stars} size="text-sm" />
+                          {r.country && <span>{FLAGS[r.country] || ''} {r.country}</span>}
+                          {r.date && <span>{r.date}</span>}
+                        </div>
+                        {key && (
+                          <p className="mt-2 text-[15px] leading-relaxed" style={{ color: 'var(--shopli-navy)' }}>
+                            <mark className="rounded px-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]" style={{ background: TONE[g].bg, color: 'inherit' }}>
+                              {key}
+                            </mark>
+                          </p>
+                        )}
+                        {whole && (
+                          <p className={`${key ? 'mt-1.5 text-sm' : 'mt-2 text-[15px] line-clamp-4'} leading-relaxed`} style={{ color: key ? 'var(--shopli-warm-gray)' : 'var(--shopli-navy)' }}>
+                            {r.text}
+                          </p>
+                        )}
+                        {r.photos.length > 0 && (
+                          <div className="mt-2.5 flex gap-2">
+                            {r.photos.slice(0, 3).map((src, i) => (
+                              // Buyer photos come straight from AliExpress' CDN; next/image would
+                              // need every one of their hosts allowlisted for no benefit here.
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                key={src}
+                                src={cdnImage(src, 140)}
+                                alt={c.photoAlt(i + 1)}
+                                loading="lazy"
+                                decoding="async"
+                                width={64}
+                                height={64}
+                                className="w-16 h-16 object-cover rounded-lg border-[1.5px] border-[#141414]"
+                              />
+                            ))}
+                            {r.photos.length > 3 && (
+                              <span className="w-16 h-16 rounded-lg border-[1.5px] border-[#141414] bg-white flex items-center justify-center text-sm font-bold" style={{ color: 'var(--shopli-navy)' }}>
+                                +{r.photos.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className="mt-2.5 flex items-center gap-x-3 gap-y-1.5 flex-wrap">
+                          {key && (
+                            <button
+                              type="button"
+                              aria-expanded={whole}
+                              onClick={() => toggle(r.id)}
+                              className="text-xs font-bold hover:underline"
+                              style={{ color: 'var(--shopli-orange-text)' }}
+                            >
+                              {c.readWhole}
+                            </button>
+                          )}
+                          {r.variant && (
+                            <span className="text-xs px-2.5 py-1 rounded-full border" style={{ background: 'var(--shopli-cream)', borderColor: 'var(--shopli-line)', color: 'var(--shopli-navy)' }}>
+                              {c.bought}: {variantLabel(r.variant)}
+                            </span>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             ))}
           </div>
+
+          {!expanded && hidden > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="mt-5 min-h-[44px] px-5 rounded-full border-2 border-[#141414] bg-white text-sm font-bold"
+              style={{ color: 'var(--shopli-navy)', boxShadow: '3px 3px 0 #141414' }}
+            >
+              {c.moreWorth(num(hidden))}
+            </button>
+          )}
         </div>
-      )}
-
-      <ul ref={listRef} className="mt-4 grid gap-3 sm:grid-cols-2">
-        {shown.map((r) => (
-          <li
-            key={r.id}
-            data-review={r.id}
-            tabIndex={-1}
-            className="rounded-2xl border-[1.5px] border-[#141414] bg-white p-4 outline-none transition-shadow duration-300"
-            style={flash === r.id ? { boxShadow: '0 0 0 3px var(--shopli-orange)' } : undefined}
-          >
-            <div className="flex items-center gap-2 flex-wrap text-xs mb-1.5" style={{ color: 'var(--shopli-warm-gray)' }}>
-              <Stars n={r.stars} size="text-sm" />
-              {r.country && <span>{FLAGS[r.country] || ''} {r.country}</span>}
-              {r.date && <span>{r.date}</span>}
-            </div>
-            <p className="text-[15px] leading-relaxed" style={{ color: 'var(--shopli-navy)' }}>
-              {r.text}
-            </p>
-            {r.photos.length > 0 && (
-              <div className="mt-2.5 flex gap-2">
-                {r.photos.map((src, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={src}
-                    src={cdnImage(src, 140)}
-                    alt={c.photoAlt(i + 1)}
-                    loading="lazy"
-                    decoding="async"
-                    width={64}
-                    height={64}
-                    className="w-16 h-16 object-cover rounded-lg border border-[#141414]"
-                  />
-                ))}
-              </div>
-            )}
-            {r.variant && (
-              <div className="mt-2.5">
-                <span className="inline-block text-xs px-2.5 py-1 rounded-full border" style={{ background: 'var(--shopli-cream)', borderColor: 'var(--shopli-line)', color: 'var(--shopli-navy)' }}>
-                  {c.bought}: {r.variant}
-                </span>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      {!expanded && reviews.reviews.length > INITIAL && (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="mt-3 text-sm font-semibold hover:underline"
-          style={{ color: 'var(--shopli-orange-text)' }}
-        >
-          {c.more(num(reviews.reviews.length - INITIAL))}
-        </button>
       )}
 
       {buy && (

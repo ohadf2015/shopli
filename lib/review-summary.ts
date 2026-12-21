@@ -81,14 +81,55 @@ export function variantLabel(raw: string): string {
  * "smaller than expected").
  */
 const STRONG =
-  /\b(only (issue|problem|thing|downside|con|complaint)|(the )?(issue|problem|downside|drawback|complaint|con) is|however|unfortunately|disappoint\w*|wish (it|they|there)|would be better|could be better|not (very |that |so )?(good|great|comfortable|loud|clear|strong|sturdy|accurate|bright)|(doesn'?t|does not|didn'?t|did not|stopped) work(ing)?|broke|cheap(ly)? made|flimsy|uncomfortable)\b|seul (problème|bémol|défaut)|malheureusement|dommage|déçu|einziger? (nachteil|kritikpunkt|minuspunkt)|leider|enttäusch|único (problema|inconveniente|defecto)|lamentablemente|desafortunadamente|decepcion|unico (problema|difetto)|purtroppo|delus|единственн\w* (минус|недостат|проблем)|к сожалению|разочаров|минус|הבעיה (היחידה )?היא|החיסרון|לצערי|חבל ש|מאכזב/i;
+  /\b(only (issue|problem|thing|downside|con|complaint)|(the )?(issue|problem|downside|drawback|complaint|con) is|however|unfortunately|disappoint\w*|wish (it|they|there)|would be better|could be better|not (very |that |so )?(good|great|comfortable|loud|clear|strong|sturdy|accurate|bright)|(doesn'?t|does not|didn'?t|did not|stopped) work(ing)?|broke|cheap(ly)? made|feels? (cheap|flimsy|fragile)|flimsy|(?<!not )uncomfortable|(didn'?t|did not|don'?t|do not) like|(doesn'?t|does not|don'?t|do not) (have|feel)|lacks?|missing|poor|low[- ]quality|weak|be careful|disconnects?)\b|seul (problème|bémol|défaut)|malheureusement|dommage|déçu|einziger? (nachteil|kritikpunkt|minuspunkt)|leider|enttäusch|único (problema|inconveniente|defecto)|lamentablemente|desafortunadamente|decepcion|unico (problema|difetto)|purtroppo|delus|единственн\w* (минус|недостат|проблем)|к сожалению|разочаров|минус|הבעיה (היחידה )?היא|החיסרון|לצערי|חבל ש|מאכזב/i;
 // \b only knows Latin letters, so the word edges here are spelled out for Cyrillic and Hebrew.
 const BUT = /(?<!\p{L})(but|though|although|mais|aber|pero|però|ma|но|אבל)(?!\p{L})/iu;
 const MILD =
-  /\b(a (bit|little)|slightly|smaller than|bigger than|larger than|thinner than|shorter than|longer than|takes (a while|time)|confusing|tricky|loose|tight)\b|un peu|etwas|ein bisschen|un poco|un po|немного|קצת/i;
+  /\b(a (bit|little)|slightly|hard to|quieter|smaller than|bigger than|larger than|thinner than|shorter than|longer than|takes (a while|time)|confusing|tricky|loose|tight)\b|un peu|etwas|ein bisschen|un poco|un po|немного|קצת/i;
+
+/**
+ * Parts and qualities of an item a buyer can judge: sound, battery, fit, fabric,
+ * size, smell. A sentence that names none ("my cat lost them", "I bought it as a
+ * gift") says nothing a shopper can weigh. Whole words for short ones, stems
+ * (any ending) for the rest, in the seven page languages.
+ */
+const ASPECT_WORDS = [
+  // en
+  'sound', 'audio', 'bass', 'volume', 'mic', 'microphone', 'calls?', 'battery', 'case', 'cable', 'buttons?', 'touch', 'bluetooth',
+  'signal', 'noise', 'ears?', 'fits?', 'fitting', 'size', 'sizes', 'small', 'big', 'large', 'tight', 'loose', 'comfortable',
+  'uncomfortable', 'comfort', 'material', 'plastic', 'metal', 'fabric', 'cloth', 'leather', 'zip', 'zipper', 'straps?', 'soles?',
+  'colou?rs?', 'light', 'bright', 'screen', 'display', 'app', 'manual', 'instructions', 'smell', 'weight', 'heavy', 'thick', 'thin',
+  'soft', 'warm', 'sturdy', 'durable', 'flimsy', 'waterproof', 'lid', 'handle', 'motor', 'power', 'heats?', 'cuts?', 'lens',
+  'camera', 'texture', 'taste', 'length', 'sleeves?', 'waist', 'sensor', 'led', 'buds', 'earbuds', 'charges?', 'charging',
+  'pairing', 'connects?', 'connection', 'stitching', 'seams?', 'grip',
+  // fr, de, es, it, ru, he: whole words
+  'son', 'basses', 'micro', 'appels', 'boîtier', 'câble', 'taille', 'odeur', 'poids', 'ton', 'klang', 'bass', 'akku', 'kabel',
+  'ohr', 'größe', 'stoff', 'farbe', 'licht', 'geruch', 'luz', 'olor', 'peso', 'talla', 'luce', 'peso', 'звук', 'бас', 'вес',
+  'цвет', 'свет', 'запах', 'ухе', 'уши', 'ушах',
+];
+const ASPECT_STEMS = [
+  'batter', 'autonom', 'chargement', 'recharg', 'connexion', 'oreill', 'confort', 'matière', 'plastique', 'tissu', 'couleur',
+  'écran', 'épais', 'solide', 'fragile', 'lautstärk', 'mikrofon', 'lade', 'gehäuse', 'verbindung', 'bequem', 'material', 'kunststoff',
+  'bildschirm', 'gewicht', 'sonido', 'grave', 'volumen', 'micrófono', 'llamada', 'carga', 'estuche', 'conexi', 'oído', 'oreja',
+  'tamaño', 'cómod', 'plástico', 'tela', 'pantalla', 'suono', 'microfono', 'chiamat', 'ricaric', 'custodia', 'connession',
+  'orecchi', 'misura', 'comod', 'materiale', 'plastica', 'tessuto', 'colore', 'schermo', 'odore', 'громкост', 'микрофон',
+  'звонк', 'батаре', 'аккумулятор', 'заряд', 'кейс', 'футляр', 'кабел', 'подключ', 'размер', 'удобн', 'материал', 'пластик',
+  'ткан', 'экран', 'мягк', 'тепл', 'прочн',
+];
+/** Hebrew joins prefixes (ה, ו, ב, ל, מ, ש, כ) to the word, so these may follow up to two of them. */
+const ASPECT_HE = [
+  'צליל', 'סאונד', 'באס', 'רוכסן', 'ריח', 'צבע', 'מסך', 'אוזן', 'אוזניים', 'בד', 'סוללה', 'טעינה', 'נרתיק', 'קופסה', 'כבל',
+  'מיקרופון', 'שיחות', 'חיבור', 'מידה', 'גודל', 'נוח', 'נוחה', 'נוחות', 'חומר', 'פלסטיק', 'משקל', 'רצועה',
+];
+const ASPECT = new RegExp(
+  `(?<!\\p{L})(?:(?:${ASPECT_WORDS.join('|')})(?!\\p{L})|(?:${ASPECT_STEMS.join('|')})|[הובלמשכ]{0,2}(?:${ASPECT_HE.join('|')})(?!\\p{L}))`,
+  'iu'
+);
+
+export const namesAspect = (sentence: string) => ASPECT.test(sentence);
 
 function downsideScore(sentence: string): number {
-  if (ABOUT_DELIVERY.test(sentence)) return 0;
+  if (ABOUT_DELIVERY.test(sentence) || !namesAspect(sentence)) return 0;
   return (STRONG.test(sentence) ? 3 : 0) + (BUT.test(sentence) ? 2 : 0) + (MILD.test(sentence) ? 1 : 0);
 }
 
@@ -118,6 +159,67 @@ export function findDownsides(reviews: BuyerReview[], max = 2): Downside[] {
     .sort((a, b) => b.score - a.score || a.review.stars - b.review.stars || b.review.helpful - a.review.helpful)
     .slice(0, max)
     .map(({ text, review }) => ({ text, review }));
+}
+
+export type ReviewGroup = 'good' | 'bad' | 'real';
+
+export interface PickedReview {
+  review: BuyerReview;
+  /**
+   * Where it goes on the page. "bad" names a drawback (or rates 3 stars or
+   * less), "good" says what is good about a part of the item, "real" is a
+   * review whose main gift is the buyer's photos.
+   */
+  group: ReviewGroup;
+  /** The buyer's sentence that says it, shown first and marked. Null when no single sentence does. */
+  key: string | null;
+}
+
+/**
+ * The reviews worth a shopper's time, sorted into the good, the bad and the
+ * ones with buyer photos, most telling first within each. A review that says
+ * nothing a shopper can weigh ("bought it as a gift", "good seller") and has
+ * no photos is left out.
+ *
+ * A review that names a drawback goes to "bad" even when it also praises,
+ * because a downside is the rarer, more useful thing to find. Photo reviews
+ * that praise go to "real" until it holds `photoSlots`, so the photos group is
+ * not left with only the reviews that say nothing else.
+ */
+export function pickReviews(reviews: BuyerReview[], { photoSlots = 2 } = {}): PickedReview[] {
+  const scored = reviews
+    .map((review, order) => {
+      const said = sentences(review.text).filter((x) => !ABOUT_DELIVERY.test(x) && namesAspect(x));
+      const worst = said.map((x) => ({ x, d: downsideScore(x) })).sort((p, q) => q.d - p.d)[0];
+      const drawback = review.stars <= 3 || (worst?.d ?? 0) >= 3;
+      // Plain praise first: a sentence with a "but" in it is a weaker way to say what is good.
+      const praise = said
+        .map((x) => ({ x, d: downsideScore(x) }))
+        .filter((p) => p.d < 3)
+        .sort((p, q) => p.d - q.d)
+        .map((p) => p.x);
+      const photos = review.photos.length;
+      if (!drawback && !said.length && !photos) return null;
+      const score =
+        (drawback ? 3 : 0) +
+        (said.length ? 2 + Math.min(said.length - 1, 3) * 0.4 : 0) +
+        (photos ? 2.5 + (photos > 1 ? 0.5 : 0) : 0) +
+        Math.min(review.helpful, 3) * 0.5;
+      const badKey = worst && worst.d >= 3 ? worst.x : null;
+      return { review, drawback, praise, photos, score, order, badKey };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((a, b) => b.score - a.score || a.order - b.order);
+
+  let real = 0;
+  return scored.map(({ review, drawback, praise, photos, badKey }): PickedReview => {
+    if (drawback) return { review, group: 'bad', key: badKey };
+    if (photos && (real < photoSlots || !praise.length)) {
+      real++;
+      return { review, group: 'real', key: praise[0] || null };
+    }
+    return { review, group: 'good', key: praise[0] || null };
+  });
 }
 
 export function summarizeReviews(r: ProductReviews, { maxPraise = 5, maxConcerns = 3 } = {}): ReviewSummary {
