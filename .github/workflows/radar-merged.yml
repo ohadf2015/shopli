@@ -1,0 +1,10 @@
+name: radar-merged
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  radar:
+    uses: ohadf2015/growth-radar/.github/workflows/radar-close.yml@main
+    secrets: inherit

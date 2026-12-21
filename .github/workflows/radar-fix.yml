@@ -1,0 +1,26 @@
+name: radar-fix
+
+# Growth Radar loop, every third day, for this app: see ohadf2015/growth-radar .github/workflows/radar-loop.yml
+on:
+  schedule:
+    - cron: "10 11 */3 * *"
+  workflow_dispatch:
+  # An issue Growth Radar files for this repo wakes the agent now instead of at the next scheduled run.
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  radar:
+    if: github.event_name != 'issues' || (contains(github.event.issue.labels.*.name, 'growth-radar') && endsWith(github.event.issue.user.login, '[bot]'))
+    uses: ohadf2015/growth-radar/.github/workflows/radar-loop.yml@main
+    with:
+      app: shopli
+      node-version: "24"
+      install: "npm ci --no-audit --no-fund"
+      check: "npm test && npm run build"
+    secrets: inherit
