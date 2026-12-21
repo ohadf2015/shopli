@@ -12,6 +12,7 @@
 
 import { neon } from '@neondatabase/serverless';
 import type { MailResult, Recipient } from './mail';
+import type { ServerEvent } from './offsite-click';
 import { mailCopy } from './mail-copy';
 import { getRegion } from './regions';
 
@@ -37,6 +38,16 @@ export interface WatchRow {
 
 export interface Subscriber extends Recipient {
   wishlistIds: string[];
+  /** The analytics id the visitor signed up with, so a sent alert joins their own history. */
+  distinctId?: string | null;
+}
+
+/** One digest that went out: no address, only what the analytics need. */
+export interface SentAlert {
+  distinctId: string | null;
+  region: string;
+  productIds: string[];
+  maxDropPct: number;
 }
 
 export interface FetchedPrice {
@@ -175,6 +186,7 @@ export interface PriceDropResult {
   refused: number;
   skippedDeadline: boolean;
   ms: number;
+  alerts: SentAlert[];
 }
 
 export async function runPriceDropAlerts(
@@ -199,6 +211,7 @@ export async function runPriceDropAlerts(
     refused: 0,
     skippedDeadline: false,
     ms: 0,
+    alerts: [],
   };
 
   const subscribers = await store.loadSubscribers(limit);
@@ -269,6 +282,12 @@ export async function runPriceDropAlerts(
     const sent = await deps.sendEmail(sub, digest.subject, digest.html, digest.text);
     if (sent.ok === true) {
       result.emailsSent++;
+      result.alerts.push({
+        distinctId: sub.distinctId ?? null,
+        region,
+        productIds: drops.map((d) => d.productId),
+        maxDropPct: Math.max(...drops.map((d) => dropPercent(d.baselinePrice, d.lastPrice))),
+      });
       // Mark alerted AND re-anchor the baseline at the alert price: a product
       // that stays cheap must not re-alert every 7 days forever — the next
       // alert requires a FURTHER >=10% drop from the alerted price.
@@ -293,6 +312,79 @@ export async function runPriceDropAlerts(
   result.ok = result.sendFailures === 0;
   result.ms = Date.now() - started;
   return result;
+}
+
+/**
+ * Records a baseline for each signed-up item at the price we see now, so the
+ * threshold the product page quoted is the one the daily check holds it to.
+ * With `overwrite` (the product page's alert, which quotes today's price) an
+ * item already watched is re-anchored too; otherwise only new items are added.
+ * An item already alerted keeps its alerted_at, so signing up again cannot skip
+ * the cooldown.
+ */
+export async function seedBaselines(
+  store: Pick<WatchStore, 'loadWatch' | 'upsertWatch'>,
+  email: string,
+  region: string,
+  prices: FetchedPrice[],
+  opts: { overwrite?: boolean; now?: Date } = {},
+): Promise<number> {
+  const now = opts.now ?? new Date();
+  const r = safeRegion(region);
+  const watch = await store.loadWatch(email, r);
+  let seeded = 0;
+  for (const p of prices) {
+    if (!p || !/^\d{6,20}$/.test(p.id) || !(p.price > 0)) continue;
+    const existing = watch.get(p.id);
+    if (existing && !opts.overwrite) continue;
+    await store.upsertWatch({
+      email,
+      region: r,
+      product_id: p.id,
+      baseline_price: p.price,
+      last_price: p.price,
+      last_checked_at: now,
+      alerted_at: existing?.alerted_at ?? null,
+    });
+    seeded++;
+  }
+  return seeded;
+}
+
+/**
+ * What a run reports to analytics: one price_drop_run per run, so a day with
+ * no event means the check did not run, and one price_alert_sent per digest.
+ * Addresses never leave the database.
+ */
+export function priceDropEvents(result: PriceDropResult, now: Date = new Date()): ServerEvent[] {
+  const ts = now.toISOString();
+  const run: ServerEvent = {
+    event: 'price_drop_run',
+    distinctId: 'shopli-cron',
+    timestamp: ts,
+    insertId: `price_drop_run:${ts}`,
+    props: {
+      dry_run: result.dryRun,
+      subscribers: result.subscribers,
+      products_checked: result.productsChecked,
+      baselines_snapshotted: result.baselinesSnapshotted,
+      drops: result.drops,
+      emails_sent: result.emailsSent,
+      emails_would_send: result.emailsWouldSend,
+      send_failures: result.sendFailures,
+      refused: result.refused,
+      skipped_deadline: result.skippedDeadline,
+      ms: result.ms,
+    },
+  };
+  const alerts = result.alerts.map((a, i): ServerEvent => ({
+    event: 'price_alert_sent',
+    distinctId: a.distinctId || `price-alert:${ts}:${i}`,
+    timestamp: ts,
+    insertId: `price_alert_sent:${ts}:${i}`,
+    props: { region: a.region, product_ids: a.productIds, items: a.productIds.length, max_drop_pct: a.maxDropPct },
+  }));
+  return [run, ...alerts];
 }
 
 // ---------------------------------------------------------------------------
@@ -324,7 +416,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
   return {
     async loadSubscribers(limit: number): Promise<Subscriber[]> {
       const rows = await sql`
-        SELECT id, email, region, country, subscribed_at, consent_at, confirmed_at, unsubscribed_at, confirm_sent_at, wishlist_ids
+        SELECT id, email, region, country, subscribed_at, consent_at, confirmed_at, unsubscribed_at, confirm_sent_at, wishlist_ids, distinct_id
         FROM shopli_newsletter
         WHERE wishlist_ids IS NOT NULL AND unsubscribed_at IS NULL AND confirmed_at IS NOT NULL
         ORDER BY id
@@ -334,7 +426,15 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
       for (const r of rows as any[]) {
         const raw = r.wishlist_ids;
         const ids = Array.isArray(raw) ? raw.map((x: unknown) => String(x)) : [];
-        if (ids.length) out.push({ ...r, email: String(r.email), region: String(r.region), wishlistIds: ids });
+        if (ids.length) {
+          out.push({
+            ...r,
+            email: String(r.email),
+            region: String(r.region),
+            wishlistIds: ids,
+            distinctId: typeof r.distinct_id === 'string' ? r.distinct_id : null,
+          });
+        }
       }
       return out;
     },

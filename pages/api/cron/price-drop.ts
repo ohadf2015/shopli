@@ -2,11 +2,13 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { neon } from '@neondatabase/serverless';
 import { getProductsByIds } from '../../../lib/aliexpress';
 import { sendMail } from '../../../lib/mail';
+import { sendServerEvents, type ServerEvent } from '../../../lib/offsite-click';
 import { ensureNewsletterTable } from '../../../lib/newsletter';
 import {
   createNeonWatchStore,
   ensureWatchTable,
   FetchedPrice,
+  priceDropEvents,
   runPriceDropAlerts,
   WatchStore,
 } from '../../../lib/price-watch';
@@ -31,6 +33,9 @@ import {
  *
  * Sending goes through lib/mail.ts. If Resend is not configured the endpoint
  * 503s; if any send fails it answers 500 so the failed cron is visible.
+ *
+ * Every real run reports price_drop_run (and one price_alert_sent per digest)
+ * to analytics, so a day without price_drop_run means the check did not run.
  */
 
 const DEADLINE_MS = 240_000;
@@ -38,6 +43,7 @@ const DEADLINE_MS = 240_000;
 export interface PriceDropHandlerDeps {
   openStore: (dbUrl: string) => Promise<WatchStore>;
   fetchPrices: (ids: string[], region: string) => Promise<FetchedPrice[]>;
+  report?: (events: ServerEvent[]) => Promise<boolean>;
 }
 
 const defaultDeps: PriceDropHandlerDeps = {
@@ -77,8 +83,11 @@ export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
       deadlineMs: DEADLINE_MS,
     });
 
+    if (!dry && deps.report) await deps.report(priceDropEvents(result));
+
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(result.sendFailures ? 500 : 200).json(result);
+    const { alerts, ...summary } = result;
+    return res.status(result.sendFailures ? 500 : 200).json({ ...summary, alertsSent: alerts.length });
   };
 }
 

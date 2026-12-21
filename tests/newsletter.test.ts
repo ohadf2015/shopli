@@ -205,3 +205,20 @@ test('the sign-up API tells the form whether a confirmation went out', async () 
   assert.equal((await post({ ...deal, region: 'uk' })).body.confirmation, 'not_sent');
   assert.equal((await post({ ...deal, consent_text: 'I agree' })).status, 400);
 });
+
+test('a price alert sign-up records today\'s price for its item; a deals sign-up records none', async () => {
+  const { createSignupHandler } = require(path.join(process.cwd(), '.test-build/pages/api/newsletter.js'));
+  const store = new MemStore();
+  const { send } = sender();
+  const seeded: unknown[][] = [];
+  const handler = createSignupHandler({ openStore: async () => store, send, seed: async (...args: unknown[]) => { seeded.push(args); } });
+  const post = async (body: object) => {
+    const r = fakeRes();
+    await withSecret(() => handler({ method: 'POST', body, headers: {} }, r.res));
+    return r.out;
+  };
+  await post({ email: 'c@example.com', region: 'eu', source: 'shopli_price_alert', wishlist: true, items: ['1005012308444855'], consent_text: MAIL_COPY.en.consentAlerts });
+  await post({ email: 'd@example.com', region: 'us', source: 'home', consent_text: MAIL_COPY.en.consentDeals });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(seeded, [['c@example.com', 'eu', ['1005012308444855'], true]]);
+});
