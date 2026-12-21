@@ -4,8 +4,6 @@ import {
   buildPdpDescription,
   buildPdpAbout,
   buildPdpSpecs,
-  buildPdpProsCons,
-  buildPdpFaq,
   relatedCollections,
 } from '../lib/pdp';
 import { getDemoProductById } from '../lib/demo-products';
@@ -33,26 +31,6 @@ test('specs table has labeled rows from product data', () => {
   }
   assert.ok(specs.some((s) => s.value === product.shopName));
   assert.ok(buildPdpSpecs(noShipping, false).length >= 4);
-});
-
-test('pros/cons are derived from product signals', () => {
-  const { pros, cons } = buildPdpProsCons(product, false);
-  assert.ok(pros.length >= 2);
-  assert.ok(cons.length >= 1);
-  // high rating + free shipping + discount should surface as pros
-  assert.ok(pros.some((p) => /free shipping/i.test(p)));
-  const cheap = buildPdpProsCons(noShipping, false);
-  assert.ok(cheap.cons.some((c) => /shipping/i.test(c)), 'paid shipping listed as con');
-});
-
-test('faq has at least 3 non-empty Q&A pairs, localized', () => {
-  const faq = buildPdpFaq(product, false);
-  assert.ok(faq.length >= 3);
-  for (const item of faq) {
-    assert.ok(item.q.length > 5 && item.a.length > 10);
-  }
-  const heFaq = buildPdpFaq(product, true);
-  assert.ok(/[\u0590-\u05FF]/.test(heFaq[0].q));
 });
 
 test('related collections returns valid collection slugs', () => {

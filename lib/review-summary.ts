@@ -133,8 +133,14 @@ function downsideScore(sentence: string): number {
   return (STRONG.test(sentence) ? 3 : 0) + (BUT.test(sentence) ? 2 : 0) + (MILD.test(sentence) ? 1 : 0);
 }
 
+/** True for a sentence about the parcel or the seller, which says nothing about the item. */
+export const isAboutDelivery = (sentence: string) => ABOUT_DELIVERY.test(sentence);
+
+/** True when a buyer names a problem rather than praise. */
+export const namesDrawback = (sentence: string) => downsideScore(sentence) >= 3;
+
 /** A buyer's sentences, each long enough to say something and short enough to quote whole. */
-function sentences(text: string): string[] {
+export function sentences(text: string): string[] {
   return text
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((x) => x.trim())

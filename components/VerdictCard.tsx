@@ -1,169 +1,121 @@
 import type { DropProof, Verdict } from '../lib/verdict';
-import { verdictLabel, verdictReason } from '../lib/verdict';
+import { verdictLabel, verdictReason } from '../lib/verdict-copy';
+import type { ChartReading } from '../lib/price-chart';
+import Icon, { type IconName } from './icons';
+import PriceChart from './PriceChart';
 
 /**
  * The answer to "is this a good buy?", at the top of every product page,
  * laid out as a till receipt: our own readings, a stamp with the verdict.
  */
 
-/** Only a good price gets the green stamp; every other verdict is stamped in grey. */
-const STAMP: Record<Verdict['kind'], 'drop' | 'plain'> = {
-  good: 'drop',
-  fair: 'plain',
-  wait: 'plain',
-  mixed: 'plain',
-  new: 'plain',
+interface CardCopy {
+  label: string;
+  check: string;
+  days: (n: number) => string;
+  vsUsual: string;
+  same: string;
+  buyers: string;
+  ratings: (stars: string, n: string) => string;
+  selling: string;
+  perDay: (n: string) => string;
+  drop: string;
+  was: (price: string, seen: number, day: string, now: string) => string;
+  own: string;
+}
+
+const COPY: Record<string, CardCopy> = {
+  en: { label: 'Is it a good buy', check: 'Shopli price check', days: (n) => `${n} days`, vsUsual: 'Against its usual price', same: 'Same', buyers: 'Buyer rating', ratings: (s, n) => `${s} from ${n} buyers`, selling: 'Selling now', perDay: (n) => `about ${n} a day`, drop: 'Verified drop:', was: (p, n, d, now) => `Was ${p} (${n} daily readings, last on ${d}). Now ${now}.`, own: 'Prices we recorded ourselves, not the seller’s list price.' },
+  he: { label: 'האם כדאי לקנות', check: 'בדיקת מחיר של שופלי', days: (n) => `${n} ימים`, vsUsual: 'מול המחיר הרגיל', same: 'כרגיל', buyers: 'דירוג הקונים', ratings: (s, n) => `${s} מתוך ${n} קונים`, selling: 'נמכר עכשיו', perDay: (n) => `בערך ${n} ביום`, drop: 'ירידה מאומתת:', was: (p, n, d, now) => `היה ${p} (${n} ימים, עד ${d}). עכשיו ${now}.`, own: 'מחירים שתיעדנו בעצמנו, לא מחיר מחירון של המוכר.' },
+  fr: { label: 'Est-ce un bon achat', check: 'Vérification du prix par Shopli', days: (n) => `${n} jours`, vsUsual: 'Par rapport au prix habituel', same: 'Identique', buyers: 'Note des acheteurs', ratings: (s, n) => `${s} sur ${n} acheteurs`, selling: 'Ventes actuelles', perDay: (n) => `environ ${n} par jour`, drop: 'Baisse vérifiée :', was: (p, n, d, now) => `Était à ${p} (${n} relevés, le dernier le ${d}). Maintenant ${now}.`, own: 'Prix relevés par nous, pas le prix barré du vendeur.' },
+  de: { label: 'Lohnt sich der Kauf', check: 'Preisprüfung von Shopli', days: (n) => `${n} Tage`, vsUsual: 'Gegenüber dem üblichen Preis', same: 'Gleich', buyers: 'Käuferbewertung', ratings: (s, n) => `${s} von ${n} Käufern`, selling: 'Verkäufe aktuell', perDay: (n) => `etwa ${n} am Tag`, drop: 'Bestätigte Senkung:', was: (p, n, d, now) => `Vorher ${p} (${n} Messungen, zuletzt am ${d}). Jetzt ${now}.`, own: 'Von uns erfasste Preise, nicht der Listenpreis des Verkäufers.' },
+  es: { label: '¿Es buena compra?', check: 'Revisión de precio de Shopli', days: (n) => `${n} días`, vsUsual: 'Frente a su precio habitual', same: 'Igual', buyers: 'Valoración', ratings: (s, n) => `${s} de ${n} compradores`, selling: 'Ventas actuales', perDay: (n) => `unos ${n} al día`, drop: 'Bajada comprobada:', was: (p, n, d, now) => `Costaba ${p} (${n} registros, el último el ${d}). Ahora ${now}.`, own: 'Precios registrados por nosotros, no el precio de lista del vendedor.' },
+  it: { label: 'Conviene comprarlo', check: 'Controllo prezzo di Shopli', days: (n) => `${n} giorni`, vsUsual: 'Rispetto al prezzo abituale', same: 'Uguale', buyers: 'Voto degli acquirenti', ratings: (s, n) => `${s} da ${n} acquirenti`, selling: 'Vendite attuali', perDay: (n) => `circa ${n} al giorno`, drop: 'Calo verificato:', was: (p, n, d, now) => `Era ${p} (${n} rilevazioni, l’ultima il ${d}). Ora ${now}.`, own: 'Prezzi registrati da noi, non il prezzo di listino del venditore.' },
+  ru: { label: 'Стоит ли покупать', check: 'Проверка цены Shopli', days: (n) => `дней: ${n}`, vsUsual: 'К обычной цене', same: 'Как обычно', buyers: 'Оценка покупателей', ratings: (s, n) => `${s}, оценок: ${n}`, selling: 'Продажи сейчас', perDay: (n) => `около ${n} в день`, drop: 'Подтверждённое снижение:', was: (p, n, d, now) => `Было ${p} (замеров: ${n}, последний ${d}). Сейчас ${now}.`, own: 'Цены, которые записали мы сами, а не цена из прайса продавца.' },
 };
 
 export default function VerdictCard({
   verdict,
-  spark,
+  readings,
+  today,
   rating,
   ratingCount,
   currencySymbol,
+  lang,
   rtl,
   drop,
   priceNow,
 }: {
   verdict: Verdict;
-  /** Precomputed sparkline for a 320×72 box; empty when there is too little history. */
-  spark: { solid: string[]; gaps: string[] };
+  /** The prices to draw, oldest first. */
+  readings: ChartReading[];
+  /** Set when the last reading is today's price. */
+  today: string | null;
   /** 0–100 positive feedback. */
   rating: number;
   ratingCount: number | null;
   currencySymbol: string;
+  lang: string;
   rtl: boolean;
   /** Set only when our own daily readings back a drop. */
   drop?: DropProof | null;
-  priceNow?: number;
+  priceNow: number;
 }) {
-  const lang = rtl ? 'he' : 'en';
+  const t = COPY[lang] || COPY.en;
+  const locale = lang === 'he' ? 'he-IL' : lang === 'en' ? 'en-GB' : lang;
   const fmt = (n: number) => `${currencySymbol}${n.toFixed(2)}`;
-  const nf = (n: number) => n.toLocaleString(rtl ? 'he-IL' : 'en-US');
-  const day = (d: string) =>
-    new Date(`${d}T00:00:00Z`).toLocaleDateString(rtl ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const nf = (n: number) => n.toLocaleString(locale);
+  const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const stars = rating > 0 ? (rating / 20).toFixed(1) : null;
+  const vs = verdict.vsMedianPct;
 
-  const cells: Array<{ label: string; value: string }> = [];
-  if (verdict.vsMedianPct != null) {
-    cells.push({
-      label: rtl ? 'מול הרגיל' : 'vs its usual',
-      value:
-        verdict.vsMedianPct === 0
-          ? rtl ? 'כרגיל' : 'Same'
-          : `${verdict.vsMedianPct > 0 ? '+' : '−'}${Math.abs(verdict.vsMedianPct)}%`,
-    });
-  }
-  if (stars) {
-    cells.push({
-      label: rtl ? 'קונים' : 'Buyers',
-      value: ratingCount ? `${stars} · ${nf(ratingCount)}` : stars,
-    });
-  }
-  if (verdict.perDay != null && verdict.perDay > 0) {
-    cells.push({ label: rtl ? 'נמכר' : 'Selling', value: rtl ? `~${nf(verdict.perDay)} ביום` : `~${nf(verdict.perDay)}/day` });
-  }
+  const cells: Array<{ icon: IconName; label: string; value: string }> = [];
+  if (vs != null) cells.push({ icon: vs > 0 ? 'trending-up' : 'trending-down', label: t.vsUsual, value: vs === 0 ? t.same : `\u2066${vs > 0 ? '+' : '−'}${Math.abs(vs)}%\u2069` });
+  if (stars) cells.push({ icon: 'users', label: t.buyers, value: ratingCount ? t.ratings(stars, nf(ratingCount)) : stars });
+  if (verdict.perDay) cells.push({ icon: 'package', label: t.selling, value: t.perDay(nf(verdict.perDay)) });
 
   return (
     <section
-      aria-label={rtl ? 'האם כדאי לקנות' : 'Is it a good buy'}
-      className="relative mb-5 rounded-lg bg-white p-4 sm:p-5 flex flex-col gap-3"
-      style={{ borderTop: '2px dashed var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)', color: '#141414' }}
+      aria-label={t.label}
+      className="relative mb-5 flex flex-col gap-3 rounded-lg bg-white p-4 sm:p-5"
+      style={{ borderTop: '2px dashed var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)', color: 'var(--shopli-ink)' }}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="price-mono m-0 text-xs tracking-[0.12em] uppercase" style={{ color: '#5C554C' }}>
-          {rtl ? 'בדיקת מחיר של שופלי' : 'Shopli price check'}
-          {verdict.spanDays ? (rtl ? ` · ${verdict.spanDays} ימים` : ` · ${verdict.spanDays} days`) : ''}
+        <p className="m-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
+          {t.check}
+          {verdict.spanDays ? `, ${t.days(verdict.spanDays)}` : ''}
         </p>
-        <span className={`price-stamp price-stamp--${STAMP[verdict.kind]} shrink-0`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}>
+        {/* Only a good price gets the green stamp. */}
+        <span className={`price-stamp price-stamp--${verdict.kind === 'good' ? 'drop' : 'plain'} shrink-0`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}>
           {verdictLabel(verdict.kind, lang)}
         </span>
       </div>
-      <p className="text-sm sm:text-base leading-snug m-0">{verdictReason(verdict, lang, fmt)}</p>
+      <p className="m-0 text-sm leading-snug sm:text-base">{verdictReason(verdict, lang, fmt)}</p>
 
-      {drop && priceNow != null && (
-        <div
-          data-drop-proof
-          className="rounded-xl px-3 py-2.5 text-sm leading-snug"
-          style={{ background: '#E6FAEC' }}
-        >
+      {drop && (
+        <div data-drop-proof className="rounded-xl px-3 py-2.5 text-sm leading-snug" style={{ background: 'var(--shopli-drop-bg)' }}>
           <div className="font-extrabold">
-            {rtl ? 'ירידה מאומתת: ' : 'Verified drop: '}
-            <span dir="ltr">−{drop.pct}%</span>
+            {t.drop} <span dir="ltr">−{drop.pct}%</span>
           </div>
-          <div className="mt-0.5">
-            {rtl
-              ? `היה ${fmt(drop.wasPrice)} (${drop.seen} ימים, עד ${day(drop.wasDay)}). עכשיו ${fmt(priceNow)}.`
-              : `Was ${fmt(drop.wasPrice)} (${drop.seen} daily readings, last on ${day(drop.wasDay)}). Now ${fmt(priceNow)}.`}
-          </div>
-          <div className="text-xs mt-0.5" style={{ color: '#5C554C' }}>
-            {rtl ? 'מחירים שתיעדנו בעצמנו, לא מחיר מחירון של המוכר.' : 'Prices we recorded ourselves, not the seller’s list price.'}
-          </div>
+          <div className="mt-0.5">{t.was(fmt(drop.wasPrice), drop.seen, day(drop.wasDay), fmt(priceNow))}</div>
+          <div className="mt-0.5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{t.own}</div>
         </div>
       )}
+
+      <PriceChart readings={readings} usual={verdict.median} today={today} money={fmt} lang={lang} rtl={rtl} />
 
       {cells.length > 0 && (
         <dl className="m-0 flex flex-col">
           {cells.map((c, i) => (
-            <div
-              key={c.label}
-              className="flex items-baseline justify-between gap-3 py-1.5 text-sm"
-              style={i > 0 ? { borderTop: '1px dashed var(--shopli-line-strong)' } : undefined}
-            >
-              <dt style={{ color: '#5C554C' }}>{c.label}</dt>
-              <dd className="price-mono m-0 font-bold" dir="ltr">{c.value}</dd>
+            <div key={c.label} className="flex items-center justify-between gap-3 py-1.5 text-sm" style={i > 0 ? { borderTop: '1px dashed var(--shopli-line-strong)' } : undefined}>
+              <dt className="flex items-center gap-2" style={{ color: 'var(--shopli-warm-gray)' }}>
+                <Icon name={c.icon} size={16} />
+                {c.label}
+              </dt>
+              <dd className="m-0 text-end font-bold tabular-nums">{c.value}</dd>
             </div>
           ))}
         </dl>
-      )}
-
-      {spark.solid.length > 0 && (
-        <figure className="m-0">
-          <svg
-            viewBox="0 0 320 72"
-            className="w-full h-16"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={
-              rtl
-                ? `מחיר ב-${verdict.spanDays} הימים האחרונים, בין ${fmt(verdict.low!)} ל-${fmt(verdict.high!)}`
-                : `Price over the last ${verdict.spanDays} days, between ${fmt(verdict.low!)} and ${fmt(verdict.high!)}`
-            }
-            style={{ transform: rtl ? 'scaleX(-1)' : undefined }}
-          >
-            {spark.gaps.map((g) => (
-              <polyline
-                key={g}
-                fill="none"
-                stroke="#9A9184"
-                strokeWidth="2"
-                strokeDasharray="4 5"
-                vectorEffect="non-scaling-stroke"
-                points={g}
-              />
-            ))}
-            {spark.solid.map((seg) => (
-              <polyline
-                key={seg}
-                fill="none"
-                stroke="#141414"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-                points={seg}
-              />
-            ))}
-          </svg>
-          <figcaption className="text-xs flex justify-between" style={{ color: '#5C554C' }}>
-            <span>{rtl ? `לפני ${verdict.spanDays} ימים` : `${verdict.spanDays} days ago`}</span>
-            <span>
-              {spark.gaps.length > 0
-                ? rtl ? 'מקווקו: ימים בלי נתונים' : 'Dashed: days we have no reading'
-                : rtl ? 'מחיר שתיעדנו כל יום' : 'Price we record daily'}
-            </span>
-            <span>{rtl ? 'היום' : 'Today'}</span>
-          </figcaption>
-        </figure>
       )}
     </section>
   );

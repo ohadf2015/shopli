@@ -1,6 +1,9 @@
 import { SITE_URL } from './seo';
 import type { AgentProduct } from './agent';
 import type { PricePoint } from './verdict';
+import { buildPdpFaq } from './pdp-faq';
+import { faqAnswer } from './pdp-faq-item';
+import { getRegion } from './regions';
 import type { ProductReviews } from './reviews';
 
 /** The product page as Markdown, for assistants that read text rather than render HTML. */
@@ -32,6 +35,11 @@ export function productMarkdown(
   lines.push(`- Region: ${region} (prices in ${p.currency}, for buyers in ${new Intl.DisplayNames(['en'], { type: 'region' }).of(p.priceCountry)}; other countries can differ)`, '');
   if (p.buyUrl) lines.push(`[Buy on AliExpress](${p.buyUrl})`, '');
   lines.push(`[Price chart and buyer reviews on Shopli](${p.url})`, '');
+  const faq = buildPdpFaq({ product: { title: p.title, price: p.price, currency: p.currency, categoryPath: p.category || '' }, reviews, history, lang: getRegion(region).lang || 'en', region, priceIsCurrent: true });
+  if (faq.length) {
+    lines.push('## Questions about this item', '');
+    for (const item of faq) lines.push(`### ${item.q}`, '', faqAnswer(item), '');
+  }
   if (history.length) {
     lines.push('## Daily price record', '', '| Day | Price | Total orders |', '| --- | --- | --- |');
     for (const h of [...history].reverse().slice(0, 30)) lines.push(`| ${h.day} | ${money(h.price)} | ${h.volume ?? 'n/a'} |`);

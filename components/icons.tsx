@@ -1,6 +1,6 @@
 import React from 'react';
 
-type IconName = 'search' | 'cart' | 'star' | 'truck' | 'shield' | 'globe' | 'chevron-down' | 'chevron-right' | 'chevron-left'
+type IconName = 'ruler' | 'battery' | 'plug' | 'volume' | 'volume-off' | 'layers' | 'thermometer' | 'wrench' | 'puzzle' | 'smile' | 'droplet' | 'wind' | 'palette' | 'scissors' | 'magnet' | 'thumbs-down' | 'trending-down' | 'users' | 'store' | 'search' | 'cart' | 'star' | 'truck' | 'shield' | 'globe' | 'chevron-down' | 'chevron-right' | 'chevron-left'
   | 'close' | 'menu' | 'arrow-right' | 'arrow-left' | 'telegram' | 'mail' | 'fire' | 'check' | 'tag' | 'clock' | 'discount'
   | 'tech' | 'electronics' | 'home' | 'sports' | 'fashion' | 'auto' | 'outdoor' | 'kids'
   | 'il-flag' | 'eu-flag' | 'us-flag' | 'uk-flag' | 'fr-flag' | 'de-flag' | 'es-flag' | 'it-flag' | 'ru-flag' | 'language'
@@ -110,6 +110,25 @@ const icons: Record<IconName, (p: { size?: number }) => React.ReactNode> = {
   external: ({ size = 16 }) => <SVG sz={size} strokeWidth="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></SVG>,
   camera: ({ size = 20 }) => <SVG sz={size}><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></SVG>,
   info: ({ size = 20 }) => <SVG sz={size}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></SVG>,
+  ruler: ({ size = 20 }) => <SVG sz={size}><path d="M15.5 2.5l6 6a1.4 1.4 0 010 2L10.5 21.5a1.4 1.4 0 01-2 0l-6-6a1.4 1.4 0 010-2L13.5 2.5a1.4 1.4 0 012 0z"/><path d="M6 10l2.5 2.5M9 7l1.8 1.8M12 4l2.5 2.5M3.5 13l1.5 1.5"/></SVG>,
+  battery: ({ size = 20 }) => <SVG sz={size}><rect x="2" y="7" width="17" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><line x1="6" y1="10.5" x2="6" y2="13.5"/><line x1="10" y1="10.5" x2="10" y2="13.5"/></SVG>,
+  plug: ({ size = 20 }) => <SVG sz={size}><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 01-12 0zM12 17v5"/></SVG>,
+  volume: ({ size = 20 }) => <SVG sz={size}><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.8 5.2a9.6 9.6 0 010 13.6"/></SVG>,
+  'volume-off': ({ size = 20 }) => <SVG sz={size}><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></SVG>,
+  layers: ({ size = 20 }) => <SVG sz={size}><path d="M12 2L2 7l10 5 10-5z"/><path d="M2 12l10 5 10-5M2 17l10 5 10-5"/></SVG>,
+  thermometer: ({ size = 20 }) => <SVG sz={size}><path d="M14 14.8V4a2.5 2.5 0 00-5 0v10.8a4.5 4.5 0 105 0z"/><line x1="11.5" y1="9" x2="11.5" y2="17"/></SVG>,
+  wrench: ({ size = 20 }) => <SVG sz={size}><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.8-3.8a6 6 0 01-8 8l-6.9 6.9a2.1 2.1 0 01-3-3l6.9-6.9a6 6 0 018-8z"/></SVG>,
+  puzzle: ({ size = 20 }) => <SVG sz={size}><path d="M4 7h4.2a2.3 2.3 0 114.6 0H17v4.2a2.3 2.3 0 110 4.6V20H4v-4.2a2.3 2.3 0 100-4.6z"/></SVG>,
+  smile: ({ size = 20 }) => <SVG sz={size}><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></SVG>,
+  droplet: ({ size = 20 }) => <SVG sz={size}><path d="M12 2.7l5.7 5.7a8 8 0 11-11.4 0z"/></SVG>,
+  wind: ({ size = 20 }) => <SVG sz={size}><path d="M9.6 4.6A2 2 0 1111 8H2M12.6 19.4A2 2 0 1014 16H2M17.7 7.7A2.5 2.5 0 1119.5 12H2"/></SVG>,
+  palette: ({ size = 20 }) => <SVG sz={size}><path d="M12 2a10 10 0 000 20c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.2a1.7 1.7 0 011.3-2.9H17a5 5 0 005-5C22 6 17.5 2 12 2z"/><path d="M7 12h.01M9 7.5h.01M14.5 7h.01M18 10.5h.01"/></SVG>,
+  scissors: ({ size = 20 }) => <SVG sz={size}><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></SVG>,
+  magnet: ({ size = 20 }) => <SVG sz={size}><path d="M4 3h5v9a3 3 0 006 0V3h5v9a8 8 0 01-16 0zM4 8h5M15 8h5"/></SVG>,
+  'thumbs-down': ({ size = 20 }) => <SVG sz={size}><path d="M10 15v4a3 3 0 003 3l4-9V2H5.7a2 2 0 00-2 1.7l-1.4 9a2 2 0 002 2.3zM17 2h2.7A2.3 2.3 0 0122 4v7a2.3 2.3 0 01-2.3 2H17"/></SVG>,
+  'trending-down': ({ size = 20 }) => <SVG sz={size}><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></SVG>,
+  users: ({ size = 20 }) => <SVG sz={size}><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></SVG>,
+  store: ({ size = 20 }) => <SVG sz={size}><path d="M3 9l1.5-6h15L21 9a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM5 12v9h14v-9M10 21v-5h4v5"/></SVG>,
   'trending-up': ({ size = 20 }) => <SVG sz={size}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></SVG>,
 };
 

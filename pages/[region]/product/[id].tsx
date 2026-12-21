@@ -15,11 +15,12 @@ import PriceDropAlert from '../../../components/PriceDropAlert';
 import LandedCostBadge from '../../../components/LandedCostBadge';
 import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
+import ProductFaq from '../../../components/ProductFaq';
 import OtherStoreLine from '../../../components/OtherStoreLine';
 import { findOtherStoreOffer, type OtherStoreOffer } from '../../../lib/store-offers';
 import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
-import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
+import { computeVerdict, priceDropProof, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory, recordVisitPrice } from '../../../lib/trend-velocity';
 import { PRICE_FOR } from '../../../lib/visitor-region';
 import { recordedReadings } from '../../../lib/swept-prices';
@@ -43,15 +44,16 @@ import type { ProductReviews } from '../../../lib/reviews';
 import {
   buildPdpAbout,
   buildPdpSpecs,
-  buildPdpProsCons,
-  buildPdpFaq,
   relatedCollections,
   resolvePdpProduct,
   pdpGsspWhenMissing,
   SpecRow,
-  FaqItem,
 } from '../../../lib/pdp';
-import { breadcrumbJsonLd, productJsonLd, getProductOgImage, SITE_URL, productPageTitle } from '../../../lib/seo';
+import { buildPdpFaq } from '../../../lib/pdp-faq';
+import { FAQ_COPY } from '../../../lib/pdp-faq-copy';
+import { faqAnswer, type FaqItem } from '../../../lib/pdp-faq-item';
+import { chartReadings, type ChartReading } from '../../../lib/price-chart';
+import { breadcrumbJsonLd, faqJsonLd, productJsonLd, getProductOgImage, SITE_URL, productPageTitle } from '../../../lib/seo';
 import type { CollectionDef } from '../../../lib/collections';
 import { outHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
@@ -70,9 +72,7 @@ interface ProductPageProps {
   rtl: boolean;
   description: string;
   specs: SpecRow[];
-  pros: string[];
-  cons: string[];
-  faq: FaqItem[];
+  faq: { title: string; items: FaqItem[] };
   related: Array<{ slug: string; name: string }>;
   rail: { tier: RecommendTier; items: Recommendation[] };
   picks: PdpPickSets | null;
@@ -80,7 +80,9 @@ interface ProductPageProps {
   otherStore: OtherStoreOffer | null;
   verdict: Verdict;
   drop: DropProof | null;
-  sparkline: { solid: string[]; gaps: string[] };
+  readings: ChartReading[];
+  /** Set when the last of `readings` is the price on the page, read today. */
+  today: string | null;
   /** Day the shown price was read, when that was too long ago to call current. */
   priceDay: string | null;
   /** What search engines are told: noindex for a thin page, a canonical id for a duplicate of a better one. */
@@ -105,8 +107,6 @@ export default function ProductPage({
   rtl,
   description,
   specs,
-  pros,
-  cons,
   faq,
   related,
   rail,
@@ -116,7 +116,8 @@ export default function ProductPage({
   verdict,
   drop,
   priceDay,
-  sparkline,
+  readings,
+  today,
   indexing,
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   const lang = config.lang || 'en';
@@ -235,7 +236,8 @@ export default function ProductPage({
       sku: product.sku || product.id,
       region,
     }),
-  ];
+    faqJsonLd(faq.items.map((item) => ({ question: item.q, answer: faqAnswer(item) }))),
+  ].filter((x): x is NonNullable<typeof x> => x !== null);
 
   return (
     <>
@@ -426,10 +428,12 @@ export default function ProductPage({
 
             <VerdictCard
               verdict={verdict}
-              spark={sparkline}
+              readings={readings}
+              today={today}
               rating={product.rating}
               ratingCount={reviews && reviews.ratingCount > 0 ? reviews.ratingCount : null}
               currencySymbol={config.currencySymbol}
+              lang={lang}
               rtl={rtl}
               drop={drop}
               priceNow={product.price}
@@ -483,6 +487,8 @@ export default function ProductPage({
           <PdpPicks region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} layout="desktop" />
         )}
 
+        <ProductFaq title={faq.title} items={faq.items} />
+
         {/* What buyers say — real reviews, clearly attributed to AliExpress */}
         {reviews && (
           <div id="buyer-reviews" className="scroll-mt-24">
@@ -523,7 +529,10 @@ export default function ProductPage({
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 bg-white rounded-2xl p-4 sm:p-6" style={{ boxShadow: 'var(--shopli-shadow)' }}>
             {specs.map((row) => (
               <div key={row.label} className="flex items-baseline justify-between gap-4 text-sm border-b border-gray-50 pb-2">
-                <dt style={{ color: 'var(--shopli-warm-gray)' }}>{row.label}</dt>
+                <dt className="flex items-center gap-2" style={{ color: 'var(--shopli-warm-gray)' }}>
+                  <Icon name={row.icon} size={16} />
+                  {row.label}
+                </dt>
                 <dd className="font-medium text-end" style={{ color: 'var(--shopli-navy)' }}>
                   {row.value}
                 </dd>
@@ -543,28 +552,6 @@ export default function ProductPage({
             lang={lang}
           />
         )}
-
-        {/* FAQ */}
-        <section className="mt-8 fade-in" aria-label="FAQ">
-          <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-            {rtl ? 'שאלות נפוצות' : 'Frequently asked questions'}
-          </h2>
-          <div className="space-y-3">
-            {faq.map((item) => (
-              <details
-                key={item.q}
-                className="bg-white rounded-2xl p-4" style={{ boxShadow: 'var(--shopli-shadow)' }}
-              >
-                <summary className="text-sm font-semibold cursor-pointer" style={{ color: 'var(--shopli-navy)' }}>
-                  {item.q}
-                </summary>
-                <p className="text-sm mt-2 leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
 
         {/* Related collections */}
         {related.length > 0 && (
@@ -812,9 +799,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   );
 
   const description = product ? buildPdpMetaDescription(product, config.lang || 'en') : '';
-  const { pros, cons } = product
-    ? buildPdpProsCons(product, rtl)
-    : { pros: [] as string[], cons: [] as string[] };
+  const today = priceDay ? null : new Date().toISOString().slice(0, 10);
 
   return {
     props: {
@@ -825,9 +810,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       rtl,
       description,
       specs: buildPdpSpecs(product, rtl),
-      pros,
-      cons,
-      faq: product ? buildPdpFaq(product, rtl) : [],
+      faq: { title: (FAQ_COPY[lang] || FAQ_COPY.en).title, items: buildPdpFaq({ product, reviews, history, lang, region, priceIsCurrent: !priceDay }) },
       related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
       rail: rail ? { tier: rail.tier, items: rail.items } : { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
       picks: rail?.picks ?? null,
@@ -837,7 +820,8 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       drop: priceDay ? null : drop,
       priceDay,
       indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, family?.regions, family?.asked) },
-      sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
+      readings: chartReadings(history, product.price, today),
+      today,
     },
   };
 };
