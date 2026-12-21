@@ -98,7 +98,7 @@ export default function PriceChart({ readings, usual, today, money, lang, rtl }:
         <span>{date(points[last].day)}</span>
       </div>
       {moved && (
-        <dl className="m-0 grid gap-2 pt-1" style={{ gridTemplateColumns: `repeat(${figures.length}, minmax(0, 1fr))` }}>
+        <dl className="m-0 grid gap-2 pt-1" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(6rem, 1fr))' }}>
           {figures.map((f) => (
             <div key={f.label} className="flex flex-col gap-0.5 rounded-lg px-2.5 py-2" style={{ background: 'var(--shopli-cream)' }}>
               <dt className="flex items-center gap-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>

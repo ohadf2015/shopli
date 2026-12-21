@@ -40,6 +40,13 @@ test('another size, currency or product is never counted as the same item', () =
   assert.equal(groupSameItem([card('1', 10, { title: 'Pot', originalTitle: big.title }), card('2', 8, { title: 'Pot', originalTitle: small.title })])[0].twins, null, 'the full title tells them apart');
 });
 
+test('a short name shared by two photos does not make one item', () => {
+  const other = { imageUrl: 'https://ae01.alicdn.com/kf/other.jpg' };
+  assert.equal(groupSameItem([card('1', 10, { title: 'מקציף חלב חשמלי' }), card('2', 8, { title: 'מקציף חלב חשמלי', ...other })])[0].twins, null);
+  const long = 'Moka Pot Classic Aluminium Coffee Maker Stovetop';
+  assert.equal(groupSameItem([card('1', 10, { title: long }), card('2', 8, { title: long, ...other })])[0].twins?.ids.length, 1);
+});
+
 test('equal prices are not a cheapest, and a card with no price claims nothing', () => {
   assert.equal(cheapestOf(groupSameItem([card('1', 10), card('2', 10)])[0]), 0);
   assert.equal(cheapestOf(groupSameItem([card('1', null), card('2', 10)])[0]), 0);

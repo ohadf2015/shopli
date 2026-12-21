@@ -80,7 +80,7 @@ export default function VerdictCard({
       className="relative mb-5 flex flex-col gap-3 rounded-lg bg-white p-4 sm:p-5"
       style={{ borderTop: '2px dashed var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)', color: 'var(--shopli-ink)' }}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p className="m-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
           {t.check}
           {verdict.spanDays ? `, ${t.days(verdict.spanDays)}` : ''}

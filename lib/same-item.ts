@@ -17,11 +17,17 @@ export interface Groupable {
 const photoKey = (url?: string) => (url || '').replace(/^https?:\/\/[^/]+/, '').replace(/_\d+x\d+.*$/, '');
 const nameKey = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-/** Same photo or same name, and nothing in the names, prices or currencies that says it is another version. */
+/** A short name such as "electric milk frother" fits many different items. */
+const MIN_NAME_WORDS = 6;
+
+/** Same photo or same long name, and nothing in the names, prices or currencies that says it is another version. */
 function sameItem(a: Groupable, b: Groupable): boolean {
   const [x, y] = [a.originalTitle || a.title, b.originalTitle || b.title];
   const [low, high] = [Math.min(a.price!, b.price!), Math.max(a.price!, b.price!)];
-  return a.currency === b.currency && low >= high * MIN_PRICE_RATIO && specsAgree(x, y) && (nameKey(x) === nameKey(y) || titlesOverlap(x, y));
+  const alike = !!a.imageUrl && photoKey(a.imageUrl) === photoKey(b.imageUrl);
+  const named = nameKey(x) === nameKey(y);
+  if (!alike && !(named && nameKey(x).split(' ').length >= MIN_NAME_WORDS)) return false;
+  return a.currency === b.currency && low >= high * MIN_PRICE_RATIO && specsAgree(x, y) && (named || titlesOverlap(x, y));
 }
 
 /**
@@ -67,6 +73,6 @@ export function recordedTwins<T extends { product_id: string; title: string; pri
   if (!photo) return [];
   const own = listingKey(viewed.id);
   return rows.filter(
-    (r) => photoKey(r.image_url) === photo && listingKey(r.product_id) !== own && r.price > 0 && sameItem(viewed, { id: r.product_id, title: r.title, price: r.price, currency: r.currency })
+    (r) => photoKey(r.image_url) === photo && listingKey(r.product_id) !== own && r.price > 0 && sameItem(viewed, { id: r.product_id, title: r.title, price: r.price, currency: r.currency, imageUrl: r.image_url })
   );
 }

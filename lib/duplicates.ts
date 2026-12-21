@@ -1,4 +1,5 @@
 import jpeg from 'jpeg-js';
+import { decodePng } from './png';
 import { passesQualityGate } from './quality';
 
 /**
@@ -59,7 +60,9 @@ export async function imageHash(url: string, fetchImpl: typeof fetch = fetch): P
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;
-    const img = jpeg.decode(Buffer.from(await res.arrayBuffer()), { useTArray: true, maxMemoryUsageInMB: 32 });
+    const file = Buffer.from(await res.arrayBuffer());
+    // A photo uploaded as PNG comes back as PNG whatever is asked for.
+    const img = file[0] === 0x89 ? decodePng(file) : jpeg.decode(file, { useTArray: true, maxMemoryUsageInMB: 32 });
     return differenceHash(img.data, img.width, img.height);
   } catch {
     return null;
