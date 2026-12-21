@@ -48,13 +48,14 @@ export function productDocs(
       const title = hebrew.get(r.product_id) || r.title;
       const us = english.get(listingKey(r.product_id));
       const also = [title === r.title ? '' : r.title, us?.title || ''].join(' , ');
-      const kind = categoryName(r.category_path) || r.product_type;
+      const type = r.product_type === 'AliExpress' ? '' : r.product_type;
+      const kind = categoryName(r.category_path) || type;
       const fresh = r.currency === currency && now - Date.parse(r.updated_at) < PRICE_FRESH_MS;
       return {
         title,
         also,
         fullTitle: us?.title || r.title,
-        kind: [r.category_path, r.product_type, us?.path || ''].join(' , '),
+        kind: [r.category_path, type, us?.path || ''].join(' , '),
         category: (us?.path || (inEnglish ? r.category_path : '')).split('>')[0].trim() || undefined,
         rating: r.rating,
         volume: r.volume,

@@ -81,8 +81,7 @@ interface ProductPageProps {
   verdict: Verdict;
   drop: DropProof | null;
   readings: ChartReading[];
-  /** Set when the last of `readings` is the price on the page, read today. */
-  today: string | null;
+  today: string;
   /** Day the shown price was read, when that was too long ago to call current. */
   priceDay: string | null;
   /** What search engines are told: noindex for a thin page, a canonical id for a duplicate of a better one. */
@@ -427,6 +426,7 @@ export default function ProductPage({
             )}
 
             <VerdictCard
+              key={product.id}
               verdict={verdict}
               readings={readings}
               today={today}
@@ -799,7 +799,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   );
 
   const description = product ? buildPdpMetaDescription(product, config.lang || 'en') : '';
-  const today = priceDay ? null : new Date().toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
 
   return {
     props: {
@@ -820,7 +820,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       drop: priceDay ? null : drop,
       priceDay,
       indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, family?.regions, family?.asked) },
-      readings: chartReadings(history, product.price, today),
+      readings: chartReadings(history, product.price, priceDay ? null : product.pricedAt?.slice(0, 10) ?? today),
       today,
     },
   };

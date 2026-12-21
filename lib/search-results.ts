@@ -76,10 +76,14 @@ export function mergeLive<T extends { id: string; title: string; twins?: Twins |
   const fresh = new Map(live.products.map((p) => [p.id, p]));
   const standsFor = new Map(live.products.flatMap((p) => (p.twins?.ids || []).map((key) => [key, p] as const)));
   const gone = new Set(live.gone);
-  const used = new Set(shown.map((p) => p.id));
+  const onPage = new Set(shown.map((p) => p.id));
+  const used = new Set(onPage);
   const matched = shown.map((p) => {
     const same = fresh.get(p.id) || standsFor.get(listingKey(p.id));
-    if (!same || (same.id !== p.id && used.has(same.id))) return { p, same: undefined };
+    if (!same || (same.id !== p.id && used.has(same.id))) {
+      if (same && !onPage.has(same.id)) gone.add(p.id);
+      return { p, same: undefined };
+    }
     used.add(same.id);
     return { p, same };
   });

@@ -47,6 +47,11 @@ test('a short name shared by two photos does not make one item', () => {
   assert.equal(groupSameItem([card('1', 10, { title: long }), card('2', 8, { title: long, ...other })])[0].twins?.ids.length, 1);
 });
 
+test('two items with one short name keep their own cards', () => {
+  const frother = (id: string, price: number, photo: string) => card(id, price, { title: 'Electric Milk Frother', imageUrl: `https://ae01.alicdn.com/kf/${photo}.jpg` });
+  assert.equal(groupSameItem([frother('1', 5, 'a'), frother('2', 30, 'b')]).length, 2);
+});
+
 test('equal prices are not a cheapest, and a card with no price claims nothing', () => {
   assert.equal(cheapestOf(groupSameItem([card('1', 10), card('2', 10)])[0]), 0);
   assert.equal(cheapestOf(groupSameItem([card('1', null), card('2', 10)])[0]), 0);
@@ -63,6 +68,8 @@ test('a live answer with a cheaper listing of a shown item takes its card instea
   const live = groupSameItem([card('1', 10), card('2', 7), card('9', 5, { title: 'Umbrella', imageUrl: 'https://ae01.alicdn.com/kf/u.jpg' })]);
   const merged = mergeLive([card('1', 10)], { ok: true, gone: [], products: live });
   assert.deepEqual(merged.map((c) => c.id), ['2', '9']);
+  const third = groupSameItem([card('1', 10), card('2', 9.9), card('3', 7)]);
+  assert.deepEqual(mergeLive([card('1', 10), card('2', 9.9)], { ok: true, gone: [], products: third }).map((c) => c.id), ['3'], 'one new listing for two shown cards leaves one card');
   const both = mergeLive([card('1', 10), card('2', 7)], { ok: true, gone: [], products: live });
   assert.deepEqual(both.map((c) => c.id), ['1', '2', '9'], 'two cards already on screen both stay');
 });

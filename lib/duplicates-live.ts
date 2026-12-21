@@ -16,7 +16,7 @@ export interface Offer {
 }
 
 export interface CheapestResult {
-  /** Other listings of the same item that we found. */
+  /** Other listings of the same item whose price we read. */
   matches: number;
   /** Set only when one of them is a better buy than the listing being viewed. */
   cheaper: Offer | null;
@@ -70,9 +70,11 @@ export async function findCheapestListing(id: string, region: string): Promise<C
   if (!same.length) return { matches: 0, cheaper: null, listings: [], ...viewed };
 
   // Search prices differ from product-page prices outside the US, so compare by id only.
-  const priced = (await getProductsByIds(same.slice(0, MAX_PRICED).map((p) => p.id), region))
+  const found = await getProductsByIds(same.slice(0, MAX_PRICED).map((p) => p.id), region);
+  if (!found.length) return null;
+  const priced = found
     .filter((p) => p.currency === local.currency && p.affiliateLink && p.price >= local.price * MIN_PRICE_RATIO && specsAgree(local.title, p.title))
     .sort((a, b) => a.price - b.price);
   const best = priced.find((p) => worthSwitching(local, p));
-  return { matches: same.length, cheaper: best ? toOffer(best) : null, listings: priced.map(toOffer), ...viewed };
+  return { matches: priced.length, cheaper: best ? toOffer(best) : null, listings: priced.map(toOffer), ...viewed };
 }

@@ -21,7 +21,7 @@ const FLAT_SPREAD = 0.03;
 
 /** Promises about the body are the buyer's own; the page does not repeat them as an answer. */
 const HEALTH_CLAIM =
-  /wrinkl|acne|pimple|scar|\bpain|\bcure|heal(s|ed|ing)\b|hair (growth|loss)|weight loss|lose weight|douleur|akne|schmerz|falten|arruga|dolor|cicatri|rughe|dolore|морщин|боль|боли|акне|קמטים|כאב|אקנה/i;
+  /wrinkl|acne|pimple|\bscars?\b|\bpain|\bcure|heal(s|ed|ing)\b|hair (growth|loss)|weight loss|lose weight|douleur|akne|schmerz|falten|arruga|dolor|cicatri|rughe|dolore|морщин|(?<!\p{L})бол(?:ь|и|ит|ей|ью)(?!\p{L})|акне|קמטים|כאב|אקנה/iu;
 
 const compiled = new Map<string, RegExp>();
 function topicTest(topic: ReviewTopic, lang: string): RegExp | null {
@@ -30,7 +30,8 @@ function topicTest(topic: ReviewTopic, lang: string): RegExp | null {
   const key = `${topic}|${lang}`;
   let re = compiled.get(key);
   if (!re) {
-    const parts = words.split('|').map((w) => (w.endsWith('~') ? w.slice(0, -1) : `${w}(?!\\p{L})`));
+    // "~" is any ending; a "|" inside brackets belongs to its group.
+    const parts = words.match(/(?:\([^)]*\)|[^|(])+/g)!.map((w) => `${w.replace(/~/g, '\\p{L}*')}(?!\\p{L})`);
     // Hebrew writes "the", "and" and "in" as part of the word.
     compiled.set(key, (re = new RegExp(`(?<!\\p{L})${lang === 'he' ? '[והבלמשכ]{0,2}' : ''}(?:${parts.join('|')})`, 'iu')));
   }
@@ -102,7 +103,8 @@ function pickQuotes(said: Said, used: string[], lang: string): Said['quotes'] {
   const free = said.quotes.filter((q) => !used.some((u) => alike(u, q.text))).sort((a, b) => cost(a) - cost(b));
   const good = free.filter((q) => !q.bad);
   const bad = free.filter((q) => q.bad);
-  if (good.length && bad.length) return [good[0], bad[0]];
+  const other = good.length ? bad.find((q) => !alike(q.text, good[0].text)) : undefined;
+  if (other) return [good[0], other];
   const second = free.slice(1).find((q) => !alike(q.text, free[0].text));
   return [free[0], second].filter((q): q is Said['quotes'][number] => !!q);
 }
@@ -127,7 +129,7 @@ export function buildPdpFaq({ product, reviews, history, lang, region, priceIsCu
     const used: string[] = [];
     const quote = (q: { text: string; review: BuyerReview }): FaqQuote => {
       used.push(q.text);
-      return { text: q.text.replace(/["“”„«»]/g, "'"), from: countryName(q.review.country, lang) };
+      return { text: q.text.replace(/^[^\p{L}\p{N}¿¡(]+/u, '').replace(/["“”„«»]/g, "'"), from: countryName(q.review.country, lang) };
     };
     const summary = summarizeReviews(reviews);
     const fit = summary.fit;
@@ -170,14 +172,14 @@ export function buildPdpFaq({ product, reviews, history, lang, region, priceIsCu
     const days = history.filter((p) => p.price > 0).sort((a, b) => a.day.localeCompare(b.day));
     if (!priceIsCurrent || days.length < MIN_READINGS) return null;
     const money = (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: product.currency }).format(n);
-    const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/^1 /, lang === 'fr' ? '1er ' : '1 ');
     const low = days.reduce((a, b) => (b.price <= a.price ? b : a));
     const high = Math.max(...days.map((p) => p.price), product.price);
     const floor = Math.min(low.price, product.price);
     const fact =
       (high - floor) / high < FLAT_SPREAD
         ? copy.priceFlat(money(product.price), days.length, date(days[0].day))
-        : product.price <= low.price * 1.005
+        : product.price <= low.price
           ? copy.priceLowest(money(product.price), days.length, money(high))
           : copy.priceLow(money(low.price), date(low.day), days.length, money(product.price));
     return { topic: 'price', q: copy.q.price, quotes: [], fact };
@@ -189,7 +191,7 @@ export function buildPdpFaq({ product, reviews, history, lang, region, priceIsCu
     const est = estimateLandedCost({ price: product.price, currency: product.currency });
     if (!est || est.dutyFree) return null;
     const c = CUSTOMS_COPY.ru;
-    const usd = `$${est.usdPrice.toFixed(0)}`;
+    const usd = `$${est.usdPrice.toFixed(2)}`;
     const ils = (n: number) => `${Math.round(n)} ₪`;
     return {
       topic: 'customs',

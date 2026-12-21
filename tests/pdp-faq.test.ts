@@ -97,3 +97,31 @@ test('structured data and the Markdown page carry the answers the page shows', (
     assert.ok(md.includes(e.name) && md.includes(e.acceptedAnswer.text));
   });
 });
+
+test('only a price at or under every recorded one is called the lowest', () => {
+  const fact = (price: number) => ask({ product: { title: 'Lamp', price, currency: 'EUR' }, history: prices([12, 10, 11, 12, 12, 12, 12, 12]) }).find((i) => i.topic === 'price')!.fact;
+  assert.match(fact(10), /^Now\./);
+  assert.match(fact(10.04), /^On 2 December, at €10\.00/);
+});
+
+test('the same sentence is not both sides of a disagreement', () => {
+  const same = 'It is very sturdy and holds my big monitor.';
+  const [item] = ask({ product: { title: 'Desk shelf', price: 9, currency: 'EUR' }, reviews: reviewsOf([`${same} Happy with it.`, [`${same} Came late.`, 2]]) });
+  assert.equal(new Set(item.quotes.map((q) => q.text)).size, item.quotes.length);
+});
+
+test('word endings count inside a phrase and after a group', () => {
+  const said = (lang: string, title: string, texts: string[]) => topics({ lang, product: { title, price: 9, currency: 'EUR' }, reviews: reviewsOf(texts) });
+  assert.ok(said('es', 'Bolso', ['Es de color precioso y muy bonito.', 'Tiene un color precioso de verdad.']).includes('color'));
+  assert.ok(said('ru', 'Полка', ['Полка легко устанавливается на стену.', 'Легко устанавливается даже одному человеку.']).includes('setup'));
+  assert.ok(said('he', 'תיק', ['התיק עמידה במים וזה מצוין לטיולים.', 'ממש עמיד במים גם כשיורד חזק.']).includes('water'));
+  const buds = ask({ lang: 'ru', reviews: reviewsOf(['Звук чистый, и громкость большая.', 'Звук хороший, большой запас громкости.']) });
+  assert.ok(buds.some((i) => i.quotes.some((q) => /больш/.test(q.text))), '"большой" is not a pain word');
+});
+
+test('a quote starts with its first word, and a scarf is not a scar', () => {
+  const faq = ask({ product: { title: 'Winter scarf', price: 5, currency: 'EUR' }, reviews: reviewsOf([';) the scarf is warm and comfortable.', '🔋 This scarf is really warm outside.']) });
+  const quotes = faq.flatMap((i) => i.quotes.map((q) => q.text));
+  assert.ok(quotes.length);
+  for (const q of quotes) assert.match(q, /^\p{L}/u);
+});

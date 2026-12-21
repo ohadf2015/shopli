@@ -49,8 +49,7 @@ export default function VerdictCard({
   verdict: Verdict;
   /** The prices to draw, oldest first. */
   readings: ChartReading[];
-  /** Set when the last reading is today's price. */
-  today: string | null;
+  today: string;
   /** 0–100 positive feedback. */
   rating: number;
   ratingCount: number | null;

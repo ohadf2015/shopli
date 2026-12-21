@@ -40,7 +40,8 @@ export function groupSameItem<T extends Groupable>(items: T[]): T[] {
   const groups: T[][] = [];
   const byKey = new Map<string, T[]>();
   for (const item of items) {
-    const keys = [`id:${listingKey(item.id)}`, `name:${nameKey(item.title)}`, ...(item.imageUrl ? [`photo:${photoKey(item.imageUrl)}`] : [])];
+    const name = nameKey(item.originalTitle || item.title);
+    const keys = [`id:${listingKey(item.id)}`, ...(name.split(' ').length >= MIN_NAME_WORDS ? [`name:${name}`] : []), ...(item.imageUrl ? [`photo:${photoKey(item.imageUrl)}`] : [])];
     const group = keys.map((k) => byKey.get(k)).find(Boolean);
     if (!group) {
       const fresh = [item];

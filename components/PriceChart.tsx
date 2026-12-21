@@ -8,8 +8,7 @@ interface Props {
   readings: ChartReading[];
   /** The usual price, once there are enough readings to say. */
   usual: number | null;
-  /** The day the last reading is today's price. */
-  today: string | null;
+  today: string;
   money: (n: number) => string;
   lang: string;
   rtl: boolean;
@@ -25,7 +24,8 @@ export default function PriceChart({ readings, usual, today, money, lang, rtl }:
   const locale = lang === 'he' ? 'he-IL' : lang === 'en' ? 'en-GB' : lang;
   const date = (d: string) => (d === today ? t.today : new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }));
   const last = points.length - 1;
-  const at = points[picked ?? last];
+  const pick = Math.min(picked ?? last, last);
+  const at = points[pick];
   const follow = (e: React.PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     setPicked(nearestPoint(points, ((e.clientX - box.left) / box.width) * 100));
@@ -57,7 +57,8 @@ export default function PriceChart({ readings, usual, today, money, lang, rtl }:
         style={{ touchAction: 'pan-y', outlineColor: 'var(--shopli-orange-text)' }}
         onPointerMove={follow}
         onPointerDown={follow}
-        onPointerLeave={() => setPicked(null)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setPicked(null)}
+        onPointerCancel={() => setPicked(null)}
       >
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
           {runs.filter((r) => r.length > 1).map((r) => (
@@ -83,7 +84,7 @@ export default function PriceChart({ readings, usual, today, money, lang, rtl }:
           min={0}
           max={last}
           step={1}
-          value={picked ?? last}
+          value={pick}
           dir={rtl ? 'rtl' : 'ltr'}
           onChange={(e) => setPicked(Number(e.target.value))}
           onBlur={() => setPicked(null)}

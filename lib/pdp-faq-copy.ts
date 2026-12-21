@@ -111,9 +111,9 @@ export const FAQ_COPY: Record<string, FaqCopy> = {
     said: (n, of) => `Ne parlano ${n} delle ${of} recensioni che abbiamo letto.`,
     fit: (ok, small, large, count) => `Su ${count} acquirenti che hanno valutato la taglia, il ${ok}% dice che è giusta, il ${small}% che veste piccolo e il ${large}% che veste grande.`,
     tags: (list) => `Critiche scelte dagli acquirenti su AliExpress, con quanti le hanno scelte: ${list}.`,
-    priceLow: (low, day, days, now) => `Il ${day}, a ${low}. È il prezzo più basso degli ultimi ${days} giorni controllati. Ora costa ${now}.`,
+    priceLow: (low, day, days, now) => `Il prezzo più basso degli ultimi ${days} giorni controllati è stato ${low} (${day}). Ora costa ${now}.`,
     priceLowest: (now, days, high) => `Adesso. ${now} è il prezzo più basso degli ultimi ${days} giorni controllati. Il più alto è stato ${high}.`,
-    priceFlat: (now, days, since) => `Il prezzo si è mosso appena: circa ${now} in tutti i ${days} giorni controllati dal ${since}.`,
+    priceFlat: (now, days, since) => `Il prezzo si è mosso appena: circa ${now} in tutti i ${days} giorni controllati (primo controllo: ${since}).`,
   },
   ru: {
     title: 'Вопросы об этом товаре',
@@ -238,9 +238,9 @@ export const TOPIC_NOT: Partial<Record<ReviewTopic, RegExp>> = {
   battery: /power ?bank|batterie externe|externe?r? akku|bater[ií]a externa|batteria esterna|внешн\p{L}* аккум|סוללה חיצונית|סוללת גיבוי/iu,
   noise: /noise.?cancel|cancel\w*.{0,12}noise|\banc\b|réduction de bruit|geräuschunterdrück|cancelación de ruido|cancellazione del rumore|шумоподав|סינון רעש|ביטול רעש/iu,
   charging: /charging (cable|cord|line)|free of charge|extra charge|en charge de|carga (de trabajo|máxima)|sans la charge/iu,
-  sturdy: /(магазин|продав)|durable? (battery|batterie)|(suction|יניקה|aspiration|saugkraft|succión)/iu,
+  sturdy: /(магазин|продав)|עמיד\p{L}* [בל]מים|durable? (battery|batterie)|(suction|יניקה|aspiration|saugkraft|succión)/iu,
   hold: /secure(ly)? (pack|wrap)|well.?pack|מחזיק\p{L}* מעמד|sticky/iu,
-  sharp: /(image|picture|photo|screen|display|bild|imagen|immagine)/iu,
+  sharp: /(слух|image|picture|photo|screen|display|bild|imagen|immagine)/iu,
   fabric: /(?<!\p{L})(skin|hair|peau|cheveux|haut|haare|piel|pelo|pelle|capelli|кож\p{L}*|волос\p{L}*|עור|העור|שיער|השיער)(?!\p{L})/iu,
   size: /(different|various|all|which|what|other) sizes?|(diferentes|varios|distintos) tamaños|(diverse|varie|differenti) (dimensioni|misure)|next time|prochaine fois|nächstes mal|próxima vez|prossima volta|в следующий раз|בפעם הבאה/iu,
   color: /(what|which|other|another|different|wrong|mixing) colou?r/iu,
@@ -248,7 +248,7 @@ export const TOPIC_NOT: Partial<Record<ReviewTopic, RegExp>> = {
 
 /** A buyer who has not tried it yet has no answer to give. */
 export const UNTRIED =
-  /haven[’']t (tested|tried|used|checked)|not (tested|tried) (it )?yet|still need to|i[’']ll see|not sure|don[’']t know|noch nicht|noch nichts|nicht sicher|pas encore|ne sais pas|aún no|todavía no|no sé|non ho ancora|ancora non|non so|ещ[её] не|пока не|не знаю|עדיין לא|עוד לא|לא יודע/iu;
+  /haven[’']t (tested|tried|used|checked)|not (tested|tried) (it )?yet|still need to|i[’']ll see|not sure|don[’']t know|noch nicht|noch nichts|nicht sicher|pas encore|ne sais pas|aún no|todavía no|no sé|non ho ancora|ancora non|non so|ещ[её] не|пока не|не знаю|не увер|pas s[ûu]r|no estoy segur|non sono sicur|לא בטוח|עדיין לא|עוד לא|לא יודע/iu;
 
 /** A topic is asked only of a product whose own title or category is about it. */
 export const TOPIC_ONLY: Partial<Record<ReviewTopic, RegExp>> = {

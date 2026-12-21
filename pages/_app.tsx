@@ -2,7 +2,7 @@ import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import Script from 'next/script';
 import { useRouter } from 'next/router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Assistant, Space_Grotesk, Space_Mono } from 'next/font/google';
 import '../styles/globals.css';
 import '../styles/polish.css';
@@ -104,6 +104,11 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
   useEffect(() => revealCards(), [router.asPath]);
   useEffect(() => warmProductLinks(), [router.asPath]);
 
+  // The not-found page is built once for every address, so its first render cannot use the real one.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const region = regionFromPath(router.pathname === '/404' && !mounted ? '/' : router.asPath, router.query?.region);
+
   const orgLd = organizationJsonLd();
 
   return (
@@ -125,7 +130,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
         }
       `}</style>
       <RouteProgress />
-      <WebMcp region={regionFromPath(router.asPath, router.query?.region)} />
+      <WebMcp region={region} />
       <Component {...pageProps} />
       {GA_ID && (
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />
@@ -142,7 +147,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
       {/* One footer for every page: FTC affiliate disclosure (legally required
           on a site where every outbound CTA is sponsored) plus the internal
           links that give the long-tail collection/guide pages a crawl path. */}
-      <Footer currentRegion={regionFromPath(router.asPath, router.query?.region)} />
+      <Footer currentRegion={region} />
     </>
   );
 }

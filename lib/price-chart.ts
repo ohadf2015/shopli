@@ -28,10 +28,10 @@ const MAX_GAP_DAYS = 3;
 const MIN_RANGE = 0.2;
 const PAD = 10;
 
-/** What we recorded, ending at the price on the page when that was read today. */
-export function chartReadings(history: PricePoint[], priceNow: number, today: string | null): ChartReading[] {
-  const seen = history.filter((p) => p.price > 0 && p.day !== today).map(({ day, price }) => ({ day, price }));
-  return [...seen, ...(today ? [{ day: today, price: priceNow }] : [])].sort((a, b) => a.day.localeCompare(b.day));
+/** What we recorded, ending at the price on the page on the day it was read, unless that is too long ago. */
+export function chartReadings(history: PricePoint[], priceNow: number, readOn: string | null): ChartReading[] {
+  const seen = history.filter((p) => p.price > 0 && p.day !== readOn).map(({ day, price }) => ({ day, price }));
+  return [...seen, ...(readOn ? [{ day: readOn, price: priceNow }] : [])].sort((a, b) => a.day.localeCompare(b.day));
 }
 
 export function priceChart(readings: ChartReading[], usual: number | null, rtl = false): PriceChartShape | null {
