@@ -340,3 +340,30 @@ test('priceDropEvents reports every run and each digest, without addresses', asy
   const quiet = priceDropEvents(await runPriceDropAlerts(store, deps));
   assert.deepEqual(quiet.map((e) => e.event), ['price_drop_run'], 'a run with nothing to send still reports itself');
 });
+
+test('a chosen price alerts at that price and not before, once, then the standard rule applies', async () => {
+  const prices = freshPrices();
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'us', wishlistIds: ['1000001'] }]);
+  await seedBaselines(store, 'a@x.com', 'us', [{ id: '1000001', title: 'Widget A', price: 100, currency: 'USD' }], { overwrite: true, target: 80 });
+  const { deps, sent } = makeDeps(prices);
+  const at = async (price: number, day: number) => {
+    prices['1000001'].price = price;
+    await runPriceDropAlerts(store, { ...deps, now: new Date(Date.UTC(2026, 11, day)) });
+    return sent.length;
+  };
+  assert.equal(await at(85, 1), 0, '15% down, but the shopper asked for 80');
+  assert.equal(await at(80, 2), 1, 'the exact price counts');
+  assert.equal(store.get('a@x.com', 'us', '1000001')!.target_price, null);
+  assert.equal(await at(79, 20), 1, 'no weekly repeat while it stays there');
+  assert.equal(await at(70, 21), 2, 'a further real drop still alerts');
+});
+
+test('a chosen price can be a smaller drop than the standard rule', async () => {
+  const prices = freshPrices();
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'us', wishlistIds: ['1000001'] }]);
+  await seedBaselines(store, 'a@x.com', 'us', [{ id: '1000001', title: 'Widget A', price: 100, currency: 'USD' }], { overwrite: true, target: 95 });
+  const { deps, sent } = makeDeps(prices);
+  prices['1000001'].price = 95;
+  await runPriceDropAlerts(store, deps);
+  assert.equal(sent.length, 1);
+});

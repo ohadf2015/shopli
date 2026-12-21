@@ -57,7 +57,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         title: 'Wishlist and email alerts',
         content: [
           'Your wishlist is kept in your browser\'s localStorage, on your device. Clearing your browser data clears it.',
-          'If you give us your email for deal or price alerts, we store the address, your site region, the country your connection came from, the products you asked us to watch, the consent sentence you saw and when you agreed, and your PostHog ID so we can tell which emails lead to visits.',
+          'If you give us your email for deal or price alerts, we store the address, your site region, the country your connection came from, the products you asked us to watch and the price you want for them, the consent sentence you saw and when you agreed, and your PostHog ID so we can tell which emails lead to visits.',
           'We first send one email to confirm the address. Every email has a one-click unsubscribe link. Unsubscribing stops all email to that address and deletes its price watch. Emails are sent through Resend.',
         ],
       },
@@ -127,7 +127,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         title: 'מועדפים והתראות במייל',
         content: [
           'רשימת המועדפים נשמרת ב-localStorage של הדפדפן, כלומר במכשיר שלכם. מחיקת נתוני הדפדפן מוחקת אותה.',
-          'אם השארתם מייל לקבלת דילים או התראות מחיר, אנחנו שומרים את הכתובת, את אזור האתר, את המדינה שממנה התחברתם, את המוצרים שביקשתם שנעקוב אחריהם, את משפט ההסכמה שראיתם ומתי הסכמתם, ואת מזהה ה-PostHog שלכם כדי לדעת אילו מיילים הובילו לביקור באתר.',
+          'אם השארתם מייל לקבלת דילים או התראות מחיר, אנחנו שומרים את הכתובת, את אזור האתר, את המדינה שממנה התחברתם, את המוצרים שביקשתם שנעקוב אחריהם ואת המחיר שביקשתם, את משפט ההסכמה שראיתם ומתי הסכמתם, ואת מזהה ה-PostHog שלכם כדי לדעת אילו מיילים הובילו לביקור באתר.',
           'קודם נשלח מייל אחד לאישור הכתובת. בכל מייל יש קישור להסרה בלחיצה אחת. ההסרה עוצרת את כל המיילים לכתובת ומוחקת את מעקב המחירים שלה. המיילים נשלחים דרך Resend.',
         ],
       },
@@ -197,7 +197,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         title: 'Liste de souhaits et alertes par e-mail',
         content: [
           'Votre liste de souhaits est conservée dans le localStorage de votre navigateur, sur votre appareil. Effacer les données du navigateur l\'efface.',
-          'Si vous nous donnez votre e-mail pour des alertes d\'offres ou de prix, nous enregistrons l\'adresse, votre région sur le site, le pays de votre connexion, les produits que vous nous avez demandé de suivre, la phrase de consentement affichée et la date de votre accord, ainsi que votre identifiant PostHog pour savoir quels e-mails mènent à une visite.',
+          'Si vous nous donnez votre e-mail pour des alertes d\'offres ou de prix, nous enregistrons l\'adresse, votre région sur le site, le pays de votre connexion, les produits que vous nous avez demandé de suivre et le prix souhaité, la phrase de consentement affichée et la date de votre accord, ainsi que votre identifiant PostHog pour savoir quels e-mails mènent à une visite.',
           'Nous envoyons d\'abord un e-mail pour confirmer l\'adresse. Chaque e-mail contient un lien de désabonnement en un clic. Le désabonnement arrête tous les e-mails vers cette adresse et supprime son suivi de prix. Les e-mails sont envoyés via Resend.',
         ],
       },
@@ -267,7 +267,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         title: 'Wunschliste und E-Mail-Benachrichtigungen',
         content: [
           'Ihre Wunschliste liegt im localStorage Ihres Browsers, also auf Ihrem Gerät. Wenn Sie die Browserdaten löschen, ist sie weg.',
-          'Wenn Sie uns Ihre E-Mail für Angebots- oder Preisalarme geben, speichern wir die Adresse, Ihre Region auf der Website, das Land Ihrer Verbindung, die Produkte, die wir beobachten sollen, den Einwilligungssatz, den Sie gesehen haben, mit Zeitpunkt, und Ihre PostHog-ID, damit wir sehen, welche E-Mails zu einem Besuch führen.',
+          'Wenn Sie uns Ihre E-Mail für Angebots- oder Preisalarme geben, speichern wir die Adresse, Ihre Region auf der Website, das Land Ihrer Verbindung, die Produkte, die wir beobachten sollen, und Ihren Wunschpreis, den Einwilligungssatz, den Sie gesehen haben, mit Zeitpunkt, und Ihre PostHog-ID, damit wir sehen, welche E-Mails zu einem Besuch führen.',
           'Zuerst schicken wir eine E-Mail, mit der Sie die Adresse bestätigen. Jede E-Mail enthält einen Link zum Abmelden mit einem Klick. Die Abmeldung stoppt alle E-Mails an diese Adresse und löscht ihre Preisbeobachtung. Die E-Mails werden über Resend verschickt.',
         ],
       },
@@ -337,7 +337,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         title: 'Lista de deseos y avisos por email',
         content: [
           'Tu lista de deseos se guarda en el localStorage de tu navegador, en tu dispositivo. Si borras los datos del navegador, se borra.',
-          'Si nos das tu email para avisos de ofertas o de precios, guardamos la dirección, tu región en el sitio, el país desde el que te conectaste, los productos que nos pediste vigilar, la frase de consentimiento que viste y cuándo aceptaste, y tu ID de PostHog para saber qué emails llevan a una visita.',
+          'Si nos das tu email para avisos de ofertas o de precios, guardamos la dirección, tu región en el sitio, el país desde el que te conectaste, los productos que nos pediste vigilar y el precio que quieres, la frase de consentimiento que viste y cuándo aceptaste, y tu ID de PostHog para saber qué emails llevan a una visita.',
           'Primero enviamos un email para confirmar la dirección. Cada email lleva un enlace para darte de baja con un clic. Darte de baja detiene todos los emails a esa dirección y borra su seguimiento de precios. Los emails se envían a través de Resend.',
         ],
       },
@@ -407,7 +407,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         title: 'Lista dei desideri e avvisi via email',
         content: [
           'La tua lista dei desideri resta nel localStorage del browser, sul tuo dispositivo. Se cancelli i dati del browser, si cancella anche lei.',
-          'Se ci lasci la tua email per avvisi su offerte o prezzi, salviamo l\'indirizzo, la tua regione sul sito, il paese da cui ti colleghi, i prodotti che ci hai chiesto di seguire, la frase di consenso che hai visto e quando hai accettato, e il tuo ID PostHog per capire quali email portano a una visita.',
+          'Se ci lasci la tua email per avvisi su offerte o prezzi, salviamo l\'indirizzo, la tua regione sul sito, il paese da cui ti colleghi, i prodotti che ci hai chiesto di seguire e il prezzo che vuoi, la frase di consenso che hai visto e quando hai accettato, e il tuo ID PostHog per capire quali email portano a una visita.',
           'Prima inviamo un\'email per confermare l\'indirizzo. Ogni email ha un link per disiscriversi con un clic. La disiscrizione ferma tutte le email a quell\'indirizzo e cancella il suo monitoraggio dei prezzi. Le email partono tramite Resend.',
         ],
       },
@@ -477,7 +477,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         title: 'Список желаний и уведомления по почте',
         content: [
           'Список желаний хранится в localStorage вашего браузера, то есть на вашем устройстве. Если очистить данные браузера, он удалится.',
-          'Если вы оставили адрес для уведомлений о скидках или ценах, мы храним адрес, ваш регион на сайте, страну подключения, товары, за которыми вы просили следить, текст согласия, который вы видели, и время согласия, а также ваш идентификатор PostHog, чтобы понимать, какие письма приводят на сайт.',
+          'Если вы оставили адрес для уведомлений о скидках или ценах, мы храним адрес, ваш регион на сайте, страну подключения, товары, за которыми вы просили следить, и желаемую цену, текст согласия, который вы видели, и время согласия, а также ваш идентификатор PostHog, чтобы понимать, какие письма приводят на сайт.',
           'Сначала мы присылаем одно письмо для подтверждения адреса. В каждом письме есть ссылка, чтобы отписаться в один клик. Отписка останавливает все письма на этот адрес и удаляет отслеживание цен для него. Письма отправляются через Resend.',
         ],
       },

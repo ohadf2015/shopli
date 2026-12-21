@@ -35,6 +35,8 @@ export interface WatchRow {
   last_price: number;
   last_checked_at: string | Date | null;
   alerted_at: string | Date | null;
+  /** The price the shopper asked for; null means the standard drop rule. */
+  target_price?: number | null;
 }
 
 export interface Subscriber extends Recipient {
@@ -73,6 +75,11 @@ export interface DroppedItem {
  *  and non-positive prices (failed/empty fetches) never trigger. */
 export function isPriceDrop(baselinePrice: number, lastPrice: number): boolean {
   return baselinePrice > 0 && lastPrice > 0 && lastPrice < baselinePrice * DROP_RATIO;
+}
+
+/** Whether a watched item has reached what its owner asked for: their own price, or else a real drop. */
+export function reachedAlert(watch: Pick<WatchRow, 'baseline_price' | 'target_price'>, price: number): boolean {
+  return watch.target_price ? price > 0 && price <= watch.target_price : isPriceDrop(watch.baseline_price, price);
 }
 
 /** True when this watch row may alert at `now`: never alerted, or the last
@@ -274,7 +281,7 @@ export async function runPriceDropAlerts(
         result.baselinesSnapshotted++;
         continue;
       }
-      const dropped = isPriceDrop(existing.baseline_price, p.price);
+      const dropped = reachedAlert(existing, p.price);
       await store.upsertWatch({
         ...existing,
         last_price: p.price,
@@ -311,7 +318,8 @@ export async function runPriceDropAlerts(
       });
       // Mark alerted AND re-anchor the baseline at the alert price: a product
       // that stays cheap must not re-alert every 7 days forever — the next
-      // alert requires a FURTHER >=10% drop from the alerted price.
+      // alert requires a FURTHER >=10% drop from the alerted price. A chosen
+      // price is met once, so it is cleared too.
       for (const d of drops) {
         const row = watch.get(d.productId);
         if (!row) continue;
@@ -321,6 +329,7 @@ export async function runPriceDropAlerts(
           last_price: d.lastPrice,
           last_checked_at: now,
           alerted_at: now,
+          target_price: null,
         });
       }
     } else if (sent.reason === 'send_failed') {
@@ -348,7 +357,7 @@ export async function seedBaselines(
   email: string,
   region: string,
   prices: FetchedPrice[],
-  opts: { overwrite?: boolean; now?: Date } = {},
+  opts: { overwrite?: boolean; target?: number | null; now?: Date } = {},
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const r = safeRegion(region);
@@ -366,6 +375,7 @@ export async function seedBaselines(
       last_price: p.price,
       last_checked_at: now,
       alerted_at: existing?.alerted_at ?? null,
+      target_price: opts.target ?? existing?.target_price ?? null,
     });
     seeded++;
   }
@@ -430,6 +440,7 @@ export async function ensureWatchTable(sql: Sql): Promise<void> {
       PRIMARY KEY (email, region, product_id)
     )
   `;
+  await sql`ALTER TABLE shopli_price_watch ADD COLUMN IF NOT EXISTS target_price DOUBLE PRECISION`;
   watchTableReady = true;
 }
 
@@ -461,7 +472,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
     },
     async loadWatch(email: string, region: string): Promise<Map<string, WatchRow>> {
       const rows = await sql`
-        SELECT email, region, product_id, baseline_price, last_price, last_checked_at, alerted_at
+        SELECT email, region, product_id, baseline_price, last_price, last_checked_at, alerted_at, target_price
         FROM shopli_price_watch
         WHERE email = ${email} AND region = ${region}
       `;
@@ -475,6 +486,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
           last_price: Number(r.last_price),
           last_checked_at: r.last_checked_at ?? null,
           alerted_at: r.alerted_at ?? null,
+          target_price: r.target_price == null ? null : Number(r.target_price),
         });
       }
       return map;
@@ -482,18 +494,20 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
     async upsertWatch(row: WatchRow): Promise<void> {
       await sql`
         INSERT INTO shopli_price_watch
-          (email, region, product_id, baseline_price, last_price, last_checked_at, alerted_at)
+          (email, region, product_id, baseline_price, last_price, last_checked_at, alerted_at, target_price)
         VALUES (
           ${row.email}, ${row.region}, ${row.product_id},
           ${row.baseline_price}, ${row.last_price},
           ${row.last_checked_at ? new Date(row.last_checked_at) : new Date()},
-          ${row.alerted_at ? new Date(row.alerted_at) : null}
+          ${row.alerted_at ? new Date(row.alerted_at) : null},
+          ${row.target_price ?? null}
         )
         ON CONFLICT (email, region, product_id) DO UPDATE SET
           baseline_price = EXCLUDED.baseline_price,
           last_price = EXCLUDED.last_price,
           last_checked_at = EXCLUDED.last_checked_at,
-          alerted_at = EXCLUDED.alerted_at
+          alerted_at = EXCLUDED.alerted_at,
+          target_price = EXCLUDED.target_price
       `;
     },
   };

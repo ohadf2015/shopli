@@ -18,10 +18,13 @@ export interface MailCopy {
     already: string;
     alertSaved: string;
   };
-  /** The price alert on a product page. `{price}` in body is replaced by the price the alert fires below. */
+  /** The price alert on a product page. `{price}` in tooHigh is today's price. */
   alert: {
     heading: string;
-    body: (pct: number) => string;
+    body: string;
+    target: string;
+    off: (pct: number) => string;
+    tooHigh: string;
     button: string;
     label: string;
     link: string;
@@ -57,6 +60,8 @@ export interface MailCopy {
   /** The confirm email for a price alert, when we know the item. `{price}` is the price the alert fires below. */
   confirmAlertTitle: string;
   confirmAlertItem: string;
+  /** The same line when the shopper picked `{price}` themselves. */
+  confirmAlertTarget: string;
   confirmAlertButton: string;
   picksSubject: (seed: string) => string;
   popularSubject: string;
@@ -83,7 +88,10 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     },
     alert: {
       heading: "Not buying today?",
-      body: (pct) => `We record this price every day. Leave your email and we'll write to you if it drops below {price}, more than ${pct}% under today's price.`,
+      body: "Pick the price you want to pay. We check it every day and email you when it gets there.",
+      target: "Your price",
+      off: (pct) => `${pct}% less`,
+      tooHigh: "Pick a price under today's {price}.",
       button: "Email me",
       label: "Email for the price alert",
       link: "Alert me if the price drops",
@@ -115,6 +123,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestCheck: 'Prices on AliExpress change during the day, so check it before you buy.',
     confirmAlertTitle: 'One tap to start your price alert',
     confirmAlertItem: "We'll email you if it drops below {price}.",
+    confirmAlertTarget: "We'll email you when it costs {price} or less.",
     confirmAlertButton: 'Confirm and start the alert',
     picksSubject: (t) => `More like ${t}`,
     popularSubject: 'Popular on Shopli',
@@ -139,7 +148,10 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     },
     alert: {
       heading: "לא קונים היום?",
-      body: (pct) => `אנחנו בודקים את המחיר הזה כל יום. השאירו מייל ונכתוב לכם אם הוא יורד מתחת ל־{price}, יותר מ־${pct}% מתחת למחיר של היום.`,
+      body: "בחרו כמה תרצו לשלם. אנחנו בודקים את המחיר כל יום ונכתוב לכם כשהוא יגיע לשם.",
+      target: "המחיר שלכם",
+      off: (pct) => `${pct}% פחות`,
+      tooHigh: "בחרו מחיר נמוך מהמחיר של היום, {price}.",
       button: "שלחו לי",
       label: "אימייל להתראת מחיר",
       link: "התראה כשהמחיר יורד",
@@ -171,6 +183,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestCheck: 'המחירים ב־AliExpress משתנים במהלך היום, אז כדאי לבדוק לפני הקנייה.',
     confirmAlertTitle: 'לחיצה אחת כדי להפעיל את התראת המחיר',
     confirmAlertItem: 'נשלח לכם מייל אם המחיר יירד מתחת ל־{price}.',
+    confirmAlertTarget: "נשלח לכם מייל כשהמחיר יהיה {price} או פחות.",
     confirmAlertButton: 'אישור והפעלת ההתראה',
     picksSubject: (t) => `עוד מוצרים כמו ${t}`,
     popularSubject: 'מה פופולרי בשופלי',
@@ -195,7 +208,10 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     },
     alert: {
       heading: "Heute nicht kaufen?",
-      body: (pct) => `Wir erfassen diesen Preis jeden Tag. Hinterlassen Sie Ihre E-Mail-Adresse, und wir schreiben Ihnen, wenn er unter {price} fällt, also mehr als ${pct} % unter den heutigen Preis.`,
+      body: "Wählen Sie Ihren Wunschpreis. Wir prüfen den Preis jeden Tag und schreiben Ihnen, sobald er erreicht ist.",
+      target: "Ihr Preis",
+      off: (pct) => `${pct} % weniger`,
+      tooHigh: "Wählen Sie einen Preis unter dem heutigen von {price}.",
       button: "Benachrichtigen",
       label: "E-Mail für den Preisalarm",
       link: "Benachrichtigen, wenn der Preis fällt",
@@ -227,6 +243,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestCheck: 'Preise auf AliExpress ändern sich im Laufe des Tages. Prüfen Sie den Preis vor dem Kauf.',
     confirmAlertTitle: 'Ein Klick, und Ihr Preisalarm ist aktiv',
     confirmAlertItem: 'Wir schreiben Ihnen, wenn der Preis unter {price} fällt.',
+    confirmAlertTarget: "Wir schreiben Ihnen, wenn es {price} oder weniger kostet.",
     confirmAlertButton: 'Bestätigen und Alarm starten',
     picksSubject: (t) => `Mehr wie ${t}`,
     popularSubject: 'Beliebt bei Shopli',
@@ -251,7 +268,10 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     },
     alert: {
       heading: "Vous n'achetez pas aujourd'hui ?",
-      body: (pct) => `Nous relevons ce prix chaque jour. Laissez votre e-mail et nous vous écrirons s'il passe sous {price}, soit plus de ${pct} % sous le prix d'aujourd'hui.`,
+      body: "Choisissez le prix que vous voulez payer. Nous le vérifions chaque jour et vous écrivons dès qu'il est atteint.",
+      target: "Votre prix",
+      off: (pct) => `${pct} % de moins`,
+      tooHigh: "Choisissez un prix inférieur à celui d'aujourd'hui, {price}.",
       button: "M'avertir",
       label: "E-mail pour l'alerte de prix",
       link: "M'alerter si le prix baisse",
@@ -283,6 +303,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestCheck: "Les prix sur AliExpress changent dans la journée, vérifiez-le avant d'acheter.",
     confirmAlertTitle: 'Un clic pour activer votre alerte prix',
     confirmAlertItem: 'Nous vous écrirons si le prix passe sous {price}.',
+    confirmAlertTarget: "Nous vous écrirons quand il coûtera {price} ou moins.",
     confirmAlertButton: "Confirmer et activer l'alerte",
     picksSubject: (t) => `D'autres produits comme ${t}`,
     popularSubject: 'Populaire sur Shopli',
@@ -307,7 +328,10 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     },
     alert: {
       heading: "¿No lo compras hoy?",
-      body: (pct) => `Registramos este precio cada día. Déjanos tu email y te escribiremos si baja de {price}, más de un ${pct} % por debajo del precio de hoy.`,
+      body: "Elige cuánto quieres pagar. Comprobamos el precio cada día y te escribimos cuando llegue.",
+      target: "Tu precio",
+      off: (pct) => `${pct} % menos`,
+      tooHigh: "Elige un precio por debajo del de hoy, {price}.",
       button: "Avísame",
       label: "Email para la alerta de precio",
       link: "Avísame si baja el precio",
@@ -339,6 +363,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestCheck: 'Los precios en AliExpress cambian durante el día, así que compruébalo antes de comprar.',
     confirmAlertTitle: 'Un toque para activar tu alerta de precio',
     confirmAlertItem: 'Te escribiremos si baja de {price}.',
+    confirmAlertTarget: "Te escribiremos cuando cueste {price} o menos.",
     confirmAlertButton: 'Confirmar y activar la alerta',
     picksSubject: (t) => `Más como ${t}`,
     popularSubject: 'Popular en Shopli',
@@ -363,7 +388,10 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     },
     alert: {
       heading: "Non lo compri oggi?",
-      body: (pct) => `Registriamo questo prezzo ogni giorno. Lasciaci la tua email e ti scriveremo se scende sotto {price}, oltre il ${pct}% in meno del prezzo di oggi.`,
+      body: "Scegli quanto vuoi pagare. Controlliamo il prezzo ogni giorno e ti scriviamo quando ci arriva.",
+      target: "Il tuo prezzo",
+      off: (pct) => `${pct}% in meno`,
+      tooHigh: "Scegli un prezzo sotto quello di oggi, {price}.",
       button: "Avvisami",
       label: "Email per l'avviso di prezzo",
       link: "Avvisami se il prezzo scende",
@@ -395,6 +423,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestCheck: 'I prezzi su AliExpress cambiano durante il giorno, quindi controllalo prima di comprare.',
     confirmAlertTitle: 'Un tocco per attivare il tuo avviso di prezzo',
     confirmAlertItem: 'Ti scriveremo se scende sotto {price}.',
+    confirmAlertTarget: "Ti scriveremo quando costerà {price} o meno.",
     confirmAlertButton: "Conferma e attiva l'avviso",
     picksSubject: (t) => `Altri come ${t}`,
     popularSubject: 'Popolari su Shopli',
@@ -419,7 +448,10 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     },
     alert: {
       heading: "Не покупаете сегодня?",
-      body: (pct) => `Мы записываем эту цену каждый день. Оставьте email, и мы напишем, если она опустится ниже {price}, то есть больше чем на ${pct}% ниже сегодняшней.`,
+      body: "Укажите, сколько вы готовы заплатить. Мы проверяем цену каждый день и напишем, когда она до этого дойдёт.",
+      target: "Ваша цена",
+      off: (pct) => `На ${pct}% меньше`,
+      tooHigh: "Укажите цену ниже сегодняшней: {price}.",
       button: "Сообщить мне",
       label: "Email для уведомления о цене",
       link: "Сообщить, если цена снизится",
@@ -451,6 +483,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestCheck: 'Цены на AliExpress меняются в течение дня, проверьте цену перед покупкой.',
     confirmAlertTitle: 'Одно нажатие, и уведомление о цене включено',
     confirmAlertItem: 'Мы напишем, если цена опустится ниже {price}.',
+    confirmAlertTarget: "Мы напишем, когда товар будет стоить {price} или меньше.",
     confirmAlertButton: 'Подтвердить и включить уведомление',
     picksSubject: (t) => `Похожее на ${t}`,
     popularSubject: 'Популярное на Shopli',

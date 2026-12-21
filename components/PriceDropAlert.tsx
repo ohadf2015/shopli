@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { posthogDistinctId, trackConversion } from '../lib/analytics';
 import { mailCopy, signupMessage } from '../lib/mail-copy';
-import { alertBelow, DROP_PCT } from '../lib/price-drop-rule';
+import { DROP_PCT, parsePrice, priceOff } from '../lib/price-drop-rule';
+
+/** The shortcuts next to the price field, in percent under today's price. */
+const SHORTCUTS = [5, DROP_PCT];
 
 const EMAIL_KEY = 'shopli_alert_email';
 
@@ -11,8 +14,8 @@ function savedEmail(): string {
 
 /**
  * "Tell me when this drops" for one product, fed into the daily price-drop email.
- * Given the product's price, it is a box with the email field already open and the
- * price the alert fires below; without one, a one-line link.
+ * Given the product's price, it is a box where the shopper picks the price to be
+ * told about and leaves an email; without one, a one-line link.
  */
 export default function PriceDropAlert({ productId, region, rtl, placement, price, currencySymbol }: {
   productId: string;
@@ -23,6 +26,9 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
   currencySymbol?: string;
 }) {
   const [state, setState] = useState<'idle' | 'asking' | 'saving' | 'done' | 'error'>('idle');
+  const [target, setTarget] = useState(price ? priceOff(price, DROP_PCT).toFixed(2) : '');
+  // Today's price when the one asked for is not under it; it may have moved since the page was made.
+  const [tooHigh, setTooHigh] = useState<number | null>(null);
   const [email, setEmail] = useState('');
 
   const copy = mailCopy(region);
@@ -30,8 +36,9 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
   const [doneText, setDoneText] = useState('');
 
   // A remembered address saves in one tap without showing the sentence, so it sends none.
-  const save = async (address: string, consentText: string | null) => {
+  const save = async (address: string, consentText: string | null, wanted: number | null = null) => {
     setState('saving');
+    setTooHigh(null);
     try {
       const res = await fetch('/api/newsletter', {
         method: 'POST',
@@ -44,13 +51,19 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
           source: 'shopli_price_alert',
           consent_text: consentText,
           distinct_id: posthogDistinctId(),
+          ...(wanted ? { target_price: wanted } : {}),
         }),
       });
+      if (res.status === 409) {
+        setTooHigh((await res.json()).price);
+        setState('idle');
+        return;
+      }
       if (!res.ok) throw new Error(String(res.status));
       try { localStorage.setItem(EMAIL_KEY, address); } catch { /* alert is saved server-side either way */ }
       setDoneText(signupMessage(copy, (await res.json()).confirmation, 'alerts'));
       setState('done');
-      trackConversion('price_alert_signup_completed', { form: 'price_alert', placement, product_id: productId, region });
+      trackConversion('price_alert_signup_completed', { form: 'price_alert', placement, product_id: productId, region, ...(wanted && price ? { target_price: wanted, target_pct: Math.round((1 - wanted / price) * 100) } : {}) });
     } catch {
       setState('error');
     }
@@ -67,11 +80,12 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
   }
 
   if (price && price > 0 && currencySymbol !== undefined) {
-    const [before, after = ''] = copy.alert.body(DROP_PCT).split('{price}');
     const onSubmit = (e: { preventDefault: () => void }) => {
       e.preventDefault();
+      const wanted = parsePrice(target);
+      if (!wanted || wanted >= price) return setTooHigh(price);
       const address = (email || savedEmail()).trim();
-      if (address.includes('@')) save(address, consent);
+      if (address.includes('@')) save(address, consent, wanted);
     };
     return (
       <form
@@ -81,11 +95,46 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
         data-cta="price_alert_box"
       >
         <p className="m-0 text-[15px] font-bold" style={{ color: 'var(--shopli-navy)' }}>{copy.alert.heading}</p>
-        <p className="m-0 text-sm leading-snug" style={{ color: 'var(--shopli-navy)' }}>
-          {before}
-          <bdi dir="ltr" className="font-semibold">{currencySymbol}{alertBelow(price).toFixed(2)}</bdi>
-          {after}
-        </p>
+        <p className="m-0 text-sm leading-snug" style={{ color: 'var(--shopli-navy)' }}>{copy.alert.body}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>
+            {copy.alert.target}
+            <span dir="ltr" className="flex items-center rounded-lg border px-3 focus-within:ring-1 focus-within:ring-orange-400" style={{ minHeight: 44, borderColor: 'var(--shopli-line)', background: '#FFFFFF' }}>
+              {currencySymbol}
+              <input
+                type="text"
+                inputMode="decimal"
+                required
+                value={target}
+                onChange={(e) => { setTarget(e.target.value); setTooHigh(null); }}
+                aria-invalid={tooHigh != null}
+                aria-describedby={tooHigh != null ? 'price-alert-too-high' : undefined}
+                className="w-20 bg-transparent ps-1 text-[15px] tabular-nums focus:outline-none"
+              />
+            </span>
+          </label>
+          {SHORTCUTS.map((pct) => {
+            const value = priceOff(price, pct).toFixed(2);
+            const on = target === value;
+            return (
+              <button
+                key={pct}
+                type="button"
+                aria-pressed={on}
+                onClick={() => { setTarget(value); setTooHigh(null); }}
+                className="rounded-lg border px-3 text-sm font-semibold cursor-pointer"
+                style={{ minHeight: 44, borderColor: on ? 'var(--shopli-ink)' : 'var(--shopli-line)', background: '#FFFFFF', color: 'var(--shopli-navy)' }}
+              >
+                {copy.alert.off(pct)}
+              </button>
+            );
+          })}
+        </div>
+        {tooHigh != null && (
+          <p id="price-alert-too-high" role="alert" className="m-0 text-sm font-semibold" style={{ color: '#B42318' }}>
+            {copy.alert.tooHigh.replace('{price}', `\u2066${currencySymbol}${tooHigh.toFixed(2)}\u2069`)}
+          </p>
+        )}
         <div className="flex gap-2">
           <input
             type="email"

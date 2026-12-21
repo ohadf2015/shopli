@@ -403,7 +403,7 @@ export default function ProductPage({
               <p className="mt-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
                 {copy.note}
               </p>
-              <PriceDropAlert productId={product.id} region={region} rtl={rtl} placement="pdp_main" price={product.price} currencySymbol={config.currencySymbol} />
+              <PriceDropAlert key={product.id} productId={product.id} region={region} rtl={rtl} placement="pdp_main" price={product.price} currencySymbol={config.currencySymbol} />
             </div>
 
             {picks && (

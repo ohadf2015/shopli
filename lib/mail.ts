@@ -183,6 +183,8 @@ export interface ConfirmItem {
   title: string;
   price: number;
   imageUrl?: string;
+  /** The price the shopper picked, when they picked one. */
+  target?: number | null;
 }
 
 export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | null): { subject: string; html: string; text: string } {
@@ -190,26 +192,27 @@ export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | 
   const url = `${SITE_URL}/api/newsletter/confirm?t=${signToken(to.id, 'confirm', secret)}`;
   const ignore = mailText(escapeHtml(copy.confirmIgnore), { size: 12, color: MAIL_MUTED, margin: '12px 0 0' });
   if (item && item.price > 0 && item.title) {
-    const below = alertBelow(item.price);
+    const at = item.target ?? alertBelow(item.price);
+    const promise = item.target ? copy.confirmAlertTarget : copy.confirmAlertItem;
     const thumb = item.imageUrl && /^https:\/\//.test(item.imageUrl)
       ? `<td width="72" valign="top" style="padding:0 12px 0 0"><img src="${escapeHtml(item.imageUrl)}" alt="" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:10px;border:0"></td>`
       : '';
     const card = mailCard(
       `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${thumb}<td valign="top">` +
       mailText(escapeHtml(item.title), { size: 14, bold: true, margin: '0 0 4px' }) +
-      mailText(escapeHtml(copy.confirmAlertItem).replace('{price}', mailPrice(to.region, below)), { size: 13, color: MAIL_MUTED }) +
+      mailText(escapeHtml(promise).replace('{price}', mailPrice(to.region, at)), { size: 13, color: MAIL_MUTED }) +
       '</td></tr></table>',
     );
     return {
       subject: copy.confirmSubject,
       html: mailShell(to.region, {
-        preheader: copy.confirmAlertItem.replace('{price}', mailPriceText(to.region, below)),
+        preheader: promise.replace('{price}', mailPriceText(to.region, at)),
         body:
           `<h1 style="margin:0 0 14px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(copy.confirmAlertTitle)}</h1>` +
           card + '<div style="height:14px;line-height:14px">&nbsp;</div>' +
           mailButton(url, copy.confirmAlertButton, true) + ignore,
       }),
-      text: `${copy.confirmAlertTitle}\n${item.title}\n${copy.confirmAlertItem.replace('{price}', mailPriceText(to.region, below))}\n${url}\n\n${copy.confirmIgnore}`,
+      text: `${copy.confirmAlertTitle}\n${item.title}\n${promise.replace('{price}', mailPriceText(to.region, at))}\n${url}\n\n${copy.confirmIgnore}`,
     };
   }
   return {

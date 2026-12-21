@@ -235,3 +235,39 @@ test('a price alert sign-up looks up its item for the confirm email and records 
   assert.equal((seeded[0][2] as Array<{ price: number }>)[0].price, 37.79);
   assert.equal(seeded[0][3], true);
 });
+
+test('a chosen price is confirmed only when it is saved, and refused when the item already costs that', async () => {
+  const { createSignupHandler } = require(path.join(process.cwd(), '.test-build/pages/api/newsletter.js'));
+  const item = { id: '1005012308444855', title: 'Deep wave wig', price: 37.79, currency: 'EUR' };
+  const run = async (target_price: unknown, over: object = {}) => {
+    const store = new MemStore();
+    const mails: Array<{ text: string }> = [];
+    const seeded: unknown[][] = [];
+    const handler = createSignupHandler({
+      openStore: async () => store,
+      send: async (m: { text: string }) => { mails.push(m); return { ok: true, id: 'x' }; },
+      lookup: async () => [item],
+      stored: async () => null,
+      seed: async (...args: unknown[]) => { seeded.push(args); return true; },
+      ...over,
+    });
+    const r = fakeRes();
+    const body = { email: 'c@example.com', region: 'eu', source: 'shopli_price_alert', wishlist: true, items: [item.id], consent_text: MAIL_COPY.en.consentAlerts, target_price };
+    await withSecret(() => handler({ method: 'POST', body, headers: {} }, r.res));
+    return { ...r.out, mails, seeded, rows: store.rows };
+  };
+  const ok = await run(36.5);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.seeded[0][4], 36.5);
+  assert.ok(ok.mails[0].text.includes(MAIL_COPY.en.confirmAlertTarget.replace('{price}', '€36.50')), ok.mails[0].text);
+
+  const high = await run(37.79);
+  assert.equal(high.status, 409);
+  assert.equal(high.body.price, 37.79);
+  assert.equal(high.mails.length + high.rows.length, 0, 'nothing is stored or sent');
+
+  assert.equal((await run('abc')).status, 400);
+  assert.equal((await run(30, { lookup: async () => [] })).status, 503, 'no known price: say so');
+  assert.equal((await run(30, { lookup: async () => [], stored: async () => item })).status, 200, 'our saved copy stands in');
+  assert.equal((await run(30, { seed: async () => false })).status, 503, 'not saved: never say it is');
+});

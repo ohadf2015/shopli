@@ -16,3 +16,13 @@ export const DROP_PCT = Math.round((1 - DROP_RATIO) * 100);
 export function alertBelow(price: number): number {
   return Math.ceil(price * DROP_RATIO * 100 - 1e-9) / 100;
 }
+
+/** The price `pct` percent under today's, in whole cents, for the alert box's shortcuts. */
+export const priceOff = (price: number, pct: number): number => Math.floor(price * (100 - pct) + 1e-6) / 100;
+
+/** A price as a shopper types it, with a decimal point or comma; null when it is not one. */
+export function parsePrice(text: unknown): number | null {
+  const m = /^\s*(\d{1,6})(?:[.,](\d{1,2}))?\s*$/.exec(String(text ?? ''));
+  const n = m ? Number(`${m[1]}.${m[2] ?? '0'}`) : 0;
+  return n > 0 ? n : null;
+}
