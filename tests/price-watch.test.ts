@@ -10,13 +10,16 @@ import {
   escapeHtml,
   isPriceDrop,
   pdpUrl,
+  priceDropEvents,
   runPriceDropAlerts,
+  seedBaselines,
   safeRegion,
   shouldAlert,
   WatchRow,
   WatchStore,
   Subscriber,
 } from '../lib/price-watch';
+import { alertBelow } from '../lib/price-drop-rule';
 
 // --- pure drop-detection logic ---------------------------------------------
 
@@ -280,4 +283,60 @@ test('a product vanishing from the API leaves its watch row untouched', async ()
   const r = await runPriceDropAlerts(store, { ...deps, fetchPrices: async () => [] });
   assert.equal(r.productsChecked, 0);
   assert.deepEqual(store.get('a@x.com', 'eu', '1000001'), before);
+});
+
+// --- baseline at sign-up and run reporting ------------------------------------
+
+test('seedBaselines records today\'s price so the threshold the page quoted is the one checked', async () => {
+  const prices = freshPrices();
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'eu', wishlistIds: ['1000001'] }]);
+  const n = await seedBaselines(store, 'a@x.com', 'eu', [{ id: '1000001', title: 'Widget A', price: 100, currency: 'EUR' }]);
+  assert.equal(n, 1);
+  const { deps, sent } = makeDeps(prices);
+  prices['1000001'].price = alertBelow(100) - 0.01;
+  const r = await runPriceDropAlerts(store, deps);
+  assert.equal(r.baselinesSnapshotted, 0, 'the sign-up already set the baseline');
+  assert.equal(r.emailsSent, 1, 'a price under the quoted threshold alerts on the very first run');
+  assert.equal(sent.length, 1);
+});
+
+test('seedBaselines adds new items, re-anchors only with overwrite, and keeps alerted_at', async () => {
+  const store = new MemStore([]);
+  const alertedAt = new Date('2026-12-01T07:00:00Z');
+  await store.upsertWatch({ email: 'a@x.com', region: 'eu', product_id: '1000001', baseline_price: 120, last_price: 108, last_checked_at: alertedAt, alerted_at: alertedAt });
+  const today = [
+    { id: '1000001', title: 'Widget A', price: 100, currency: 'EUR' },
+    { id: '1000002', title: 'Widget B', price: 50, currency: 'EUR' },
+    { id: 'bad', title: 'x', price: 10, currency: 'EUR' },
+    { id: '1000003', title: 'Gone', price: 0, currency: 'EUR' },
+  ];
+  assert.equal(await seedBaselines(store, 'a@x.com', 'eu', today), 1, 'only the new valid item without overwrite');
+  assert.equal(store.get('a@x.com', 'eu', '1000001')!.baseline_price, 120);
+  assert.equal(store.get('a@x.com', 'eu', '1000002')!.baseline_price, 50);
+  assert.equal(await seedBaselines(store, 'a@x.com', 'eu', today, { overwrite: true }), 2);
+  const row = store.get('a@x.com', 'eu', '1000001')!;
+  assert.equal(row.baseline_price, 100);
+  assert.deepEqual(row.alerted_at, alertedAt, 'signing up again cannot skip the cooldown');
+  assert.equal(store.get('a@x.com', 'eu', '1000003'), undefined);
+});
+
+test('priceDropEvents reports every run and each digest, without addresses', async () => {
+  const prices = freshPrices();
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'il', wishlistIds: ['1000001', '1000002'], distinctId: 'visitor-1' }]);
+  const { deps } = makeDeps(prices);
+  await runPriceDropAlerts(store, deps);
+  prices['1000001'].price = 70;
+  prices['1000002'].price = 170;
+  const r = await runPriceDropAlerts(store, deps);
+  assert.deepEqual(r.alerts, [{ distinctId: 'visitor-1', region: 'il', productIds: ['1000001', '1000002'], maxDropPct: 30 }]);
+  const events = priceDropEvents(r, new Date('2026-12-22T07:00:00Z'));
+  assert.deepEqual(events.map((e) => e.event), ['price_drop_run', 'price_alert_sent']);
+  assert.equal(events[0].props.emails_sent, 1);
+  assert.equal(events[1].distinctId, 'visitor-1');
+  assert.equal(events[1].props.max_drop_pct, 30);
+  assert.ok(!JSON.stringify(events).includes('@'), 'no email address leaves the database');
+  assert.notEqual(events[0].insertId, events[1].insertId);
+
+  const quiet = priceDropEvents(await runPriceDropAlerts(store, deps));
+  assert.deepEqual(quiet.map((e) => e.event), ['price_drop_run'], 'a run with nothing to send still reports itself');
 });
