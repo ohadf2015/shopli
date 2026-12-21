@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { SITE_URL } from './seo';
 import { getRegion, isValidRegion } from './regions';
 import { mailCopy } from './mail-copy';
-import { escapeHtml } from './price-watch';
+import { escapeHtml, FOOTER_SLOT, MAIL_FONT, MAIL_MUTED, mailButton, mailCard, mailPrice, mailPriceText, mailShell, mailText } from './mail-layout';
+import { alertBelow } from './price-drop-rule';
 
 /** The contact address the privacy page publishes. */
 export const CONTACT_EMAIL = 'ohadf2015@gmail.com';
@@ -122,12 +123,13 @@ export function buildMessage(input: MailInput, env: MailEnv) {
       : input.subject;
   const sender = kind === 'marketing' ? copy.footerSender(String(env.MAIL_POSTAL_ADDRESS).trim(), CONTACT_EMAIL) : '';
   const dir = getRegion(to.region).direction;
-  const html =
-    input.html +
-    `<p dir="${dir}" style="font-family:Arial,sans-serif;color:#888;font-size:12px;max-width:560px;margin:24px auto 0">` +
+  const inShell = input.html.includes(FOOTER_SLOT);
+  const footer =
+    `<p dir="${dir}" style="font-family:${inShell ? MAIL_FONT : 'Arial,sans-serif'};color:#888;font-size:12px;line-height:1.45;max-width:560px;margin:24px auto 0">` +
     `${escapeHtml(copy.footerWhy)} <a href="${unsub}" style="color:#888">${escapeHtml(copy.footerUnsubscribe)}</a>` +
     (sender ? `<br>${escapeHtml(sender)}` : '') +
     '</p>';
+  const html = inShell ? input.html.replace(FOOTER_SLOT, footer) : input.html + footer;
   const text = `${input.text}\n\n${copy.footerWhy}\n${copy.footerUnsubscribe}: ${unsub}${sender ? `\n${sender}` : ''}`;
   return {
     from: env.RESEND_FROM_EMAIL || '',
@@ -176,18 +178,49 @@ export async function sendMail(
   }
 }
 
-export function confirmMail(to: Recipient, secret: string): { subject: string; html: string; text: string } {
+/** The item a price-alert sign-up is for, looked up when the visitor signed up. */
+export interface ConfirmItem {
+  title: string;
+  price: number;
+  imageUrl?: string;
+}
+
+export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | null): { subject: string; html: string; text: string } {
   const copy = mailCopy(to.region);
   const url = `${SITE_URL}/api/newsletter/confirm?t=${signToken(to.id, 'confirm', secret)}`;
-  const dir = getRegion(to.region).direction;
+  const ignore = mailText(escapeHtml(copy.confirmIgnore), { size: 12, color: MAIL_MUTED, margin: '12px 0 0' });
+  if (item && item.price > 0 && item.title) {
+    const below = alertBelow(item.price);
+    const thumb = item.imageUrl && /^https:\/\//.test(item.imageUrl)
+      ? `<td width="72" valign="top" style="padding:0 12px 0 0"><img src="${escapeHtml(item.imageUrl)}" alt="" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:10px;border:0"></td>`
+      : '';
+    const card = mailCard(
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${thumb}<td valign="top">` +
+      mailText(escapeHtml(item.title), { size: 14, bold: true, margin: '0 0 4px' }) +
+      mailText(escapeHtml(copy.confirmAlertItem).replace('{price}', mailPrice(to.region, below)), { size: 13, color: MAIL_MUTED }) +
+      '</td></tr></table>',
+    );
+    return {
+      subject: copy.confirmSubject,
+      html: mailShell(to.region, {
+        preheader: copy.confirmAlertItem.replace('{price}', mailPriceText(to.region, below)),
+        body:
+          `<h1 style="margin:0 0 14px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(copy.confirmAlertTitle)}</h1>` +
+          card + '<div style="height:14px;line-height:14px">&nbsp;</div>' +
+          mailButton(url, copy.confirmAlertButton, true) + ignore,
+      }),
+      text: `${copy.confirmAlertTitle}\n${item.title}\n${copy.confirmAlertItem.replace('{price}', mailPriceText(to.region, below))}\n${url}\n\n${copy.confirmIgnore}`,
+    };
+  }
   return {
     subject: copy.confirmSubject,
-    html:
-      `<div dir="${dir}" style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">` +
-      `<p>${escapeHtml(copy.confirmIntro)}</p>` +
-      `<p><a href="${url}" style="display:inline-block;color:#fff;background:#111;padding:10px 16px;border-radius:6px;text-decoration:none">${escapeHtml(copy.confirmButton)}</a></p>` +
-      `<p style="color:#555">${escapeHtml(copy.confirmIgnore)}</p>` +
-      '</div>',
+    html: mailShell(to.region, {
+      preheader: copy.confirmIntro,
+      body:
+        `<h1 style="margin:0 0 8px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(copy.confirmSubject)}</h1>` +
+        mailText(escapeHtml(copy.confirmIntro), { size: 15, margin: '0 0 16px' }) +
+        mailButton(url, copy.confirmButton, true) + ignore,
+    }),
     text: `${copy.confirmIntro}\n${url}\n\n${copy.confirmIgnore}`,
   };
 }

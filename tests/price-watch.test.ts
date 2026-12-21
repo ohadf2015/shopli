@@ -99,9 +99,9 @@ test('buildDigestEmail: one email carries every dropped item with PDP links', ()
     assert.ok(digest.text.includes(it.url), `text missing ${it.url}`);
   }
   assert.ok(!digest.html.includes('<script>'), 'title markup must be escaped');
-  assert.ok(digest.html.includes('&#39;') === false, 'title has no apostrophes to escape here');
-  assert.match(digest.html, /USD 100\.00/);
-  assert.match(digest.html, /ILS 40\.00/);
+  assert.ok(digest.html.includes('A &lt;script&gt;'), 'the title shows as text');
+  assert.match(digest.html, /\$100\.00/, "a price in the region's currency uses its symbol");
+  assert.match(digest.html, /ILS 40\.00/, "a price in another currency keeps its code");
 });
 
 // --- orchestration against an in-memory store -------------------------------
