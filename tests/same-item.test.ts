@@ -50,6 +50,8 @@ test('a short name shared by two photos does not make one item', () => {
 test('two items with one short name keep their own cards', () => {
   const frother = (id: string, price: number, photo: string) => card(id, price, { title: 'Electric Milk Frother', imageUrl: `https://ae01.alicdn.com/kf/${photo}.jpg` });
   assert.equal(groupSameItem([frother('1', 5, 'a'), frother('2', 30, 'b')]).length, 2);
+  const long = (id: string, price: number, photo: string) => ({ ...frother(id, price, photo), title: 'Electric Milk Frother Handheld Foam Maker Whisk' });
+  assert.deepEqual(groupSameItem([long('1', 5, 'a'), long('2', 30, 'b'), long('3', 4.9, 'c')]).map((c) => c.id), ['1', '2'], 'a price that far apart is another item');
 });
 
 test('equal prices are not a cheapest, and a card with no price claims nothing', () => {

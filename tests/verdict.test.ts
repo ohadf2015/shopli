@@ -117,3 +117,9 @@ test('drop proof: the latest earlier price wins over an older, higher one', () =
 test('drop proof: below 8% is noise', () => {
   assert.equal(priceDropProof({ priceNow: 9.4, history: series([10, 10, 10, 10, 10, 9.4]) }), null);
 });
+
+test('a price just above the recorded low is not called the lowest', () => {
+  const history = [12, 10, 11, 10.5, 10.5, 10.4].map((price, i) => ({ day: `2026-12-0${i + 1}`, price, volume: null }));
+  assert.equal(computeVerdict({ priceNow: 10.04, rating: 96, history }).isLowest, false);
+  assert.equal(computeVerdict({ priceNow: 10, rating: 96, history }).isLowest, true);
+});

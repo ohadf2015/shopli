@@ -233,6 +233,7 @@ export const TOPIC_WORDS: Record<ReviewTopic, Record<Lang, string>> = {
 
 /** What shows a sentence only sounds like the topic: "warm white light", "bright colours", "strong suction". */
 export const TOPIC_NOT: Partial<Record<ReviewTopic, RegExp>> = {
+  fit: /(piccola|media|grossa|grande) taglia/iu,
   warm: /warm(es|e)? (white|light|glow|colou?r|weiß|licht|water)|warmwei|lumière chaude|luz cálida|luce calda|acqua calda|agua caliente|eau chaude|горяч|т[её]пл\p{L}* (свет|бел)|אור חם|מים חמים/iu,
   light: /bright(ly)? colou?r|colou?rs? (is|are|was|were) (very |so |really )?bright|(couleur|farben?|color(es|i|e)?|цвет\p{L}*).{0,20}(lumineu|hell|luminos|ярк)|ярк\p{L}* (цвет|крас)|צבע.{0,12}בהיר/iu,
   battery: /power ?bank|batterie externe|externe?r? akku|bater[ií]a externa|batteria esterna|внешн\p{L}* аккум|סוללה חיצונית|סוללת גיבוי/iu,

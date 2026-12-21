@@ -40,17 +40,20 @@ export function groupSameItem<T extends Groupable>(items: T[]): T[] {
   const groups: T[][] = [];
   const byKey = new Map<string, T[]>();
   for (const item of items) {
-    const name = nameKey(item.originalTitle || item.title);
-    const keys = [`id:${listingKey(item.id)}`, ...(name.split(' ').length >= MIN_NAME_WORDS ? [`name:${name}`] : []), ...(item.imageUrl ? [`photo:${photoKey(item.imageUrl)}`] : [])];
-    const group = keys.map((k) => byKey.get(k)).find(Boolean);
+    const words = nameKey(item.originalTitle || item.title);
+    const id = `id:${listingKey(item.id)}`;
+    const photo = item.imageUrl ? `photo:${photoKey(item.imageUrl)}` : '';
+    const name = words.split(' ').length >= MIN_NAME_WORDS ? `name:${words}` : '';
+    const same = (g?: T[]) => !!g && !!item.price && item.price > 0 && !!g[0].price && sameItem(g[0], item);
+    const named = byKey.get(name);
+    const group = byKey.get(id) || byKey.get(photo) || (same(named) ? named : undefined);
     if (!group) {
       const fresh = [item];
       groups.push(fresh);
-      for (const k of keys) byKey.set(k, fresh);
+      for (const k of [id, photo, name]) if (k && !byKey.has(k)) byKey.set(k, fresh);
       continue;
     }
-    if (group.some((g) => listingKey(g.id) === listingKey(item.id))) continue;
-    if (item.price != null && item.price > 0 && group[0].price && sameItem(group[0], item)) group.push(item);
+    if (!group.some((g) => listingKey(g.id) === listingKey(item.id)) && same(group)) group.push(item);
   }
   return groups.map((group) => {
     const top = group[0];

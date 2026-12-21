@@ -53,7 +53,7 @@ export default function PriceChart({ readings, usual, today, money, lang, rtl }:
         </span>
       </figcaption>
       <div
-        className="relative h-36 rounded-lg focus-within:outline focus-within:outline-2 focus-within:outline-offset-4"
+        className={`relative rounded-lg ${moved ? 'h-36' : 'h-16'} focus-within:outline focus-within:outline-2 focus-within:outline-offset-4`}
         style={{ touchAction: 'pan-y', outlineColor: 'var(--shopli-orange-text)' }}
         onPointerMove={follow}
         onPointerDown={follow}

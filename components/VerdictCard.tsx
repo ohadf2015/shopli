@@ -45,6 +45,7 @@ export default function VerdictCard({
   rtl,
   drop,
   priceNow,
+  priceIsCurrent,
 }: {
   verdict: Verdict;
   /** The prices to draw, oldest first. */
@@ -59,6 +60,8 @@ export default function VerdictCard({
   /** Set only when our own daily readings back a drop. */
   drop?: DropProof | null;
   priceNow: number;
+  /** False when the price shown was read too long ago to judge. */
+  priceIsCurrent: boolean;
 }) {
   const t = COPY[lang] || COPY.en;
   const locale = lang === 'he' ? 'he-IL' : lang === 'en' ? 'en-GB' : lang;
@@ -66,7 +69,8 @@ export default function VerdictCard({
   const nf = (n: number) => n.toLocaleString(locale);
   const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const stars = rating > 0 ? (rating / 20).toFixed(1) : null;
-  const vs = verdict.vsMedianPct;
+  const vs = priceIsCurrent ? verdict.vsMedianPct : null;
+  const judged = priceIsCurrent || verdict.kind === 'mixed';
 
   const cells: Array<{ icon: IconName; label: string; value: string }> = [];
   if (vs != null) cells.push({ icon: vs > 0 ? 'trending-up' : 'trending-down', label: t.vsUsual, value: vs === 0 ? t.same : `\u2066${vs > 0 ? '+' : '−'}${Math.abs(vs)}%\u2069` });
@@ -85,11 +89,13 @@ export default function VerdictCard({
           {verdict.spanDays ? `, ${t.days(verdict.spanDays)}` : ''}
         </p>
         {/* Only a good price gets the green stamp. */}
-        <span className={`price-stamp price-stamp--${verdict.kind === 'good' ? 'drop' : 'plain'} shrink-0`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}>
-          {verdictLabel(verdict.kind, lang)}
-        </span>
+        {judged && (
+          <span className={`price-stamp price-stamp--${verdict.kind === 'good' ? 'drop' : 'plain'} shrink-0`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}>
+            {verdictLabel(verdict.kind, lang)}
+          </span>
+        )}
       </div>
-      <p className="m-0 text-sm leading-snug sm:text-base">{verdictReason(verdict, lang, fmt)}</p>
+      {judged && <p className="m-0 text-sm leading-snug sm:text-base">{verdictReason(verdict, lang, fmt)}</p>}
 
       {drop && (
         <div data-drop-proof className="rounded-xl px-3 py-2.5 text-sm leading-snug" style={{ background: 'var(--shopli-drop-bg)' }}>

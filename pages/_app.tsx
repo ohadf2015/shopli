@@ -106,7 +106,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
 
   // The not-found page is built once for every address, so its first render cannot use the real one.
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => setMounted(router.pathname === '/404'), [router.pathname]);
   const region = regionFromPath(router.pathname === '/404' && !mounted ? '/' : router.asPath, router.query?.region);
 
   const orgLd = organizationJsonLd();

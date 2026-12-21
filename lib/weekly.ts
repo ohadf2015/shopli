@@ -39,8 +39,6 @@ export const PRICE_WINDOW_DAYS = 60;
 export const MIN_PRICE_READINGS = 10;
 /** A real drop: at least this far under its own median. Matches lib/picks.ts. */
 export const DROP_MIN_PCT = 10;
-/** Within this of the lowest price we recorded counts as "its lowest". Matches lib/verdict.ts. */
-export const LOWEST_TOLERANCE = 0.01;
 /** Sellers list: the bar the weekly routine was briefed with (94%+ positive, 1,000+ orders). */
 export const SELLER_MIN_RATING = 94;
 export const SELLER_MIN_ORDERS = 1000;
@@ -309,7 +307,7 @@ export function buildWeeklyIssue(
             dropPct,
             low,
             lowDay,
-            isLowest: now.price <= priorLow * (1 + LOWEST_TOLERANCE),
+            isLowest: now.price <= priorLow,
             readings: priced.length,
             perDay: round1(perDay),
           });

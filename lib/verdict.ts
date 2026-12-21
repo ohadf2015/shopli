@@ -28,7 +28,7 @@ export interface Verdict {
   median: number | null;
   low: number | null;
   high: number | null;
-  /** True when today's price is under its usual and the lowest we have recorded in the window (within 1%). */
+  /** True when today's price is under its usual and no recorded price in the window is lower. */
   isLowest: boolean;
   /** Orders per day over the most recent stretch of readings, when we can tell. */
   perDay: number | null;
@@ -95,7 +95,7 @@ export function computeVerdict(input: {
   const low = Math.min(...prices, input.priceNow);
   const high = Math.max(...prices, input.priceNow);
   const vsMedianPct = Math.round(((input.priceNow - med) / med) * 100);
-  const isLowest = input.priceNow < med && input.priceNow <= Math.min(...prices) * 1.01;
+  const isLowest = input.priceNow < med && input.priceNow <= Math.min(...prices);
 
   let kind: VerdictKind;
   if (input.rating > 0 && input.rating < MIXED_RATING) kind = 'mixed';

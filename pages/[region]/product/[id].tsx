@@ -437,6 +437,7 @@ export default function ProductPage({
               rtl={rtl}
               drop={drop}
               priceNow={product.price}
+              priceIsCurrent={!priceDay}
             />
 
             <CheaperListing
