@@ -16,8 +16,10 @@ import { mailCopy } from './mail-copy';
 import { getRegion } from './regions';
 
 /** A drop is last_price strictly under 90% of baseline — matches the
- *  movers-rail convention "no price_drop copy under a 10% drop" (PR #31). */
-export const DROP_RATIO = 0.9;
+ *  movers-rail convention "no price_drop copy under a 10% drop" (PR #31).
+ *  The rule lives in lib/price-drop-rule.ts so the product page can quote it. */
+import { DROP_RATIO } from './price-drop-rule';
+export { DROP_RATIO };
 /** Minimum gap between alerts for the same (email, region, product). */
 export const REALERT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 /** getProductsByIds caps at 4 ids per call (lib/aliexpress.ts). */

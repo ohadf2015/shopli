@@ -18,6 +18,14 @@ export interface MailCopy {
     already: string;
     alertSaved: string;
   };
+  /** The price alert on a product page. `{price}` in body is replaced by the price the alert fires below. */
+  alert: {
+    heading: string;
+    body: (pct: number) => string;
+    button: string;
+    label: string;
+    link: string;
+  };
   confirmSubject: string;
   confirmIntro: string;
   confirmButton: string;
@@ -61,6 +69,13 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       already: 'This address is already signed up.',
       alertSaved: "Saved. We'll email you when the price drops.",
     },
+    alert: {
+      heading: "Not buying today?",
+      body: (pct) => `We record this price every day. Leave your email and we'll write to you if it drops below {price}, more than ${pct}% under today's price.`,
+      button: "Email me",
+      label: "Email for the price alert",
+      link: "Alert me if the price drops",
+    },
     confirmSubject: 'Confirm your email for Shopli',
     confirmIntro: 'Tap the button to confirm this is your address.',
     confirmButton: 'Confirm my email',
@@ -101,6 +116,13 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       notSent: 'נשמר. לא הצלחנו לשלוח את מייל האישור, נסו שוב מאוחר יותר.',
       already: 'הכתובת הזו כבר רשומה.',
       alertSaved: 'נשמר. נשלח לכם מייל כשהמחיר יורד.',
+    },
+    alert: {
+      heading: "לא קונים היום?",
+      body: (pct) => `אנחנו בודקים את המחיר הזה כל יום. השאירו מייל ונכתוב לכם אם הוא יורד מתחת ל־{price}, יותר מ־${pct}% מתחת למחיר של היום.`,
+      button: "שלחו לי",
+      label: "אימייל להתראת מחיר",
+      link: "התראה כשהמחיר יורד",
     },
     confirmSubject: 'אישור כתובת המייל שלכם בשופלי',
     confirmIntro: 'לחצו על הכפתור כדי לאשר שזו הכתובת שלכם.',
@@ -143,6 +165,13 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       already: 'Diese Adresse ist bereits angemeldet.',
       alertSaved: 'Gespeichert. Wir schreiben Ihnen, wenn der Preis sinkt.',
     },
+    alert: {
+      heading: "Heute nicht kaufen?",
+      body: (pct) => `Wir erfassen diesen Preis jeden Tag. Hinterlassen Sie Ihre E-Mail-Adresse, und wir schreiben Ihnen, wenn er unter {price} fällt, also mehr als ${pct} % unter den heutigen Preis.`,
+      button: "Benachrichtigen",
+      label: "E-Mail für den Preisalarm",
+      link: "Benachrichtigen, wenn der Preis fällt",
+    },
     confirmSubject: 'Bitte bestätigen Sie Ihre E-Mail-Adresse für Shopli',
     confirmIntro: 'Klicken Sie auf den Button, um zu bestätigen, dass dies Ihre Adresse ist.',
     confirmButton: 'Adresse bestätigen',
@@ -183,6 +212,13 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       notSent: "Enregistré. Nous n'avons pas pu envoyer l'e-mail de confirmation, réessayez plus tard.",
       already: 'Cette adresse est déjà inscrite.',
       alertSaved: 'Enregistré. Nous vous écrirons quand le prix baissera.',
+    },
+    alert: {
+      heading: "Vous n'achetez pas aujourd'hui ?",
+      body: (pct) => `Nous relevons ce prix chaque jour. Laissez votre e-mail et nous vous écrirons s'il passe sous {price}, soit plus de ${pct} % sous le prix d'aujourd'hui.`,
+      button: "M'avertir",
+      label: "E-mail pour l'alerte de prix",
+      link: "M'alerter si le prix baisse",
     },
     confirmSubject: 'Confirmez votre adresse e-mail pour Shopli',
     confirmIntro: 'Cliquez sur le bouton pour confirmer que cette adresse est la vôtre.',
@@ -225,6 +261,13 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       already: 'Esta dirección ya está registrada.',
       alertSaved: 'Guardado. Te escribiremos cuando baje el precio.',
     },
+    alert: {
+      heading: "¿No lo compras hoy?",
+      body: (pct) => `Registramos este precio cada día. Déjanos tu email y te escribiremos si baja de {price}, más de un ${pct} % por debajo del precio de hoy.`,
+      button: "Avísame",
+      label: "Email para la alerta de precio",
+      link: "Avísame si baja el precio",
+    },
     confirmSubject: 'Confirma tu email en Shopli',
     confirmIntro: 'Pulsa el botón para confirmar que esta dirección es tuya.',
     confirmButton: 'Confirmar mi email',
@@ -266,6 +309,13 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       already: 'Questo indirizzo è già iscritto.',
       alertSaved: 'Salvato. Ti scriveremo quando il prezzo scende.',
     },
+    alert: {
+      heading: "Non lo compri oggi?",
+      body: (pct) => `Registriamo questo prezzo ogni giorno. Lasciaci la tua email e ti scriveremo se scende sotto {price}, oltre il ${pct}% in meno del prezzo di oggi.`,
+      button: "Avvisami",
+      label: "Email per l'avviso di prezzo",
+      link: "Avvisami se il prezzo scende",
+    },
     confirmSubject: 'Conferma la tua email su Shopli',
     confirmIntro: 'Premi il pulsante per confermare che questo indirizzo è tuo.',
     confirmButton: 'Conferma la mia email',
@@ -306,6 +356,13 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       notSent: 'Сохранено. Не удалось отправить письмо для подтверждения, попробуйте позже.',
       already: 'Этот адрес уже подписан.',
       alertSaved: 'Сохранено. Напишем, когда цена снизится.',
+    },
+    alert: {
+      heading: "Не покупаете сегодня?",
+      body: (pct) => `Мы записываем эту цену каждый день. Оставьте email, и мы напишем, если она опустится ниже {price}, то есть больше чем на ${pct}% ниже сегодняшней.`,
+      button: "Сообщить мне",
+      label: "Email для уведомления о цене",
+      link: "Сообщить, если цена снизится",
     },
     confirmSubject: 'Подтвердите почту для Shopli',
     confirmIntro: 'Нажмите кнопку, чтобы подтвердить, что это ваш адрес.',
