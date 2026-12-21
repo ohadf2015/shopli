@@ -206,12 +206,18 @@ test('the sign-up API tells the form whether a confirmation went out', async () 
   assert.equal((await post({ ...deal, consent_text: 'I agree' })).status, 400);
 });
 
-test('a price alert sign-up records today\'s price for its item; a deals sign-up records none', async () => {
+test('a price alert sign-up looks up its item for the confirm email and records its price; a deals sign-up does neither', async () => {
   const { createSignupHandler } = require(path.join(process.cwd(), '.test-build/pages/api/newsletter.js'));
   const store = new MemStore();
-  const { send } = sender();
+  const mails: Array<{ html: string; text: string }> = [];
   const seeded: unknown[][] = [];
-  const handler = createSignupHandler({ openStore: async () => store, send, seed: async (...args: unknown[]) => { seeded.push(args); } });
+  const looked: string[][] = [];
+  const handler = createSignupHandler({
+    openStore: async () => store,
+    send: async (m: { html: string; text: string }) => { mails.push(m); return { ok: true, id: 'x' }; },
+    lookup: async (ids: string[]) => { looked.push(ids); return [{ id: '1005012308444855', title: 'Deep wave wig', price: 37.79, currency: 'EUR', imageUrl: 'https://img.example/w.jpg' }]; },
+    seed: async (...args: unknown[]) => { seeded.push(args); },
+  });
   const post = async (body: object) => {
     const r = fakeRes();
     await withSecret(() => handler({ method: 'POST', body, headers: {} }, r.res));
@@ -220,5 +226,12 @@ test('a price alert sign-up records today\'s price for its item; a deals sign-up
   await post({ email: 'c@example.com', region: 'eu', source: 'shopli_price_alert', wishlist: true, items: ['1005012308444855'], consent_text: MAIL_COPY.en.consentAlerts });
   await post({ email: 'd@example.com', region: 'us', source: 'home', consent_text: MAIL_COPY.en.consentDeals });
   await new Promise((r) => setImmediate(r));
-  assert.deepEqual(seeded, [['c@example.com', 'eu', ['1005012308444855'], true]]);
+  assert.deepEqual(looked, [['1005012308444855']]);
+  assert.ok(mails[0].html.includes('Deep wave wig'), 'the confirm email names the item');
+  assert.ok(mails[0].text.includes('€34.02'), 'and the price the alert fires below');
+  assert.ok(!mails[1].html.includes('Deep wave wig'));
+  assert.equal(seeded.length, 1);
+  assert.deepEqual(seeded[0].slice(0, 2), ['c@example.com', 'eu']);
+  assert.equal((seeded[0][2] as Array<{ price: number }>)[0].price, 37.79);
+  assert.equal(seeded[0][3], true);
 });

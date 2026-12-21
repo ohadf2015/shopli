@@ -15,6 +15,7 @@ import type { MailResult, Recipient } from './mail';
 import type { ServerEvent } from './offsite-click';
 import { mailCopy } from './mail-copy';
 import { getRegion } from './regions';
+import { escapeHtml, MAIL_FONT, MAIL_MUTED, mailButton, mailCard, mailPrice, mailPriceText, mailShell, mailText } from './mail-layout';
 
 /** A drop is last_price strictly under 90% of baseline — matches the
  *  movers-rail convention "no price_drop copy under a 10% drop" (PR #31).
@@ -55,6 +56,7 @@ export interface FetchedPrice {
   title: string;
   price: number;
   currency: string;
+  imageUrl?: string;
 }
 
 export interface DroppedItem {
@@ -64,6 +66,7 @@ export interface DroppedItem {
   lastPrice: number;
   currency: string;
   url: string;
+  imageUrl?: string;
 }
 
 /** Strictly-greater-than-10% drop; a drop of exactly 10% does not qualify,
@@ -101,14 +104,7 @@ export function pdpUrl(region: string, productId: string): string {
   return `https://www.tryshopli.com/${safeRegion(region)}/product/${encodeURIComponent(productId)}`;
 }
 
-export function escapeHtml(s: string): string {
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+export { escapeHtml };
 
 export function dropPercent(baselinePrice: number, lastPrice: number): number {
   if (baselinePrice <= 0) return 0;
@@ -120,6 +116,13 @@ export function fmtPrice(currency: string, price: number): string {
   return `${c} ${price.toFixed(2)}`;
 }
 
+/** A price in the region's own currency gets its symbol; any other keeps its code. */
+function money(region: string, currency: string, price: number, html: boolean): string {
+  const r = getRegion(region);
+  if (currency === r.currency) return html ? mailPrice(region, price) : mailPriceText(region, price);
+  return escapeHtml(fmtPrice(currency, price));
+}
+
 /** ONE digest per subscriber: every dropped item in a single email, each
  *  linking back to its PDP. Never one email per item. The "was" price is one
  *  we recorded, never the seller's list price. */
@@ -128,27 +131,44 @@ export function buildDigestEmail(
   items: DroppedItem[],
 ): { subject: string; html: string; text: string } {
   const copy = mailCopy(region);
-  const subject = copy.digestSubject(items.length);
-  const lines = items.map((it) => ({
-    ...it,
-    line: copy.digestLine(fmtPrice(it.currency, it.baselinePrice), fmtPrice(it.currency, it.lastPrice), dropPercent(it.baselinePrice, it.lastPrice)),
-  }));
-  const html = [
-    `<div dir="${getRegion(region).direction}" style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">`,
-    `<h2 style="margin:0 0 12px">${escapeHtml(subject)}</h2>`,
-    '<ul style="padding:0;list-style:none">',
-    ...lines.map(
-      (it) =>
-        `<li style="margin:0 0 16px;padding:12px;border:1px solid #e5e5e5;border-radius:8px">` +
-        `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(it.title)}</div>` +
-        `<div style="margin-bottom:8px">${escapeHtml(it.line)}</div>` +
-        `<a href="${it.url}" style="color:#fff;background:#111;padding:8px 14px;border-radius:6px;text-decoration:none">${escapeHtml(copy.digestButton)}</a>` +
-        `</li>`,
-    ),
-    '</ul>',
-    '</div>',
-  ].join('');
-  const text = [subject, '', ...lines.map((it) => `- ${it.title}: ${it.line}\n  ${it.url}`)].join('\n');
+  const pcts = items.map((it) => dropPercent(it.baselinePrice, it.lastPrice));
+  const top = Math.max(0, ...pcts);
+  const subject = copy.digestSubject(items.length, top);
+  const heading = copy.digestHeading(items.length, top);
+  const cards = items.map((it, i) => {
+    const photo = it.imageUrl && /^https:\/\//.test(it.imageUrl)
+      ? `<a href="${it.url}"><img src="${escapeHtml(it.imageUrl)}" alt="${escapeHtml(it.title)}" width="100%" style="display:block;width:100%;max-width:520px;height:auto;border-radius:10px;border:0;margin:0 0 12px"></a>`
+      : '';
+    const prices =
+      `<p style="margin:0;font-family:${MAIL_FONT};line-height:1.3">` +
+      `<span style="font-size:28px;font-weight:800;color:#141414">${money(region, it.currency, it.lastPrice, true)}</span>&nbsp;&nbsp;` +
+      `<span style="font-size:15px;color:#8A857C;text-decoration:line-through">${money(region, it.currency, it.baselinePrice, true)}</span>&nbsp;&nbsp;` +
+      `<span style="display:inline-block;font-size:13px;font-weight:700;color:#0F6B5F;background:#DDF2EE;border-radius:999px;padding:3px 9px">${escapeHtml(copy.digestLess(pcts[i]))}</span></p>`;
+    const was = escapeHtml(copy.digestWas).replace('{price}', money(region, it.currency, it.baselinePrice, true));
+    return mailCard(
+      photo +
+      mailText(escapeHtml(it.title), { size: 15, bold: true, margin: '0 0 6px' }) +
+      prices +
+      mailText(was, { size: 13, color: MAIL_MUTED, margin: '8px 0 14px' }) +
+      mailButton(it.url, copy.digestButton),
+    );
+  });
+  const html = mailShell(region, {
+    preheader: items.length === 1 ? `${items[0].title}` : subject,
+    body:
+      mailText(escapeHtml(copy.digestKicker), { size: 13, color: MAIL_MUTED, margin: '0 0 4px' }) +
+      `<h1 style="margin:0 0 16px;font-family:${MAIL_FONT};font-size:24px;line-height:1.25;color:#141414">${escapeHtml(heading)}</h1>` +
+      cards.join('<div style="height:14px;line-height:14px">&nbsp;</div>') +
+      mailText(escapeHtml(copy.digestCheck), { size: 12, color: MAIL_MUTED, margin: '14px 0 0' }),
+  });
+  const text = [
+    subject,
+    '',
+    ...items.map((it, i) =>
+      `- ${it.title}: ${copy.digestLine(money(region, it.currency, it.baselinePrice, false), money(region, it.currency, it.lastPrice, false), pcts[i])}\n  ${it.url}`),
+    '',
+    copy.digestCheck,
+  ].join('\n');
   return { subject, html, text };
 }
 
@@ -269,6 +289,7 @@ export async function runPriceDropAlerts(
           lastPrice: p.price,
           currency: p.currency,
           url: pdpUrl(region, id),
+          imageUrl: p.imageUrl,
         });
       }
     }

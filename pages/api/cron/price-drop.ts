@@ -55,7 +55,7 @@ const defaultDeps: PriceDropHandlerDeps = {
   },
   fetchPrices: async (ids, region) => {
     const products = await getProductsByIds(ids, region);
-    return products.map((p) => ({ id: p.id, title: p.title, price: p.price, currency: p.currency }));
+    return products.map((p) => ({ id: p.id, title: p.title, price: p.price, currency: p.currency, imageUrl: p.imageUrl }));
   },
 };
 

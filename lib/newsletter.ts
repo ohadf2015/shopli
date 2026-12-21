@@ -2,7 +2,7 @@
 // The table self-creates on first use so a fresh DB never 500s.
 
 import { neon } from '@neondatabase/serverless';
-import { confirmMail, MailInput, MailResult } from './mail';
+import { ConfirmItem, confirmMail, MailInput, MailResult } from './mail';
 import type { Confirmation } from './mail-copy';
 import { ensureWatchTable } from './price-watch';
 
@@ -95,7 +95,7 @@ export function planSignup(existing: StoredRow | null, input: SignupInput, now: 
 export async function signup(
   store: NewsletterStore,
   input: SignupInput,
-  deps: { send: (m: MailInput) => Promise<MailResult>; secret: string; now?: Date },
+  deps: { send: (m: MailInput) => Promise<MailResult>; secret: string; now?: Date; item?: ConfirmItem | null },
 ): Promise<Confirmation> {
   const existing = await store.find(input.email, input.region);
   const row = await store.save(planSignup(existing, input, deps.now ?? new Date()), existing?.id);
@@ -110,7 +110,7 @@ export async function signup(
 async function sendConfirmation(
   store: NewsletterStore,
   row: StoredRow,
-  deps: { send: (m: MailInput) => Promise<MailResult>; secret: string },
+  deps: { send: (m: MailInput) => Promise<MailResult>; secret: string; item?: ConfirmItem | null },
 ): Promise<Confirmation> {
   if (row.confirmed_at) return 'confirmed';
   if (row.confirm_sent_at) return 'pending';
@@ -118,7 +118,7 @@ async function sendConfirmation(
   const counts = await store.confirmCounts(row.email);
   if (counts.email24h > 0 || counts.lastHour >= CONFIRMS_PER_HOUR) return 'not_sent';
   if (!(await store.claimConfirm(row.id))) return 'pending';
-  const sent = await deps.send({ to: row, kind: 'confirm', ...confirmMail(row, deps.secret) });
+  const sent = await deps.send({ to: row, kind: 'confirm', ...confirmMail(row, deps.secret, deps.item) });
   if (sent.ok === true) return 'sent';
   await store.releaseConfirm(row.id);
   return 'not_sent';
