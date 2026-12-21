@@ -358,7 +358,7 @@ export function trackCompareNextAction(props: {
 // list leads to an AliExpress visit.
 // ------------------------------------------------------------------
 
-export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit' | 'deck'; region?: string }) {
+export function trackWishlistAdd(props: { product_id: string; source: 'card' | 'kit' | 'deck' | 'pdp'; region?: string }) {
   trackConversion('wishlist_add', props);
 }
 

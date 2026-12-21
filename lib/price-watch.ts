@@ -13,6 +13,7 @@
 import { neon } from '@neondatabase/serverless';
 import type { MailResult, Recipient } from './mail';
 import type { ServerEvent } from './offsite-click';
+import { chunkIds as chunks } from './chunk';
 import { mailCopy } from './mail-copy';
 import { getRegion } from './regions';
 import { escapeHtml, MAIL_FONT, MAIL_MUTED, mailButton, mailCard, mailPrice, mailPriceText, mailShell, mailText } from './mail-layout';
@@ -94,11 +95,7 @@ export function shouldAlert(
   return now.getTime() - at.getTime() >= REALERT_COOLDOWN_MS;
 }
 
-export function chunkIds(ids: string[], size: number = FETCH_CHUNK): string[][] {
-  const out: string[][] = [];
-  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
-  return out;
-}
+export const chunkIds = (ids: string[], size: number = FETCH_CHUNK) => chunks(ids, size);
 
 /** Region slugs are two lowercase letters; anything else falls back to eu so
  *  a malformed DB row can never produce a broken or off-site PDP link. */

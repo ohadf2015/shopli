@@ -10,6 +10,7 @@ import PdpPicks, { hasPdpPicks } from '../../../components/PdpPicks';
 import ReturnCompare from '../../../components/ReturnCompare';
 import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
+import SaveButton from '../../../components/SaveButton';
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import LandedCostBadge from '../../../components/LandedCostBadge';
 import RegionHint from '../../../components/RegionHint';
@@ -278,6 +279,7 @@ export default function ProductPage({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 fade-in">
           <ProductGallery key={product.id} photos={photos} title={product.title} region={region} productId={product.id} rtl={rtl} labels={copy.photos}>
+              <SaveButton product={product} region={region} lang={lang} priceIsCurrent={!priceDay} />
               {drop && (
                 <span
                   className="price-stamp price-stamp--drop absolute top-4 end-4"

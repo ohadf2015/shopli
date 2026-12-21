@@ -12,6 +12,8 @@ import { mailCopy, signupMessage } from '../../lib/mail-copy';
 import WishlistBasket, { useBasketOpened } from '../../components/WishlistBasket';
 import { basketCopy, basketHref } from '../../lib/basket';
 import StarterDeals from '../../components/StarterDeals';
+import { savedCopy, type PriceMove } from '../../lib/saved-prices';
+import { useSavedPrices } from '../../lib/useSavedPrices';
 
 /** Minimal product card rendering inside the wishlist page — avoids importing the full ProductCard component tree just for the wishlist page. */
 function WishlistItemCard({
@@ -24,6 +26,9 @@ function WishlistItemCard({
   openedLabel,
   opened,
   onOpen,
+  move,
+  lang,
+  currency,
 }: {
   item: WishlistItem;
   rtl: boolean;
@@ -34,10 +39,15 @@ function WishlistItemCard({
   openedLabel: string;
   opened: boolean;
   onOpen: (id: string) => void;
+  move: PriceMove | null;
+  lang: string;
+  currency: string;
 }) {
+  const day = (t: number) => new Date(t).toLocaleDateString(lang === 'he' ? 'he-IL' : lang === 'en' ? 'en-GB' : lang, { day: 'numeric', month: 'long' });
   const buyHref = basketHref(item);
   const productUrl = `/${region}/product/${encodeURIComponent(item.id)}`;
-  const price = Number(item.price) || 0;
+  // A price saved on another country's page would carry the wrong symbol here.
+  const price = !item.currency || item.currency === currency ? Number(item.price) || 0 : 0;
 
   return (
     <article className="product-card group overflow-hidden flex flex-col h-full relative">
@@ -99,6 +109,11 @@ function WishlistItemCard({
             </span>
           </div>
         )}
+        {move && (
+          <p className="text-xs font-semibold mb-1.5" style={{ color: move.pct < 0 ? '#047857' : 'var(--shopli-warm-gray)' }} data-price-move={move.pct}>
+            {(move.pct < 0 ? savedCopy(lang).down : savedCopy(lang).up)(Math.abs(move.pct), day(move.since))}
+          </p>
+        )}
 
         <div className="flex items-center gap-1 flex-wrap mt-auto" style={{ color: 'var(--shopli-warm-gray)' }}>
           {(item.rating || 0) > 0 && (
@@ -157,8 +172,13 @@ export default function WishlistPage() {
   const [emailStatus, setEmailStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Sort newest-first
-  const sorted = [...wishlistItems].sort((a, b) => b.addedAt - a.addedAt);
+  const fresh = useSavedPrices(wishlistItems.map((i) => i.id), region);
+  const moveFor = (id: string) => fresh.get(id)?.move ?? null;
+  const fell = wishlistItems.filter((i) => (moveFor(i.id)?.pct ?? 0) < 0).length;
+  // Price drops first, then newest.
+  const sorted = wishlistItems
+    .map((i) => { const now = fresh.get(i.id); return now ? { ...i, price: now.price, currency: now.currency } : i; })
+    .sort((a, b) => Math.min(moveFor(a.id)?.pct ?? 0, 0) - Math.min(moveFor(b.id)?.pct ?? 0, 0) || b.addedAt - a.addedAt);
 
   const handleEmailSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -225,6 +245,9 @@ export default function WishlistPage() {
                   : `You have ${count} saved ${count === 1 ? 'product' : 'products'}`)
               : (rtl ? 'עדיין לא שמרתם מוצרים' : "You haven't saved any products yet")}
           </p>
+          {fell > 0 && (
+            <p className="mt-1 text-base font-bold" style={{ color: '#047857' }} role="status">{savedCopy(lang).fell(fell)}</p>
+          )}
         </div>
 
         {count === 0 ? (
@@ -277,6 +300,9 @@ export default function WishlistPage() {
                   openedLabel={basket.opened}
                   opened={opened.has(item.id)}
                   onOpen={markOpened}
+                  move={moveFor(item.id)}
+                  lang={lang}
+                  currency={config.currency}
                 />
               ))}
             </div>
