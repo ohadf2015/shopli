@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseFeedback, type BuyerReview, type ProductReviews } from '../lib/reviews';
-import { findDownsides, isGenericTag, summarizeReviews, variantLabel } from '../lib/review-summary';
+import { findDownsides, isGenericTag, pickReviews, summarizeReviews, variantLabel } from '../lib/review-summary';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '..', '..', 'tests', 'fixtures', 'aliexpress-feedback.json'), 'utf8'));
 
@@ -119,4 +119,32 @@ test('drawbacks are found in the other page languages, and delivery gripes are n
   ];
   const found = findDownsides(texts.map((text) => review({ text })), 10).map((d) => d.text);
   assert.deepEqual(found.sort(), texts.slice(0, 4).sort());
+});
+
+test('reviews that only say it is fine are left out; photos, drawbacks and detail stay', () => {
+  const bare = review({ id: 'bare', text: 'Good product. Fast delivery, thank you seller!' });
+  const delivery = review({ id: 'delivery', text: 'Arrived in ten days, well packaged and the seller answered quickly. Recommended.' });
+  const gift = review({ id: 'gift', text: 'Bought it as a gift for my brother and he was very happy with it.' });
+  const photo = review({ id: 'photo', text: 'Good.', photos: ['a.jpg'] });
+  const drawback = review({ id: 'drawback', stars: 5, text: 'Sound is clear. Unfortunately the case scratches easily after a week in my pocket.' });
+  const detail = review({ id: 'detail', text: 'The bass is strong for earbuds this size and calls are clear even outside.' });
+  const low = review({ id: 'low', stars: 2, text: 'Meh.' });
+  const picked = pickReviews([bare, delivery, gift, photo, drawback, detail, low]);
+  assert.deepEqual(Object.fromEntries(picked.map((p) => [p.review.id, p.group])), { drawback: 'bad', low: 'bad', detail: 'good', photo: 'real' });
+  assert.equal(picked.find((p) => p.review.id === 'drawback')!.key, 'Unfortunately the case scratches easily after a week in my pocket.');
+  assert.equal(picked.find((p) => p.review.id === 'detail')!.key, 'The bass is strong for earbuds this size and calls are clear even outside.');
+});
+
+test('a review that names a drawback goes to the bad group even when it praises too', () => {
+  const [p] = pickReviews([
+    review({ photos: ['a.jpg'], text: 'The sound is great and the battery lasts all day. The only issue is that the case feels flimsy.' }),
+  ]);
+  assert.equal(p.group, 'bad');
+  assert.equal(p.key, 'The only issue is that the case feels flimsy.');
+});
+
+test('photo reviews fill the photos group first, the rest of the praise stays good', () => {
+  const praise = (id: string, photos: string[]) => review({ id, photos, text: 'The fabric is thick and soft and the colour matches the photos exactly in daylight.' });
+  const picked = pickReviews([praise('a', ['1', '2']), praise('b', ['1']), praise('c', ['1']), praise('d', [])]);
+  assert.deepEqual(picked.map((p) => [p.review.id, p.group]), [['a', 'real'], ['b', 'real'], ['c', 'good'], ['d', 'good']]);
 });
