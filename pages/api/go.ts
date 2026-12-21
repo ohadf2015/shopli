@@ -3,7 +3,7 @@ import { goTarget, goProductId, goOfferId, isBotUserAgent, isTrackedExit, aliexp
 import { isStoreId } from '../../lib/stores';
 import { storeOfferLink } from '../../lib/store-offers';
 import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks } from '../../lib/aliexpress';
-import { countsAsOffsiteClick, fromOurPage, recordOffsiteClick } from '../../lib/offsite-click';
+import { countsAsOffsiteClick, fromOurPage, recordOffsiteClick, requestSignals } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -48,7 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const via = (agent && (!src || src === 'agent') ? agent : src) || refHost || 'direct';
     const stored = parseClick({ product_id: productId, placement: `offsite_${via}` }, ua, req.headers['x-vercel-ip-country'], !!agent);
     await Promise.all([
-      recordOffsiteClick({ via, productId, region, country: countryCode(req.headers['x-vercel-ip-country']) || undefined, linkHost: target ? new URL(target).hostname : 's.click.aliexpress.com' }, ua as string),
+      recordOffsiteClick({ via, productId, region, country: countryCode(req.headers['x-vercel-ip-country']) || undefined, linkHost: target ? new URL(target).hostname : 's.click.aliexpress.com', signals: requestSignals(req.headers, ua) }, ua as string),
       stored && recordClick(stored),
     ]);
   }

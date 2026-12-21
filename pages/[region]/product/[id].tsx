@@ -359,7 +359,7 @@ export default function ProductPage({
 
             <div className="mb-5">
               <a
-                href={outHref(product.affiliateLink)}
+                href={outHref(product.affiliateLink, product.id)}
                 target="_blank"
                 rel="nofollow sponsored noopener noreferrer"
                 ref={mainBuyRef}
@@ -486,7 +486,7 @@ export default function ProductPage({
               buy={
                 product
                   ? {
-                      href: outHref(product.affiliateLink),
+                      href: outHref(product.affiliateLink, product.id),
                       label: copy.cta,
                       price: `${config.currencySymbol}${product.price.toFixed(2)}`,
                       priceNote: checkedOn ? `(${checkedOn})` : copy.now,
@@ -610,7 +610,7 @@ export default function ProductPage({
             </span>
           </div>
           <a
-            href={outHref(product.affiliateLink)}
+            href={outHref(product.affiliateLink, product.id)}
             target="_blank"
             rel="nofollow sponsored noopener noreferrer"
             data-cta="pdp_sticky"

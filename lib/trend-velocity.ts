@@ -150,10 +150,13 @@ export const WATCH_NEW_PER_DAY = 300;
 export const WATCH_LANDED_PER_DAY = 300;
 /** Listings /api/cron/catalogue-seeds adds, all regions together. */
 export const WATCH_SEEDED_PER_DAY = 140;
+/** Listings /api/cron/catalogue-neighbours adds (like products visitors clicked), all regions together. */
+export const WATCH_NEIGHBOURS_PER_DAY = 160;
 
-/** Who put a product on the daily record: an assistant's visitor, the catalogue seeds, or (null) a search or price check. */
-export type WatchVia = 'landing' | 'seed' | null;
-const dailyCap = (via: WatchVia) => (via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : WATCH_NEW_PER_DAY);
+/** Who put a product on the daily record: an assistant's visitor, the catalogue seeds, the neighbour seeds, or (null) a search or price check. */
+export type WatchVia = 'landing' | 'seed' | 'neighbour' | null;
+const dailyCap = (via: WatchVia) =>
+  via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : via === 'neighbour' ? WATCH_NEIGHBOURS_PER_DAY : WATCH_NEW_PER_DAY;
 
 let watchEnsured = false;
 export async function ensureWatchedTable(sql: any): Promise<boolean> {

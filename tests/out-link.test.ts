@@ -45,3 +45,25 @@ test('assistants buying for a person pass the buy redirect; their crawlers do no
   assert.equal(parseClick({ product_id: '1005007168533726' }, chatgptUser, 'US'), null);
   assert.equal(parseClick({ product_id: '1005007168533726' }, chatgptUser, 'US', true)?.productId, '1005007168533726');
 });
+
+test('a tracked buy link carries the product id, so a copy opened elsewhere still names the product', async () => {
+  const link = 'https://s.click.aliexpress.com/e/_oAbCdEf';
+  assert.equal(outHref(link, '1005012308444855'), `/api/go?u=${encodeURIComponent(link)}&pid=1005012308444855`);
+  // No id, or a bad one, leaves the link as it was.
+  assert.equal(outHref(link), `/api/go?u=${encodeURIComponent(link)}`);
+  assert.equal(outHref(link, 'abc'), `/api/go?u=${encodeURIComponent(link)}`);
+  // An item URL already goes out by id.
+  assert.equal(outHref('https://www.aliexpress.com/item/1005007001234567.html', '1005007001234567'), '/api/go?id=1005007001234567');
+});
+
+test('an offsite click records what the request says about who opened it', async () => {
+  const { requestSignals, offsiteClickEvents } = await import('../lib/offsite-click');
+  const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+  assert.deepEqual(requestSignals({ 'sec-fetch-user': '?1' }, phone), { fetch_user: true, has_referer: false, ua_mobile: true, ua_browser: 'safari' });
+  const desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36';
+  assert.deepEqual(requestSignals({ referer: 'https://example.org/' }, desktop), { fetch_user: false, has_referer: true, ua_mobile: false, ua_browser: 'chrome' });
+  assert.equal(requestSignals({}, undefined).ua_browser, 'none');
+  const ev = offsiteClickEvents({ via: 'direct', linkHost: 's.click.aliexpress.com', signals: requestSignals({ 'sec-fetch-user': '?1' }, phone) });
+  assert.equal(ev.posthog.properties.fetch_user, true);
+  assert.equal(ev.posthog.properties.ua_browser, 'safari');
+});
