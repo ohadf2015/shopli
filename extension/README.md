@@ -6,6 +6,8 @@ Chrome extension (Manifest V3) that shows the prices Shopli recorded for an AliE
 - `chrome/history.js` holds the rules and has tests in `tests/extension.test.ts`. `chrome/panel.js` draws the panel.
 - `store/listing.md` is the Chrome Web Store text.
 
-Pack it for the store (raise `version` in the manifest first):
+Pack it for the stores (raise `version` in the manifest first):
 
-    cd extension/chrome && zip -rX ~/.cache/shopli/extension/shopli-price-history-1.0.0.zip . -x '.*'
+    node extension/pack.mjs ~/.cache/shopli/extension
+
+That writes one zip for Chrome and Edge and one for Firefox. Firefox needs an add-on id and a statement of what is sent, so its manifest is adjusted while packing: the number of the AliExpress product being viewed goes to Shopli, which Mozilla calls browsing activity. Check it with `npx web-ext lint --source-dir <unzipped folder>`.
