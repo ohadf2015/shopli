@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { REGIONS, type RegionCode } from '../lib/regions';
 import Icon, { type IconName } from './icons';
-import { HOME_PRICE_HINT, REGION_HINT, homePriceRegion, pathInRegion, suggestedRegion } from '../lib/visitor-region';
+import { HOME_PRICE_HINT, REGION_HINT, countryPriceLine, countryWithoutPage, homePriceRegion, pathInRegion, suggestedRegion } from '../lib/visitor-region';
 import { SAME_PRICE_BAND } from '../lib/verdict';
 
-/** The product's price in another region, or null when AliExpress gave none there. */
-async function priceIn(region: RegionCode, productId: string): Promise<number | null> {
-  const res = await fetch(`/api/products/by-ids?ids=${productId}&region=${region}`);
+/** The product's price in another region or country, or null when AliExpress gave none there. */
+async function priceIn(region: RegionCode, productId: string, country?: string): Promise<number | null> {
+  const res = await fetch(`/api/products/by-ids?ids=${productId}&region=${region}${country ? `&country=${country}` : ''}`);
   const p = (await res.json()).products?.[0];
   return p?.price > 0 && p.currency === REGIONS[region].currency ? p.price : null;
 }
@@ -19,10 +19,13 @@ async function priceIn(region: RegionCode, productId: string): Promise<number | 
  */
 export default function RegionHint({ region, productId, price }: { region: RegionCode; productId: string; price: number }) {
   const [target, setTarget] = useState<{ region: RegionCode; href: string; text: string } | null>(null);
+  const [local, setLocal] = useState<{ lang: string; text: string } | null>(null);
 
   useEffect(() => {
     let left = false;
     setTarget(null);
+    setLocal(null);
+    const differs = (there: number | null): there is number => there != null && Math.abs(there - price) > price * SAME_PRICE_BAND;
     const show = (to: RegionCode, text: string, props: Record<string, unknown> = {}) => {
       const href = pathInRegion(window.location.pathname, to);
       if (!href || left) return;
@@ -37,10 +40,21 @@ export default function RegionHint({ region, productId, price }: { region: Regio
       if (home) {
         priceIn(home, productId)
           .then((there) => {
-            if (there == null || Math.abs(there - price) <= price * SAME_PRICE_BAND) return;
+            if (!differs(there)) return;
             show(home, HOME_PRICE_HINT[home]!.replace('{price}', `${REGIONS[home].currencySymbol}${there.toFixed(2)}`), {
               price_gap_pct: Math.round((there / price - 1) * 100),
             });
+          })
+          .catch(() => {});
+      }
+      const country = to ? null : countryWithoutPage(region, tz);
+      if (country) {
+        priceIn(region, productId, country)
+          .then((there) => {
+            if (left || !differs(there)) return;
+            const line = countryPriceLine(country, navigator.language);
+            setLocal({ ...line, text: line.text.replace('{price}', `${REGIONS[region].currencySymbol}${there.toFixed(2)}`) });
+            window.posthog?.capture('country_price_view', { from_region: region, country, price_gap_pct: Math.round((there / price - 1) * 100) });
           })
           .catch(() => {});
       }
@@ -50,6 +64,7 @@ export default function RegionHint({ region, productId, price }: { region: Regio
     return () => { left = true; };
   }, [region, productId, price]);
 
+  if (local) return <p lang={local.lang} dir="ltr" className="mb-4 text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>{local.text}</p>;
   if (!target) return null;
   const to = REGIONS[target.region];
   return (

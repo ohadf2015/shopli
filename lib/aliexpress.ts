@@ -604,11 +604,12 @@ const asAsked = (p: SearchProduct, askedAs: Map<string, string>): SearchProduct 
  * productdetail.get takes the destination as `country`, the search calls as `ship_to_country`. A wrong name is
  * ignored without an error, and the answer is then a price no buyer in that country is shown.
  */
-export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean } = {}): Promise<SearchProduct[]> {
+export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string } = {}): Promise<SearchProduct[]> {
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
   if (cleanIds.length === 0) return [];
 
-  const cfg = REGION_MAP[region] || REGION_MAP.eu;
+  const regionCfg = REGION_MAP[region] || REGION_MAP.eu;
+  const cfg = opts.country ? { ...regionCfg, shipToCountry: opts.country } : regionCfg;
   const askedAs = new Map(cleanIds.map((id) => [localListingId(id, region), id]));
   const productIds = [...askedAs.keys()].join(',');
   const remembersMiss = Boolean(opts.offerOnly) && askedAs.size === 1;
@@ -631,7 +632,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
     }, 2, remembersMiss ? async (key) => {
       askedKey = key;
       const miss = opts.recheck ? null : await readApiCache(missKey(key), 'aliexpress.affiliate.productdetail.get');
-      if (miss && !miss.fresh) refreshBehind(missKey(key), () => getProductsByIds(cleanIds, region, { offerOnly: true, recheck: true }));
+      if (miss && !miss.fresh) refreshBehind(missKey(key), () => getProductsByIds(cleanIds, region, { offerOnly: true, recheck: true, country: opts.country }));
       return miss && KNOWN_MISS;
     } : undefined);
     if (data === KNOWN_MISS) return [];

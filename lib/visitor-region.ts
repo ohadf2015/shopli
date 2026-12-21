@@ -63,6 +63,40 @@ export const HOME_PRICE_HINT: Partial<Record<RegionCode, string>> = {
   es: 'Para compradores en España cuesta {price}.',
 };
 
+/** Euro-priced countries with no page of their own, by time zone. AliExpress quotes each its own price. */
+const COUNTRY_ZONES = {
+  'Europe/Amsterdam': 'NL', 'Europe/Warsaw': 'PL', 'Europe/Brussels': 'BE',
+  'Europe/Lisbon': 'PT', 'Atlantic/Madeira': 'PT', 'Atlantic/Azores': 'PT',
+} as const;
+
+export type PricedCountry = (typeof COUNTRY_ZONES)[keyof typeof COUNTRY_ZONES];
+
+export const isPricedCountry = (c: unknown): c is PricedCountry => (Object.values(COUNTRY_ZONES) as unknown[]).includes(c);
+
+export function countryWithoutPage(current: RegionCode, timeZone: string | undefined): PricedCountry | null {
+  if (REGIONS[current]?.currency !== 'EUR') return null;
+  return (COUNTRY_ZONES as Record<string, PricedCountry>)[timeZone || ''] ?? null;
+}
+
+const COUNTRY_PRICE: Record<PricedCountry, Record<string, string>> = {
+  NL: { nl: 'Voor kopers in Nederland kost dit artikel {price}.' },
+  PL: { pl: 'Dla kupujących w Polsce ten produkt kosztuje {price}.' },
+  PT: { pt: 'Para compradores em Portugal, este artigo custa {price}.' },
+  BE: {
+    en: 'For buyers in Belgium this item costs {price}.',
+    nl: 'Voor kopers in België kost dit artikel {price}.',
+    fr: 'Pour les acheteurs en Belgique, cet article coûte {price}.',
+  },
+};
+
+/** The line with that price, in the reader's language where the country has several. */
+export function countryPriceLine(country: PricedCountry, language: string | undefined): { lang: string; text: string } {
+  const lines = COUNTRY_PRICE[country];
+  const own = (language || '').toLowerCase().slice(0, 2);
+  const lang = lines[own] ? own : Object.keys(lines)[0];
+  return { lang, text: lines[lang] };
+}
+
 /** Whose price a page shows. Whole sentences, one per region: country names bend with the grammar around them. */
 export const PRICE_FOR: Record<RegionCode, string> = {
   il: 'המחיר לקונים בישראל.',

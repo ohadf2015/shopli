@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_PRICE_HINT, homePriceRegion, pathInRegion, PRICE_FOR, regionForVisitor, suggestedRegion, REGION_HINT } from '../lib/visitor-region';
+import { HOME_PRICE_HINT, homePriceRegion, pathInRegion, PRICE_FOR, regionForVisitor, suggestedRegion, REGION_HINT, countryPriceLine, countryWithoutPage, isPricedCountry } from '../lib/visitor-region';
 import { REGIONS } from '../lib/regions';
 import { REGION_MAP } from '../lib/aliexpress';
 
@@ -50,7 +50,7 @@ test('a visitor in a euro country with its own page is offered that country’s 
   // Both pages already show the price for France.
   assert.equal(homePriceRegion('eu', 'Europe/Paris'), null);
   assert.equal(homePriceRegion('de', 'Europe/Berlin'), null);
-  // No page holds the Austrian or Dutch price, so none is offered.
+  // No page holds the Austrian or Dutch price, so there is none to point to.
   assert.equal(homePriceRegion('eu', 'Europe/Vienna'), null);
   assert.equal(homePriceRegion('de', 'Europe/Amsterdam'), null);
   // Another currency is the other hint's job.
@@ -63,4 +63,23 @@ test('every page names the country its price is asked for', () => {
     assert.ok(PRICE_FOR[code], code);
   }
   for (const text of Object.values(HOME_PRICE_HINT)) assert.equal(text!.split('{price}').length, 2);
+});
+
+test('visitors in priced countries without a page get their own price on euro pages only', () => {
+  assert.equal(countryWithoutPage('eu', 'Europe/Amsterdam'), 'NL');
+  assert.equal(countryWithoutPage('de', 'Europe/Warsaw'), 'PL');
+  assert.equal(countryWithoutPage('eu', 'Atlantic/Azores'), 'PT');
+  assert.equal(countryWithoutPage('uk', 'Europe/Brussels'), null);
+  assert.equal(countryWithoutPage('eu', 'Europe/Vienna'), null);
+  assert.equal(countryWithoutPage('eu', 'Europe/Berlin'), null);
+  assert.equal(isPricedCountry('NL'), true);
+  for (const bad of ['US', 'nl', '', ['NL'], undefined]) assert.equal(isPricedCountry(bad), false);
+});
+
+test('Belgians read the line in their own language, everyone else in the country’s', () => {
+  assert.equal(countryPriceLine('BE', 'fr-BE').lang, 'fr');
+  assert.equal(countryPriceLine('BE', 'nl-BE').lang, 'nl');
+  assert.equal(countryPriceLine('BE', 'de-BE').lang, 'en');
+  assert.equal(countryPriceLine('NL', 'en-US').lang, 'nl');
+  for (const c of ['NL', 'PL', 'PT', 'BE'] as const) for (const l of ['en', 'nl', 'fr']) assert.equal(countryPriceLine(c, l).text.split('{price}').length, 2);
 });

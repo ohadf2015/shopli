@@ -1,13 +1,19 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getProductsByIds } from '../../../lib/aliexpress';
 import { parseCompareIds } from '../../../lib/product-compare';
+import { isPricedCountry } from '../../../lib/visitor-region';
+import { REGIONS } from '../../../lib/regions';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ success: false, error: 'Method not allowed', products: [] });
   }
 
-  const { ids = '', region = 'eu' } = req.query;
+  const { ids = '', region = 'eu', country } = req.query;
+  // Refused rather than ignored: the answer would be another country's price under this one's name.
+  if (country !== undefined && !(isPricedCountry(country) && REGIONS[String(region)]?.currency === 'EUR')) {
+    return res.status(400).json({ success: false, error: 'Unknown country', products: [] });
+  }
   const productIds = parseCompareIds(ids as string);
 
   if (productIds.length === 0) {
@@ -19,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const products = await getProductsByIds(productIds, region as string);
+    const products = await getProductsByIds(productIds, region as string, typeof country === 'string' ? { country, offerOnly: true } : {});
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     res.status(200).json({
       success: true,
