@@ -38,3 +38,21 @@ test('scroll stays native: no page-wide smooth scrolling, no blur on the sticky 
   assert.doesNotMatch(read('components/Header.tsx'), /backdrop-blur/, 'the sticky header must not blur what scrolls under it');
   assert.match(read('components/PersonalRails.tsx'), /overflow-x-auto overflow-y-hidden/, 'fixed-height rails must not become vertical scroll containers');
 });
+
+test('a skipped page fade is not reported as an error, on the page leaving as well as the one arriving', async () => {
+  const doc = readFileSync(join(process.cwd(), 'pages/_document.tsx'), 'utf8');
+  const script = doc.match(/`(\['pagereveal','pageswap'\][^`]*)`/)?.[1];
+  assert.ok(script, 'the page-fade handler is missing');
+  const on: Record<string, (e: unknown) => void> = {};
+  new Function('addEventListener', script)((name: string, fn: (e: unknown) => void) => (on[name] = fn));
+  const unhandled: unknown[] = [];
+  const note = (reason: unknown) => unhandled.push(reason);
+  process.on('unhandledRejection', note);
+  const skipped = () => Promise.reject(new Error('AbortError'));
+  on.pagereveal({ viewTransition: { ready: skipped(), finished: skipped(), updateCallbackDone: skipped() } });
+  on.pageswap({ viewTransition: { ready: skipped(), finished: skipped() } });
+  on.pageswap({ viewTransition: null });
+  await new Promise((r) => setTimeout(r, 10));
+  process.off('unhandledRejection', note);
+  assert.deepEqual(unhandled, []);
+});
