@@ -4,9 +4,10 @@
  * for more of them in each region. Listings are chosen on buyer rating and
  * orders alone; what a listing pays Shopli is never read.
  */
-import { dedupeListings, hasSalesRecord } from './desk-robots';
+import { dedupeListings, hasSalesRecord, REPORTED_PRIVACY } from './desk-robots';
 import { titleTokenOverlap, tokenizeTitle } from './similar';
 import type { RegionCode } from './regions';
+import { matchesWinterKind } from './winter-gear';
 
 export const SEED_REGIONS: RegionCode[] = ['us', 'uk', 'eu', 'fr', 'de', 'es', 'it'];
 
@@ -42,6 +43,82 @@ export function chooseSeeds<T extends { id: string; title: string; volume: numbe
   return dedupeListings(found.filter((p) => isHumanHair(p.title) && hasSalesRecord(p)))
     .filter((p) => !held.has(p.id))
     .slice(0, max);
+}
+
+/**
+ * Group seeds: more of the product types assistants send people to, beyond hair.
+ * Only for the two regions where newly stocked pages were picked up.
+ */
+export type SeedGroup = 'electronics' | 'computer' | 'heated';
+export const GROUP_REGIONS: RegionCode[] = ['eu', 'us'];
+/** New listings per group, region and day. */
+export const GROUP_SEEDS_PER_REGION = 20;
+
+interface SeedTopic {
+  /** Search, in English. */
+  query: string;
+  /** The English title has to name the product itself. */
+  is: (title: string) => boolean;
+}
+
+const names = (all: RegExp[], none?: RegExp) => (title: string) => all.every((re) => re.test(title)) && !none?.test(title);
+/** A heated garment has a power source; a "self-heating" one is only warm cloth. */
+const POWERED = /electric|battery|recharg|\busb\b|\d ?v\b/i;
+/** Parts and add-ons sold for a product, which a search for the product also returns. */
+const PART = /replacement|\bspare\b|\brepair|\bparts?\b|sticker|\bdecal|\bskins?\b|\bcase (for|cover)\b|\bcases\b|(protective|silicone|carrying|storage|hard|travel|eva) (case|cover|bag|box|pouch)|(?<!wind |windproof |privacy )\bcovers?\b|ear ?(tips?|pads?|hooks? for|muffs?|cushions?)\b|keycaps?|\bpuller\b|screen protector|remote control for|lens cap|dust plug|\bdiy kit\b|\btesla\b/i;
+
+export const SEED_TOPICS: Record<SeedGroup, SeedTopic[]> = {
+  electronics: [
+    { query: 'bluetooth earbuds', is: names([/\bearbuds?\b|\bear(phone|piece)s?\b/i]) },
+    { query: 'noise cancelling headphones', is: names([/\bheadphones?\b|\bheadsets?\b/i]) },
+    { query: 'wireless lavalier microphone', is: names([/\bmicrophones?\b/i]) },
+    { query: 'mini projector', is: names([/\bprojectors?\b/i, /android|\bwifi|bluetooth|\d{3,4}p\b|\b[48]k\b|lumen|\d ?ansi\b/i], /star projector|night light|\bcable\b|adapter/i) },
+    { query: 'ai voice chat robot', is: names([/\brobot/i, /\bai\b|voice|chat/i], REPORTED_PRIVACY) },
+    { query: 'photo studio softbox light', is: names([/softbox|ring light|fill light|studio light/i], /(light|lighting|tripod) stand|boom arm|sandbag|\bdiffuser\b/i) },
+    { query: 'phone tripod', is: names([/\btripods?\b|selfie stick/i], /adapter|carabiner|light stand|\bclamp\b/i) },
+    { query: 'digital camera', is: names([/\bdigital camera\b|camcorder/i], /\bdash|\bdvr\b|cleaning|battery for|charger for/i) },
+  ],
+  computer: [
+    { query: 'large mouse pad desk mat', is: names([/mouse ?pads?\b|desk (mat|pad)/i]) },
+    { query: 'monitor arm desk mount', is: names([/monitor/i, /\barm\b|mount|stand|bracket/i], /baby monitor/i) },
+    { query: 'laptop stand', is: names([/laptop|notebook/i, /\bstand\b|holder|riser/i]) },
+    { query: 'desk cable organizer', is: names([/\bcables?\b|\bcords?\b|\bwires?\b/i, /organi[sz]er|management|winder|\bclips?\b/i]) },
+    { query: 'mechanical keyboard', is: names([/\bkeyboards?\b/i], /\bswitches\b|\bcables?\b|key(chain|ring)|stabilizer|lubricant|wrist rest/i) },
+    { query: 'webcam', is: names([/\bweb ?cam(era)?\b/i, /\d{3,4}p\b|\b[248]k\b|auto ?focus/i]) },
+    { query: 'usb c hub', is: names([/\bhub\b|dock(ing)? station/i, /usb|type[- ]?c/i]) },
+    { query: 'esp32 development board', is: names([/\besp32|\barduino\b/i]) },
+  ],
+  heated: [
+    { query: 'heated vest', is: (t) => matchesWinterKind('heated-vests', t) },
+    { query: 'heated jacket', is: (t) => matchesWinterKind('heated-vests', t) },
+    { query: 'heated gloves', is: names([/\bheat(ed|ing)\b/i, /\bgloves?\b|\bmittens?\b/i, POWERED], /oven|massag|battery for/i) },
+    { query: 'heated socks', is: names([/\bheat(ed|ing)\b/i, /\bsocks?\b/i, POWERED], /insole|\bpad\b|\bmat\b|battery for/i) },
+  ],
+};
+export const SEED_GROUPS = Object.keys(SEED_TOPICS) as SeedGroup[];
+
+/**
+ * The listings a group adds next. `found` holds one search result per topic, in
+ * the order of SEED_TOPICS. Topics take turns, best selling first within each,
+ * so cheap high-volume types cannot fill the day.
+ */
+export function chooseGroupSeeds<T extends { id: string; title: string; volume: number; rating: number }>(
+  group: SeedGroup,
+  found: T[][],
+  held: ReadonlySet<string>,
+  max = GROUP_SEEDS_PER_REGION
+): T[] {
+  const queues = SEED_TOPICS[group].map((topic, i) =>
+    (found[i] ?? []).filter((p) => topic.is(p.title) && !PART.test(p.title) && hasSalesRecord(p))
+  );
+  // Reposts are dropped before the held check, so the copy of a held listing is not new either.
+  const unique = new Set(dedupeListings(queues.flat()).map((p) => p.id));
+  const turns = queues.map((q) => q.filter((p) => unique.has(p.id) && !held.has(p.id)).sort((a, b) => b.volume - a.volume));
+  const out = new Map<string, T>();
+  for (let i = 0; i < Math.max(0, ...turns.map((q) => q.length)); i++) {
+    for (const q of turns) if (q[i] && out.size < max) out.set(q[i].id, q[i]);
+  }
+  return [...out.values()];
 }
 
 /**
