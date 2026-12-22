@@ -246,7 +246,7 @@ export default function ProductCard({
           </div>
         )}
 
-        {/* IL landed-cost chip: duty-free under $75 vs +18% VAT, est. total */}
+        {/* IL landed-cost chip: duty-free up to $75 vs +18% VAT, est. total */}
         {region === 'il' && price > 0 && (
           <LandedCostBadge
             variant="chip"

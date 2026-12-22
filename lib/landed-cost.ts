@@ -3,8 +3,8 @@
  * card and guide reads the rules from here, so a rule change is one edit.
  *
  * As modeled:
- *  - goods under $75                -> no VAT, no customs
- *  - $75 up to $500                 -> VAT on goods + shipping, no customs
+ *  - goods up to $75 (inclusive)    -> no VAT, no customs
+ *  - above $75 up to $500           -> VAT on goods + shipping, no customs
  *  - $500 and above                 -> VAT, and some goods also owe customs or
  *                                      purchase tax (not modeled: it depends on
  *                                      the product's customs classification)
@@ -14,7 +14,7 @@
  */
 
 /** When the rules below were last read against IL_IMPORT_SOURCES. */
-export const IL_IMPORT_RULES_CHECKED = '2026-11-21';
+export const IL_IMPORT_RULES_CHECKED = '2026-12-22';
 
 export const TAX_AUTHORITY_CALC_URL =
   'https://shaarolami-query.customs.mof.gov.il/CustomspilotWeb/he/PersonalImportTax/Home/Calc';
@@ -86,7 +86,9 @@ function ilsPerUnit(currency: string, usdIls: number): number | null {
 
 function assess(priceIls: number, shippingIls: number, usdIls: number): LandedCostEstimate {
   const usdPrice = priceIls / usdIls;
-  const dutyFree = usdPrice < DUTY_FREE_THRESHOLD_USD;
+  // Up to $75 is exempt (gov.il: "up to $75 – is completely tax exempt"). The
+  // small margin keeps a shekel price that converts back to exactly $75 exempt.
+  const dutyFree = usdPrice <= DUTY_FREE_THRESHOLD_USD + 1e-9;
   const vatIls = dutyFree ? 0 : IL_VAT_RATE * (priceIls + shippingIls);
   return { usdPrice, priceIls, shippingIls, dutyFree, vatIls, totalIls: priceIls + shippingIls + vatIls };
 }

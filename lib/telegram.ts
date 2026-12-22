@@ -37,7 +37,7 @@ const COPY: Record<string, {
     stars: (s, n) => `${s} מתוך 5, לפי ${n} דירוגים`,
     tags: { surging: 'נמכר_עכשיו', price_drop: 'ירידת_מחיר', bestseller: 'רב_מכר' },
     share: '↗️ לשלוח לחבר',
-    dutyFree: 'מתחת ל-$75, בלי מע״מ ומכס',
+    dutyFree: 'עד $75, בלי מע״מ ומכס',
     buy: '🛒 לקנייה באליאקספרס',
     see: '📊 מחיר וביקורות בשופלי',
   },

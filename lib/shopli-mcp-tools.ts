@@ -164,7 +164,7 @@ const BASE_MCP_TOOLS: McpTool[] = [
   {
     name: 'israel_import_tax',
     title: 'Israel import tax on an online order',
-    description: `What an order from abroad (AliExpress, Temu, Shein, Amazon) costs once it reaches Israel. Orders under $${DUTY_FREE_THRESHOLD_USD} are exempt; above it, ${Math.round(IL_VAT_RATE * 100)}% VAT on price plus shipping. Rules last checked ${IL_IMPORT_RULES_CHECKED}.`,
+    description: `What an order from abroad (AliExpress, Temu, Shein, Amazon) costs once it reaches Israel. Orders of up to $${DUTY_FREE_THRESHOLD_USD} are exempt; above it, ${Math.round(IL_VAT_RATE * 100)}% VAT on price plus shipping. Rules last checked ${IL_IMPORT_RULES_CHECKED}.`,
     inputSchema: {
       type: 'object',
       properties: {

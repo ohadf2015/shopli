@@ -63,11 +63,23 @@ test('75.01 USD (free shipping) crosses the threshold: 18% VAT on goods', () => 
   assert.ok(Math.abs(est.totalIls - priceIls * (1 + IL_VAT_RATE)) < 1e-9);
 });
 
-test('exactly 75.00 USD is NOT under the threshold (boundary is strict)', () => {
+test('exactly 75.00 USD is exempt: the exemption covers goods up to $75', () => {
   const est = estimateLandedCost({ price: 75, currency: 'USD', freeShipping: true });
   assert.ok(est);
-  assert.equal(est.dutyFree, false);
-  assert.ok(est.vatIls > 0);
+  assert.equal(est.dutyFree, true);
+  assert.equal(est.vatIls, 0);
+  assert.ok(Math.abs(est.totalIls - 75 * USD_TO_ILS_RATE) < 1e-9);
+});
+
+test('exactly 75.00 USD entered in shekels is exempt too', () => {
+  for (const rate of [3.3, 3.326, 3.4, 3.6, 3.75]) {
+    const usdIls = customsRate(rate);
+    const est = estimateLandedCost({ price: 75 * usdIls, currency: 'ILS', freeShipping: true }, usdIls);
+    assert.ok(est);
+    assert.equal(est.dutyFree, true, `rate ${rate}`);
+  }
+  const over = estimateLandedCost({ price: 75.01 * USD_TO_ILS_RATE, currency: 'ILS', freeShipping: true });
+  assert.equal(over!.dutyFree, false);
 });
 
 test('ILS input converts back to USD for the threshold check', () => {
@@ -162,7 +174,7 @@ test('kit rollup: each SKU under $75 but the sum is not (the whole point)', () =
   assert.ok(kit.vatIls > 0);
 });
 
-test('kit rollup: 37.49+37.49 USD is duty-free; 37.50+37.50 is not', () => {
+test('kit rollup: 37.50+37.50 USD is exactly $75 and duty-free; 37.50+37.51 is not', () => {
   const under = estimateKitLandedCost([
     { price: 37.49, currency: 'USD', freeShipping: true },
     { price: 37.49, currency: 'USD', freeShipping: true },
@@ -171,9 +183,14 @@ test('kit rollup: 37.49+37.49 USD is duty-free; 37.50+37.50 is not', () => {
     { price: 37.50, currency: 'USD', freeShipping: true },
     { price: 37.50, currency: 'USD', freeShipping: true },
   ]);
-  assert.ok(under && over);
+  const overByCent = estimateKitLandedCost([
+    { price: 37.50, currency: 'USD', freeShipping: true },
+    { price: 37.51, currency: 'USD', freeShipping: true },
+  ]);
+  assert.ok(under && over && overByCent);
   assert.equal(under.dutyFree, true);
-  assert.equal(over.dutyFree, false);
+  assert.equal(over.dutyFree, true);
+  assert.equal(overByCent.dutyFree, false);
 });
 
 test('kit rollup: mixed USD + ILS convert before summing', () => {
