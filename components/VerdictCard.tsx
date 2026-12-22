@@ -1,6 +1,7 @@
 import type { DropProof, Verdict } from '../lib/verdict';
 import { verdictLabel, verdictReason } from '../lib/verdict';
-import { numberLocale, PDP_COPY, type PageLang } from '../lib/pdp-copy';
+import { PDP_COPY } from '../lib/pdp-copy';
+import { numberLocale, type PageLang } from '../lib/page-format';
 
 /**
  * The answer to "is this a good buy?", at the top of every product page,
@@ -73,8 +74,8 @@ export default function VerdictCard({
       className="relative mb-5 rounded-lg bg-white p-4 sm:p-5 flex flex-col gap-3"
       style={{ borderTop: '2px dashed var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)', color: '#141414' }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="price-mono m-0 text-xs tracking-[0.12em] uppercase" style={{ color: '#5C554C' }}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="price-mono m-0 text-xs tracking-[0.12em] uppercase flex-[1_1_5.6rem]" style={{ color: '#5C554C' }}>
           {c.heading}
           {verdict.spanDays ? ` · ${c.days(verdict.spanDays)}` : ''}
         </p>

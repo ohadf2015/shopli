@@ -194,24 +194,24 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
   },
   de: {
     consentDeals: 'Wir schicken Ihnen neue Angebote und Preissenkungen per E-Mail, und Sie können sich mit einem Klick abmelden.',
-    consentAlerts: 'Wir schicken Ihnen eine E-Mail, wenn der Preis Ihrer gespeicherten Artikel sinkt, und Sie können sich mit einem Klick abmelden.',
+    consentAlerts: 'Wir schicken dir eine E-Mail, wenn der Preis deiner gespeicherten Artikel sinkt, und du kannst dich mit einem Klick abmelden.',
     form: {
       heading: 'Benachrichtigung bei neuen Angeboten',
       sub: 'Eine kurze E-Mail, wenn eine neue Kollektion erscheint oder ein Preis deutlich fällt.',
-      placeholder: 'ihre@email.de',
+      placeholder: 'deine@email.de',
       button: 'Benachrichtigen',
-      done: 'Fast geschafft. Bitte bestätigen Sie Ihre Adresse in der E-Mail, die wir gerade geschickt haben.',
-      error: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
-      notSent: 'Gespeichert. Die Bestätigungs-E-Mail konnte nicht verschickt werden, bitte versuchen Sie es später noch einmal.',
+      done: 'Fast geschafft. Bitte bestätige deine Adresse in der E-Mail, die wir gerade geschickt haben.',
+      error: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
+      notSent: 'Gespeichert. Die Bestätigungs-E-Mail konnte nicht verschickt werden, bitte versuche es später noch einmal.',
       already: 'Diese Adresse ist bereits angemeldet.',
-      alertSaved: 'Gespeichert. Wir schreiben Ihnen, wenn der Preis sinkt.',
+      alertSaved: 'Gespeichert. Wir schreiben dir, wenn der Preis sinkt.',
     },
     alert: {
       heading: "Heute nicht kaufen?",
-      body: "Wählen Sie Ihren Wunschpreis. Wir prüfen den Preis jeden Tag und schreiben Ihnen, sobald er erreicht ist.",
-      target: "Ihr Preis",
+      body: "Wähle deinen Wunschpreis. Wir prüfen den Preis jeden Tag und schreiben dir, sobald er erreicht ist.",
+      target: "Dein Preis",
       off: (pct) => `${pct} % weniger`,
-      tooHigh: "Wählen Sie einen Preis unter dem heutigen von {price}.",
+      tooHigh: "Wähle einen Preis unter dem heutigen von {price}.",
       button: "Benachrichtigen",
       label: "E-Mail für den Preisalarm",
       link: "Benachrichtigen, wenn der Preis fällt",
@@ -507,11 +507,16 @@ export function signupMessage(copy: MailCopy, confirmation: Confirmation, scope:
   return copy.form.done;
 }
 
+/** Alert consents worded differently before; a page opened back then still sends them. */
+export const EARLIER_ALERT_CONSENTS: unknown[] = [
+  'Wir schicken Ihnen eine E-Mail, wenn der Preis Ihrer gespeicherten Artikel sinkt, und Sie können sich mit einem Klick abmelden.',
+];
+
 /** Which consent a sentence grants, or null when it is not one the site shows. */
 export function consentScope(text: unknown): 'deals' | 'alerts' | null {
   for (const c of Object.values(MAIL_COPY)) {
     if (text === c.consentDeals) return 'deals';
     if (text === c.consentAlerts) return 'alerts';
   }
-  return null;
+  return EARLIER_ALERT_CONSENTS.includes(text) ? 'alerts' : null;
 }

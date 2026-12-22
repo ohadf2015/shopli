@@ -1,4 +1,4 @@
-import type { PageLang } from './pdp-copy';
+import { plural, type PageLang } from './page-format';
 
 /** The description, specification and question texts of a product page, in every page language. */
 export interface PdpBodyCopy {
@@ -87,7 +87,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
         `${title} à ${price}, ${free ? 'livraison gratuite' : 'hors frais de livraison éventuels'}${category ? ` (${category})` : ''}.`,
       soldBy: (shop) => `Vendu par ${shop}.`,
       rated: (pct) => `${pct} % des acheteurs lui donnent un avis positif.`,
-      orders: (n, count) => (count === 1 ? `Plus de ${n} commande à ce jour.` : `Plus de ${n} commandes à ce jour.`),
+      orders: (n, count) => plural('fr', count, `Plus de ${n} commande à ce jour.`, `Plus de ${n} commandes à ce jour.`),
       closing:
         'L’achat se fait sur AliExpress, avec sa protection acheteur. Le délai de livraison dépend de votre adresse et du mode d’envoi choisi au paiement. Shopli compare le prix à son historique pour que vous sachiez si c’est une vraie bonne affaire.',
     },
@@ -100,7 +100,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
     free: 'Gratuite',
     atCheckout: 'Indiquée au paiement sur AliExpress',
     sold: 'Ventes',
-    units: (n, count) => (count === 1 ? `${n}+ unité` : `${n}+ unités`),
+    units: (n, count) => plural('fr', count, `${n}+ unité`, `${n}+ unités`),
     faq: {
       shipping: 'Combien coûte la livraison ?',
       shippingFree: 'La livraison de cet article est gratuite sur AliExpress.',
@@ -119,7 +119,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
         `${title} für ${price}, ${free ? 'Versand kostenlos' : 'eventuelle Versandkosten nicht eingerechnet'}${category ? ` (${category})` : ''}.`,
       soldBy: (shop) => `Verkauft von ${shop}.`,
       rated: (pct) => `${pct} % der Käufer bewerten es positiv.`,
-      orders: (n, count) => (count === 1 ? `Bisher mehr als ${n} Bestellung.` : `Bisher mehr als ${n} Bestellungen.`),
+      orders: (n, count) => plural('de', count, `Bisher mehr als ${n} Bestellung.`, `Bisher mehr als ${n} Bestellungen.`),
       closing:
         'Gekauft wird bei AliExpress, mit dem Käuferschutz von AliExpress. Die Lieferzeit hängt vom Zielort und von der Versandart ab, die du an der Kasse wählst. Shopli vergleicht den Preis mit seinem bisherigen Verlauf, damit du siehst, ob das Angebot wirklich gut ist.',
     },
@@ -151,7 +151,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
         `${title} por ${price}, ${free ? 'con envío gratis' : 'sin contar el envío, si lo hay'}${category ? ` (${category})` : ''}.`,
       soldBy: (shop) => `Lo vende ${shop}.`,
       rated: (pct) => `El ${pct} % de los compradores lo valora de forma positiva.`,
-      orders: (n, count) => (count === 1 ? `Más de ${n} pedido hasta ahora.` : `Más de ${n} pedidos hasta ahora.`),
+      orders: (n, count) => plural('es', count, `Más de ${n} pedido hasta ahora.`, `Más de ${n} pedidos hasta ahora.`),
       closing:
         'La compra se hace en AliExpress, con su protección al comprador. El plazo de entrega depende del destino y del tipo de envío que elijas al pagar. Shopli compara el precio con su historial para que sepas si es una buena oferta de verdad.',
     },
@@ -164,7 +164,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
     free: 'Gratis',
     atCheckout: 'Se indica al pagar en AliExpress',
     sold: 'Vendidos',
-    units: (n, count) => (count === 1 ? `${n}+ unidad` : `${n}+ unidades`),
+    units: (n, count) => plural('es', count, `${n}+ unidad`, `${n}+ unidades`),
     faq: {
       shipping: '¿Cuánto cuesta el envío?',
       shippingFree: 'El envío de este artículo es gratis en AliExpress.',
@@ -183,7 +183,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
         `${title} a ${price}, ${free ? 'con spedizione gratuita' : 'escluse eventuali spese di spedizione'}${category ? ` (${category})` : ''}.`,
       soldBy: (shop) => `Venduto da ${shop}.`,
       rated: (pct) => `Il ${pct}% degli acquirenti lo valuta positivamente.`,
-      orders: (n, count) => (count === 1 ? `Più di ${n} ordine finora.` : `Più di ${n} ordini finora.`),
+      orders: (n, count) => plural('it', count, `Più di ${n} ordine finora.`, `Più di ${n} ordini finora.`),
       closing:
         'L’acquisto si completa su AliExpress, con la sua protezione acquirenti. I tempi di consegna dipendono dalla destinazione e dal tipo di spedizione che scegli al pagamento. Shopli confronta il prezzo con il suo storico, così sai se è davvero un buon affare.',
     },
@@ -196,7 +196,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
     free: 'Gratuita',
     atCheckout: 'Indicata al pagamento su AliExpress',
     sold: 'Venduti',
-    units: (n) => `${n}+ pezzi`,
+    units: (n, count) => plural('it', count, `${n}+ pezzo`, `${n}+ pezzi`),
     faq: {
       shipping: 'Quanto costa la spedizione?',
       shippingFree: 'Per questo articolo la spedizione è gratuita su AliExpress.',
@@ -217,7 +217,7 @@ export const PDP_BODY_COPY: { [L in PageLang]: L extends 'en' | 'he' ? Omit<PdpB
       rated: (pct) => `Положительных оценок от покупателей: ${pct}%.`,
       orders: (n) => `Всего заказов: больше ${n}.`,
       closing:
-        'Покупка оформляется на AliExpress и защищена его программой защиты покупателей. Срок доставки зависит от адреса и способа доставки, который вы выберете при оформлении. Shopli сравнивает цену с её историей, чтобы было видно, действительно ли это выгодно.',
+        'Покупка оформляется на AliExpress, под защитой покупателя AliExpress. Срок доставки зависит от адреса и способа доставки, который вы выберете при оформлении. Shopli сравнивает цену с её историей, чтобы было видно, действительно ли это выгодно.',
     },
     price: 'Цена',
     listPrice: 'Цена продавца по прейскуранту',

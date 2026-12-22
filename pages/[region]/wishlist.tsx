@@ -5,6 +5,7 @@ import Header from '../../components/Header';
 import Icon from '../../components/icons';
 import SeoHead from '../../components/SeoHead';
 import { getRegion, RegionCode, type RegionConfig } from '../../lib/regions';
+import { plural, shortCount, type PageLang } from '../../lib/page-format';
 import { kitUi } from '../../lib/mood-i18n/ui';
 import { useWishlist, WishlistItem } from '../../lib/useWishlist';
 import { productImage } from '../../lib/img';
@@ -18,6 +19,7 @@ import { useSavedPrices } from '../../lib/useSavedPrices';
 
 interface WishlistCopy {
   title: string;
+  description: string;
   count: (n: number) => string;
   none: string;
   empty: string;
@@ -31,6 +33,7 @@ interface WishlistCopy {
 const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
   en: {
     title: 'My Wishlist',
+    description: 'Saved products you love — your wishlist awaits.',
     count: (n) => `You have ${n} saved ${n === 1 ? 'product' : 'products'}`,
     none: "You haven't saved any products yet",
     empty: 'Your wishlist is empty',
@@ -42,6 +45,7 @@ const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
   },
   he: {
     title: 'המועדפים שלי',
+    description: 'שמרתם מוצרים שאהבתם? המועדפים שלכם מחכים לכם כאן.',
     count: (n) => `יש לך ${n} מוצרים שמורים`,
     none: 'עדיין לא שמרתם מוצרים',
     empty: 'המועדפים שלך ריקים',
@@ -53,7 +57,8 @@ const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
   },
   fr: {
     title: 'Mes favoris',
-    count: (n) => (n === 1 ? 'Vous avez 1 produit enregistré' : `Vous avez ${n} produits enregistrés`),
+    description: 'Les produits que vous avez enregistrés, avec leur prix du moment.',
+    count: (n) => plural('fr', n, `Vous avez ${n} produit enregistré`, `Vous avez ${n} produits enregistrés`),
     none: 'Vous n’avez encore rien enregistré',
     empty: 'Votre liste est vide',
     emptyHint: 'Touchez le cœur sur un produit qui vous plaît pour le retrouver ici.',
@@ -64,7 +69,8 @@ const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
   },
   de: {
     title: 'Meine Wunschliste',
-    count: (n) => (n === 1 ? 'Du hast 1 Produkt gemerkt' : `Du hast ${n} Produkte gemerkt`),
+    description: 'Deine gemerkten Produkte mit dem aktuellen Preis.',
+    count: (n) => plural('de', n, `Du hast ${n} Produkt gemerkt`, `Du hast ${n} Produkte gemerkt`),
     none: 'Du hast noch nichts gemerkt',
     empty: 'Deine Wunschliste ist leer',
     emptyHint: 'Tippe bei einem Produkt auf das Herz, dann findest du es hier wieder.',
@@ -75,7 +81,8 @@ const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
   },
   es: {
     title: 'Mis favoritos',
-    count: (n) => (n === 1 ? 'Tienes 1 producto guardado' : `Tienes ${n} productos guardados`),
+    description: 'Los productos que has guardado, con su precio actual.',
+    count: (n) => plural('es', n, `Tienes ${n} producto guardado`, `Tienes ${n} productos guardados`),
     none: 'Todavía no has guardado nada',
     empty: 'Tu lista está vacía',
     emptyHint: 'Toca el corazón de un producto que te guste y lo tendrás aquí.',
@@ -86,7 +93,8 @@ const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
   },
   it: {
     title: 'I miei preferiti',
-    count: (n) => (n === 1 ? 'Hai 1 prodotto salvato' : `Hai ${n} prodotti salvati`),
+    description: 'I prodotti che hai salvato, con il prezzo attuale.',
+    count: (n) => plural('it', n, `Hai ${n} prodotto salvato`, `Hai ${n} prodotti salvati`),
     none: 'Non hai ancora salvato niente',
     empty: 'La tua lista è vuota',
     emptyHint: 'Tocca il cuore su un prodotto che ti piace e lo ritrovi qui.',
@@ -97,6 +105,7 @@ const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
   },
   ru: {
     title: 'Моё избранное',
+    description: 'Сохранённые товары и их текущая цена.',
     count: (n) => `Сохранено товаров: ${n}`,
     none: 'Вы пока ничего не сохранили',
     empty: 'В избранном пусто',
@@ -133,7 +142,7 @@ function WishlistItemCard({
   opened: boolean;
   onOpen: (id: string) => void;
   move: PriceMove | null;
-  lang: string;
+  lang: PageLang;
   currency: string;
 }) {
   const day = (t: number) => new Date(t).toLocaleDateString(lang === 'he' ? 'he-IL' : lang === 'en' ? 'en-GB' : lang, { day: 'numeric', month: 'long' });
@@ -219,7 +228,7 @@ function WishlistItemCard({
           )}
           {(item.volume || 0) > 0 && (
             <span className="text-[0.6rem] sm:text-[0.65rem]">
-              {kitUi(lang).sold(item.volume > 999 ? `${(item.volume / 1000).toFixed(1)}k` : String(item.volume))}
+              {kitUi(lang).sold(shortCount(item.volume, lang))}
             </span>
           )}
         </div>
@@ -314,8 +323,8 @@ export default function WishlistPage() {
       <SeoHead
         region={region as RegionCode}
         path="/wishlist"
-        title={rtl ? 'המועדפים שלי | Shopli' : 'My Wishlist | Shopli'}
-        description={rtl ? 'שמרתם מוצרים שאהבתם? המועדפים שלכם מחכים לכם כאן.' : 'Saved products you love — your wishlist awaits.'}
+        title={`${t.title} | Shopli`}
+        description={t.description}
         noindex
       />
       <Header currentRegion={region as RegionCode} dir={config.direction} />

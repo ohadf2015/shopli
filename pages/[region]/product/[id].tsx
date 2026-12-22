@@ -19,7 +19,8 @@ import OtherStoreLine from '../../../components/OtherStoreLine';
 import { findOtherStoreOffer, type OtherStoreOffer } from '../../../lib/store-offers';
 import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
-import { numberLocale, PDP_COPY } from '../../../lib/pdp-copy';
+import { PDP_COPY } from '../../../lib/pdp-copy';
+import { numberLocale, plural } from '../../../lib/page-format';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory, recordVisitPrice } from '../../../lib/trend-velocity';
 import { PRICE_FOR } from '../../../lib/visitor-region';
@@ -173,7 +174,7 @@ export default function ProductPage({
   const locale = lang === 'he' ? 'he-IL' : lang;
   const trust = [
     product.rating > 0 ? `${Math.round(product.rating)}${copy.positive}` : '',
-    product.volume > 0 ? `${product.volume.toLocaleString(locale)}${copy.orders}` : '',
+    product.volume > 0 ? `${product.volume.toLocaleString(locale)}${plural(lang, product.volume, copy.oneOrder ?? copy.orders, copy.orders)}` : '',
     copy.protection,
     verdict.kind !== 'new' && verdict.spanDays > 0 ? copy.tracked(verdict.spanDays) : '',
   ].filter(Boolean);
