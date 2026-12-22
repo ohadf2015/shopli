@@ -49,7 +49,7 @@ export function chooseSeeds<T extends { id: string; title: string; volume: numbe
  * Group seeds: more of the product types assistants send people to, beyond hair.
  * Only for the two regions where newly stocked pages were picked up.
  */
-export type SeedGroup = 'electronics' | 'computer' | 'heated';
+export type SeedGroup = 'electronics' | 'computer' | 'heated' | 'grooming' | 'lights' | 'kitchen';
 export const GROUP_REGIONS: RegionCode[] = ['eu', 'us'];
 /** New listings per group, region and day. */
 export const GROUP_SEEDS_PER_REGION = 20;
@@ -93,6 +93,25 @@ export const SEED_TOPICS: Record<SeedGroup, SeedTopic[]> = {
     { query: 'heated jacket', is: (t) => matchesWinterKind('heated-vests', t) },
     { query: 'heated gloves', is: names([/\bheat(ed|ing)\b/i, /\bgloves?\b|\bmittens?\b/i, POWERED], /oven|massag|battery for/i) },
     { query: 'heated socks', is: names([/\bheat(ed|ing)\b/i, /\bsocks?\b/i, POWERED], /insole|\bpad\b|\bmat\b|battery for/i) },
+  ],
+  grooming: [
+    { query: 'electric hair clipper', is: names([/\bhair (clippers?|trimmers?)\b/i, /electric|cordless|recharg|\busb\b/i], /eyebrow|\brazor|\bnose\b|\bpets?\b|\bdogs?\b|\bcats?\b|guide comb|\boil\b/i) },
+    { query: 'electric nail drill machine', is: names([/\bnail (drills?|grinder|sander|polisher)\b/i, /electric|recharg|cordless|\d ?rpm\b|machine/i], /dust collector|\bvacuum\b|\bpets?\b|\bdogs?\b|^\d+ ?pcs? (?:.* )?bits?\b/i) },
+    { query: 'eyelash extension', is: names([/\b(eye)?lash(es)? extensions?\b/i], /glue|adhesive|\bbond\b|remover|tweezers?|practice|mannequin|\bpatch(es)?\b|\bbrush|sealant|\bplugs?\b/i) },
+    { query: 'makeup brush set', is: names([/\bmake ?up brush(es)?\b/i, /\bset\b|\d ?pcs\b/i], /cleaner|cleaning|holder|organi[sz]er|\bbag\b|drying/i) },
+  ],
+  lights: [
+    { query: 'led strip lights', is: names([/\bled\b/i, /\bstrip\b/i], /connector|power supply|\bchannel\b|\bprofile\b|\bclips?\b|\bwire\b|\bcars?\b/i) },
+    { query: 'curtain string lights', is: names([/\b(curtain|string|fairy) lights?\b/i], /\bhooks?\b|\bclips?\b|power supply|extension/i) },
+    { query: 'galaxy star projector', is: names([/\bgalaxy\b|\bstars?\b/i, /\bprojector\b/i], /\bcars?\b|\bfilm\b|\bdiscs?\b/i) },
+    { query: 'tuya smart plug', is: names([/\bsmart (life app )?(plug|socket)\b/i], /thermostat|\bswitch\b|power strip/i) },
+    { query: 'tuya temperature humidity sensor', is: names([/\bhumidity\b/i, /tuya|zigbee|wi-?fi/i], /smoke|\bgas\b|thermostat|\bsoil\b/i) },
+  ],
+  kitchen: [
+    { query: 'coffee grinder', is: names([/\bcoffee\b/i, /\bgrinder\b/i], /\bbrush\b|dosing|\bcup\b|\bburrs? for\b|cleaning/i) },
+    { query: 'cordless vacuum cleaner', is: names([/\bvacuum cleaner\b/i, /cordless|wireless|handheld|robot/i], /\bfilters?\b|\bhose\b|\bnail\b|roller brush|\bbags?\b|\bbattery for\b/i) },
+    { query: 'cutting board', is: names([/\b(cutting|chopping) boards?\b/i], /\brack\b|holder|\bstand\b|\boil\b|\bscraper\b|\btable\b/i) },
+    { query: 'manual food chopper', is: names([/\bchopper\b|\bmincer\b|vegetable (cutter|slicer)/i], /\bblades? for\b|meat shredder/i) },
   ],
 };
 export const SEED_GROUPS = Object.keys(SEED_TOPICS) as SeedGroup[];

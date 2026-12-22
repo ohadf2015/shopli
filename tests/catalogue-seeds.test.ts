@@ -140,6 +140,54 @@ const GROUP_TITLES: Record<SeedGroup, { yes: string[]; no: string[] }> = {
       '1-8PCS Heated Gloves Battery 7.4V 3000mah Lithium Polymer Battery for Heated Socks',
     ],
   },
+  grooming: {
+    yes: [
+      'Vintage T9 Hair Clipper Cordless Electric Hair Trimmer USB Fast Charging Portable',
+      'Kemei KM-2299 Professional Hair Clipper 1200mAh Electric Cordless',
+      '6 In 1 Electric Nail Drill Set Portable Nail Grooming Tool Includes Drill Bits',
+      'HTMCK Portable Nail Drill Machine 45000RPM Low Noise Rechargeable Nail Sander',
+      'NAGARAKU 16Rows Classic Individual Eyelash Extension Lashes Matte Black Professional',
+      'Makeup Brush Set Soft Fluffy Professiona Cosmetic Foundation Powder Eyeshadow',
+    ],
+    no: [
+      '5/10/30/40Pcs Brow Razor and Face Razor for Women and Men, Eyebrow Hair Trimmer',
+      'Mini Nail Dust Collector Extractor Fan For Manicure Machine Powerful Nail Vacuum',
+      '720/200pcs Eyelash Extension Kit Fluffy Eyelash Extension Kit with Lash Bond and Remover',
+      '20Pcs Eyelash Glue Bottle Plug Adhesive Cup',
+      '1pcs Ceramic Milling Cutter Nail Drill Bits Electric Manicure Drills Pedicure',
+      '4/5Pcs Set Hair Brush Set Hairdressing Spray Bottle Hair Folding V Type Hair Straightener',
+    ],
+  },
+  lights: {
+    yes: [
+      'Led Strip Lights with 44 Key Remote Control 1m 5m 10m 20m RGB Tape Led Wall Room',
+      'LED Curtain String Lights 8 Modes USB Plug Party Lights with Remote Control Fairy',
+      'Star Projector Aurora, 7 Color Modes Mini LED USB Dreamy Night Light for Bedroom',
+      'tuya Zigbee Smart Plug 20A EU Smart Socket With Power Monitoring Timing Function',
+      'WiFi Tuya Temperature Humidity Sensor, Smart Home Hygrometer Thermometer',
+    ],
+    no: [
+      'Mini LED Car Roof Star Night Light Projector Atmosphere Galaxy Lamp USB Decorative',
+      'Tuya Smart WiFi Smoke Sensor Fire Protection Smoke Detector 85dB Sound Security',
+      'Tuya WIFI Digital Thermostat Socket 16A Outlet Plug Remote Temperature Controller',
+      'US WiFi Smart Wall Switch Touch Sensor LED Light Switches RF433 1/2/3/4 Gang',
+    ],
+  },
+  kitchen: {
+    yes: [
+      'TIMEMORE C5 PRO Espresso Manual Coffee Grinder Hand Grinder Adjustable Steel Core',
+      'Laresar V7 PRO 600W 65000PA Cordless Vacuum Cleaner Handheld Home Appliance',
+      'Stainless Steel 3pcs Cutting Boards - BPA-Free Dishwasher Safe Non-Slip Kitchen',
+      '500/900ML Manual Meat Mincer Garlic Chopper Rotate Garlic Press Crusher Vegetable',
+    ],
+    no: [
+      'Stainless Steel Household Pot Lid Rack, Cutting Board Rack, Kitchen Cutting Board',
+      'Mini Nail Dust Collector Extractor Fan For Manicure Machine Powerful Nail Vacuum',
+      '1pc Meat Chopper, Meat Shredder, Heat Resistant Suitable For Hamburger Meat',
+      '58mm Coffee Grinder Dosing Cup Powder Feeder',
+      'Natural bamboo and wood semi unit table board camping IGT table unit board chopping board',
+    ],
+  },
 };
 
 test('each seed group keeps its own products and drops parts, look-alikes and the reported robot', () => {
