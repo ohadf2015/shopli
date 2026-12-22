@@ -54,7 +54,7 @@ test('parts, boards, accessories and other pens are not offered as the closest p
     '3D printed shell Case For Xiaozhi AI charging Robot Body Case',
     'ESPHome Assistant Compatible XiaoZhi AI Voice Chat Robot Ball ESP32-S3 1.28 inch LCD N16R8 Development Board Wifi Clock DeepSeek',
     'Fuzozo AI Robot Charging Station Magnetic Charging Emotional Soft Figurine Companion Interaction Smart Robot AI Chat Robots Gift',
-    'USB Charger for Eilik AI Desktop Companion Robot Emotional Pet',
+    'USB Charger for AI Desktop Companion Robot Emotional Pet',
     'Magnetic Charging Cable for AI Desktop Companion Robot Emotional Pet',
     'Cute Hat for AI Desktop Companion Robot Emotional Pet',
     'Mini Glasses for AI Desktop Companion Robot Emotional Pet',

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { getProductsByIds } from '../lib/aliexpress';
 import handler from '../pages/api/products/by-ids';
 
 const ask = async (id: string, region = 'uk') => {
@@ -49,22 +50,6 @@ test('sixty visitors of one product share a call that never answers, and it is c
   });
 });
 
-test('checks of sixty products queue for a slot no longer than three seconds, and leave the slots free', { timeout: 20_000 }, async () => {
-  const ids = Array.from({ length: 60 }, (_, i) => String(1005000000000100 + i));
-  await withAliExpress(() => null, async (seen) => {
-    const from = Date.now();
-    const answers = await Promise.all(ids.map((id) => ask(id)));
-    const took = Date.now() - from;
-    assert.ok(took < 3600, `${took} ms`);
-    assert.ok(answers.every((a) => !a.body.success));
-    assert.equal(seen.cancelled, seen.calls);
-  });
-  await withAliExpress(sold, async () => {
-    const answers = await Promise.all(ids.map((id) => ask(id)));
-    assert.ok(answers.every((a) => a.body.products[0]?.price === 9.99));
-  });
-});
-
 test('a refused call that is waiting to try again is given up in time too', { timeout: 20_000 }, async () => {
   const refused = { error_response: { code: 'ApiCallLimit' } };
   await withAliExpress(() => refused, async (seen) => {
@@ -76,11 +61,42 @@ test('a refused call that is waiting to try again is given up in time too', { ti
   }, 2000);
 });
 
+test('checks of sixty products queue for a slot no longer than three seconds, and leave the slots free', { timeout: 20_000 }, async () => {
+  const ids = Array.from({ length: 60 }, (_, i) => String(1005000000000100 + i));
+  await withAliExpress(() => null, async (seen) => {
+    const from = Date.now();
+    const answers = await Promise.all(ids.map((id) => ask(id)));
+    const took = Date.now() - from;
+    assert.ok(took < 3600, `${took} ms`);
+    assert.ok(answers.every((a) => !a.body.success));
+    assert.deepEqual(seen, { calls: 10, cancelled: 10 });
+  });
+  await withAliExpress(sold, async () => {
+    const answers = await Promise.all(ids.map((id) => ask(id)));
+    assert.ok(answers.every((a) => a.body.products[0]?.price === 9.99));
+  });
+});
+
 test('another region is another check, and a finished one is asked again', async () => {
   await withAliExpress(sold, async (seen) => {
     await Promise.all([ask('1005000000000300', 'uk'), ask('1005000000000300', 'uk'), ask('1005000000000300', 'us')]);
     assert.equal(seen.calls, 2);
     await ask('1005000000000300', 'uk');
     assert.equal(seen.calls, 3);
+  });
+});
+
+test('a check waiting behind slow page lookups gives up in time and leaves its place to the next', { timeout: 20_000 }, async () => {
+  const live = '1005000000000999';
+  await withAliExpress((id) => (id === live ? sold(id) : null), async () => {
+    const pages = Array.from({ length: 10 }, (_, i) => getProductsByIds([`${1005000000000400 + i}`, `${1005000000000500 + i}`], 'uk'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const from = Date.now();
+    const checks = Array.from({ length: 10 }, (_, i) => ask(String(1005000000000600 + i)).then((a) => ({ ok: a.body.success, ms: Date.now() - from })));
+    const next = getProductsByIds([live], 'uk').then((found) => ({ found, ms: Date.now() - from }));
+    for (const c of await Promise.all(checks)) assert.ok(!c.ok && c.ms < 3150, `${c.ms} ms`);
+    const { found, ms } = await next;
+    assert.ok(found.length === 1 && ms < 4000, `${ms} ms`);
+    await Promise.all(pages);
   });
 });
