@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ProductReviews } from '../lib/reviews';
 import { pickReviews, summarizeReviews, variantLabel, type PickedReview, type ReviewGroup } from '../lib/review-summary';
 import { cdnImage } from '../lib/img';
-import { plural } from '../lib/page-format';
+import { oneDecimal, plural, type PageLang } from '../lib/page-format';
 
 /**
  * What people who actually bought it think, set out so a shopper can decide:
@@ -32,7 +32,7 @@ export interface ReviewsBuy {
 interface Props {
   reviews: ProductReviews;
   rtl: boolean;
-  lang: string;
+  lang: PageLang;
   buy?: ReviewsBuy | null;
 }
 
@@ -359,7 +359,7 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
           <div className="shrink-0 min-w-[9rem]">
             <div className="flex items-baseline gap-2.5">
               <span className="text-5xl font-bold leading-none" style={{ color: 'var(--shopli-navy)' }}>
-                {reviews.averageStars.toFixed(1)}
+                {oneDecimal(reviews.averageStars, lang, 1)}
               </span>
               <Stars n={Math.round(reviews.averageStars)} size="text-xl" />
             </div>
@@ -607,7 +607,7 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
       {buy && (
         <div className="mt-5 rounded-2xl border-2 border-[#141414] px-5 py-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3" style={{ background: 'var(--shopli-ink)', color: 'var(--shopli-on-ink)' }}>
           <div className="flex-1 basis-60 min-w-0">
-            <div className="text-base font-bold">{c.rated(reviews.averageStars.toFixed(1))}</div>
+            <div className="text-base font-bold">{c.rated(oneDecimal(reviews.averageStars, lang, 1))}</div>
             <div className="mt-1 text-sm opacity-90">
               <span className="price-mono font-bold" dir="ltr">{buy.price}</span> {buy.priceNote}
             </div>

@@ -59,7 +59,7 @@ const REASONS: Record<RegionConfig['lang'], { sold: (n: string) => string; loved
   ru: { sold: (n) => `Продано: ${n}`, loved: (s, n) => `Оценка ${s} · продано ${n}`, rated: (s) => `Высокая оценка ${s}`, now: 'Сейчас в тренде' },
 };
 
-function getTrendReason(p: SearchProduct, lang: RegionConfig['lang']): string {
+export function getTrendReason(p: SearchProduct, lang: RegionConfig['lang']): string {
   const volume = p.volume || 0;
   const rating = (p.rating || 0) / 20;
   const r = REASONS[lang];
@@ -76,7 +76,7 @@ function getTrendReason(p: SearchProduct, lang: RegionConfig['lang']): string {
  * getTrendReason, which infers from lifetime figures — this one is a claim we
  * can stand behind because we counted it.
  */
-function risingReason(perDay: number, lang: RegionConfig['lang'], numbers = lang): string {
+export function risingReason(perDay: number, lang: RegionConfig['lang'], numbers = lang): string {
   const n = oneDecimal(perDay >= 10 ? Math.round(perDay) : Math.round(perDay * 10) / 10, numbers);
   if (lang === 'he') return `~${n} נמכרו ביום השבוע`;
   if (lang === 'ru') return `~${n} шт. в день на этой неделе`;

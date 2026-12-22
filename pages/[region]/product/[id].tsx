@@ -20,7 +20,7 @@ import { findOtherStoreOffer, type OtherStoreOffer } from '../../../lib/store-of
 import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
 import { PDP_COPY } from '../../../lib/pdp-copy';
-import { numberLocale, plural } from '../../../lib/page-format';
+import { numberLocale, oneDecimal, plural, type PageLang } from '../../../lib/page-format';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory, recordVisitPrice } from '../../../lib/trend-velocity';
 import { PRICE_FOR } from '../../../lib/visitor-region';
@@ -96,9 +96,9 @@ function ratingStars(rating: number): number {
   return Math.max(1, Math.min(5, Math.round(rating / 20)));
 }
 
-function ratingDisplay(rating: number): string {
+function ratingDisplay(rating: number, lang: PageLang): string {
   if (!rating || rating <= 0) return '';
-  return (rating / 20).toFixed(1);
+  return oneDecimal(rating / 20, lang, 1);
 }
 
 export default function ProductPage({
@@ -282,7 +282,7 @@ export default function ProductPage({
                 <div className="flex items-center gap-1">
                   <Icon name="star" size={16} className="text-yellow-500" />
                   <span className="text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>
-                    {ratingDisplay(product.rating)}
+                    {ratingDisplay(product.rating, lang)}
                   </span>
                 </div>
               )}
@@ -400,6 +400,7 @@ export default function ProductPage({
               spark={sparkline}
               rating={product.rating}
               ratingCount={reviews && reviews.ratingCount > 0 ? reviews.ratingCount : null}
+              currency={config.currency}
               currencySymbol={config.currencySymbol}
               rtl={rtl}
               lang={lang}

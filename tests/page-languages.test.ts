@@ -2,17 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { HeadManagerContext } from 'next/dist/shared/lib/head-manager-context.shared-runtime';
+import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime';
 import { REGIONS } from '../lib/regions';
 import { PDP_COPY } from '../lib/pdp-copy';
 import { PDP_BODY_COPY } from '../lib/pdp-body-copy';
 import { buyCopy } from '../lib/buy-copy';
 import { picksCopy } from '../lib/pdp-picks';
 import { savedCopy } from '../lib/saved-prices';
-import { consentScope, EARLIER_ALERT_CONSENTS, MAIL_COPY } from '../lib/mail-copy';
+import { consentScope, MAIL_COPY } from '../lib/mail-copy';
 import { REVIEWS_COPY } from '../components/BuyerReviews';
 import { pdpAboutText, buildPdpFaq, buildPdpSpecs } from '../lib/pdp';
-import { priceText, shortCount, type PageLang } from '../lib/page-format';
+import { oneDecimal, priceText, shortCount, type PageLang } from '../lib/page-format';
 import { verdictLabel, verdictReason, type Verdict } from '../lib/verdict';
+import VerdictCard from '../components/VerdictCard';
+import ProductPage from '../pages/[region]/product/[id]';
+import { getTrendReason, risingReason } from '../pages/[region]/trending';
+import WishlistPage from '../pages/[region]/wishlist';
 import type { SearchProduct } from '../lib/aliexpress';
 
 const LANGS = [...new Set(Object.values(REGIONS).map((r) => r.lang))];
@@ -126,7 +134,6 @@ test('the German product page says du', () => {
     if (path === '.reviews.groups.real.sub') continue; // "Ihre eigenen Fotos": the buyers' own
     assert.doesNotMatch(text, /(?<!\p{L})(Sie|Ihr|Ihre[mnrs]?|Ihnen)(?!\p{L})/u, path);
   }
-  for (const earlier of EARLIER_ALERT_CONSENTS) assert.equal(consentScope(earlier), 'alerts');
 });
 
 test('the price check, description, specs and questions are not English on another language’s page', () => {
@@ -162,5 +169,93 @@ test('page texts are chosen by language, not by writing direction', () => {
   ]) {
     const markup = readFileSync(join(process.cwd(), f), 'utf8').split('\n').filter((l) => !/\bname: rtl|ogImage|const title =/.test(l)).join('\n');
     assert.doesNotMatch(markup, /rtl\s*\?\s*\(?\s*(['"`])[^'"`]*[\u0590-\u05FF]/, f);
+  }
+});
+
+test('the consent sentence German pages showed before is still accepted', () => {
+  assert.equal(
+    consentScope('Wir schicken Ihnen eine E-Mail, wenn der Preis Ihrer gespeicherten Artikel sinkt, und Sie können sich mit einem Klick abmelden.'),
+    'alerts'
+  );
+});
+
+test('every rating from 0 to 100% reads as before in English and Hebrew, and as the same number elsewhere', () => {
+  for (let tenths = 0; tenths <= 1000; tenths++) {
+    const rating = tenths / 10;
+    const was = (rating / 20).toFixed(1);
+    for (const lang of LANGS) assert.equal(oneDecimal(rating / 20, lang, 1), lang === 'en' || lang === 'he' ? was : was.replace('.', ','), `${lang} ${rating}`);
+    for (const volume of [0, 999, 1000, 9999, 12345]) {
+      const sold = volume >= 1000 ? `${(volume / 1000).toFixed(1)}k` : String(volume);
+      const stars = rating / 20;
+      const [en, he] =
+        volume >= 10000 ? [`${sold} sold`, `נמכר ${sold} פעמים`]
+        : stars >= 4.7 && volume >= 1000 ? [`Rated ${was} · ${sold} sold`, `דירוג מעולה ${was} · ${sold} נמכרו`]
+        : stars >= 4.5 ? [`Top rated ${was}`, `דירוג גבוה ${was}`]
+        : ['Trending now', 'טרנד חם עכשיו'];
+      const p = { rating, volume } as SearchProduct;
+      assert.equal(getTrendReason(p, 'en'), en);
+      assert.equal(getTrendReason(p, 'he'), he);
+    }
+  }
+  assert.equal(getTrendReason({ rating: 97, volume: 500 } as SearchProduct, 'de'), 'Top bewertet: 4,8');
+  // The structured data names the language's words with the number written the old way.
+  for (const perDay of [1, 1.25, 2.35, 9.96, 10.5, 1234]) {
+    const n = perDay >= 10 ? Math.round(perDay) : Math.round(perDay * 10) / 10;
+    assert.equal(risingReason(perDay, 'en'), `~${n} sold a day this week`);
+    assert.equal(risingReason(perDay, 'de', 'en'), `~${n} Verkäufe pro Tag diese Woche`);
+  }
+});
+
+const plain = (s: string) => s.replace(/\s/g, ' ');
+const good = { kind: 'good', isLowest: false, spanDays: 51, vsMedianPct: -9, median: 12.5, low: 11, high: 14, perDay: 3 } as Verdict;
+const card = (lang: PageLang) =>
+  plain(renderToStaticMarkup(createElement(VerdictCard, {
+    verdict: good, spark: { solid: ['0,0 1,1'], gaps: [] }, rating: 97, ratingCount: 30, currency: 'EUR', currencySymbol: '€', rtl: false, lang,
+    drop: { pct: 20, wasPrice: 12.5, wasDay: '2026-12-01', seen: 9 } as any, priceNow: 10,
+  })));
+
+test('the verdict card writes prices and the rating the way the page does', () => {
+  assert.match(card('en'), /€12\.50[^]*€10\.00[^]*4\.8 · 30[^]*€11\.00[^]*€14\.00/);
+  for (const lang of ['fr', 'de', 'es', 'it', 'ru'] as const) {
+    const html = card(lang);
+    assert.match(html, /12,50 €[^]*10,00 €[^]*4,8 · 30[^]*11,00 €[^]*14,00 €/, lang);
+    assert.doesNotMatch(html, /€\d|4\.8/, lang);
+  }
+});
+
+test('the price table names the price in the page’s format', () => {
+  const product = { title: 'X', price: 12.5, originalPrice: 20, currency: 'EUR', rating: 96, volume: 5 } as unknown as SearchProduct;
+  const prices = (lang: PageLang) => buildPdpSpecs(product, lang).slice(0, 2).map((r) => plain(r.value));
+  for (const lang of ['fr', 'de', 'es', 'it', 'ru'] as const) assert.deepEqual(prices(lang), ['12,50 €', '20,00 €'], lang);
+  assert.deepEqual(prices('en'), ['12.50 EUR', '20.00 EUR']);
+});
+
+/** A page as the server writes it: what goes in the body, and the title. */
+function page(el: any, region: string) {
+  let head: any[] = [];
+  const manager = { mountedInstances: new Set(), updateHead: (h: any[]) => { head = h; } };
+  const router = { asPath: `/${region}`, pathname: '', route: '', query: { region }, events: { on() {}, off() {} }, isReady: true };
+  const body = renderToStaticMarkup(createElement(HeadManagerContext.Provider, { value: manager as any }, createElement(RouterContext.Provider, { value: router as any }, el)));
+  return { body: plain(body), title: String([head.find((h) => h.type === 'title')?.props.children].flat().join('')) };
+}
+
+test('the saved list’s page title is in the page’s language', () => {
+  for (const [region, title] of [['us', 'My Wishlist'], ['il', 'המועדפים שלי'], ['fr', 'Mes favoris'], ['de', 'Meine Wunschliste'], ['es', 'Mis favoritos'], ['it', 'I miei preferiti'], ['ru', 'Моё избранное']]) {
+    assert.equal(page(createElement(WishlistPage), region).title, `${title} | Shopli`);
+  }
+});
+
+test('the line under the buy button counts one order as one', () => {
+  const line = (region: 'fr' | 'de' | 'es' | 'it', volume: number) => {
+    const product = { id: '1', title: 'X', price: 12.5, currency: 'EUR', rating: 97, volume, imageUrl: 'https://ae01.alicdn.com/a.jpg', affiliateLink: 'https://s.click.aliexpress.com/e/_a' };
+    const props = {
+      region, config: REGIONS[region], product, productId: '1', rtl: false, description: '', about: '', specs: [], pros: [], cons: [], faq: [], related: [], rail: { tier: 'similar', items: [] }, picks: null,
+      reviews: null, otherStore: null, verdict: good, drop: null, priceDay: null, sparkline: { solid: [], gaps: [] }, indexing: { noindex: false, canonicalId: null, hideFromGoogle: false },
+    };
+    return page(createElement(ProductPage as any, props), region).body;
+  };
+  for (const [region, one, many] of [['fr', 'commande', 'commandes'], ['de', 'Bestellung', 'Bestellungen'], ['es', 'pedido', 'pedidos'], ['it', 'ordine', 'ordini']] as const) {
+    assert.match(line(region, 1), new RegExp(`(?<!\\d)1\\+ ${one}(?!\\p{L})`, 'u'), region);
+    assert.match(line(region, 2), new RegExp(`(?<!\\d)2\\+ ${many}(?!\\p{L})`, 'u'), region);
   }
 });

@@ -1,7 +1,7 @@
 import type { DropProof, Verdict } from '../lib/verdict';
 import { verdictLabel, verdictReason } from '../lib/verdict';
 import { PDP_COPY } from '../lib/pdp-copy';
-import { numberLocale, type PageLang } from '../lib/page-format';
+import { numberLocale, oneDecimal, signedPrice, type PageLang } from '../lib/page-format';
 
 /**
  * The answer to "is this a good buy?", at the top of every product page,
@@ -22,6 +22,7 @@ export default function VerdictCard({
   spark,
   rating,
   ratingCount,
+  currency,
   currencySymbol,
   rtl,
   lang,
@@ -34,6 +35,7 @@ export default function VerdictCard({
   /** 0–100 positive feedback. */
   rating: number;
   ratingCount: number | null;
+  currency: string;
   currencySymbol: string;
   rtl: boolean;
   lang: PageLang;
@@ -42,11 +44,11 @@ export default function VerdictCard({
   priceNow?: number;
 }) {
   const c = PDP_COPY[lang].check;
-  const fmt = (n: number) => `${currencySymbol}${n.toFixed(2)}`;
+  const fmt = (n: number) => signedPrice(n, currency, currencySymbol, lang);
   const nf = (n: number) => n.toLocaleString(numberLocale(lang));
   const day = (d: string) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : numberLocale(lang), { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const stars = rating > 0 ? (rating / 20).toFixed(1) : null;
+  const stars = rating > 0 ? oneDecimal(rating / 20, lang, 1) : null;
 
   const cells: Array<{ label: string; value: string }> = [];
   if (verdict.vsMedianPct != null) {

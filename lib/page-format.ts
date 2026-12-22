@@ -23,6 +23,12 @@ export function shortCount(n: number, lang: PageLang): string {
   return new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
 
-/** At most one decimal, with the language's own decimal mark: "4,7". */
-export const oneDecimal = (n: number, lang: PageLang, digits = 0) =>
-  n.toLocaleString(numberLocale(lang), { minimumFractionDigits: digits, maximumFractionDigits: 1, useGrouping: !legacy(lang) });
+/** One decimal, or none when it is 0 and `digits` is 0: "4.8", "4,8". Rounded the same in every language. */
+export function oneDecimal(n: number, lang: PageLang, digits: 0 | 1 = 0): string {
+  const rounded = digits ? n.toFixed(1) : String(Math.round(n * 10) / 10);
+  return legacy(lang) ? rounded : Number(rounded).toLocaleString(numberLocale(lang), { minimumFractionDigits: digits, maximumFractionDigits: 1 });
+}
+
+/** A price with its sign: "€12.50", "12,50 €". */
+export const signedPrice = (amount: number, currency: string, symbol: string, lang: PageLang) =>
+  legacy(lang) ? `${symbol}${amount.toFixed(2)}` : priceText(amount, currency, lang);
