@@ -1,6 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 import Icon from './icons';
+import PhotoButton from './PhotoButton';
 import { productImage } from '../lib/img';
+import { photoCopy } from '../lib/photo-copy';
+import { getRegion } from '../lib/regions';
 import { tileBg } from '../lib/tile';
 import { trackGallery } from '../lib/analytics';
 
@@ -46,7 +49,7 @@ export default function ProductGallery({ photos, title, region, productId, rtl, 
             {...(many ? { role: 'group', tabIndex: 0, 'aria-label': labels.all } : {})}
           >
             {photos.map((url, i) => (
-              <div key={url} className={`w-full flex-none flex items-center justify-center md:aspect-square ${many ? 'aspect-[8/7] snap-center snap-always' : 'aspect-square'}`}>
+              <div key={url} className={`relative w-full flex-none flex items-center justify-center md:aspect-square ${many ? 'aspect-[8/7] snap-center snap-always' : 'aspect-square'}`}>
                 <img
                   {...productImage(url, 800, '(max-width: 768px) 100vw, 640px')}
                   alt={i ? labels.one(i + 1, photos.length) : title}
@@ -55,6 +58,15 @@ export default function ProductGallery({ photos, title, region, productId, rtl, 
                   loading={i === 0 || touched ? 'eager' : 'lazy'}
                   // lowercase: React 18 drops the camelCase prop, see TrendingRail.
                   fetchpriority={i ? 'low' : 'high'}
+                />
+                <PhotoButton
+                  photos={photos}
+                  at={i}
+                  region={region}
+                  place="product"
+                  label={photoCopy(getRegion(region).lang).open}
+                  tabIndex={i === shown ? 0 : -1}
+                  className="absolute inset-0"
                 />
               </div>
             ))}

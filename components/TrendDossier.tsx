@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { trackRails } from '../lib/rail-beacon';
+import { photoCopy } from '../lib/photo-copy';
+import PhotoButton from './PhotoButton';
 import Reveal from './Reveal';
 import SeoHead from './SeoHead';
 import { PopcornPage as TrendLayout } from './PopcornPage';
@@ -171,7 +173,9 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
                 {top.videoUrl ? (
                   <video src={top.videoUrl} poster={cdnImage(top.imageUrl, 480)} controls muted playsInline preload="none" className="aspect-square w-full rounded-2xl bg-black object-cover" aria-label={t.sellerVideo} />
                 ) : (
-                  <img {...productImage(top.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} alt={top.title} className="aspect-square w-full rounded-2xl object-cover" />
+                  <PhotoButton photos={[top.imageUrl]} region={region} place="guide_product">
+                    <img {...productImage(top.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} alt={top.title} className="aspect-square w-full rounded-2xl object-cover" />
+                  </PhotoButton>
                 )}
                 <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">{top.videoUrl ? t.sellerVideo : t.sellerPhoto}</figcaption>
               </figure>
@@ -243,7 +247,11 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
             <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{t.buyersSay}</h2></Reveal>
             {top.reviews.photos.length > 0 && (
               <div className="mb-3 grid grid-cols-4 gap-2">
-                {top.reviews.photos.map((src) => <img key={src} src={cdnImage(src, 220)} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />)}
+                {top.reviews.photos.map((src, i, all) => (
+                  <PhotoButton key={src} photos={all} at={i} region={region} place="guide_buyer" label={photoCopy(config.lang).open}>
+                    <img src={cdnImage(src, 220)} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                  </PhotoButton>
+                ))}
               </div>
             )}
             <div className="grid gap-2 sm:grid-cols-2">

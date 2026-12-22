@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ProductReviews } from '../lib/reviews';
 import { pickReviews, summarizeReviews, variantLabel, type PickedReview, type ReviewGroup } from '../lib/review-summary';
 import { cdnImage } from '../lib/img';
+import PhotoButton from './PhotoButton';
 import { oneDecimal, plural, type PageLang } from '../lib/page-format';
 
 /**
@@ -33,6 +34,7 @@ interface Props {
   reviews: ProductReviews;
   rtl: boolean;
   lang: PageLang;
+  region: string;
   buy?: ReviewsBuy | null;
 }
 
@@ -80,7 +82,7 @@ export const REVIEWS_COPY: Record<string, Copy> = {
     fitOk: 'True to size',
     fitLarge: 'Runs large',
     fitOf: (n) => `${n} buyers rated the fit`,
-    photoAlt: (i) => `Photo ${i} from a buyer. Opens the review.`,
+    photoAlt: (i) => `Photo ${i} from a buyer. Opens larger.`,
     bought: 'Bought',
     countries: 'Buyers in',
     rated: (avg) => `Buyers rate it ${avg} out of 5`,
@@ -109,7 +111,7 @@ export const REVIEWS_COPY: Record<string, Copy> = {
     fitOk: 'מתאים למידה',
     fitLarge: 'גדול מהמידה',
     fitOf: (n) => `${n} קונים דירגו את המידה`,
-    photoAlt: (i) => `תמונה ${i} מקונה או קונה. פותחת את הביקורת.`,
+    photoAlt: (i) => `תמונה ${i} מקונה או קונה. נפתחת בגדול.`,
     bought: 'נרכש',
     countries: 'קונים מ',
     rated: (avg) => `הקונים נותנים ${avg} מתוך 5`,
@@ -138,7 +140,7 @@ export const REVIEWS_COPY: Record<string, Copy> = {
     fitOk: 'Taille normalement',
     fitLarge: 'Taille grand',
     fitOf: (n, count) => plural('fr', count, `${n} acheteur a noté la taille`, `${n} acheteurs ont noté la taille`),
-    photoAlt: (i) => `Photo ${i} d’un acheteur. Ouvre son avis.`,
+    photoAlt: (i) => `Photo ${i} d’un acheteur. S’ouvre en grand.`,
     bought: 'Acheté',
     countries: 'Acheteurs en',
     rated: (avg) => `Les acheteurs lui donnent ${avg} sur 5`,
@@ -167,7 +169,7 @@ export const REVIEWS_COPY: Record<string, Copy> = {
     fitOk: 'Passt genau',
     fitLarge: 'Fällt groß aus',
     fitOf: (n, count) => plural('de', count, `${n} Käufer hat die Passform bewertet`, `${n} Käufer haben die Passform bewertet`),
-    photoAlt: (i) => `Foto ${i} von einem Käufer. Öffnet die Rezension.`,
+    photoAlt: (i) => `Foto ${i} von einem Käufer. Öffnet sich groß.`,
     bought: 'Gekauft',
     countries: 'Käufer aus',
     rated: (avg) => `Käufer geben ${avg} von 5`,
@@ -196,7 +198,7 @@ export const REVIEWS_COPY: Record<string, Copy> = {
     fitOk: 'Talla correcta',
     fitLarge: 'Talla grande',
     fitOf: (n, count) => plural('es', count, `${n} comprador valoró la talla`, `${n} compradores valoraron la talla`),
-    photoAlt: (i) => `Foto ${i} de un comprador. Abre la reseña.`,
+    photoAlt: (i) => `Foto ${i} de un comprador. Se abre en grande.`,
     bought: 'Comprado',
     countries: 'Compradores en',
     rated: (avg) => `Los compradores le dan ${avg} de 5`,
@@ -225,7 +227,7 @@ export const REVIEWS_COPY: Record<string, Copy> = {
     fitOk: 'Taglia giusta',
     fitLarge: 'Veste grande',
     fitOf: (n, count) => plural('it', count, `${n} acquirente ha valutato la taglia`, `${n} acquirenti hanno valutato la taglia`),
-    photoAlt: (i) => `Foto ${i} di un acquirente. Apre la recensione.`,
+    photoAlt: (i) => `Foto ${i} di un acquirente. Si apre in grande.`,
     bought: 'Acquistato',
     countries: 'Acquirenti in',
     rated: (avg) => `Gli acquirenti gli danno ${avg} su 5`,
@@ -254,7 +256,7 @@ export const REVIEWS_COPY: Record<string, Copy> = {
     fitOk: 'Соответствует размеру',
     fitLarge: 'Большемерит',
     fitOf: (n) => `Размер оценили покупателей: ${n}`,
-    photoAlt: (i) => `Фото ${i} от покупателя. Открывает отзыв.`,
+    photoAlt: (i) => `Фото ${i} от покупателя. Открывается крупно.`,
     bought: 'Куплено',
     countries: 'Покупатели из',
     rated: (avg) => `Покупатели ставят ${avg} из 5`,
@@ -313,7 +315,7 @@ function Stars({ n, size = '' }: { n: number; size?: string }) {
   );
 }
 
-export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
+export default function BuyerReviews({ reviews, rtl, lang, region, buy }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<ReviewGroup | null>(null);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
@@ -546,22 +548,23 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
                             {r.photos.slice(0, 3).map((src, i) => (
                               // Buyer photos come straight from AliExpress' CDN; next/image would
                               // need every one of their hosts allowlisted for no benefit here.
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                key={src}
-                                src={cdnImage(src, 140)}
-                                alt={c.photoAlt(i + 1)}
-                                loading="lazy"
-                                decoding="async"
-                                width={64}
-                                height={64}
-                                className="w-16 h-16 object-cover rounded-lg border-[1.5px] border-[#141414]"
-                              />
+                              <PhotoButton key={src} photos={r.photos} at={i} region={region} place="buyer_review" className="block w-16 h-16 rounded-lg">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={cdnImage(src, 140)}
+                                  alt={c.photoAlt(i + 1)}
+                                  loading="lazy"
+                                  decoding="async"
+                                  width={64}
+                                  height={64}
+                                  className="w-16 h-16 object-cover rounded-lg border-[1.5px] border-[#141414]"
+                                />
+                              </PhotoButton>
                             ))}
                             {r.photos.length > 3 && (
-                              <span className="w-16 h-16 rounded-lg border-[1.5px] border-[#141414] bg-white flex items-center justify-center text-sm font-bold" style={{ color: 'var(--shopli-navy)' }}>
+                              <PhotoButton photos={r.photos} at={3} region={region} place="buyer_review" label={c.photoAlt(4)} className="w-16 h-16 rounded-lg border-[1.5px] border-[#141414] bg-white flex items-center justify-center text-sm font-bold text-[color:var(--shopli-navy)]">
                                 +{r.photos.length - 3}
-                              </span>
+                              </PhotoButton>
                             )}
                           </div>
                         )}

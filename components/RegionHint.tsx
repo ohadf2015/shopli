@@ -4,10 +4,12 @@ import Icon, { type IconName } from './icons';
 import { HOME_PRICE_HINT, REGION_HINT, countryPriceLine, countryWithoutPage, homePriceRegion, pathInRegion, suggestedRegion } from '../lib/visitor-region';
 import { SAME_PRICE_BAND } from '../lib/verdict';
 
-/** The product's price in another region or country, or null when AliExpress gave none there. */
+/** The product's price in another region or country, null when AliExpress does not sell it there. Throws when nobody could say. */
 async function priceIn(region: RegionCode, productId: string, country?: string): Promise<number | null> {
-  const res = await fetch(`/api/products/by-ids?ids=${productId}&region=${region}${country ? `&country=${country}` : ''}`);
-  const p = (await res.json()).products?.[0];
+  const res = await fetch(`/api/products/by-ids?ids=${productId}&region=${region}&offer=1${country ? `&country=${country}` : ''}`);
+  const answer = await res.json();
+  if (!answer.success) throw new Error('price check failed');
+  const p = answer.products?.[0];
   return p?.price > 0 && p.currency === REGIONS[region].currency ? p.price : null;
 }
 
@@ -35,7 +37,13 @@ export default function RegionHint({ region, productId, price }: { region: Regio
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const to = suggestedRegion(region, tz, navigator.language);
-      if (to) show(to, REGION_HINT[to]);
+      if (to) {
+        // Many listings are sold in one region only, and the link would open a page that is not there.
+        priceIn(to, productId)
+          .then((there) => there != null, () => true)
+          .then((sold) => { if (sold) show(to, REGION_HINT[to]); })
+          .catch(() => {});
+      }
       const home = to ? null : homePriceRegion(region, tz);
       if (home) {
         priceIn(home, productId)

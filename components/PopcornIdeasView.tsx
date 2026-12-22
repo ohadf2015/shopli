@@ -4,6 +4,7 @@ import SeoHead from './SeoHead';
 import PopcornPickCard from './PopcornPick';
 import { PopcornPage } from './PopcornPage';
 import { popcornAlternates } from './popcornAlternates';
+import type { Closest } from '../lib/closest';
 import type { PopcornPick } from '../lib/popcorn';
 import { popcornPath } from '../lib/popcorn-path';
 import { popcornCopy } from '../lib/popcorn-copy';
@@ -12,7 +13,7 @@ import { SITE_URL, breadcrumbJsonLd } from '../lib/seo';
 
 const ART = ['card', 'doughnut', 'rainbow', 'notebook', 'bookmark', 'frame'];
 
-export default function PopcornIdeasView({ region, pick }: { region: string; pick: PopcornPick | null }) {
+export default function PopcornIdeasView({ region, pick, closest }: { region: string; pick: PopcornPick | null; closest: Closest | null }) {
   const t = popcornCopy(getRegion(region).lang);
   const hubUrl = `${SITE_URL}${popcornPath(region)}`;
   const url = `${SITE_URL}${popcornPath(region, '/ideas')}`;
@@ -54,7 +55,7 @@ export default function PopcornIdeasView({ region, pick }: { region: string; pic
         </ul>
         <section className="mt-12">
           <h2 className="mb-4 text-2xl font-bold">{t.drawWith}</h2>
-          <PopcornPickCard pick={pick} placement="popcorn_ideas" region={region} />
+          <PopcornPickCard pick={pick} closest={closest} placement="popcorn_ideas" region={region} />
         </section>
       </PopcornPage>
     </>

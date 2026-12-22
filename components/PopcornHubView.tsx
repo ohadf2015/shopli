@@ -4,15 +4,18 @@ import SeoHead from './SeoHead';
 import PopcornPickCard from './PopcornPick';
 import { PopcornPage, DemoVideo } from './PopcornPage';
 import { popcornAlternates } from './popcornAlternates';
+import type { Closest } from '../lib/closest';
+import { closestCopy, closestHeading } from '../lib/closest-copy';
 import type { PopcornPick } from '../lib/popcorn';
 import { popcornPath } from '../lib/popcorn-path';
 import { popcornCopy } from '../lib/popcorn-copy';
 import { getRegion, type RegionCode } from '../lib/regions';
 import { SITE_URL, faqJsonLd, breadcrumbJsonLd } from '../lib/seo';
 
-export default function PopcornHubView({ region, pick }: { region: string; pick: PopcornPick | null }) {
+export default function PopcornHubView({ region, pick, closest }: { region: string; pick: PopcornPick | null; closest: Closest | null }) {
   const config = getRegion(region);
   const t = popcornCopy(config.lang);
+  const c = closestCopy(config.lang);
   const url = `${SITE_URL}${popcornPath(region)}`;
   const faq = [...t.faq, ...(config.defaultShipTo === 'IL' ? [t.vatFaq!] : [])];
   return (
@@ -44,14 +47,14 @@ export default function PopcornHubView({ region, pick }: { region: string; pick:
             <p className="mt-3 text-lg">
               {t.intro}{pick ? ` ${t.nowPrice(`${config.currencySymbol}${pick.set.price}`)}` : ''}
             </p>
-            <a href="#sets" className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-[color:var(--shopli-orange)] px-6 text-lg font-bold text-[color:var(--shopli-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]">{t.toSet}</a>
+            <a href={pick || closest ? '#sets' : `/${region}/trending`} className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-[color:var(--shopli-orange)] px-6 text-lg font-bold text-[color:var(--shopli-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--shopli-ink)]">{pick ? t.toSet : closest ? c.button : c.all}</a>
           </div>
           <DemoVideo clip="puff" lang={config.lang} />
         </div>
 
         <section id="sets" className="mt-12 scroll-mt-24">
-          <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{t.ourSet}</h2></Reveal>
-          <PopcornPickCard pick={pick} placement="popcorn_hub" region={region} />
+          <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{pick ? t.ourSet : closestHeading(config.lang, closest)}</h2></Reveal>
+          <PopcornPickCard pick={pick} closest={closest} placement="popcorn_hub" region={region} />
         </section>
 
         <section className="mt-12 grid items-center gap-6 md:grid-cols-2">

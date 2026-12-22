@@ -126,7 +126,7 @@ test('page type knows the game and the trend hub', () => {
 });
 
 test('the new rails are on the beacon allowlist', () => {
-  for (const s of ['wishlist_starter', 'compare_starter', 'trend_risers']) {
+  for (const s of ['wishlist_starter', 'compare_starter', 'trend_risers', 'guide_closest']) {
     assert.ok((BEACON_SURFACES as readonly string[]).includes(s), s);
   }
 });

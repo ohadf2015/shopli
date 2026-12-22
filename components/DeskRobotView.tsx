@@ -5,6 +5,10 @@ import { PopcornPage as Layout } from './PopcornPage';
 import { getRegion, type RegionCode } from '../lib/regions';
 import { SITE_URL, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '../lib/seo';
 import { productImage } from '../lib/img';
+import type { Closest } from '../lib/closest';
+import { closestHeading } from '../lib/closest-copy';
+import ClosestProducts from './ClosestProducts';
+import PhotoButton from './PhotoButton';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { trendBuyHref } from '../lib/trend-page';
 import { DESK_ROBOT_KINDS, DESK_ROBOT_REGIONS, deskRobotPath, priceRange, type DeskRobotKind } from '../lib/desk-robots';
@@ -98,7 +102,7 @@ function Checks({ region, checks }: { region: string; checks: Array<{ title: str
 }
 
 /** One kind on the hub: what it is, and the listing we would buy today. */
-function KindCard({ region, data }: { region: string; data: DeskRobotKindData }) {
+function KindCard({ region, data, closest }: { region: string; data: DeskRobotKindData; closest: Closest | null }) {
   const { t, money, num, range } = useFormat(region);
   const k = t.kinds[data.kind];
   const pick = data.listings.find((l) => l.id === data.topPickId) || data.listings[0];
@@ -128,7 +132,7 @@ function KindCard({ region, data }: { region: string; data: DeskRobotKindData })
           </div>
         </div>
       ) : (
-        <p className="text-sm">{t.ui.none}</p>
+        <ClosestProducts region={region} closest={closest} none={t.ui.none} compact />
       )}
     </article>
   );
@@ -142,7 +146,7 @@ function alternates(kind?: DeskRobotKind) {
   ));
 }
 
-export function DeskRobotHub({ region, kinds }: { region: string; kinds: DeskRobotKindData[] }) {
+export function DeskRobotHub({ region, kinds, closest }: { region: string; kinds: DeskRobotKindData[]; closest: Array<Closest | null> }) {
   const { config, t, range } = useFormat(region);
   const url = `${SITE_URL}${deskRobotPath(region)}`;
   const all = kinds.flatMap((k) => k.listings);
@@ -172,7 +176,7 @@ export function DeskRobotHub({ region, kinds }: { region: string; kinds: DeskRob
         <p className="mt-3 max-w-3xl text-lg">{t.hub.intro}</p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {kinds.map((k) => <KindCard key={k.kind} region={region} data={k} />)}
+          {kinds.map((k, i) => <KindCard key={k.kind} region={region} data={k} closest={closest[i]} />)}
         </div>
         <p className="mt-3 text-xs text-[color:var(--shopli-warm-gray)]">{t.ui.affiliate}</p>
 
@@ -196,7 +200,7 @@ export function DeskRobotHub({ region, kinds }: { region: string; kinds: DeskRob
   );
 }
 
-export function DeskRobotKindPage({ region, data }: { region: string; data: DeskRobotKindData }) {
+export function DeskRobotKindPage({ region, data, closest }: { region: string; data: DeskRobotKindData; closest: Closest | null }) {
   const { config, t, money, when, num, range } = useFormat(region);
   const k = t.kinds[data.kind];
   const url = `${SITE_URL}${deskRobotPath(region, data.kind)}`;
@@ -242,7 +246,9 @@ export function DeskRobotKindPage({ region, data }: { region: string; data: Desk
             {...cardData(pick, region, data.kind)}
           >
             <figure className="m-0">
-              <img {...productImage(pick.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} loading="eager" alt={pick.title} className="aspect-square w-full rounded-2xl object-cover" />
+              <PhotoButton photos={[pick.imageUrl]} region={region} place="guide_product">
+                <img {...productImage(pick.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} loading="eager" alt={pick.title} className="aspect-square w-full rounded-2xl object-cover" />
+              </PhotoButton>
               <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">{t.ui.sellerPhoto}</figcaption>
             </figure>
             <div className="flex flex-col gap-3">
@@ -267,7 +273,12 @@ export function DeskRobotKindPage({ region, data }: { region: string; data: Desk
             </div>
           </article>
         ) : (
-          !data.listings.length && <p className="mt-8 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">{t.ui.none}</p>
+          !data.listings.length && (
+            <section className="mt-8">
+              <H2>{closestHeading(config.lang, closest)}</H2>
+              <ClosestProducts region={region} closest={closest} none={t.ui.none} affiliate={t.ui.affiliate} />
+            </section>
+          )
         )}
 
         {rest.length > 0 && (
@@ -294,7 +305,7 @@ export function DeskRobotKindPage({ region, data }: { region: string; data: Desk
             </div>
           </section>
         )}
-        <p className="mt-4 max-w-3xl text-sm"><strong>{t.ui.how}</strong> {t.ui.howBody}</p>
+        {data.listings.length > 0 && <p className="mt-4 max-w-3xl text-sm"><strong>{t.ui.how}</strong> {t.ui.howBody}</p>}
 
         <section className="mt-12 max-w-3xl">
           <H2>{t.ui.whatItDoes}</H2>

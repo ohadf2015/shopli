@@ -1,5 +1,5 @@
 import { GetServerSideProps } from 'next';
-import { aliexpressIdFromInput } from '../../lib/ae-link';
+import { aliexpressIdFromInput, searchText } from '../../lib/ae-link';
 import { parseProductRef, resolveShortLink } from '../../lib/agent';
 import { watchProduct } from '../../lib/trend-velocity';
 import { useEffect } from 'react';
@@ -316,7 +316,9 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
-  const q = typeof query?.q === 'string' ? query.q.trim() : '';
+  const asked = typeof query?.q === 'string' ? query.q.trim() : '';
+  const title = searchText(asked);
+  const q = title || asked;
   const endedListing = endedProduct(query?.ended);
   const ended = endedListing
     ? { id: String(query.ended), name: rtl ? endedListing.name.he : endedListing.name.en }
@@ -324,19 +326,20 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
 
   // A pasted AliExpress link goes to our page for it, where the verdict answers
   // "is this a good deal?", and joins the daily price record so that verdict fills in.
-  const pasted = aliexpressIdFromInput(q);
-  const ref = pasted ? { id: pasted } : parseProductRef(q);
+  const pasted = aliexpressIdFromInput(asked);
+  const ref = pasted ? { id: pasted } : parseProductRef(asked);
   if (ref) {
     const pastedId = 'id' in ref ? ref.id : await resolveShortLink(ref.shortUrl);
     if (pastedId) {
       await Promise.race([watchProduct(region, { id: pastedId }), new Promise((r) => setTimeout(r, 800))]);
       return { redirect: { destination: `/${region}/product/${pastedId}`, permanent: false } };
     }
-    return {
+    // A dead link beside a title still says what to look for.
+    if (!title) return {
       props: {
         region,
         config,
-        query: q,
+        query: asked,
         products: [],
         rtl,
         error: rtl
