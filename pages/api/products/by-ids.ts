@@ -9,7 +9,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ success: false, error: 'Method not allowed', products: [] });
   }
 
-  const { ids = '', region = 'eu', country } = req.query;
+  const { ids = '', region = 'eu', country, offer } = req.query;
   // Refused rather than ignored: the answer would be another country's price under this one's name.
   if (country !== undefined && !(isPricedCountry(country) && REGIONS[String(region)]?.currency === 'EUR')) {
     return res.status(400).json({ success: false, error: 'Unknown country', products: [] });
@@ -25,7 +25,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const products = await getProductsByIds(productIds, region as string, typeof country === 'string' ? { country, offerOnly: true } : {});
+    const products = await getProductsByIds(productIds, region as string, {
+      ...(typeof country === 'string' ? { country } : {}),
+      offerOnly: country !== undefined || offer === '1',
+      throwOnFailure: true,
+    });
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     res.status(200).json({
       success: true,
@@ -34,6 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       total: products.length,
     });
   } catch (error: any) {
+    res.setHeader('Cache-Control', 'no-store');
     res.status(200).json({
       success: false,
       error: error?.message || 'Failed to fetch products',

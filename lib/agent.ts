@@ -30,7 +30,7 @@ function aliexpressUrl(raw: string): URL | null {
 export function parseProductRef(input: unknown): ProductRef | null {
   const raw = String(input ?? '').trim();
   if (!raw || raw.length > 2048) return null;
-  const found = raw.match(/https?:\/\/\S+/)?.[0] ?? raw.match(/\b(?:[\w-]+\.)*aliexpress\.[a-z]+\/\S+/i)?.[0] ?? raw;
+  const found = raw.match(/https?:\/\/\S+/)?.[0] ?? raw.match(/(?:^|[^\w.-])([\w.-]*aliexpress\.[a-z]+\/\S+)/i)?.[1] ?? raw;
   const url = aliexpressUrl(/^https?:\/\//i.test(found) ? found : `https://${found}`);
   if (!url) return ID_RE.test(raw) ? { id: raw } : null;
   const id = aliexpressIdFromInput(url.toString());

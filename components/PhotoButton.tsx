@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { trackPhotoOpened, type PhotoPlace } from '../lib/analytics';
+import { backCloses, type BackHold } from '../lib/back-closes';
 import { cdnImage, fullImage } from '../lib/img';
 import { photoCopy } from '../lib/photo-copy';
 import { getRegion } from '../lib/regions';
@@ -9,17 +10,19 @@ interface ViewerProps {
   photos: string[];
   start: number;
   region: string;
+  dialog: RefObject<HTMLDialogElement>;
   onClose: () => void;
 }
 
 const SWIPE_PX = 50;
+const ARROWS: Record<string, [x: number, y: number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const pinchedIn = () => (window.visualViewport?.scale ?? 1) > 1.01;
 
 /** The photos at full screen: one at a time, and a tap makes it large enough to read a size chart on a phone. */
-function PhotoViewer({ photos, start, region, onClose }: ViewerProps) {
+export function PhotoViewer({ photos, start, region, dialog, onClose }: ViewerProps) {
   const { lang, direction } = getRegion(region);
   const t = photoCopy(lang);
   const rtl = direction === 'rtl';
-  const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [at, setAt] = useState(start);
@@ -28,7 +31,7 @@ function PhotoViewer({ photos, start, region, onClose }: ViewerProps) {
 
   useEffect(() => {
     dialog.current?.showModal();
-  }, []);
+  }, [dialog]);
   useEffect(() => {
     const el = stage.current;
     if (el && zoom) el.scrollTo(zoom.x * el.scrollWidth - el.clientWidth / 2, zoom.y * el.scrollHeight - el.clientHeight / 2);
@@ -47,9 +50,13 @@ function PhotoViewer({ photos, start, region, onClose }: ViewerProps) {
       aria-label={t.title}
       onClose={onClose}
       onKeyDown={(e) => {
-        if (!many || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        const to = ARROWS[e.key];
+        if (!to) return;
+        const el = stage.current;
+        if (zoom && el) el.scrollBy((to[0] * el.clientWidth) / 4, (to[1] * el.clientHeight) / 4);
+        else if (many && to[0]) move(to[0] > 0 === rtl ? -1 : 1);
+        else return;
         e.preventDefault();
-        move((e.key === 'ArrowRight') === rtl ? -1 : 1);
       }}
     >
       <div className="flex items-center justify-between gap-3 p-3">
@@ -66,7 +73,7 @@ function PhotoViewer({ photos, start, region, onClose }: ViewerProps) {
         onTouchEnd={(e) => {
           const from = touch.current;
           touch.current = null;
-          if (!from || !many || zoom) return;
+          if (!from || !many || zoom || pinchedIn()) return;
           const dx = e.changedTouches[0].clientX - from.x;
           if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(e.changedTouches[0].clientY - from.y)) return;
           move(dx < 0 === rtl ? -1 : 1);
@@ -118,6 +125,9 @@ interface Props {
 /** Makes a photo open large when it is tapped. */
 export default function PhotoButton({ photos, at = 0, region, place, className = 'block w-full', label, tabIndex, children }: Props) {
   const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const hold = useRef<BackHold | null>(null);
+  useEffect(() => () => hold.current?.drop(), []);
   return (
     <>
       <button
@@ -128,12 +138,24 @@ export default function PhotoButton({ photos, at = 0, region, place, className =
         className={`cursor-zoom-in ${className}`}
         onClick={() => {
           setOpen(true);
+          hold.current = backCloses(() => dialog.current?.close());
           trackPhotoOpened({ place, region, photo: at + 1, photos: photos.length });
         }}
       >
         {children}
       </button>
-      {open && <PhotoViewer photos={photos} start={at} region={region} onClose={() => setOpen(false)} />}
+      {open && (
+        <PhotoViewer
+          photos={photos}
+          start={at}
+          region={region}
+          dialog={dialog}
+          onClose={() => {
+            hold.current?.release();
+            setOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }

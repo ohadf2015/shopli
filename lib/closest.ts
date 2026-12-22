@@ -29,10 +29,18 @@ interface Nearby {
 
 const test = (all: RegExp[], none: RegExp) => (title: string) => all.every((re) => re.test(title)) && !none.test(title);
 
-const NOT_A_TOY_ROBOT = /vacuum|clean|window|mower|\barm\b|board|esp32|module|\bcase\b|cover|sticker|accessor|brush|filter|chassis|\bdiy\b|\bparts?\b|spare|replacement|remote only|costume|holder|\bfish\b|figure|mannequin|building block|\bpuzzle/i;
-const HOUSE_ROBOT = /vacuum|clean|window|mower/i;
-const relatedRobot = (title: string) =>
-  (DESK_ROBOT_KINDS.some((k) => matchesKind(k, title)) && !HOUSE_ROBOT.test(title)) || test([/\brobot/i, /\bai\b|smart|intelligent|interactive|voice|companion|programmable/i], NOT_A_TOY_ROBOT)(title);
+// Parts, boards, clothes and house machines carry "robot" in their titles too.
+const NOT_A_WHOLE_ROBOT = new RegExp(
+  [
+    /vacuum|clean|window|mower|security|monitor|\bptz\b|\barm\b|\bcars?\b/,
+    /motor\b|servo|\bgear|chassis|board|esp32|module|\blcd\b|arduino|\bkits?\b|\bdiy\b|assembl|welding|\bparts?\b|spare|replacement/,
+    /accessor|cloth(es|ing)|outfit|costume|sticker|\bcase\b|cover|shell|station|holder|\bstand\b|remote only|toys only|not included|control panel|\bfor (eilik|emo)\b/,
+    /figure|mannequin|building block|puzzle|\bfish\b|\bduck\b|infant|\bbab(y|ies)\b|\bbag\b|keychain|pendant/,
+  ].map((re) => re.source).join('|'),
+  'i'
+);
+const TOY_TO_DRIVE_OR_WALK = /\brc\b|remote|stunt|2\.4 ?g|\bdogs?\b|puppy|walking|crawl|dinosaur/i;
+const OFFICE_OR_OTHER_PEN = /\bnail|\bbody\b|stylus|print(er|ing)|refill|tattoo|touch ?screen|sponge|\bcar\b|\bt[iy]res?\b|wheel|furniture|repair|highlight|not(e|ing)[- ]?taking|office|ballpoint|permanent|deep hole|miniature|\bmodel\b|black and white/i;
 
 export function nearby(guide: GuideKey): Nearby {
   if (guide === 'popcorn') {
@@ -40,10 +48,16 @@ export function nearby(guide: GuideKey): Nearby {
       own: ['popcorn pen', 'puffy popcorn pens'],
       wider: ['3d paint marker pens', 'acrylic paint marker set', 'glitter gel pens set'],
       same: isPopcornPen,
-      related: test([/marker|\bpens\b|\bpen set\b/i, /paint|acrylic|\bgel\b|glitter|\b3d\b|puffy/i], /\bnail|\bbody\b|stylus|print(er|ing)|refill|tattoo|touch ?screen|sponge|\bcar\b|\btires?\b|\btyres?\b|wheel|furniture|repair/i),
+      related: test([/\bmarkers?\b|\bpens\b|\bpen set\b/i, /paint|acrylic|glitter|puffy/i, /draw|paint|craft|scrapbook|colou?ring/i], OFFICE_OR_OTHER_PEN),
     };
   }
-  return { own: ROBOT_RULES[guide].queries, wider: ['robot dog toy', 'smart robot toy', 'robot pet'], same: (x) => matchesKind(guide, x) && !HOUSE_ROBOT.test(x), related: relatedRobot };
+  const whole = (title: string) => !NOT_A_WHOLE_ROBOT.test(title) && (guide === 'kids' || !TOY_TO_DRIVE_OR_WALK.test(title));
+  return {
+    own: ROBOT_RULES[guide].queries,
+    wider: ['robot dog toy', 'smart robot toy', 'robot pet'],
+    same: (title) => matchesKind(guide, title) && whole(title),
+    related: (title) => DESK_ROBOT_KINDS.some((k) => matchesKind(k, title)) && whole(title) && (guide !== 'voice-chat' || /voice|dialog|chat|talk/i.test(title)),
+  };
 }
 
 interface Deps {
