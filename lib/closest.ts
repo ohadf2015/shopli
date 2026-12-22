@@ -36,7 +36,7 @@ const sellsAddOn = (title: string, main: RegExp, addOn: RegExp): boolean => {
   const at = title.search(addOn);
   if (at < 0) return false;
   const start = title.search(main);
-  if (start < 0 || at < start || /^\W*(for|compatible with|fits)\b/i.test(title)) return true;
+  if (start < 0 || /^\W*(for|compatible with|fits)\b/i.test(title)) return true;
   return !EXTRA.test(title.slice(start, at)) && !/^(\S+\s+){1,2}\(?includ/i.test(title.slice(at));
 };
 const ROBOT = /\brobot|\bbot\b|stackchan|eilik/i;
