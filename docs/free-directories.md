@@ -46,7 +46,7 @@ Evidence labels: [read] page text read live, [search] search-result snippet only
 1. TGStat (5 min, Telegram channel). 2. AlternativeTo (long queue, so start it first). 3. SaaSHub. 4. Uneed and Launching Next. 5. Telemetr and Telegramic once a human has opened their forms. 6. Leave 8+ unless the first six show referral visits in Growth Radar after 30 days.
 
 # Listing kit
-Facts used are only these: free, no signup, tracks AliExpress prices and order counts daily, good price or wait verdict per product, product comparisons, curated collections, Israel import calculator (VAT and customs, orders under $75) at /landed, Hebrew Israel site, US/UK/EU/FR/DE/ES/IT sites, earns AliExpress affiliate commission, Telegram channel.
+Facts used are only these: free, no signup, tracks AliExpress prices and order counts daily, good price or wait verdict per product, product comparisons, curated collections, Israel import calculator (VAT and customs, orders up to $75) at /landed, Hebrew Israel site, US/UK/EU/FR/DE/ES/IT sites, earns AliExpress affiliate commission, Telegram channel.
 
 **Name:** Shopli
 
@@ -56,7 +56,7 @@ Facts used are only these: free, no signup, tracks AliExpress prices and order c
 (Eight regions = Israel, US, UK, EU, FR, DE, ES, IT, as stated in the brief.)
 
 **Long description (English, 558 chars):**
-Shopli is a free website for people who shop on AliExpress and want to know whether a discount is real. It records each product's price and order count every day and gives it a simple verdict: good price, or wait. You can compare products and browse curated collections. Shoppers in Israel get an import calculator for VAT and customs on orders under $75, and the site is available in Hebrew. There are also versions for the US, UK, EU, France, Germany, Spain and Italy. No account needed. Shopli earns a commission when you buy through its AliExpress links.
+Shopli is a free website for people who shop on AliExpress and want to know whether a discount is real. It records each product's price and order count every day and gives it a simple verdict: good price, or wait. You can compare products and browse curated collections. Shoppers in Israel get an import calculator for VAT and customs on orders up to $75, and the site is available in Hebrew. There are also versions for the US, UK, EU, France, Germany, Spain and Italy. No account needed. Shopli earns a commission when you buy through its AliExpress links.
 
 **Alternative-to angle (AlternativeTo "alternative to" field):** Keepa, CamelCamelCamel, Honey. Describe as "price tracker for AliExpress", not as a copy of any of them.
 
@@ -65,7 +65,7 @@ Shopli is a free website for people who shop on AliExpress and want to know whet
 **Hebrew short (126 chars):** Shopli עוקב אחרי מחירים ומספר הזמנות באליאקספרס מדי יום, כדי שתדעו אם ירידת מחיר היא אמיתית. חינם, בלי הרשמה, כולל אתר בעברית.
 
 **Hebrew long (Telegram and Israeli directories):**
-Shopli הוא אתר חינמי למי שקונה באליאקספרס ורוצה לדעת אם ההנחה באמת הנחה. האתר שומר את המחיר ואת מספר ההזמנות של כל מוצר בכל יום, ונותן לכל מוצר פסק דין פשוט: מחיר טוב, או כדאי לחכות. אפשר להשוות בין מוצרים ולעבור על אוספים נבחרים. יש גם מחשבון יבוא לישראל שמחשב מע"מ ומכס להזמנות מתחת ל-75 דולר, והאתר כולו זמין בעברית. אין צורך בהרשמה. Shopli מקבל עמלה כשקונים דרך הקישורים שלו לאליאקספרס, והמחיר שלכם לא משתנה.
+Shopli הוא אתר חינמי למי שקונה באליאקספרס ורוצה לדעת אם ההנחה באמת הנחה. האתר שומר את המחיר ואת מספר ההזמנות של כל מוצר בכל יום, ונותן לכל מוצר פסק דין פשוט: מחיר טוב, או כדאי לחכות. אפשר להשוות בין מוצרים ולעבור על אוספים נבחרים. יש גם מחשבון יבוא לישראל שמחשב מע"מ ומכס להזמנות עד 75 דולר, והאתר כולו זמין בעברית. אין צורך בהרשמה. Shopli מקבל עמלה כשקונים דרך הקישורים שלו לאליאקספרס, והמחיר שלכם לא משתנה.
 
 **Telegram channel (TGStat, Telemetr, Telegramic) description, Hebrew:**
 ערוץ של Shopli: כל בוקר כמה מוצרים מאליאקספרס שנמכרים עכשיו מהר או שהמחיר שלהם באמת ירד, עם תמונה, מחיר, דירוג וכפתור ישיר לקנייה.

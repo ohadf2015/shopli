@@ -13,7 +13,8 @@ import {
 
 test('bands split at $75 and $500, and each has copy', () => {
   assert.equal(classifyImportBand(74.99), 'exempt');
-  assert.equal(classifyImportBand(75), 'vat-only');
+  assert.equal(classifyImportBand(75), 'exempt');
+  assert.equal(classifyImportBand(75.01), 'vat-only');
   assert.equal(classifyImportBand(499.99), 'vat-only');
   assert.equal(classifyImportBand(500), 'full');
   assert.equal(classifyImportBand(0), null);

@@ -25,7 +25,7 @@ export type ImportBand = 'exempt' | 'vat-only' | 'full';
 export function classifyImportBand(usdGoods: number): ImportBand | null {
   const n = Number(usdGoods);
   if (!Number.isFinite(n) || n <= 0) return null;
-  if (n < FREE) return 'exempt';
+  if (n <= FREE + 1e-9) return 'exempt';
   if (n < CEILING) return 'vat-only';
   return 'full';
 }
@@ -40,13 +40,13 @@ export function importBandRowsHe(): ImportBandRow[] {
   return [
     {
       id: 'exempt',
-      titleHe: `מתחת ל-$${FREE}: בלי מע״מ ובלי מכס`,
+      titleHe: `עד $${FREE} (כולל): בלי מע״מ ובלי מכס`,
       detailHe:
         'הסכום נבדק על מחיר המוצרים בלבד. המשלוח לא נספר, כל עוד הוא מופיע בהזמנה בנפרד.',
     },
     {
       id: 'vat-only',
-      titleHe: `מ-$${FREE} ועד $${CEILING}: מע״מ ${VAT_PCT}%, בלי מכס`,
+      titleHe: `מעל $${FREE} ועד $${CEILING}: מע״מ ${VAT_PCT}%, בלי מכס`,
       detailHe: `המע״מ מחושב על מחיר המוצרים יחד עם המשלוח, ועל כל הסכום ולא רק על מה שמעל $${FREE}.`,
     },
     {
@@ -93,8 +93,8 @@ export function landedFaqHe(): Faq[] {
     {
       question: 'יש מס על הזמנות מטמו, משיין או מאליאקספרס?',
       answer:
-        `הכללים זהים לכל אתר בחו״ל, כי המס נקבע לפי ערך החבילה ולא לפי החנות. מתחת ל-$${FREE} אין מס, ` +
-        `ומ-$${FREE} ועד $${CEILING} משלמים מע״מ של ${VAT_PCT}%.`,
+        `הכללים זהים לכל אתר בחו״ל, כי המס נקבע לפי ערך החבילה ולא לפי החנות. עד $${FREE} אין מס, ` +
+        `ומעל $${FREE} ועד $${CEILING} משלמים מע״מ של ${VAT_PCT}%.`,
     },
     {
       question: 'לפי איזה שער דולר מחשבים?',
@@ -179,8 +179,8 @@ export function howToFaqEn(store: string): Faq[] {
     {
       question: `Is there tax on orders from ${store} to Israel?`,
       answer:
-        `It depends on the value of the parcel. If the goods are worth less than $${FREE}, there is no VAT and no customs. ` +
-        `From $${FREE} up to $${CEILING} you pay ${VAT_PCT}% VAT, and above $${CEILING} some products also owe customs or purchase tax.`,
+        `It depends on the value of the parcel. If the goods are worth up to $${FREE}, there is no VAT and no customs. ` +
+        `Above $${FREE} and up to $${CEILING} you pay ${VAT_PCT}% VAT, and above $${CEILING} some products also owe customs or purchase tax.`,
     },
     {
       question: `Is the $${FREE} limit per item or per order?`,
