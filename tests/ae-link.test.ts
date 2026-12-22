@@ -33,6 +33,8 @@ test('text shared from the AliExpress app is searched by the product name in it'
     ['US $4.99 53%OFF | Mini lamp', 'Mini lamp'],
     ['4,99 € -53 % | Mini lamp', 'Mini lamp'],
     ['₪ 19.90 | מנורה קטנה', 'מנורה קטנה'],
+    ['R$ 27,90 | Luminária pequena', 'Luminária pequena'],
+    ['Acabei de encontrar isso no AliExpress: R$27,90 53% OFF | Luminária pequena https://a.aliexpress.com/_abc', 'Luminária pequena'],
     ['Ich habe gerade dies auf AliExpress gefunden: Mini-Lampe', 'Mini-Lampe'],
     ['I just found this on AliExpress: US $4.99 53%OFF | Mini lamp a.aliexpress.com/_abc', 'Mini lamp'],
     ['https://a.aliexpress.com/_abc', ''],

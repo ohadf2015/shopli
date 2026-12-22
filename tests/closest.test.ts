@@ -54,13 +54,24 @@ test('parts, boards, accessories and other pens are not offered as the closest p
     '3D printed shell Case For Xiaozhi AI charging Robot Body Case',
     'ESPHome Assistant Compatible XiaoZhi AI Voice Chat Robot Ball ESP32-S3 1.28 inch LCD N16R8 Development Board Wifi Clock DeepSeek',
     'Fuzozo AI Robot Charging Station Magnetic Charging Emotional Soft Figurine Companion Interaction Smart Robot AI Chat Robots Gift',
+    'USB Charger for Eilik AI Desktop Companion Robot Emotional Pet',
+    'Magnetic Charging Cable for AI Desktop Companion Robot Emotional Pet',
+    'Cute Hat for AI Desktop Companion Robot Emotional Pet',
+    'Mini Glasses for AI Desktop Companion Robot Emotional Pet',
+    'PCB Mainboard for AI Desktop Companion Robot Emotional Pet',
+    'PCBA for AI Desktop Companion Robot Emotional Pet with Voice Chat',
   ]) for (const g of DESK_ROBOT_KINDS) assert.ok(!offered(g, title), `${g}: ${title}`);
   for (const title of [
     '36PCS 72 Colors 3D Printing Model Paint Markers, Fine Tip Pens for Miniatures PLA Resin ABS Figures Mecha Terrain DIY Model Kits',
     '1/4Pcs White Permanent Paint Pen Set for Wood Rock Plastic Leather Glass Stone Metal Canvas Ceramic Deep Hole Marker 0.7mm',
     '10 Pcs Color Gel pens.Quick Drying Large Capacity,0.5mm, suitable for Students, Note-taking, Marking, Drawing, Bookkeeping.',
     '12-100pcs Glitter Pen Refills Set Flash Multicolor Gel Pen Refill Core DIY Art Writing Painting Graffiti Pen Refills Supplies',
+    'Popcorn Pen Refill 12 Colors Puffy 3D Paint',
+    'Popcorn Pens Storage Rack Desktop Organizer for Puffy Paint Pens',
+    'Coloring Book for Popcorn Pens Puffy Paint Drawing Kids',
   ]) assert.ok(!offered('popcorn', title), title);
+  assert.ok(nearby('popcorn').same('12 Colors Popcorn Pens Puffy 3D Art Marker Kit for Coloring Books and Scrapbook Cards'));
+  assert.ok(offered('companions', 'LOOI Robot L-01 AI Desktop Robot Voice Companion Magnetic Wireless Charging Smart Toy'));
   const dog = 'RC Mechanical Dog Intelligent AI RC Robot Dog Voice Command Programmable Singing Dancing Electronic Stunt Bionic Smart Robot Dog Toy';
   assert.ok(offered('kids', dog) && !offered('voice-chat', dog));
   const silent = 'Eilik – A Cute Robot Pets for Kids and Adults, Your Perfect Interactive Companion at Home or Workspace, Unique Gifts';

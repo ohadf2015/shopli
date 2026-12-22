@@ -34,7 +34,7 @@ const NOT_A_WHOLE_ROBOT = new RegExp(
   [
     /vacuum|clean|window|mower|security|monitor|\bptz\b|\barm\b|\bcars?\b/,
     /motor\b|servo|\bgear|chassis|board|esp32|module|\blcd\b|arduino|\bkits?\b|\bdiy\b|assembl|welding|\bparts?\b|spare|replacement/,
-    /accessor|cloth(es|ing)|outfit|costume|sticker|\bcase\b|cover|shell|station|holder|\bstand\b|remote only|toys only|not included|control panel|\bfor (eilik|emo)\b/,
+    /accessor|chargers?\b|\bcables?\b|\bhats?\b|\bglasses\b|\bpcba?\b|cloth(es|ing)|outfit|costume|sticker|\bcase\b|cover|shell|station|holder|\bstand\b|remote only|toys only|not included|control panel|\bfor (eilik|emo)\b/,
     /figure|mannequin|building block|puzzle|\bfish\b|\bduck\b|infant|\bbab(y|ies)\b|\bbag\b|keychain|pendant/,
   ].map((re) => re.source).join('|'),
   'i'
@@ -42,13 +42,17 @@ const NOT_A_WHOLE_ROBOT = new RegExp(
 const TOY_TO_DRIVE_OR_WALK = /\brc\b|remote|stunt|2\.4 ?g|\bdogs?\b|puppy|walking|crawl|dinosaur/i;
 const OFFICE_OR_OTHER_PEN = /\bnail|\bbody\b|stylus|print(er|ing)|refill|tattoo|touch ?screen|sponge|\bcar\b|\bt[iy]res?\b|wheel|furniture|repair|highlight|not(e|ing)[- ]?taking|office|ballpoint|permanent|deep hole|miniature|\bmodel\b|black and white/i;
 
+const paintPen = test([/\bmarkers?\b|\bpens\b|\bpen set\b/i, /paint|acrylic|glitter|puffy/i, /draw|paint|craft|scrapbook|colou?ring/i], OFFICE_OR_OTHER_PEN);
+// Refills, racks and books are sold under the pens' own name.
+const GOES_WITH_PENS = /refill|\bracks?\b|(?<!\bfor (?:\w+ )?)\bcolou?ring books?\b/i;
+
 export function nearby(guide: GuideKey): Nearby {
   if (guide === 'popcorn') {
     return {
       own: ['popcorn pen', 'puffy popcorn pens'],
       wider: ['3d paint marker pens', 'acrylic paint marker set', 'glitter gel pens set'],
-      same: isPopcornPen,
-      related: test([/\bmarkers?\b|\bpens\b|\bpen set\b/i, /paint|acrylic|glitter|puffy/i, /draw|paint|craft|scrapbook|colou?ring/i], OFFICE_OR_OTHER_PEN),
+      same: (title) => isPopcornPen(title) && !GOES_WITH_PENS.test(title),
+      related: (title) => !GOES_WITH_PENS.test(title) && paintPen(title),
     };
   }
   const whole = (title: string) => !NOT_A_WHOLE_ROBOT.test(title) && (guide === 'kids' || !TOY_TO_DRIVE_OR_WALK.test(title));

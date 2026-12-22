@@ -89,7 +89,7 @@ export const SEARCH_BOX_COPY: Record<string, SearchCopy> = {
     wide: '„{q}“ auf ganz AliExpress suchen',
     none: 'Keines der Produkte, die wir beobachten, passt zu „{q}“.',
     failed: 'Die Produkte konnten gerade nicht geladen werden.',
-    offline: 'Sie sind offline. Die Vorschläge kommen mit der Verbindung zurück.',
+    offline: 'Du bist offline. Die Vorschläge kommen mit der Verbindung zurück.',
     count: 'Vorschläge: {n}. Mit den Pfeiltasten auswählen.',
     checking: 'Weitere Produkte auf AliExpress werden gesucht',
     partial: 'AliExpress hat nicht geantwortet. Die Liste zeigt nur Produkte, die wir bereits beobachten.',

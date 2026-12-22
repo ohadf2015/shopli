@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getProductsByIds } from '../../../lib/aliexpress';
+import { checkOffers, getProductsByIds } from '../../../lib/aliexpress';
 import { parseCompareIds } from '../../../lib/product-compare';
 import { isPricedCountry } from '../../../lib/visitor-region';
 import { REGIONS } from '../../../lib/regions';
@@ -25,11 +25,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const products = await getProductsByIds(productIds, region as string, {
-      ...(typeof country === 'string' ? { country } : {}),
-      offerOnly: country !== undefined || offer === '1',
-      throwOnFailure: true,
-    });
+    const products = country !== undefined || offer === '1'
+      ? await checkOffers(productIds, region as string, country as string | undefined)
+      : await getProductsByIds(productIds, region as string, { throwOnFailure: true });
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     res.status(200).json({
       success: true,

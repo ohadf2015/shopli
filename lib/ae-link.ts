@@ -31,7 +31,7 @@ const BARE_LINK = /(^|[^\w.-])[\w.-]*aliexpress\.[a-z.]+\/\S*/gi;
 /** "I just found this on AliExpress:" in any language: a short run of words, the shop's name, a verb in German, a colon. */
 const SHARED_FROM = /^[^:：]{0,80}?(?:ali ?express|אלי ?אקספרס|али ?экспресс?)(?:\s+(?:gefunden|entdeckt))?\s*[:：]\s*/i;
 /** The app puts the price before the title, as in "US $4.99 53%OFF | Title". */
-const SHARED_PRICE = /^(?:(?:[A-Z]{2,3}\s?)?[$€£₪₽]\s?\d[\d.,]*|\d[\d.,\s]*(?:[$€£₪₽]|(?:USD|EUR|GBP|ILS|RUB|руб)\.?)|(?:USD|EUR|GBP|ILS|RUB)\s?\d[\d.,]*)(?:\s*-?\s?\d{1,3}\s?%[^|]{0,20})?\s*\|\s*/i;
+const SHARED_PRICE = /^(?:(?:[A-Z]{1,3}\s?)?[$€£₪₽]\s?\d[\d.,]*|\d[\d.,\s]*(?:[$€£₪₽]|(?:USD|EUR|GBP|ILS|RUB|руб)\.?)|(?:USD|EUR|GBP|ILS|RUB)\s?\d[\d.,]*)(?:\s*-?\s?\d{1,3}\s?%[^|]{0,20})?\s*\|\s*/i;
 
 /** The product's name out of text shared from the AliExpress app; any other search comes back as typed. */
 export function searchText(input: string): string {

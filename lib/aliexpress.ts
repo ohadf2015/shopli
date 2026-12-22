@@ -54,7 +54,10 @@ function signParams(params: Record<string, string>, secret: string): string {
 
 const API_URL = 'https://api-sg.aliexpress.com/sync';
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve) => {
+  const timer = setTimeout(resolve, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+});
 
 // The affiliate API rate-limits per app key, not per connection, and it bans on
 // burst. A page like /trending fans out one search per category at once, which
@@ -67,12 +70,21 @@ const API_TIMEOUT_MS = 3500;
 let inFlight = 0;
 const waiting: Array<() => void> = [];
 
-async function acquire(): Promise<void> {
+async function acquire(signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
   if (inFlight < MAX_IN_FLIGHT) {
     inFlight++;
     return;
   }
-  await new Promise<void>(resolve => waiting.push(resolve));
+  await new Promise<void>((resolve, reject) => {
+    waiting.push(resolve);
+    signal?.addEventListener('abort', () => {
+      const place = waiting.indexOf(resolve);
+      if (place < 0) return;
+      waiting.splice(place, 1);
+      reject(signal.reason);
+    }, { once: true });
+  });
   inFlight++;
 }
 
@@ -112,7 +124,7 @@ function refreshBehind(key: string, refresh: () => Promise<unknown>): void {
 // A shared call that fails leaves a whole row of cards unpriced, so it gets one more try.
 const lookUpOne = joinLookups((params) => callApiLive(params, params.product_ids.includes(',') ? 3 : 2));
 
-async function callApi(params: Record<string, string>, attempts = 2, beforeLive?: (key: string) => Promise<any>): Promise<any> {
+async function callApi(params: Record<string, string>, attempts = 2, beforeLive?: (key: string) => Promise<any>, signal?: AbortSignal): Promise<any> {
   // An empty tracking id is not sent at all, rather than signed as "".
   if (params.tracking_id === '') {
     const { tracking_id: _unset, ...rest } = params;
@@ -122,7 +134,7 @@ async function callApi(params: Record<string, string>, attempts = 2, beforeLive?
   const stored = key ? await readApiCache(key, params.method) : null;
   const refresh = async () => {
     const oneProduct = params.method === 'aliexpress.affiliate.productdetail.get' && /^\d+$/.test(params.product_ids || '');
-    const data = await (oneProduct ? lookUpOne(params) : callApiLive(params, attempts));
+    const data = await (oneProduct && !signal ? lookUpOne(params) : callApiLive(params, attempts, signal));
     if (key) await writeApiCache(key, params.method, data);
     return data;
   };
@@ -134,8 +146,9 @@ async function callApi(params: Record<string, string>, attempts = 2, beforeLive?
   return (key && (await beforeLive?.(key))) || refresh();
 }
 
-async function callApiLive(params: Record<string, string>, attempts: number): Promise<any> {
-  await acquire();
+async function callApiLive(params: Record<string, string>, attempts: number, signal?: AbortSignal): Promise<any> {
+  await acquire(signal);
+  let holding = true;
   try {
     let last: any = null;
     for (let attempt = 0; attempt < attempts; attempt++) {
@@ -145,7 +158,7 @@ async function callApiLive(params: Record<string, string>, attempts: number): Pr
         // Bounded: an API call that hangs used to hold the whole page render
         // (and an in-flight slot) for as long as the socket stayed open.
         const res = await fetch(API_URL + '?' + new URLSearchParams(signed), {
-          signal: AbortSignal.timeout(API_TIMEOUT_MS),
+          signal: signal ?? AbortSignal.timeout(API_TIMEOUT_MS),
         });
         const data = await res.json();
         if (!data?.error_response) return data;
@@ -154,14 +167,17 @@ async function callApiLive(params: Record<string, string>, attempts: number): Pr
         last = null;
       }
       if (attempt < attempts - 1) {
+        signal?.throwIfAborted();
         release();
-        await sleep(1200 * (attempt + 1));
-        await acquire();
+        holding = false;
+        await sleep(1200 * (attempt + 1), signal);
+        await acquire(signal);
+        holding = true;
       }
     }
     return last ?? {};
   } finally {
-    release();
+    if (holding) release();
   }
 }
 
@@ -604,7 +620,7 @@ const asAsked = (p: SearchProduct, askedAs: Map<string, string>): SearchProduct 
  * productdetail.get takes the destination as `country`, the search calls as `ship_to_country`. A wrong name is
  * ignored without an error, and the answer is then a price no buyer in that country is shown.
  */
-export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string } = {}): Promise<SearchProduct[]> {
+export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string; signal?: AbortSignal } = {}): Promise<SearchProduct[]> {
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
   if (cleanIds.length === 0) return [];
 
@@ -634,7 +650,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       const miss = opts.recheck ? null : await readApiCache(missKey(key), 'aliexpress.affiliate.productdetail.get');
       if (miss && !miss.fresh) refreshBehind(missKey(key), () => getProductsByIds(cleanIds, region, { offerOnly: true, recheck: true, country: opts.country }));
       return miss && KNOWN_MISS;
-    } : undefined);
+    } : undefined, opts.signal);
     if (data === KNOWN_MISS) return [];
     detailEmpty = answeredWithout(data, productIds);
     const result = data?.aliexpress_affiliate_productdetail_get_response?.resp_result?.result;
@@ -667,7 +683,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       target_currency: cfg.currency,
       ship_to_country: cfg.shipToCountry,
       page_size: String(cleanIds.length),
-    });
+    }, 2, undefined, opts.signal);
     if (askedKey && detailEmpty && answeredWithout(data, productIds)) await writeApiMiss(askedKey);
     const result = data?.aliexpress_affiliate_product_query_response?.resp_result?.result;
     const products = result?.products?.product || [];
@@ -686,6 +702,21 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
 
   if (!detailEmpty && opts.throwOnFailure) throw new Error('product lookup failed');
   return [];
+}
+
+const OFFER_CHECK_MS = 3000;
+const checking = new Map<string, Promise<SearchProduct[]>>();
+
+/** What products cost in a region, for a visitor already on the page: given up after three seconds, and asked once for everyone who asks meanwhile. Throws when AliExpress gave no answer. */
+export function checkOffers(ids: string[], region: string, country?: string): Promise<SearchProduct[]> {
+  const key = [region, country, ...ids].join(' ');
+  let check = checking.get(key);
+  if (!check) {
+    check = getProductsByIds(ids, region, { country, offerOnly: true, throwOnFailure: true, signal: AbortSignal.timeout(OFFER_CHECK_MS) })
+      .finally(() => checking.delete(key));
+    checking.set(key, check);
+  }
+  return check;
 }
 
 export { OFFERS_PER_CALL };
