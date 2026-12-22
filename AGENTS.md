@@ -29,3 +29,7 @@ A page has one job and the visitor should be able to do it without scrolling. Re
 ## Content that updates itself
 
 Prefer a page that is rebuilt from recorded data over one that needs a person to refresh it: the weekly issue (`lib/weekly.ts`) is built from the nightly price and order snapshots, and the calculator from the current exchange rate. When adding a page, ask what it will say in three months without anyone touching it.
+
+## Finding code
+
+Ask the code graph before you grep or open whole files: `.claude/code-graph find|callers|uses|outline|tests <name or file>`. It answers with `path:line` hits, so read only those lines. Grep for strings, copy and config, or when it answers "none". It installs itself once and refreshes before every lookup, so there is no need to read the script.
