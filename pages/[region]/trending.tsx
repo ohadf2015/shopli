@@ -1,3 +1,4 @@
+import { kitUi } from '../../lib/mood-i18n/ui';
 import { earlyCopy } from '../../lib/early-copy';
 import { GetServerSideProps } from 'next';
 import Header from '../../components/Header';
@@ -47,28 +48,25 @@ interface TrendingPageProps {
 // the region — this used to be a frozen array, which is how an Israeli page
 // ended up leading with Halloween in August.
 
-function getTrendReason(p: SearchProduct, lang: string): string {
+const REASONS: Record<RegionConfig['lang'], { sold: (n: string) => string; loved: (stars: string, n: string) => string; rated: (stars: string) => string; now: string }> = {
+  en: { sold: (n) => `${n} sold`, loved: (s, n) => `Rated ${s} · ${n} sold`, rated: (s) => `Top rated ${s}`, now: 'Trending now' },
+  he: { sold: (n) => `נמכר ${n} פעמים`, loved: (s, n) => `דירוג מעולה ${s} · ${n} נמכרו`, rated: (s) => `דירוג גבוה ${s}`, now: 'טרנד חם עכשיו' },
+  fr: { sold: (n) => `${n} vendus`, loved: (s, n) => `Noté ${s} · ${n} vendus`, rated: (s) => `Très bien noté : ${s}`, now: 'Tendance en ce moment' },
+  de: { sold: (n) => `${n} verkauft`, loved: (s, n) => `Bewertung ${s} · ${n} verkauft`, rated: (s) => `Top bewertet: ${s}`, now: 'Gerade im Trend' },
+  es: { sold: (n) => `${n} vendidos`, loved: (s, n) => `Nota ${s} · ${n} vendidos`, rated: (s) => `Muy bien valorado: ${s}`, now: 'Tendencia ahora' },
+  it: { sold: (n) => `${n} venduti`, loved: (s, n) => `Voto ${s} · ${n} venduti`, rated: (s) => `Ottimo voto: ${s}`, now: 'Di tendenza ora' },
+  ru: { sold: (n) => `Продано: ${n}`, loved: (s, n) => `Оценка ${s} · продано ${n}`, rated: (s) => `Высокая оценка ${s}`, now: 'Сейчас в тренде' },
+};
+
+function getTrendReason(p: SearchProduct, lang: RegionConfig['lang']): string {
   const volume = p.volume || 0;
   const rating = (p.rating || 0) / 20;
-
-  const soldLabel = (n: number) => {
-    if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-    return String(n);
-  };
-
-  // Hebrew / RTL blurbs
-  if (lang === 'he') {
-    if (volume >= 10000) return `נמכר ${soldLabel(volume)} פעמים`;
-    if (rating >= 4.7 && volume >= 1000) return `דירוג מעולה ${rating.toFixed(1)} · ${soldLabel(volume)} נמכרו`;
-    if (rating >= 4.5) return `דירוג גבוה ${rating.toFixed(1)}`;
-    return `טרנד חם עכשיו`;
-  }
-
-  // Default English, also used for other Latin locales
-  if (volume >= 10000) return `${soldLabel(volume)} sold`;
-  if (rating >= 4.7 && volume >= 1000) return `Rated ${rating.toFixed(1)} · ${soldLabel(volume)} sold`;
-  if (rating >= 4.5) return `Top rated ${rating.toFixed(1)}`;
-  return `Trending now`;
+  const r = REASONS[lang];
+  const sold = volume >= 1000 ? `${(volume / 1000).toFixed(1)}k` : String(volume);
+  if (volume >= 10000) return r.sold(sold);
+  if (rating >= 4.7 && volume >= 1000) return r.loved(rating.toFixed(1), sold);
+  if (rating >= 4.5) return r.rated(rating.toFixed(1));
+  return r.now;
 }
 
 /**
@@ -119,7 +117,8 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
           seen.add(p.id);
           all.push({
             ...p,
-            trendReason: getTrendReason(p, lang),
+            // The structured data's wording; the badge is written in the page's language when it is drawn.
+            trendReason: getTrendReason(p, lang === 'he' ? 'he' : 'en'),
             trendScore: 0, // set below, once measured velocity is available
             categoryLabel: cat.label[lang] || cat.label.en,
           });
@@ -220,6 +219,43 @@ export default function TrendingPage({ region, config, products, risers, trendPa
       it: 'Aggiornato giornalmente ·',
       ru: 'Обновляется ежедневно ·',
     },
+    crumb: { en: 'Trending', he: 'מוצרים טרנדיים', fr: 'Tendances', de: 'Trends', es: 'Tendencias', it: 'Tendenze', ru: 'Тренды' },
+    listLabel: {
+      en: 'Trending products',
+      he: 'מוצרים טרנדיים',
+      fr: 'Produits tendance',
+      de: 'Trendprodukte',
+      es: 'Productos en tendencia',
+      it: 'Prodotti di tendenza',
+      ru: 'Трендовые товары',
+    },
+    none: {
+      en: 'No trending products found right now — please check back in a few minutes.',
+      he: 'לא נמצאו מוצרים טרנדיים כרגע — נסו שוב בעוד כמה דקות.',
+      fr: 'Aucun produit tendance pour le moment. Revenez dans quelques minutes.',
+      de: 'Gerade gibt es keine Trendprodukte. Schau in ein paar Minuten noch einmal vorbei.',
+      es: 'Ahora mismo no hay productos en tendencia. Vuelve en unos minutos.',
+      it: 'Al momento non ci sono prodotti di tendenza. Torna tra qualche minuto.',
+      ru: 'Сейчас трендовых товаров нет. Загляните через несколько минут.',
+    },
+    whyTitle: {
+      en: 'What makes these products trending?',
+      he: 'מה זה מוצרים טרנדיים?',
+      fr: 'Pourquoi ces produits sont-ils en tendance ?',
+      de: 'Warum liegen diese Produkte im Trend?',
+      es: '¿Por qué son tendencia estos productos?',
+      it: 'Perché questi prodotti sono di tendenza?',
+      ru: 'Почему эти товары в тренде?',
+    },
+    why: {
+      en: 'This list is refreshed daily and ranked using real AliExpress signals: total sales, recent orders, buyer ratings and current discounts. The price in the list is the latest one we recorded; the product page shows the AliExpress price when you open it, so the two can differ slightly.',
+      he: 'הרשימה מתעדכנת כל יום ומבוססת על נתוני מכירות אמיתיים מאליאקספרס: כמות מכירות, הזמנות בשבוע האחרון, דירוג קונים והנחות נוכחיות. המחיר ברשימה הוא האחרון שתועד אצלנו, ובעמוד המוצר מופיע המחיר באליאקספרס ברגע הפתיחה, ולכן ייתכן הבדל קטן.',
+      fr: 'La liste est refaite chaque jour à partir des données d’AliExpress : ventes totales, commandes récentes, notes des acheteurs et remises en cours. Le prix affiché ici est le dernier que nous avons relevé ; la page du produit montre celui d’AliExpress au moment où vous l’ouvrez, d’où un petit écart possible.',
+      de: 'Die Liste entsteht jeden Tag neu aus AliExpress-Daten: Verkäufe insgesamt, aktuelle Bestellungen, Käuferbewertungen und laufende Rabatte. Der Preis in der Liste ist der letzte, den wir erfasst haben. Die Produktseite zeigt den AliExpress-Preis beim Öffnen, deshalb können beide leicht abweichen.',
+      es: 'La lista se renueva cada día con datos de AliExpress: ventas totales, pedidos recientes, valoraciones de compradores y descuentos vigentes. El precio de la lista es el último que registramos; la página del producto muestra el de AliExpress al abrirla, así que puede haber una pequeña diferencia.',
+      it: 'La lista si aggiorna ogni giorno con i dati di AliExpress: vendite totali, ordini recenti, valutazioni degli acquirenti e sconti in corso. Il prezzo nella lista è l’ultimo che abbiamo registrato; la pagina del prodotto mostra quello di AliExpress quando la apri, quindi può esserci una piccola differenza.',
+      ru: 'Список обновляется каждый день по данным AliExpress: общие продажи, недавние заказы, оценки покупателей и текущие скидки. Цена в списке — последняя, которую мы записали. На странице товара видна цена AliExpress на момент открытия, поэтому они могут немного отличаться.',
+    },
   };
 
   const t = (obj: Record<string, string>) => obj[lang] || obj.en;
@@ -295,10 +331,10 @@ export default function TrendingPage({ region, config, products, risers, trendPa
           aria-label="Breadcrumb"
         >
           <a href={`/${region}`} className="hover:underline">
-            {rtl ? 'דף הבית' : 'Home'}
+            {kitUi(lang).home}
           </a>
           <span>/</span>
-          <span style={{ color: 'var(--shopli-navy)' }}>{rtl ? 'מוצרים טרנדיים' : 'Trending'}</span>
+          <span style={{ color: 'var(--shopli-navy)' }}>{t(copy.crumb)}</span>
         </nav>
 
         <div className="mb-8">
@@ -376,13 +412,13 @@ export default function TrendingPage({ region, config, products, risers, trendPa
 
         {products.length === 0 ? (
           <div className="py-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {rtl ? 'לא נמצאו מוצרים טרנדיים כרגע — נסו שוב בעוד כמה דקות.' : 'No trending products found right now — please check back in a few minutes.'}
+            {t(copy.none)}
           </div>
         ) : (
           <section
             className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"
             data-trending-hub="true"
-            aria-label={rtl ? 'מוצרים טרנדיים' : 'Trending products'}
+            aria-label={t(copy.listLabel)}
           >
             {products.map((p) => (
               <div key={p.id} className="relative">
@@ -390,7 +426,7 @@ export default function TrendingPage({ region, config, products, risers, trendPa
                   className="absolute -top-2 start-2 z-10 text-[0.65rem] font-bold px-2.5 py-1 rounded-full "
                   style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
                 >
-                  {p.trendReason}
+                  {p.soldPerDay && p.soldPerDay >= 1 ? risingReason(p.soldPerDay, lang) : getTrendReason(p, lang)}
                 </div>
                 <ProductCard
                   product={p}
@@ -411,12 +447,10 @@ export default function TrendingPage({ region, config, products, risers, trendPa
 
         <section className="mt-12 py-8 border-t border-[#141414]">
           <h2 className="text-lg font-bold mb-2" style={{ color: 'var(--shopli-navy)' }}>
-            {rtl ? 'מה זה מוצרים טרנדיים?' : 'What makes these products trending?'}
+            {t(copy.whyTitle)}
           </h2>
           <p className="text-sm leading-relaxed max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {rtl
-              ? 'הרשימה מתעדכנת כל יום ומבוססת על נתוני מכירות אמיתיים מאליאקספרס: כמות מכירות, הזמנות בשבוע האחרון, דירוג קונים והנחות נוכחיות. המחיר ברשימה הוא האחרון שתועד אצלנו, ובעמוד המוצר מופיע המחיר באליאקספרס ברגע הפתיחה, ולכן ייתכן הבדל קטן.'
-              : 'This list is refreshed daily and ranked using real AliExpress signals: total sales, recent orders, buyer ratings and current discounts. The price in the list is the latest one we recorded; the product page shows the AliExpress price when you open it, so the two can differ slightly.'}
+            {t(copy.why)}
           </p>
         </section>
       </main>

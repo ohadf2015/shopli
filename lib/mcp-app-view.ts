@@ -66,14 +66,6 @@ const WORDS = {
   },
 };
 
-const RU_VERDICTS: Record<(typeof VERDICT_KINDS)[number], string> = {
-  good: 'Хорошее время для покупки',
-  fair: 'Нормальная цена',
-  wait: 'Дороже обычного',
-  mixed: 'Покупатели расходятся во мнениях',
-  new: 'Недавно в отслеживании',
-};
-
 function viewCopy() {
   const langs = Array.from(new Set(ALL_REGIONS.map((r) => r.lang)));
   const out: Record<string, Record<string, unknown>> = {};
@@ -85,7 +77,7 @@ function viewCopy() {
       buy: basket.buyOne,
       how: basket.how,
       verdicts: Object.fromEntries(
-        VERDICT_KINDS.map((k) => [k, lang === 'ru' ? RU_VERDICTS[k] : verdictLabel(k, lang === 'he' ? 'he' : 'en')])
+        VERDICT_KINDS.map((k) => [k, verdictLabel(k, lang in WORDS ? lang : 'en')])
       ),
     };
   }

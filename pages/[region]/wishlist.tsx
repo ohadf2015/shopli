@@ -4,7 +4,8 @@ import Link from 'next/link';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
 import SeoHead from '../../components/SeoHead';
-import { getRegion, RegionCode } from '../../lib/regions';
+import { getRegion, RegionCode, type RegionConfig } from '../../lib/regions';
+import { kitUi } from '../../lib/mood-i18n/ui';
 import { useWishlist, WishlistItem } from '../../lib/useWishlist';
 import { productImage } from '../../lib/img';
 import { posthogDistinctId, trackConversion } from '../../lib/analytics';
@@ -14,6 +15,98 @@ import { basketCopy, basketHref } from '../../lib/basket';
 import StarterDeals from '../../components/StarterDeals';
 import { savedCopy, type PriceMove } from '../../lib/saved-prices';
 import { useSavedPrices } from '../../lib/useSavedPrices';
+
+interface WishlistCopy {
+  title: string;
+  count: (n: number) => string;
+  none: string;
+  empty: string;
+  emptyHint: string;
+  browse: string;
+  mailTitle: string;
+  mailLine: string;
+  save: string;
+}
+
+const COPY: Record<RegionConfig['lang'], WishlistCopy> = {
+  en: {
+    title: 'My Wishlist',
+    count: (n) => `You have ${n} saved ${n === 1 ? 'product' : 'products'}`,
+    none: "You haven't saved any products yet",
+    empty: 'Your wishlist is empty',
+    emptyHint: 'Tap the heart 🧡 on products you love to save them for later',
+    browse: 'Browse products',
+    mailTitle: 'Save your wishlist to email',
+    mailLine: 'Enter your email and get notified when prices drop on your saved items',
+    save: 'Save',
+  },
+  he: {
+    title: 'המועדפים שלי',
+    count: (n) => `יש לך ${n} מוצרים שמורים`,
+    none: 'עדיין לא שמרתם מוצרים',
+    empty: 'המועדפים שלך ריקים',
+    emptyHint: 'לחצו על הלב 🧡 ליד מוצרים שאהבתם כדי לשמור אותם למועד מאוחר יותר',
+    browse: 'גלו מוצרים',
+    mailTitle: 'שמרו את המועדפים שלכם למייל',
+    mailLine: 'הכניסו אימייל וקבלו התראה כשיש ירידת מחיר על המוצרים ששמרתם',
+    save: 'שמרו',
+  },
+  fr: {
+    title: 'Mes favoris',
+    count: (n) => (n === 1 ? 'Vous avez 1 produit enregistré' : `Vous avez ${n} produits enregistrés`),
+    none: 'Vous n’avez encore rien enregistré',
+    empty: 'Votre liste est vide',
+    emptyHint: 'Touchez le cœur sur un produit qui vous plaît pour le retrouver ici.',
+    browse: 'Voir les produits',
+    mailTitle: 'Recevez les baisses de prix par e-mail',
+    mailLine: 'Laissez votre e-mail et nous vous écrirons quand le prix d’un de vos favoris baisse.',
+    save: 'Enregistrer',
+  },
+  de: {
+    title: 'Meine Wunschliste',
+    count: (n) => (n === 1 ? 'Du hast 1 Produkt gemerkt' : `Du hast ${n} Produkte gemerkt`),
+    none: 'Du hast noch nichts gemerkt',
+    empty: 'Deine Wunschliste ist leer',
+    emptyHint: 'Tippe bei einem Produkt auf das Herz, dann findest du es hier wieder.',
+    browse: 'Produkte ansehen',
+    mailTitle: 'Preissenkungen per E-Mail',
+    mailLine: 'Einfach E-Mail-Adresse eintragen. Sobald etwas von der Liste günstiger wird, kommt eine Nachricht.',
+    save: 'Speichern',
+  },
+  es: {
+    title: 'Mis favoritos',
+    count: (n) => (n === 1 ? 'Tienes 1 producto guardado' : `Tienes ${n} productos guardados`),
+    none: 'Todavía no has guardado nada',
+    empty: 'Tu lista está vacía',
+    emptyHint: 'Toca el corazón de un producto que te guste y lo tendrás aquí.',
+    browse: 'Ver productos',
+    mailTitle: 'Recibe las bajadas de precio por email',
+    mailLine: 'Déjanos tu email y te escribiremos cuando baje el precio de algo que has guardado.',
+    save: 'Guardar',
+  },
+  it: {
+    title: 'I miei preferiti',
+    count: (n) => (n === 1 ? 'Hai 1 prodotto salvato' : `Hai ${n} prodotti salvati`),
+    none: 'Non hai ancora salvato niente',
+    empty: 'La tua lista è vuota',
+    emptyHint: 'Tocca il cuore su un prodotto che ti piace e lo ritrovi qui.',
+    browse: 'Guarda i prodotti',
+    mailTitle: 'Ricevi i cali di prezzo via email',
+    mailLine: 'Lascia la tua email e ti scriviamo quando scende il prezzo di qualcosa che hai salvato.',
+    save: 'Salva',
+  },
+  ru: {
+    title: 'Моё избранное',
+    count: (n) => `Сохранено товаров: ${n}`,
+    none: 'Вы пока ничего не сохранили',
+    empty: 'В избранном пусто',
+    emptyHint: 'Нажмите на сердечко у товара, который понравился, и он появится здесь.',
+    browse: 'Смотреть товары',
+    mailTitle: 'Письмо, когда цена снизится',
+    mailLine: 'Оставьте почту, и мы напишем, когда что-то из избранного подешевеет.',
+    save: 'Сохранить',
+  },
+};
 
 /** Minimal product card rendering inside the wishlist page — avoids importing the full ProductCard component tree just for the wishlist page. */
 function WishlistItemCard({
@@ -80,7 +173,7 @@ function WishlistItemCard({
           type="button"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRemove(item.id); }}
           className="absolute top-2 start-2 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center z-10  transition-all hover:scale-110"
-          aria-label={rtl ? 'הסר מהמועדפים' : 'Remove from wishlist'}
+          aria-label={kitUi(lang).removeWish}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--shopli-warm-gray)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="18" y1="6" x2="6" y2="18" />
@@ -91,7 +184,7 @@ function WishlistItemCard({
         {item.freeShipping && (
           <span className="absolute bottom-2 start-2 flex items-center gap-0.5 text-[0.55rem] font-semibold px-1.5 py-0.5 rounded-full bg-white/90 backdrop-blur-sm " style={{ color: 'var(--shopli-teal)' }}>
             <Icon name="truck" size={10} />
-            {rtl ? 'משלוח חינם' : 'Free ship'}
+            {kitUi(lang).freeShip}
           </span>
         )}
       </div>
@@ -126,8 +219,7 @@ function WishlistItemCard({
           )}
           {(item.volume || 0) > 0 && (
             <span className="text-[0.6rem] sm:text-[0.65rem]">
-              {item.volume > 999 ? `${(item.volume / 1000).toFixed(1)}k` : String(item.volume)}
-              {rtl ? ' נמכרו' : ' sold'}
+              {kitUi(lang).sold(item.volume > 999 ? `${(item.volume / 1000).toFixed(1)}k` : String(item.volume))}
             </span>
           )}
         </div>
@@ -164,6 +256,7 @@ export default function WishlistPage() {
   if (!config) return null;
   const rtl = config.direction === 'rtl';
   const lang = config.lang || 'en';
+  const t = COPY[lang];
 
   const { items: wishlistItems, remove, count, ready } = useWishlist();
   const { opened, markOpened, reset } = useBasketOpened();
@@ -235,15 +328,11 @@ export default function WishlistPage() {
               <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--shopli-orange)" stroke="var(--shopli-orange)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
               </svg>
-              {rtl ? 'המועדפים שלי' : 'My Wishlist'}
+              {t.title}
             </span>
           </h1>
           <p className="text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {!ready ? '\u00a0' : count > 0
-              ? (rtl
-                  ? `יש לך ${count} מוצרים שמורים`
-                  : `You have ${count} saved ${count === 1 ? 'product' : 'products'}`)
-              : (rtl ? 'עדיין לא שמרתם מוצרים' : "You haven't saved any products yet")}
+            {!ready ? '\u00a0' : count > 0 ? t.count(count) : t.none}
           </p>
           {fell > 0 && (
             <p className="mt-1 text-base font-bold" style={{ color: '#047857' }} role="status">{savedCopy(lang).fell(fell)}</p>
@@ -259,15 +348,13 @@ export default function WishlistPage() {
               </svg>
             </div>
             <h2 className="text-lg font-bold mb-2" style={{ color: 'var(--shopli-navy)' }}>
-              {rtl ? 'המועדפים שלך ריקים' : 'Your wishlist is empty'}
+              {t.empty}
             </h2>
             <p className="text-sm mb-6 max-w-md mx-auto" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {rtl
-                ? 'לחצו על הלב 🧡 ליד מוצרים שאהבתם כדי לשמור אותם למועד מאוחר יותר'
-                : 'Tap the heart 🧡 on products you love to save them for later'}
+              {t.emptyHint}
             </p>
             <Link href={`/${region}`} className="btn-primary">
-              {rtl ? 'גלו מוצרים' : 'Browse products'}
+              {t.browse}
             </Link>
             <div className="text-start max-w-3xl mx-auto">
               <StarterDeals region={region} lang={lang} sym={config.currencySymbol} rtl={rtl} rail="wishlist_starter" />
@@ -314,12 +401,10 @@ export default function WishlistPage() {
                   <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
                 </svg>
                 <h2 className="text-lg font-bold mb-2">
-                  {rtl ? 'שמרו את המועדפים שלכם למייל' : 'Save your wishlist to email'}
+                  {t.mailTitle}
                 </h2>
                 <p className="text-sm mb-4 max-w-md mx-auto" style={{ color: 'oklch(70% 0.02 80)' }}>
-                  {rtl
-                    ? 'הכניסו אימייל וקבלו התראה כשיש ירידת מחיר על המוצרים ששמרתם'
-                    : 'Enter your email and get notified when prices drop on your saved items'}
+                  {t.mailLine}
                 </p>
                 <form onSubmit={handleEmailSubmit} className="flex gap-2 max-w-sm mx-auto">
                   <input
@@ -327,7 +412,7 @@ export default function WishlistPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={rtl ? 'האימייל שלך' : 'your@email.com'}
+                    placeholder={mailCopy(region).form.placeholder}
                     className="flex-1 min-w-0 px-4 py-2.5 rounded-xl text-sm text-gray-900 placeholder-gray-400 border-0 focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                   <button
@@ -336,9 +421,7 @@ export default function WishlistPage() {
                     className="px-5 py-2.5 rounded-xl font-bold text-sm shrink-0 disabled:opacity-50 cursor-pointer"
                     style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
                   >
-                    {submitting
-                      ? (rtl ? '...' : '...')
-                      : (rtl ? 'שמרו' : 'Save')}
+                    {submitting ? '...' : t.save}
                   </button>
                 </form>
                 {emailStatus && (

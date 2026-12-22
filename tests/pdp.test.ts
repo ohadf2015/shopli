@@ -26,13 +26,13 @@ test('meta description is richer than the bare title', () => {
 });
 
 test('specs table has labeled rows from product data', () => {
-  const specs = buildPdpSpecs(product, false);
+  const specs = buildPdpSpecs(product, 'en');
   assert.ok(specs.length >= 4);
   for (const row of specs) {
     assert.ok(row.label.length > 0 && row.value.length > 0);
   }
   assert.ok(specs.some((s) => s.value === product.shopName));
-  assert.ok(buildPdpSpecs(noShipping, false).length >= 4);
+  assert.ok(buildPdpSpecs(noShipping, 'en').length >= 4);
 });
 
 test('pros/cons are derived from product signals', () => {
@@ -46,12 +46,12 @@ test('pros/cons are derived from product signals', () => {
 });
 
 test('faq has at least 3 non-empty Q&A pairs, localized', () => {
-  const faq = buildPdpFaq(product, false);
+  const faq = buildPdpFaq(product, 'en');
   assert.ok(faq.length >= 3);
   for (const item of faq) {
     assert.ok(item.q.length > 5 && item.a.length > 10);
   }
-  const heFaq = buildPdpFaq(product, true);
+  const heFaq = buildPdpFaq(product, 'he');
   assert.ok(/[\u0590-\u05FF]/.test(heFaq[0].q));
 });
 

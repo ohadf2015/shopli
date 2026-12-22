@@ -1,5 +1,6 @@
 import type { DropProof, Verdict } from '../lib/verdict';
 import { verdictLabel, verdictReason } from '../lib/verdict';
+import { numberLocale, PDP_COPY, type PageLang } from '../lib/pdp-copy';
 
 /**
  * The answer to "is this a good buy?", at the top of every product page,
@@ -22,6 +23,7 @@ export default function VerdictCard({
   ratingCount,
   currencySymbol,
   rtl,
+  lang,
   drop,
   priceNow,
 }: {
@@ -33,49 +35,50 @@ export default function VerdictCard({
   ratingCount: number | null;
   currencySymbol: string;
   rtl: boolean;
+  lang: PageLang;
   /** Set only when our own daily readings back a drop. */
   drop?: DropProof | null;
   priceNow?: number;
 }) {
-  const lang = rtl ? 'he' : 'en';
+  const c = PDP_COPY[lang].check;
   const fmt = (n: number) => `${currencySymbol}${n.toFixed(2)}`;
-  const nf = (n: number) => n.toLocaleString(rtl ? 'he-IL' : 'en-US');
+  const nf = (n: number) => n.toLocaleString(numberLocale(lang));
   const day = (d: string) =>
-    new Date(`${d}T00:00:00Z`).toLocaleDateString(rtl ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    new Date(`${d}T00:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : numberLocale(lang), { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const stars = rating > 0 ? (rating / 20).toFixed(1) : null;
 
   const cells: Array<{ label: string; value: string }> = [];
   if (verdict.vsMedianPct != null) {
     cells.push({
-      label: rtl ? 'מול הרגיל' : 'vs its usual',
+      label: c.vsUsual,
       value:
         verdict.vsMedianPct === 0
-          ? rtl ? 'כרגיל' : 'Same'
+          ? c.same
           : `${verdict.vsMedianPct > 0 ? '+' : '−'}${Math.abs(verdict.vsMedianPct)}%`,
     });
   }
   if (stars) {
     cells.push({
-      label: rtl ? 'קונים' : 'Buyers',
+      label: c.buyers,
       value: ratingCount ? `${stars} · ${nf(ratingCount)}` : stars,
     });
   }
   if (verdict.perDay != null && verdict.perDay > 0) {
-    cells.push({ label: rtl ? 'נמכר' : 'Selling', value: rtl ? `~${nf(verdict.perDay)} ביום` : `~${nf(verdict.perDay)}/day` });
+    cells.push({ label: c.selling, value: c.perDay(nf(verdict.perDay)) });
   }
 
   return (
     <section
-      aria-label={rtl ? 'האם כדאי לקנות' : 'Is it a good buy'}
+      aria-label={c.label}
       className="relative mb-5 rounded-lg bg-white p-4 sm:p-5 flex flex-col gap-3"
       style={{ borderTop: '2px dashed var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)', color: '#141414' }}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="price-mono m-0 text-xs tracking-[0.12em] uppercase" style={{ color: '#5C554C' }}>
-          {rtl ? 'בדיקת מחיר של שופלי' : 'Shopli price check'}
-          {verdict.spanDays ? (rtl ? ` · ${verdict.spanDays} ימים` : ` · ${verdict.spanDays} days`) : ''}
+          {c.heading}
+          {verdict.spanDays ? ` · ${c.days(verdict.spanDays)}` : ''}
         </p>
-        <span className={`price-stamp price-stamp--${STAMP[verdict.kind]} shrink-0`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}>
+        <span className={`price-stamp price-stamp--${STAMP[verdict.kind]} shrink-0 text-center`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem', maxWidth: '13rem', whiteSpace: 'normal' }}>
           {verdictLabel(verdict.kind, lang)}
         </span>
       </div>
@@ -88,30 +91,28 @@ export default function VerdictCard({
           style={{ background: '#E6FAEC' }}
         >
           <div className="font-extrabold">
-            {rtl ? 'ירידה מאומתת: ' : 'Verified drop: '}
+            {c.drop}
             <span dir="ltr">−{drop.pct}%</span>
           </div>
           <div className="mt-0.5">
-            {rtl
-              ? `היה ${fmt(drop.wasPrice)} (${drop.seen} ימים, עד ${day(drop.wasDay)}). עכשיו ${fmt(priceNow)}.`
-              : `Was ${fmt(drop.wasPrice)} (${drop.seen} daily readings, last on ${day(drop.wasDay)}). Now ${fmt(priceNow)}.`}
+            {c.dropLine(fmt(drop.wasPrice), drop.seen, day(drop.wasDay), fmt(priceNow))}
           </div>
           <div className="text-xs mt-0.5" style={{ color: '#5C554C' }}>
-            {rtl ? 'מחירים שתיעדנו בעצמנו, לא מחיר מחירון של המוכר.' : 'Prices we recorded ourselves, not the seller’s list price.'}
+            {c.dropNote}
           </div>
         </div>
       )}
 
       {cells.length > 0 && (
         <dl className="m-0 flex flex-col">
-          {cells.map((c, i) => (
+          {cells.map((cell, i) => (
             <div
-              key={c.label}
+              key={cell.label}
               className="flex items-baseline justify-between gap-3 py-1.5 text-sm"
               style={i > 0 ? { borderTop: '1px dashed var(--shopli-line-strong)' } : undefined}
             >
-              <dt style={{ color: '#5C554C' }}>{c.label}</dt>
-              <dd className="price-mono m-0 font-bold" dir="ltr">{c.value}</dd>
+              <dt style={{ color: '#5C554C' }}>{cell.label}</dt>
+              <dd className="price-mono m-0 font-bold" dir="ltr">{cell.value}</dd>
             </div>
           ))}
         </dl>
@@ -124,11 +125,7 @@ export default function VerdictCard({
             className="w-full h-16"
             preserveAspectRatio="none"
             role="img"
-            aria-label={
-              rtl
-                ? `מחיר ב-${verdict.spanDays} הימים האחרונים, בין ${fmt(verdict.low!)} ל-${fmt(verdict.high!)}`
-                : `Price over the last ${verdict.spanDays} days, between ${fmt(verdict.low!)} and ${fmt(verdict.high!)}`
-            }
+            aria-label={c.chart(verdict.spanDays, fmt(verdict.low!), fmt(verdict.high!))}
             style={{ transform: rtl ? 'scaleX(-1)' : undefined }}
           >
             {spark.gaps.map((g) => (
@@ -155,13 +152,11 @@ export default function VerdictCard({
             ))}
           </svg>
           <figcaption className="text-xs flex justify-between" style={{ color: '#5C554C' }}>
-            <span>{rtl ? `לפני ${verdict.spanDays} ימים` : `${verdict.spanDays} days ago`}</span>
+            <span>{c.daysAgo(verdict.spanDays)}</span>
             <span>
-              {spark.gaps.length > 0
-                ? rtl ? 'מקווקו: ימים בלי נתונים' : 'Dashed: days we have no reading'
-                : rtl ? 'מחיר שתיעדנו כל יום' : 'Price we record daily'}
+              {spark.gaps.length > 0 ? c.dashed : c.daily}
             </span>
-            <span>{rtl ? 'היום' : 'Today'}</span>
+            <span>{c.today}</span>
           </figcaption>
         </figure>
       )}

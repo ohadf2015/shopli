@@ -339,6 +339,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             <div className="hidden lg:block">
               <VideoHero
                 rtl={rtl}
+                lang={config.lang}
                 item={{
                   href: `/${region}/product/${ex.productId}`,
                   title: rtl ? ex.title : headlineTitle(ex.title),

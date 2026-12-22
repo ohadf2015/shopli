@@ -19,6 +19,7 @@ import OtherStoreLine from '../../../components/OtherStoreLine';
 import { findOtherStoreOffer, type OtherStoreOffer } from '../../../lib/store-offers';
 import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
+import { numberLocale, PDP_COPY } from '../../../lib/pdp-copy';
 import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory, recordVisitPrice } from '../../../lib/trend-velocity';
 import { PRICE_FOR } from '../../../lib/visitor-region';
@@ -42,6 +43,7 @@ import { getProductReviews } from '../../../lib/review-store';
 import type { ProductReviews } from '../../../lib/reviews';
 import {
   buildPdpAbout,
+  pdpAboutText,
   buildPdpSpecs,
   buildPdpProsCons,
   buildPdpFaq,
@@ -65,10 +67,11 @@ export const config = { maxDuration: 30 };
 interface ProductPageProps {
   region: RegionCode;
   config: RegionConfig;
-  product: SearchProduct | null;
+  product: SearchProduct;
   productId: string;
   rtl: boolean;
   description: string;
+  about: string;
   specs: SpecRow[];
   pros: string[];
   cons: string[];
@@ -104,6 +107,7 @@ export default function ProductPage({
   productId,
   rtl,
   description,
+  about,
   specs,
   pros,
   cons,
@@ -133,7 +137,6 @@ export default function ProductPage({
   }, []);
 
   useEffect(() => {
-    if (!product) return;
     recordView(region, {
       id: productId,
       title: product.title,
@@ -150,38 +153,6 @@ export default function ProductPage({
     });
   }, [region, productId, product]);
 
-  if (!product) {
-    return (
-      <>
-        <SeoHead
-          region={region}
-          path={`/product/${productId}`}
-          title={rtl ? 'מוצר לא נמצא | Shopli' : 'Product not found | Shopli'}
-          description={rtl ? 'לא הצלחנו למצוא את המוצר המבוקש.' : 'We could not find the requested product.'}
-          noindex
-        />
-        <Header currentRegion={region} dir={config.direction} />
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 text-center">
-          <div
-            className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-            style={{ background: 'oklch(90% 0.06 45)', color: 'var(--shopli-orange-text)' }}
-          >
-            <Icon name="package" size={32} />
-          </div>
-          <h1 className="text-xl font-bold mb-2" style={{ color: 'var(--shopli-navy)' }}>
-            {rtl ? 'מוצר לא נמצא' : 'Product not found'}
-          </h1>
-          <p className="text-sm mb-6" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {rtl ? 'המוצר שחיפשת אינו קיים או שאינו זמין כרגע.' : 'The product you are looking for does not exist or is currently unavailable.'}
-          </p>
-          <a href={`/${region}`} className="btn-primary text-sm">
-            {rtl ? 'חזרה לדף הבית' : 'Back to home'}
-          </a>
-        </main>
-      </>
-    );
-  }
-
   const title = productPageTitle(product.title);
   // og:image: branded card with product image + title + price.
   // Always uses the dynamic card for consistent branding on shares.
@@ -195,8 +166,8 @@ export default function ProductPage({
     lang,
   });
   const stars = ratingStars(product.rating);
-  const about = buildPdpAbout(product, rtl);
   const copy = buyCopy(lang);
+  const words = PDP_COPY[lang];
   // Hebrew titles come from their own pipeline and are already short.
   const headline = rtl ? product.title : headlineTitle(product.title);
   const locale = lang === 'he' ? 'he-IL' : lang;
@@ -225,7 +196,7 @@ export default function ProductPage({
     ]),
     productJsonLd({
       title: product.title,
-      description: about,
+      description: buildPdpAbout(product, rtl),
       image: photos,
       url: pageUrl,
       seller: product.shopName,
@@ -269,7 +240,7 @@ export default function ProductPage({
           aria-label="Breadcrumb"
         >
           <a href={`/${region}`} className="hover:underline">
-            {rtl ? 'דף הבית' : 'Home'}
+            {words.home}
           </a>
           <span>/</span>
           <span className="line-clamp-1" style={{ color: 'var(--shopli-navy)' }}>
@@ -322,8 +293,7 @@ export default function ProductPage({
               */}
               {reviews && reviews.ratingCount > 0 && (
                 <a href="#buyer-reviews" className="text-xs hover:underline" style={{ color: 'var(--shopli-warm-gray)' }}>
-                  ({reviews.ratingCount.toLocaleString(lang === 'he' ? 'he-IL' : 'en-US')}{' '}
-                  {rtl ? 'דירוגים מקונים' : 'buyer ratings'})
+                  ({words.ratings(reviews.ratingCount.toLocaleString(numberLocale(lang)), reviews.ratingCount)})
                 </a>
               )}
             </div>
@@ -431,6 +401,7 @@ export default function ProductPage({
               ratingCount={reviews && reviews.ratingCount > 0 ? reviews.ratingCount : null}
               currencySymbol={config.currencySymbol}
               rtl={rtl}
+              lang={lang}
               drop={drop}
               priceNow={product.price}
             />
@@ -451,7 +422,7 @@ export default function ProductPage({
               {product.freeShipping && (
                 <span className="badge-shipping inline-flex items-center gap-1">
                   <Icon name="truck" size={12} />
-                  {rtl ? 'משלוח חינם' : 'Free shipping'}
+                  {words.freeShipping}
                 </span>
               )}
               {product.category && (
@@ -513,9 +484,9 @@ export default function ProductPage({
         )}
 
         {/* Specs */}
-        <section className="mt-10 fade-in" aria-label={rtl ? 'מפרט' : 'Specifications'}>
+        <section className="mt-10 fade-in" aria-label={words.specs}>
           <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-            {rtl ? 'מפרט' : 'Specifications'}
+            {words.specs}
           </h2>
           <p className="text-sm leading-relaxed mb-3 max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
             {about}
@@ -547,7 +518,7 @@ export default function ProductPage({
         {/* FAQ */}
         <section className="mt-8 fade-in" aria-label="FAQ">
           <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-            {rtl ? 'שאלות נפוצות' : 'Frequently asked questions'}
+            {words.faq}
           </h2>
           <div className="space-y-3">
             {faq.map((item) => (
@@ -568,9 +539,9 @@ export default function ProductPage({
 
         {/* Related collections */}
         {related.length > 0 && (
-          <section className="mt-8 fade-in" aria-label={rtl ? 'קולקציות קשורות' : 'Related collections'}>
+          <section className="mt-8 fade-in" aria-label={words.relatedLabel}>
             <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-              {rtl ? 'קולקציות שאולי יעניינו אותך' : 'Related collections'}
+              {words.related}
             </h2>
             <div className="flex flex-wrap gap-2">
               {related.map((c) => (
@@ -824,10 +795,11 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       productId,
       rtl,
       description,
-      specs: buildPdpSpecs(product, rtl),
+      about: pdpAboutText(product, lang),
+      specs: buildPdpSpecs(product, lang),
       pros,
       cons,
-      faq: product ? buildPdpFaq(product, rtl) : [],
+      faq: product ? buildPdpFaq(product, lang) : [],
       related: related.map((c) => ({ slug: c.slug, name: collName(c) })),
       rail: rail ? { tier: rail.tier, items: rail.items } : { tier: 'similar' as RecommendTier, items: [] as Recommendation[] },
       picks: rail?.picks ?? null,

@@ -11,6 +11,8 @@
  * give the same verdict.
  */
 
+import type { RegionConfig } from './regions';
+
 export interface PricePoint {
   /** YYYY-MM-DD */
   day: string;
@@ -197,50 +199,101 @@ export function sparklineSegments(
   return { solid, gaps };
 }
 
-type Lang = 'en' | 'he';
+type Lang = RegionConfig['lang'];
 
 const LABELS: Record<VerdictKind, Record<Lang, string>> = {
-  good: { en: 'Good time to buy', he: 'זמן טוב לקנות' },
-  fair: { en: 'Fair price', he: 'מחיר הוגן' },
-  wait: { en: 'Pricier than usual', he: 'יקר מהרגיל' },
-  mixed: { en: 'Buyers are mixed', he: 'הקונים חלוקים' },
-  new: { en: 'New to our tracking', he: 'חדש במעקב שלנו' },
+  good: { en: 'Good time to buy', he: 'זמן טוב לקנות', fr: 'Bon moment', de: 'Guter Zeitpunkt', es: 'Buen momento', it: 'Buon momento', ru: 'Хорошее время для покупки' },
+  fair: { en: 'Fair price', he: 'מחיר הוגן', fr: 'Prix correct', de: 'Fairer Preis', es: 'Precio razonable', it: 'Prezzo giusto', ru: 'Нормальная цена' },
+  wait: { en: 'Pricier than usual', he: 'יקר מהרגיל', fr: 'Plus cher que d’habitude', de: 'Teurer als sonst', es: 'Más caro de lo normal', it: 'Più caro del solito', ru: 'Дороже обычного' },
+  mixed: { en: 'Buyers are mixed', he: 'הקונים חלוקים', fr: 'Avis partagés', de: 'Geteilte Meinungen', es: 'Opiniones divididas', it: 'Pareri discordanti', ru: 'Покупатели расходятся во мнениях' },
+  new: { en: 'New to our tracking', he: 'חדש במעקב שלנו', fr: 'Suivi depuis peu', de: 'Neu erfasst', es: 'Seguimiento reciente', it: 'Seguito da poco', ru: 'Недавно в отслеживании' },
 };
 
 export function verdictLabel(kind: VerdictKind, lang: Lang): string {
   return LABELS[kind][lang];
 }
 
+interface ReasonFacts {
+  days: number;
+  /** Distance from the usual price in whole percent, without its sign. */
+  pct: number;
+  usual: string;
+  low: string;
+  high: string;
+}
+
+interface Reasons {
+  new: string;
+  mixed: string;
+  lowest: (f: ReasonFacts) => string;
+  good: (f: ReasonFacts) => string;
+  wait: (f: ReasonFacts) => string;
+  fair: (f: ReasonFacts) => string;
+}
+
+const REASONS: Record<Lang, Reasons> = {
+  en: {
+    new: "We haven't tracked its price long enough to judge yet. Lean on the rating and reviews.",
+    mixed: 'Its buyer rating is lower than the products we usually point to. Read the reviews first.',
+    lowest: (f) => `The lowest price we've seen in ${f.days} days. It's usually around ${f.usual}.`,
+    good: (f) => `${f.pct}% under its usual ${f.usual} over the last ${f.days} days.`,
+    wait: (f) => `${f.pct}% above its usual ${f.usual}. We've seen it at ${f.low}.`,
+    fair: (f) => `Close to its usual ${f.usual}. It has ranged from ${f.low} to ${f.high}.`,
+  },
+  he: {
+    new: 'עוד אין לנו מספיק ימים של מחירים כדי לשפוט. בדקו את הדירוג והביקורות.',
+    mixed: 'הדירוג נמוך מהרגיל למוצרים שאנחנו ממליצים עליהם. קראו את הביקורות לפני שקונים.',
+    lowest: (f) => `המחיר הנמוך ביותר שראינו ב-${f.days} הימים האחרונים. בדרך כלל ${f.usual}.`,
+    good: (f) => `${f.pct}% מתחת למחיר הרגיל שלו (${f.usual}) ב-${f.days} הימים האחרונים.`,
+    wait: (f) => `${f.pct}% מעל המחיר הרגיל שלו (${f.usual}). הוא כבר היה ב-${f.low}.`,
+    fair: (f) => `קרוב למחיר הרגיל שלו (${f.usual}). נע בין ${f.low} ל-${f.high}.`,
+  },
+  fr: {
+    new: 'Nous suivons ce prix depuis trop peu de temps pour en juger. Fiez-vous à la note et aux avis.',
+    mixed: 'Sa note est plus basse que celle des produits que nous conseillons d’habitude. Lisez d’abord les avis.',
+    lowest: (f) => `Le prix le plus bas que nous ayons vu en ${f.days} jours. D’habitude, il tourne autour de ${f.usual}.`,
+    good: (f) => `${f.pct} % sous son prix habituel (${f.usual}) sur les ${f.days} derniers jours.`,
+    wait: (f) => `${f.pct} % au-dessus de son prix habituel (${f.usual}). Nous l’avons déjà vu à ${f.low}.`,
+    fair: (f) => `Proche de son prix habituel (${f.usual}). Il a varié entre ${f.low} et ${f.high}.`,
+  },
+  de: {
+    new: 'Wir beobachten den Preis noch nicht lange genug, um ihn einzuschätzen. Achte auf Bewertung und Rezensionen.',
+    mixed: 'Die Bewertung ist schlechter als bei den Produkten, die wir sonst empfehlen. Lies zuerst die Rezensionen.',
+    lowest: (f) => `Der niedrigste Preis, den wir in ${f.days} Tagen gesehen haben. Sonst sind es rund ${f.usual}.`,
+    good: (f) => `${f.pct} % unter dem üblichen Preis (${f.usual}) der letzten ${f.days} Tage.`,
+    wait: (f) => `${f.pct} % über dem üblichen Preis (${f.usual}). Wir haben es schon für ${f.low} gesehen.`,
+    fair: (f) => `Nah am üblichen Preis (${f.usual}). Bisher lag er zwischen ${f.low} und ${f.high}.`,
+  },
+  es: {
+    new: 'Llevamos poco tiempo siguiendo su precio y aún no podemos valorarlo. Fíjate en la valoración y las reseñas.',
+    mixed: 'Su valoración es más baja que la de los productos que solemos recomendar. Lee antes las reseñas.',
+    lowest: (f) => `El precio más bajo que hemos visto en ${f.days} días. Lo habitual son unos ${f.usual}.`,
+    good: (f) => `Un ${f.pct} % por debajo de su precio habitual (${f.usual}) en los últimos ${f.days} días.`,
+    wait: (f) => `Un ${f.pct} % por encima de su precio habitual (${f.usual}). Lo hemos visto a ${f.low}.`,
+    fair: (f) => `Cerca de su precio habitual (${f.usual}). Ha estado entre ${f.low} y ${f.high}.`,
+  },
+  it: {
+    new: 'Seguiamo questo prezzo da troppo poco per giudicarlo. Per ora guarda la valutazione e le recensioni.',
+    mixed: 'La sua valutazione è più bassa di quella dei prodotti che consigliamo di solito. Leggi prima le recensioni.',
+    lowest: (f) => `Il prezzo più basso che abbiamo visto in ${f.days} giorni. Di solito costa circa ${f.usual}.`,
+    good: (f) => `${f.pct}% in meno rispetto al prezzo abituale (${f.usual}) degli ultimi ${f.days} giorni.`,
+    wait: (f) => `${f.pct}% in più rispetto al prezzo abituale (${f.usual}). Lo abbiamo visto a ${f.low}.`,
+    fair: (f) => `Vicino al suo prezzo abituale (${f.usual}). Finora è stato tra ${f.low} e ${f.high}.`,
+  },
+  ru: {
+    new: 'Мы следим за этой ценой слишком недолго, чтобы её оценить. Ориентируйтесь на рейтинг и отзывы.',
+    mixed: 'Рейтинг ниже, чем у товаров, которые мы обычно советуем. Сначала прочитайте отзывы.',
+    lowest: (f) => `Самая низкая цена, которую мы видели за ${f.days} дн. Обычно около ${f.usual}.`,
+    good: (f) => `На ${f.pct}% ниже обычной цены (${f.usual}) за последние ${f.days} дн.`,
+    wait: (f) => `На ${f.pct}% выше обычной цены (${f.usual}). Мы видели и ${f.low}.`,
+    fair: (f) => `Близко к обычной цене (${f.usual}). Менялась от ${f.low} до ${f.high}.`,
+  },
+};
+
 /** One plain sentence on why. `fmt` formats a price in the page's currency. */
 export function verdictReason(v: Verdict, lang: Lang, fmt: (n: number) => string): string {
-  const he = lang === 'he';
-  const days = v.spanDays;
-  switch (v.kind) {
-    case 'new':
-      return he
-        ? 'עוד אין לנו מספיק ימים של מחירים כדי לשפוט. בדקו את הדירוג והביקורות.'
-        : "We haven't tracked its price long enough to judge yet. Lean on the rating and reviews.";
-    case 'mixed':
-      return he
-        ? 'הדירוג נמוך מהרגיל למוצרים שאנחנו ממליצים עליהם. קראו את הביקורות לפני שקונים.'
-        : 'Its buyer rating is lower than the products we usually point to. Read the reviews first.';
-    case 'good':
-      if (v.isLowest) {
-        return he
-          ? `המחיר הנמוך ביותר שראינו ב-${days} הימים האחרונים. בדרך כלל ${fmt(v.median!)}.`
-          : `The lowest price we've seen in ${days} days. It's usually around ${fmt(v.median!)}.`;
-      }
-      return he
-        ? `${Math.abs(v.vsMedianPct!)}% מתחת למחיר הרגיל שלו (${fmt(v.median!)}) ב-${days} הימים האחרונים.`
-        : `${Math.abs(v.vsMedianPct!)}% under its usual ${fmt(v.median!)} over the last ${days} days.`;
-    case 'wait':
-      return he
-        ? `${v.vsMedianPct}% מעל המחיר הרגיל שלו (${fmt(v.median!)}). הוא כבר היה ב-${fmt(v.low!)}.`
-        : `${v.vsMedianPct}% above its usual ${fmt(v.median!)}. We've seen it at ${fmt(v.low!)}.`;
-    case 'fair':
-    default:
-      return he
-        ? `קרוב למחיר הרגיל שלו (${fmt(v.median!)}). נע בין ${fmt(v.low!)} ל-${fmt(v.high!)}.`
-        : `Close to its usual ${fmt(v.median!)}. It has ranged from ${fmt(v.low!)} to ${fmt(v.high!)}.`;
-  }
+  const r = REASONS[lang];
+  if (v.kind === 'new' || v.kind === 'mixed') return r[v.kind];
+  const facts = { days: v.spanDays, pct: Math.abs(v.vsMedianPct!), usual: fmt(v.median!), low: fmt(v.low!), high: fmt(v.high!) };
+  return r[v.kind === 'good' && v.isLowest ? 'lowest' : v.kind](facts);
 }

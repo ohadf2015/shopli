@@ -1,10 +1,13 @@
 import type { SearchProduct } from './aliexpress';
 import { COLLECTIONS, type CollectionDef } from './collections';
+import { PDP_BODY_COPY } from './pdp-body-copy';
+import { numberLocale, type PageLang } from './pdp-copy';
 
 /**
  * PDP content builders — generate unique, structured content per product so
  * PDPs are not thin pages (spec: docs/PDP-V1-SPEC.md, council finding #4).
- * Localized he/en (he = rtl); other region languages fall back to English.
+ * The page's texts come in every page language. buildPdpDescription and buildPdpAbout
+ * stay he/en (he = rtl): the structured data and the en/he meta description use them.
  */
 
 export interface SpecRow {
@@ -60,29 +63,33 @@ export function buildPdpAbout(p: SearchProduct, rtl: boolean): string {
   return parts.join(' ');
 }
 
-export function buildPdpSpecs(p: SearchProduct, rtl: boolean): SpecRow[] {
-  const rows: SpecRow[] = [
-    { label: t(rtl, 'מחיר', 'Price'), value: `${p.price.toFixed(2)} ${p.currency}` },
-  ];
+/** The description a visitor reads, in the page's language. */
+export function pdpAboutText(p: SearchProduct, lang: PageLang): string {
+  if (lang === 'en' || lang === 'he') return buildPdpAbout(p, lang === 'he');
+  const c = PDP_BODY_COPY[lang].about;
+  const rate = Math.round(p.rating);
+  return [
+    c.lead(p.title, `${p.price.toFixed(2)} ${p.currency}`, p.freeShipping, p.categoryPath),
+    p.shopName && c.soldBy(p.shopName),
+    rate > 0 && c.rated(rate),
+    p.volume > 0 && c.orders(p.volume.toLocaleString(numberLocale(lang)), p.volume),
+    c.closing,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export function buildPdpSpecs(p: SearchProduct, lang: PageLang): SpecRow[] {
+  const c = PDP_BODY_COPY[lang];
+  const rows: SpecRow[] = [{ label: c.price, value: `${p.price.toFixed(2)} ${p.currency}` }];
   if (p.originalPrice && p.originalPrice > p.price) {
-    rows.push({
-      label: t(rtl, 'מחיר מחירון של המוכר', "Seller's list price"),
-      value: `${p.originalPrice.toFixed(2)} ${p.currency}`,
-    });
+    rows.push({ label: c.listPrice, value: `${p.originalPrice.toFixed(2)} ${p.currency}` });
   }
-  if (p.discount) rows.push({ label: t(rtl, 'הנחה לפי המוכר', "Seller's discount"), value: p.discount });
-  if (p.categoryPath) rows.push({ label: t(rtl, 'קטגוריה', 'Category'), value: p.categoryPath });
-  if (p.shopName) rows.push({ label: t(rtl, 'מוכר', 'Seller'), value: p.shopName });
-  rows.push({
-    label: t(rtl, 'משלוח', 'Shipping'),
-    value: p.freeShipping ? t(rtl, 'חינם', 'Free') : t(rtl, 'לפי הקופה באלי אקספרס', 'Shown at AliExpress checkout'),
-  });
-  if (p.volume > 0) {
-    rows.push({
-      label: t(rtl, 'נמכרו', 'Sold'),
-      value: t(rtl, `${p.volume.toLocaleString('he-IL')}+ יחידות`, `${p.volume.toLocaleString('en-US')}+ units`),
-    });
-  }
+  if (p.discount) rows.push({ label: c.sellerDiscount, value: p.discount });
+  if (p.categoryPath) rows.push({ label: c.category, value: p.categoryPath });
+  if (p.shopName) rows.push({ label: c.seller, value: p.shopName });
+  rows.push({ label: c.shipping, value: p.freeShipping ? c.free : c.atCheckout });
+  if (p.volume > 0) rows.push({ label: c.sold, value: c.units(p.volume.toLocaleString(numberLocale(lang)), p.volume) });
   return rows;
 }
 
@@ -111,42 +118,13 @@ export function buildPdpProsCons(
   return { pros, cons };
 }
 
-export function buildPdpFaq(p: SearchProduct, rtl: boolean): FaqItem[] {
+export function buildPdpFaq(p: SearchProduct, lang: PageLang): FaqItem[] {
+  const c = PDP_BODY_COPY[lang].faq;
   return [
-    {
-      q: t(rtl, 'כמה עולה המשלוח?', 'How much is shipping?'),
-      a: p.freeShipping
-        ? t(rtl, 'המשלוח למוצר זה חינם דרך אלי אקספרס.', 'Shipping for this item is free via AliExpress.')
-        : t(
-            rtl,
-            'דמי המשלוח מחושבים בקופה של אלי אקספרס לפי יעד ומהירות.',
-            'Shipping is calculated at AliExpress checkout by destination and speed.'
-          ),
-    },
-    {
-      q: t(rtl, 'כמה זמן לוקח למוצר להגיע?', 'How long does delivery take?'),
-      a: t(
-        rtl,
-        'זמן המשלוח תלוי ביעד ובמהירות המשלוח שבוחרים בקופה של אלי אקספרס.',
-        'Delivery time depends on your destination and the shipping speed you pick at AliExpress checkout.'
-      ),
-    },
-    {
-      q: t(rtl, 'איפה משלימים את הרכישה?', 'Where do I complete the purchase?'),
-      a: t(
-        rtl,
-        'הרכישה מתבצעת באלי אקספרס — לחצו על כפתור הקנייה ותועברו לעמוד המוצר המאובטח.',
-        'Checkout happens on AliExpress — hit the buy button and you will be redirected to the secure product page.'
-      ),
-    },
-    {
-      q: t(rtl, 'מה מדיניות ההחזרות?', 'What is the return policy?'),
-      a: t(
-        rtl,
-        'החזרות מטופלות לפי מדיניות ההגנה על הקונים של אלי אקספרס.',
-        'Returns are handled under the AliExpress buyer-protection policy.'
-      ),
-    },
+    { q: c.shipping, a: p.freeShipping ? c.shippingFree : c.shippingPaid },
+    { q: c.delivery, a: c.deliveryA },
+    { q: c.where, a: c.whereA },
+    { q: c.returns, a: c.returnsA },
   ];
 }
 
