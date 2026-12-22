@@ -53,7 +53,7 @@ A guide that still quotes $130 or $150 is out of date. Check the figure again be
       body: {
         he: `עד ${FREE}$: פטור מלא, בלי מע״מ, בלי מכס ובלי מס קנייה [1].
 
-בין ${FREE}$ ל-${CEILING}$: אין מכס, אבל יש מע״מ של ${VAT_PCT}%. על חלק מהמוצרים יש גם מס קנייה, למשל טלוויזיות וחלקי חילוף לרכב [1].
+מעל ${FREE}$ ועד ${CEILING}$: אין מכס, אבל יש מע״מ של ${VAT_PCT}%. על חלק מהמוצרים יש גם מס קנייה, למשל טלוויזיות וחלקי חילוף לרכב [1].
 
 מעל ${CEILING}$: מע״מ על הכול, ועל חלק מהמוצרים גם מכס ומס קנייה לפי סוג המוצר. מעל 1,000$ המיסוי הוא כמו של יבואן מסחרי [1].
 
@@ -62,7 +62,7 @@ A guide that still quotes $130 or $150 is out of date. Check the figure again be
 
 Up to $${FREE}: fully exempt, with no VAT, customs duty or purchase tax [1].
 
-From $${FREE} to $${CEILING}: no customs duty, but ${VAT_PCT}% VAT. Some goods also carry purchase tax, for example televisions and car spare parts [1].
+Above $${FREE} and up to $${CEILING}: no customs duty, but ${VAT_PCT}% VAT. Some goods also carry purchase tax, for example televisions and car spare parts [1].
 
 Above $${CEILING}: VAT on everything, plus customs duty and purchase tax on some goods, depending on what they are. Above $1,000 you are taxed like a commercial importer [1].
 

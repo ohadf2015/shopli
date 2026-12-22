@@ -34,7 +34,7 @@ export function selectTiktokPicks(pool: Pick[], recentlyShown: Set<string>, day:
       p.dropPct >= TIKTOK_MIN_DROP_PCT &&
       p.perDay >= TIKTOK_MIN_PER_DAY &&
       p.priceMedian != null &&
-      p.price < dutyFreeIls &&
+      p.price <= dutyFreeIls &&
       passesFeaturedGate(p) &&
       !/[A-Za-z]/.test(p.title) &&
       !recentlyShown.has(p.productId))

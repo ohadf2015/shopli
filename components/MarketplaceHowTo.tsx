@@ -61,7 +61,7 @@ export default function MarketplaceHowTo({ marketplace }: { marketplace: Marketp
         hreflang={false}
         hideFromGoogle={spec.id !== GOOGLE_HOW_TO}
         title={`${store} to Israel: taxes and the real cost | Shopli`}
-        description={`${article} ${store} order under $${FREE} reaches Israel with no VAT or customs. From $${FREE} to $${CEILING} you pay ${VAT_PCT}% VAT. See worked examples in shekels.`}
+        description={`${article} ${store} order of up to $${FREE} reaches Israel with no VAT or customs. Above $${FREE} and up to $${CEILING} you pay ${VAT_PCT}% VAT. See worked examples in shekels.`}
         jsonLd={faqJsonLd(faq)}
       />
       <Header currentRegion="il" dir="rtl" />
@@ -76,7 +76,7 @@ export default function MarketplaceHowTo({ marketplace }: { marketplace: Marketp
           </h1>
           <p className="text-base leading-relaxed mb-8" style={{ color: GRAY }}>
             Israel taxes a parcel by its value, not by the store it came from. {article} {store} order with goods worth
-            less than ${FREE} arrives with no VAT and no customs. From ${FREE} up to ${CEILING} you pay {VAT_PCT}%
+            up to ${FREE} arrives with no VAT and no customs. Above ${FREE} and up to ${CEILING} you pay {VAT_PCT}%
             VAT on the goods plus shipping, and above ${CEILING} some products also owe customs or purchase tax.
           </p>
 

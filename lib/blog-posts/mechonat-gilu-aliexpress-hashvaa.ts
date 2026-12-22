@@ -206,8 +206,8 @@ export const post: BlogPost = {
     {
       q: { he: 'משלמים מע"מ על מכונת גילוח מעלי אקספרס?', en: 'Do you pay VAT on a shaver from AliExpress?' },
       a: {
-        he: 'לא, אם שווי הסחורה בחבילה מתחת ל-75 דולר. שלוש המכונות כאן עלו בין 44 ל-101 ש"ח ב-29 בנובמבר 2026, הרבה מתחת לרף.',
-        en: 'Not if the goods in the parcel are under $75. The three shavers here cost ₪44 to ₪101 on 29 November 2026, well under the threshold.',
+        he: 'לא, אם שווי הסחורה בחבילה עד 75 דולר. שלוש המכונות כאן עלו בין 44 ל-101 ש"ח ב-29 בנובמבר 2026, הרבה מתחת לרף.',
+        en: 'Not if the goods in the parcel are worth up to $75. The three shavers here cost ₪44 to ₪101 on 29 November 2026, well under the threshold.',
       },
     },
     {

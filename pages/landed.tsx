@@ -157,7 +157,7 @@ export default function LandedPage({ boiRate, boiDate }: LandedProps) {
         canonical={`${SITE_URL}/landed`}
         hreflang={false}
         title="מחשבון מע״מ ומכס להזמנות מחו״ל: כמה זה יעלה? | Shopli"
-        description={`הזינו את מחיר ההזמנה מאליאקספרס, טמו, שיין או אמזון וראו אם יתווסף מע״מ וכמה תשלמו בסך הכול. מתחת ל-$${DUTY_FREE_THRESHOLD_USD} אין מס, ומעליו מע״מ של ${VAT_PCT}%. לפי שער בנק ישראל העדכני.`}
+        description={`הזינו את מחיר ההזמנה מאליאקספרס, טמו, שיין או אמזון וראו אם יתווסף מע״מ וכמה תשלמו בסך הכול. עד $${DUTY_FREE_THRESHOLD_USD} אין מס, ומעליו מע״מ של ${VAT_PCT}%. לפי שער בנק ישראל העדכני.`}
         jsonLd={faqJsonLd(faq)}
       />
       <Header currentRegion="il" dir="rtl" />
