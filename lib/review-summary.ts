@@ -51,15 +51,140 @@ export function isGenericTag(text: string): boolean {
   return !key || GENERIC.has(key) || ABOUT_DELIVERY.test(key);
 }
 
+/**
+ * AliExpress machine-translates its buyer tags into Hebrew, and some come back
+ * garbled: vowel marks (niqqud) dropped onto the wrong word ("שָׁחוֹר", "black",
+ * where buyers wrote "oily"), or an Arabic word left inside ("מרطب היטב").
+ * Each garbled tag seen on the Israeli pages is matched here, by the tag id
+ * AliExpress gives it, to the English tag it stands for, and written as that
+ * meaning in plain Hebrew. Tags that only carry stray vowel marks on the right
+ * word ("יָפֶה") lose the marks.
+ */
+const GARBLED_HEBREW_TAGS: Record<string, string> = {
+  "אֵפוֹק": "יעיל", // effective
+  "יָפֶה": "יפה", // beautiful
+  "מְרַגִיע": "משביע רצון", // satisfied
+  "מִעֲלִיָה": "שימושי", // useful
+  "טוֹב": "טוב", // good
+  "מְסִירָה": "משביע רצון", // satisfactory
+  "מָחוֹזֶה": "מרווח", // spacious
+  "רוּחַ שָׁלוֹם": "משביע רצון", // satisfied
+  "נוֹחַ": "נוח", // comfortable
+  "בְּחִינָת": "מושלם", // perfect
+  "מְרוּצָה": "משביע רצון", // satisfied
+  "מְקַבֵּל": "משביע רצון", // satisfactory
+  "עָמִיד": "עמיד", // durable
+  "חַם": "חם", // warm
+  "אוֹרִגִינָל": "מקורי", // authentic
+  "קַומְפָקִיט": "קומפקטי", // compact
+  "מְשׂוֹעֵן": "משביע רצון", // satisfying
+  "הַצָרִיך": "סביר", // decent
+  "מִלְפָּנִים": "מומלץ", // recommended
+  "תוֹרֵם": "מושלם", // perfect
+  "מְשׂוֹך": "מהנה", // enjoyable
+  "מְעוּלֶה": "מעולה", // excellent
+  "מְקַיֵם": "משביע רצון", // satisfactory
+  "מְאוֹרֵג": "מרווח", // spacious
+  "לְעוֹלָה": "שמיש", // usable
+  "רוּחַמָה": "משביע רצון", // satisfied
+  "חָדִי": "חד", // sharp
+  "מְאוּתָר": "שימושי", // useful
+  "מְעוּצָב": "משביע רצון", // satisfied
+  "לְחוּלָל": "רך", // soft
+  "מְסִיר": "משביע רצון", // satisfying
+  "אֵיכוּת": "מסוגנן", // stylish
+  "סוּפֶּר": "סופר", // (no id match)
+  "מַצָבָה טובה": "במצב טוב", // good condition
+  "חָרוּם": "בהיר", // bright
+  "מְשׂוֹבֵע": "משביע רצון", // satisfying
+  "מַעֲשִׂי": "מעשי", // practical
+  "קַומְפָּקט": "קומפקטי", // compact
+  "מְשַׂבֵּח": "משביע רצון", // satisfactory
+  "אַהוֹב": "אהוב", // (no id match)
+  "לְהִשׁתַמֵשׁ": "שמיש", // usable
+  "מְעִיל": "שימושי", // useful
+  "אֵיכָה": "יעיל", // effective
+  "כָּלִי": "קטן", // small
+  "מִלְחָכָה": "מומלץ", // recommended
+  "מְלַאֵיָה": "מומלץ", // recommended
+  "חָתָר": "יפה", // pretty
+  "בָּקַשׁ": "אהוב", // love
+  "בָּהִיר": "בהיר", // bright
+  "יָחָשׁ": "חד", // sharp
+  "מרطب היטב": "מעניק לחות", // hydrates well
+  "מְסִיחָט": "משביע רצון", // satisfying
+  "נַעֲשֶׂה": "נעים", // pleasing
+  "נִהַב": "אהוב", // loved
+  "מְחוֹלָט": "מומלץ", // recommend
+  "אָכִיל": "בסדר", // ok
+  "מְנַעֲלָה": "מגניב", // cool
+  "רַב תַאֲוִית": "רב-תכליתי", // versatile
+  "חָסוֹן": "יציב", // sturdy
+  "מִעֲשִׂי": "שימושי", // useful
+  "גָדוֹל": "נהדר", // great
+  "רַדִידָה": "דק מאוד", // very thin
+  "אֲטִימוּת": "עמיד למים", // waterproof
+  "מְעַצֵב": "שימושי", // useful
+  "שָׁחוֹר": "שומני", // oily
+  "קַפְטָק": "קומפקטי", // compact
+  "מְשַׁבֵּח": "משביע רצון", // satisfactory
+  "רַב תַפָנִים": "רב-תכליתי", // versatile
+  "מְרחָק": "מרווח", // spacious
+  "לְלַאֲפִילָה": "ללא כאב", // painless
+  "חָסִיד": "יציב", // sturdy
+  "נְעִיל": "מהנה", // enjoyable
+  "מְסַגִּי": "מרתק", // engaging
+  "מְלוּבָד": "משביע רצון", // satisfied
+  "יְלָנִי": "חמוד", // cute
+  "מְנוֹצָח": "מומלץ", // recommendable
+  "קַל מִשׁקָל": "קל משקל", // lightweight
+  "נָשִׂיא": "נייד", // portable
+  "מְעַלִית": "שימושי", // useful
+  "לְחוּט": "רך", // soft
+  "נָהֲרָג": "מקסים", // adorable
+  "מְחוֹלֵט": "מומלץ", // recommend
+  "נַכְפִי": "סביר", // adequate
+  "אָתְרוֹקִי": "אטרקטיבי", // attractive
+  "נָשִׂי": "נייד", // portable
+  "נַעֲמִית": "נעים", // pleasing
+  "מַשׂפָּט": "אטרקטיבי", // attractive
+  "אָטִירָה": "אטרקטיבי", // attractive
+  "אַחַט": "יפה", // pretty
+  "אִינְטֶראַקטִיבִי": "אינטראקטיבי", // interactive
+  "רוּחָנִי": "משביע רצון", // satisfied
+  "חָדָשׁ": "חמוד", // cute
+  "יַחַד": "עוצמתי", // powerful
+  "יָפוּחַ": "יקר", // expensive
+  "מְאוּשָׁר": "סביר", // adequate
+  "זַעֲיר": "זעיר", // tiny
+};
+
+const NIQQUD = /[\u0591-\u05C7]/;
+const ARABIC = /[\u0600-\u06FF]/;
+
+/**
+ * A buyer tag as it should be shown, or null when it carries vowel marks or
+ * Arabic letters and is not a known garbled tag. Such a tag may be the right
+ * word with stray marks, but it may as well be the wrong word ("שָׁחוֹר" for
+ * "oily"), so an unknown one is left out rather than shown as gibberish.
+ */
+export function readableTag(text: string): string | null {
+  const t = text.trim();
+  const fixed = GARBLED_HEBREW_TAGS[t];
+  if (fixed) return fixed;
+  return NIQQUD.test(t) || ARABIC.test(t) ? null : t;
+}
+
 function mentions(tags: BuyerTag[], positive: boolean, max: number): Mention[] {
   const seen = new Set<string>();
   const out: Mention[] = [];
   for (const t of [...tags].sort((a, b) => b.count - a.count)) {
-    if (t.positive !== positive || isGenericTag(t.text)) continue;
-    const key = tagKey(t.text);
+    const text = readableTag(t.text);
+    if (text === null || t.positive !== positive || isGenericTag(text)) continue;
+    const key = tagKey(text);
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ text: t.text.trim().replace(/[.!]+$/, ''), count: t.count });
+    out.push({ text: text.replace(/[.!]+$/, ''), count: t.count });
     if (out.length >= max) break;
   }
   return out;
