@@ -104,12 +104,11 @@ export const SEED_TOPICS: Record<SeedGroup, SeedTopic[]> = {
     { query: 'led strip lights', is: names([/\bled\b/i, /\bstrip\b/i], /connector|power supply|\bchannel\b|\bprofile\b|\bclips?\b|\bwire\b|\bcars?\b/i) },
     { query: 'curtain string lights', is: names([/\b(curtain|string|fairy) lights?\b/i], /\bhooks?\b|\bclips?\b|power supply|extension/i) },
     { query: 'galaxy star projector', is: names([/\bgalaxy\b|\bstars?\b/i, /\bprojector\b/i], /\bcars?\b|\bfilm\b|\bdiscs?\b/i) },
-    { query: 'tuya smart plug', is: names([/\bsmart (life app )?(plug|socket)\b/i], /thermostat|\bswitch\b|power strip/i) },
     { query: 'tuya temperature humidity sensor', is: names([/\bhumidity\b/i, /tuya|zigbee|wi-?fi/i], /smoke|\bgas\b|thermostat|\bsoil\b/i) },
   ],
   kitchen: [
     { query: 'coffee grinder', is: names([/\bcoffee\b/i, /\bgrinder\b/i], /\bbrush\b|dosing|\bcup\b|\bburrs? for\b|cleaning/i) },
-    { query: 'cordless vacuum cleaner', is: names([/\bvacuum cleaner\b/i, /cordless|wireless|handheld|robot/i], /\bfilters?\b|\bhose\b|\bnail\b|roller brush|\bbags?\b|\bbattery for\b/i) },
+    { query: 'cordless vacuum cleaner', is: names([/\bvacuum cleaner\b/i, /cordless|wireless|handheld|robot/i], /\bfilters?\b|\bhose\b|\bnail\b|roller brush|\bbags?\b|\bbattery for\b|\bcars?\b/i) },
     { query: 'cutting board', is: names([/\b(cutting|chopping) boards?\b/i], /\brack\b|holder|\bstand\b|\boil\b|\bscraper\b|\btable\b/i) },
     { query: 'manual food chopper', is: names([/\bchopper\b|\bmincer\b|vegetable (cutter|slicer)/i], /\bblades? for\b|meat shredder/i) },
   ],
