@@ -25,7 +25,6 @@ export default function PopcornHubView({ region, pick, closest }: { region: stri
         path="/popcorn-pens"
         canonical={url}
         hreflang={false}
-        noindex={region !== 'il' && !pick}
         title={t.title}
         description={t.description}
         image={`${SITE_URL}/popcorn/hero.webp`}

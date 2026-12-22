@@ -32,7 +32,6 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
         title={`${gt(theme.metaTitle, lang)} | ${brand}`}
         description={gt(theme.metaDesc, lang)}
         image={top?.imageUrl || all[0]?.imageUrl || undefined}
-        noindex={all.length === 0}
         hreflang={[...GIFT_REGIONS]}
         jsonLd={[
           breadcrumbJsonLd([

@@ -29,33 +29,46 @@ interface Nearby {
 
 const test = (all: RegExp[], none: RegExp) => (title: string) => all.every((re) => re.test(title)) && !none.test(title);
 
+const EXTRA = /\b(with|without|includ\w*|and|plus|wearing)\b|[&+]/i;
+
+/** Is the listing for the add-on (a hat, a refill) rather than for the main thing with the add-on in the box? */
+const sellsAddOn = (title: string, main: RegExp, addOn: RegExp): boolean => {
+  const at = title.search(addOn);
+  if (at < 0) return false;
+  const start = title.search(main);
+  if (start < 0 || at < start || /^\W*(for|compatible with|fits)\b/i.test(title)) return true;
+  return !EXTRA.test(title.slice(start, at)) && !/^(\S+\s+){1,2}\(?includ/i.test(title.slice(at));
+};
+const ROBOT = /\brobot|\bbot\b|stackchan|eilik/i;
+const ROBOT_ADD_ON = /accessor|\bchargers?\b|\bcables?\b|\bhats?\b|\bglasses\b|\bpcba?\b|cloth(es|ing)|outfit|costume|sticker|\bcase\b|\bcovers?\b|\bshells?\b|\bstation\b|\bholder\b|\bstand\b/i;
+const PEN = /\bpens?\b|\bmarkers?\b/i;
+const PEN_ADD_ON = /\brefills?\b|\bracks?\b|(?<!\bfor (?:\w+ ){0,4})\bcolou?ring books?\b/i;
+
 // Parts, boards, clothes and house machines carry "robot" in their titles too.
 const NOT_A_WHOLE_ROBOT = new RegExp(
   [
     /vacuum|clean|window|mower|security|monitor|\bptz\b|\barm\b|\bcars?\b/,
     /motor\b|servo|\bgear|chassis|board|esp32|module|\blcd\b|arduino|\bkits?\b|\bdiy\b|assembl|welding|\bparts?\b|spare|replacement/,
-    /accessor|chargers?\b|\bcables?\b|\bhats?\b|\bglasses\b|\bpcba?\b|cloth(es|ing)|outfit|costume|sticker|\bcase\b|cover|shell|station|holder|\bstand\b|remote only|toys only|not included|control panel|\bfor (eilik|emo)\b/,
+    /remote only|toys only|not included|control panel|\bfor (eilik|emo)\b/,
     /figure|mannequin|building block|puzzle|\bfish\b|\bduck\b|infant|\bbab(y|ies)\b|\bbag\b|keychain|pendant/,
   ].map((re) => re.source).join('|'),
   'i'
 );
 const TOY_TO_DRIVE_OR_WALK = /\brc\b|remote|stunt|2\.4 ?g|\bdogs?\b|puppy|walking|crawl|dinosaur/i;
-const OFFICE_OR_OTHER_PEN = /\bnail|\bbody\b|stylus|print(er|ing)|refill|tattoo|touch ?screen|sponge|\bcar\b|\bt[iy]res?\b|wheel|furniture|repair|highlight|not(e|ing)[- ]?taking|office|ballpoint|permanent|deep hole|miniature|\bmodel\b|black and white/i;
+const OFFICE_OR_OTHER_PEN = /\bnail|\bbody\b|stylus|print(er|ing)|tattoo|touch ?screen|sponge|\bcar\b|\bt[iy]res?\b|wheel|furniture|repair|highlight|not(e|ing)[- ]?taking|office|ballpoint|permanent|deep hole|miniature|\bmodel\b|black and white/i;
 
 const paintPen = test([/\bmarkers?\b|\bpens\b|\bpen set\b/i, /paint|acrylic|glitter|puffy/i, /draw|paint|craft|scrapbook|colou?ring/i], OFFICE_OR_OTHER_PEN);
-// Refills, racks and books are sold under the pens' own name.
-const GOES_WITH_PENS = /refill|\bracks?\b|(?<!\bfor (?:\w+ )?)\bcolou?ring books?\b/i;
 
 export function nearby(guide: GuideKey): Nearby {
   if (guide === 'popcorn') {
     return {
       own: ['popcorn pen', 'puffy popcorn pens'],
       wider: ['3d paint marker pens', 'acrylic paint marker set', 'glitter gel pens set'],
-      same: (title) => isPopcornPen(title) && !GOES_WITH_PENS.test(title),
-      related: (title) => !GOES_WITH_PENS.test(title) && paintPen(title),
+      same: (title) => isPopcornPen(title) && !sellsAddOn(title, PEN, PEN_ADD_ON),
+      related: (title) => paintPen(title) && !sellsAddOn(title, PEN, PEN_ADD_ON),
     };
   }
-  const whole = (title: string) => !NOT_A_WHOLE_ROBOT.test(title) && (guide === 'kids' || !TOY_TO_DRIVE_OR_WALK.test(title));
+  const whole = (title: string) => !NOT_A_WHOLE_ROBOT.test(title) && !sellsAddOn(title, ROBOT, ROBOT_ADD_ON) && (guide === 'kids' || !TOY_TO_DRIVE_OR_WALK.test(title));
   return {
     own: ROBOT_RULES[guide].queries,
     wider: ['robot dog toy', 'smart robot toy', 'robot pet'],
