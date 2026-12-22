@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chooseNeighbours, chooseSeeds, isHumanHair, neighbourQuery, topClickedSources, NEIGHBOUR_SOURCES } from '../lib/catalogue-seeds';
+import { chooseGroupSeeds, chooseNeighbours, chooseSeeds, GROUP_REGIONS, GROUP_SEEDS_PER_REGION, SEED_GROUPS, SEED_TOPICS, type SeedGroup, isHumanHair, neighbourQuery, topClickedSources, NEIGHBOUR_SOURCES } from '../lib/catalogue-seeds';
 import { listIndexableProductPages } from '../lib/index-pages';
+import { WATCH_GROUP_PER_DAY } from '../lib/trend-velocity';
 
 // Titles as the live search returned them on 2026-12-19.
 const HAIR = [
@@ -87,4 +88,77 @@ test('the most-clicked pages of each seeded region are the sources, and unseeded
   assert.equal(got.has('jp'), false);
   const many = Array.from({ length: 20 }, (_, i) => ({ region: 'eu', id: String(i), title: 'x y', clicks: i }));
   assert.equal(topClickedSources(many).get('eu')!.length, NEIGHBOUR_SOURCES);
+});
+
+/** The titles a group keeps when every topic's search returns all of them. */
+const kept = (group: SeedGroup, titles: string[]) => {
+  const found = titles.map((title, i) => ({ id: String(i), title, volume: 5000 - i, rating: 97 }));
+  return new Set(chooseGroupSeeds(group, SEED_TOPICS[group].map(() => found), new Set(), 999).map((p) => p.title));
+};
+
+// Titles as the live search returned them on 2026-12-22.
+const GROUP_TITLES: Record<SeedGroup, { yes: string[]; no: string[] }> = {
+  electronics: {
+    yes: [
+      'Baseus Bass BS2 Lite True Wireless Earbuds Bluetooth 6.0 Semi-in-Ear Earphones 2-Mic',
+      'Wireless Lavalier Microphone, Mini Mic, Wind Cover, Type-C With Lightning & USB Adapter, for Phones',
+      'Magcubic HY300 Pro+ Allwinner H726 Smart Projector, 290ANSI Dual WiFi6, Android 14',
+      'Upgraded XiaoZhi AI Voice Chat Robot DeepSeek ESP32-S3 N16R8 Development Board WiFi',
+      'Professional Photography softbox Lighting soft box With Tripod E27 Photographic Bulb',
+    ],
+    no: [
+      'Star Projector Aurora, 7 Color Modes Mini LED USB Dreamy Night Light for Bedroom',
+      'Eiliko Mini Companion Bot, Smart Companion Robot, Supports Ai Dialogue',
+      'High Quality Headset EVA Storage Bag Hard Case for Headphones',
+      'K2 Pro 11.3" Car DVR 4K Camera Wireless Carplay Android auto Ai Screen Dash Cam',
+    ],
+  },
+  computer: {
+    yes: [
+      'Single Monitor Arm 13-34 Inch, Adjustable Gas Spring Arm, Monitor Desk Mount',
+      'AJAZZ NK61 Wired Mechanical Keyboard 61 Keys 60% Compact Hot Swappable',
+      'Webcam 4K EMEET S600 Webcam for PC USB Camera with Mic 1080P 60FPS Sony Sensor Autofocus Privacy Cover',
+      'USB C Hub 8In1 7in2 7in1 Type C 3.1 To 4K HDMI Adapter with RJ45 SD/TF Card Reader',
+    ],
+    no: [
+      '20-100pcs Mechanical Keyboard Switches Blue Switch Customizable Hot-Swappable 3 Pins',
+      '5/10PCS Mobile Phone Lens Privacy Sticker Universal Antispy Camera Cover Laptop Webcam Cover Shutter',
+      'TESY Glovebox USB Hub For Tesla Model YL Y Juniper Launch Model 3 Highland Type-C',
+      'Protable Flexible Camera Clamp Mount Baby Monitor Camera Holder Stand Webcam Monitor Punch-free',
+    ],
+  },
+  heated: {
+    yes: [
+      '27 Heating Zones Heated Vest 4-Zone Control Smart Electric Heating Jacket DC USB',
+      'USB Rechargeable Heated Gloves Accessory Carbon Fiber Thermal Heating Hand Warmers Winter Ski',
+      'New Heated Socks Rechargeable 6000mah Electric Heated Skiing Socks Snowboarding',
+    ],
+    no: [
+      'Mens Underwear 37° Heating Fiber Plus Velvet Seamless Vest Slim Warm Bottoming Shirt',
+      '1pcs Kitchen Baking Gloves Microwave Oven Gloves High Temperature Resistant',
+      'USB Heated Shoe Insoles Electric Foot Warming Pad Winter Feet Warmer Sock Mat',
+      '1-8PCS Heated Gloves Battery 7.4V 3000mah Lithium Polymer Battery for Heated Socks',
+    ],
+  },
+};
+
+test('each seed group keeps its own products and drops parts, look-alikes and the reported robot', () => {
+  for (const group of SEED_GROUPS) {
+    const { yes, no } = GROUP_TITLES[group];
+    assert.deepEqual([...kept(group, [...yes, ...no])].sort(), [...yes].sort(), group);
+  }
+});
+
+test('topics take turns, so one high-volume type cannot fill the day', () => {
+  const clips = Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, title: `Pack ${i} Desk Cable Organizer Clips`, volume: 90000 - i, rating: 98 }));
+  const webcam = { id: 'w', title: 'Webcam 1080P for PC', volume: 600, rating: 97 };
+  const found = SEED_TOPICS.computer.map((t) => (t.query === 'webcam' ? [webcam] : t.query === 'desk cable organizer' ? clips : []));
+  assert.deepEqual(chooseGroupSeeds('computer', found, new Set(), 3).map((p) => p.id), ['c0', 'w', 'c1']);
+  assert.equal(chooseGroupSeeds('computer', found, new Set()).length, GROUP_SEEDS_PER_REGION);
+  assert.deepEqual(chooseGroupSeeds('computer', found, new Set(['c0']), 2).map((p) => p.id), ['c1', 'w']);
+  assert.deepEqual(chooseGroupSeeds('computer', [], new Set()), []);
+});
+
+test('the daily watch cap lets a group fill every region', () => {
+  assert.equal(WATCH_GROUP_PER_DAY, GROUP_SEEDS_PER_REGION * GROUP_REGIONS.length);
 });

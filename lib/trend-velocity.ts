@@ -2,6 +2,7 @@ import { MISPRICED_FROM, MISPRICED_UNTIL, type PricePoint } from './verdict';
 import { mergeHistory, readSwept, recordSwept } from './swept-prices';
 import { ttlMemo } from './memo';
 import { capped } from './api-cache';
+import type { SeedGroup } from './catalogue-seeds';
 
 /**
  * Real sales velocity, from AliExpress order counts we snapshot ourselves.
@@ -159,13 +160,15 @@ export const WATCH_NEW_PER_DAY = 300;
 export const WATCH_LANDED_PER_DAY = 300;
 /** Listings /api/cron/catalogue-seeds adds, all regions together. */
 export const WATCH_SEEDED_PER_DAY = 140;
+/** Listings each seed group adds per day, all regions together. */
+export const WATCH_GROUP_PER_DAY = 40;
 /** Listings /api/cron/catalogue-neighbours adds (like products visitors clicked), all regions together. */
 export const WATCH_NEIGHBOURS_PER_DAY = 160;
 
-/** Who put a product on the daily record: an assistant's visitor, the catalogue seeds, the neighbour seeds, or (null) a search or price check. */
-export type WatchVia = 'landing' | 'seed' | 'neighbour' | null;
+/** Who put a product on the daily record: an assistant's visitor, the catalogue seeds (hair, or one of the groups), the neighbour seeds, or (null) a search or price check. */
+export type WatchVia = 'landing' | 'seed' | `seed-${SeedGroup}` | 'neighbour' | null;
 const dailyCap = (via: WatchVia) =>
-  via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : via === 'neighbour' ? WATCH_NEIGHBOURS_PER_DAY : WATCH_NEW_PER_DAY;
+  via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : via === 'neighbour' ? WATCH_NEIGHBOURS_PER_DAY : via ? WATCH_GROUP_PER_DAY : WATCH_NEW_PER_DAY;
 
 let watchEnsured = false;
 export async function ensureWatchedTable(sql: any): Promise<boolean> {
