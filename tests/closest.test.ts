@@ -5,7 +5,6 @@ import { CLOSEST_COPY } from '../lib/closest-copy';
 import { DESK_ROBOT_KINDS } from '../lib/desk-robots';
 import { PHOTO_COPY } from '../lib/photo-copy';
 import { REGIONS } from '../lib/regions';
-import { WINTER_GEAR_KINDS } from '../lib/winter-gear';
 import type { SearchProduct } from '../lib/aliexpress';
 import type { HomeCard } from '../lib/home-markdown';
 
@@ -51,13 +50,11 @@ test('a search that never answers does not hold the page', { timeout: 6000 }, as
 });
 
 test('every guide has wider searches to fall back on', () => {
-  for (const g of ['popcorn', ...DESK_ROBOT_KINDS, ...WINTER_GEAR_KINDS] as GuideKey[]) {
+  for (const g of ['popcorn', ...DESK_ROBOT_KINDS] as GuideKey[]) {
     assert.ok(nearby(g).own.length && nearby(g).wider.length, g);
   }
   assert.ok(nearby('popcorn').related('24 Colors Acrylic Paint Marker Set'));
   assert.ok(!nearby('popcorn').related('Nail Art Gel Pens Liner'));
-  assert.ok(nearby('balaclavas').related('Winter Fleece Neck Gaiter'));
-  assert.ok(!nearby('hand-warmers').related('Heated Gloves for Dogs, dog paw warmer glove'));
 });
 
 test('the new texts exist in the language of every region', () => {

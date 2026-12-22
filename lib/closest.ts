@@ -9,9 +9,8 @@ import { localCurrency, type RegionCode } from './regions';
 import { fetchProductReviews } from './reviews';
 import { loadStarter } from './starter-load';
 import { lowShare, MAX_LOW_SHARE, type Rated } from './trend-pick';
-import { KIND_RULES as WINTER_RULES, matchesWinterKind, NOT_FOR_PEOPLE, WINTER_GEAR_KINDS, type WinterGearKind } from './winter-gear';
 
-export type GuideKey = 'popcorn' | DeskRobotKind | WinterGearKind;
+export type GuideKey = 'popcorn' | DeskRobotKind;
 
 export interface Closest {
   mode: ClosestMode;
@@ -35,13 +34,6 @@ const HOUSE_ROBOT = /vacuum|clean|window|mower/i;
 const relatedRobot = (title: string) =>
   (DESK_ROBOT_KINDS.some((k) => matchesKind(k, title)) && !HOUSE_ROBOT.test(title)) || test([/\brobot/i, /\bai\b|smart|intelligent|interactive|voice|companion|programmable/i], NOT_A_TOY_ROBOT)(title);
 
-const WINTER_WIDER: Record<WinterGearKind, { wider: string[]; all: RegExp[] }> = {
-  'heated-vests': { wider: ['heated scarf', 'heated gloves', 'fleece vest'], all: [/heat(ed|ing)|thermal|fleece/i, /\bvest|jacket|\bcoat|scarf|shawl|\bglove/i] },
-  'heated-blankets': { wider: ['heated shawl', 'flannel fleece blanket'], all: [/heat(ed|ing)|electric|flannel|fleece/i, /blanket|shawl|\bthrow\b/i] },
-  'hand-warmers': { wider: ['heated gloves', 'winter touchscreen gloves'], all: [/heat(ed|ing)|winter|warm|thermal/i, /\bglove|mitten|hand ?warmer/i] },
-  balaclavas: { wider: ['fleece neck gaiter', 'winter beanie scarf set'], all: [/winter|warm|fleece|thermal|knit/i, /beanie|scarf|gaiter|neck ?warmer|balaclava/i] },
-};
-
 export function nearby(guide: GuideKey): Nearby {
   if (guide === 'popcorn') {
     return {
@@ -51,18 +43,7 @@ export function nearby(guide: GuideKey): Nearby {
       related: test([/marker|\bpens\b|\bpen set\b/i, /paint|acrylic|\bgel\b|glitter|\b3d\b|puffy/i], /\bnail|\bbody\b|stylus|print(er|ing)|refill|tattoo|touch ?screen|sponge|\bcar\b|\btires?\b|\btyres?\b|wheel|furniture|repair/i),
     };
   }
-  if (guide in ROBOT_RULES) {
-    const kind = guide as DeskRobotKind;
-    return { own: ROBOT_RULES[kind].queries, wider: ['robot dog toy', 'smart robot toy', 'robot pet'], same: (x) => matchesKind(kind, x) && !HOUSE_ROBOT.test(x), related: relatedRobot };
-  }
-  const kind = guide as WinterGearKind;
-  const { wider, all } = WINTER_WIDER[kind];
-  return {
-    own: WINTER_RULES[kind].queries,
-    wider,
-    same: (x) => matchesWinterKind(kind, x),
-    related: (x) => WINTER_GEAR_KINDS.includes(kind) && test(all, NOT_FOR_PEOPLE)(x),
-  };
+  return { own: ROBOT_RULES[guide].queries, wider: ['robot dog toy', 'smart robot toy', 'robot pet'], same: (x) => matchesKind(guide, x) && !HOUSE_ROBOT.test(x), related: relatedRobot };
 }
 
 interface Deps {
