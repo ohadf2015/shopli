@@ -67,10 +67,11 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
             }}
           />
 
-          {/* Chrome rejects these when it skips the page fade (e.g. the viewport resized), and nothing else awaits them. */}
+          {/* A browser rejects these when it skips the page fade (viewport resized, a second tap mid-fade), and nothing
+              else awaits them. pagereveal is the page arriving, pageswap the page leaving: Safari rejects on both. */}
           <script
             dangerouslySetInnerHTML={{
-              __html: `addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});v.finished.catch(function(){})}});`,
+              __html: `['pagereveal','pageswap'].forEach(function(n){addEventListener(n,function(e){var v=e.viewTransition;v&&[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})})});`,
             }}
           />
 
