@@ -81,8 +81,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (late()) break;
     await run(region, region, HAIR_QUERIES, 'seed', (found, held) => chooseSeeds(found.flat(), held));
   }
-  for (const region of GROUP_REGIONS) {
-    for (const group of SEED_GROUPS) {
+  // Group by group, so a run cut short by the deadline loses the newest group, not a region of every one.
+  for (const group of SEED_GROUPS) {
+    for (const region of GROUP_REGIONS) {
       if (late()) break;
       await run(`${region}/${group}`, region, SEED_TOPICS[group].map((t) => t.query), `seed-${group}`, (found, held) => chooseGroupSeeds(group, found, held));
     }
