@@ -151,9 +151,11 @@ test('the price-drop cron answers 500 when every send fails', async () => {
   for (const email of ['a@example.com', 'b@example.com']) {
     rows.set(`${email}|1000001`, { email, region: 'us', product_id: '1000001', baseline_price: 100, last_price: 100, last_checked_at: null, alerted_at: null });
   }
+  const reported: Array<{ event: string; props: Record<string, unknown> }> = [];
   const handler = createPriceDropHandler({
     openStore: async () => store,
     fetchPrices: async () => [{ id: '1000001', title: 'Lamp', price: 50, currency: 'USD' }],
+    report: async (events: Array<{ event: string; props: Record<string, unknown> }>) => { reported.push(...events); return true; },
   });
   const saved = { ...process.env };
   const realFetch = global.fetch;
@@ -172,4 +174,6 @@ test('the price-drop cron answers 500 when every send fails', async () => {
   assert.equal(body.ok, false);
   assert.equal(body.sendFailures, 2);
   assert.equal(body.emailsSent, 0);
+  assert.deepEqual(reported.map((e) => e.event), ['price_drop_run'], 'a failed run still shows in PostHog');
+  assert.equal(reported[0].props.send_failures, 2);
 });

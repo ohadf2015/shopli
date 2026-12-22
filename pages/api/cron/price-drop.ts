@@ -43,10 +43,17 @@ const DEADLINE_MS = 240_000;
 export interface PriceDropHandlerDeps {
   openStore: (dbUrl: string) => Promise<WatchStore>;
   fetchPrices: (ids: string[], region: string) => Promise<FetchedPrice[]>;
-  report?: (events: ServerEvent[]) => Promise<boolean>;
+  /** Required, so the live handler cannot be built without it again. */
+  report: (events: ServerEvent[]) => Promise<boolean>;
 }
 
-const defaultDeps: PriceDropHandlerDeps = {
+/** A run that stopped before checking prices still reports, so its reason shows in PostHog. */
+export function stoppedRunEvent(reason: string, now: Date = new Date()): ServerEvent {
+  const ts = now.toISOString();
+  return { event: 'price_drop_run', distinctId: 'shopli-cron', timestamp: ts, insertId: `price_drop_run:${ts}`, props: { stopped: reason } };
+}
+
+export const defaultPriceDropDeps: PriceDropHandlerDeps = {
   openStore: async (dbUrl) => {
     const sql = neon(dbUrl);
     await ensureNewsletterTable(sql);
@@ -56,7 +63,7 @@ const defaultDeps: PriceDropHandlerDeps = {
   fetchPrices: async (ids, region) => {
     const products = await getProductsByIds(ids, region);
     return products.map((p) => ({ id: p.id, title: p.title, price: p.price, currency: p.currency, imageUrl: p.imageUrl }));
-  },
+  },  report: (events) => sendServerEvents(events),
 };
 
 export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
@@ -66,24 +73,34 @@ export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
     if (req.headers.authorization !== `Bearer ${secret}`) {
       return res.status(401).json({ error: 'unauthorized' });
     }
+    const dry = req.query.dry === '1' || req.query.dry === 'true';
+    const stop = async (status: number, reason: string, error: string) => {
+      if (!dry) await deps.report([stoppedRunEvent(reason)]);
+      return res.status(status).json({ error });
+    };
     const dbUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
-    if (!dbUrl) return res.status(503).json({ error: 'DATABASE_URL not configured' });
+    if (!dbUrl) return stop(503, 'no_database', 'DATABASE_URL not configured');
     if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-      return res.status(503).json({ error: 'RESEND_API_KEY/RESEND_FROM_EMAIL not configured' });
+      return stop(503, 'no_mail', 'RESEND_API_KEY/RESEND_FROM_EMAIL not configured');
     }
 
-    const dry = req.query.dry === '1' || req.query.dry === 'true';
     const limit = Math.max(1, Math.min(1000, parseInt(String(req.query.limit || '200'), 10) || 200));
 
-    const result = await runPriceDropAlerts(await deps.openStore(dbUrl), {
-      fetchPrices: deps.fetchPrices,
-      sendEmail: (to, subject, html, text) => sendMail({ to, kind: 'alert', subject, html, text }),
-      dryRun: dry,
-      limit,
-      deadlineMs: DEADLINE_MS,
-    });
+    let result;
+    try {
+      result = await runPriceDropAlerts(await deps.openStore(dbUrl), {
+        fetchPrices: deps.fetchPrices,
+        sendEmail: (to, subject, html, text) => sendMail({ to, kind: 'alert', subject, html, text }),
+        dryRun: dry,
+        limit,
+        deadlineMs: DEADLINE_MS,
+      });
+    } catch (err) {
+      console.error('[price-drop] run failed:', err);
+      return stop(500, 'error', 'run failed');
+    }
 
-    if (!dry && deps.report) await deps.report(priceDropEvents(result));
+    if (!dry) await deps.report(priceDropEvents(result));
 
     res.setHeader('Cache-Control', 'no-store');
     const { alerts, ...summary } = result;
@@ -91,4 +108,4 @@ export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
   };
 }
 
-export default createPriceDropHandler(defaultDeps);
+export default createPriceDropHandler(defaultPriceDropDeps);
