@@ -1,3 +1,4 @@
+import { kitUi } from '../../../lib/mood-i18n/ui';
 import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import Icon from '../../../components/icons';
@@ -102,7 +103,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
       <Header currentRegion={region} dir={config?.direction} />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
         <div className="flex items-center gap-2 text-xs mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-          <a href={`/${region}`}>{rtl ? 'דף הבית' : 'Home'}</a> <span>/</span>
+          <a href={`/${region}`}>{kitUi(config?.lang).home}</a> <span>/</span>
           <span style={{ color: 'var(--shopli-navy)' }}>{t(c.title)}</span>
         </div>
 
@@ -298,7 +299,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
         {c.faq?.length > 0 && (
           <div className="bg-white rounded-xl  border border-[#141414] p-6">
             <h2 className="text-lg font-bold mb-4" style={{ color: 'var(--shopli-navy)' }}>
-              {rtl ? 'שאלות נפוצות' : 'FAQ'}
+              {kitUi(config?.lang).faq}
             </h2>
             <div className="space-y-4">
               {c.faq.map((item: any, i: number) => (

@@ -5,6 +5,11 @@ type Dict = Record<string, string>;
 
 const D: Partial<Record<Lang, Dict>> = {
   fr: {
+    "Could not load that comparison. Try another product above.": "Impossible de charger cette comparaison. Essayez un autre produit ci-dessus.",
+    "Ready-made comparisons": "Comparatifs tout prêts",
+    "Two kinds of product, what each does better, and live AliExpress picks for both.": "Deux types de produits, les points forts de chacun et une sélection AliExpress en direct pour les deux.",
+    "Want to see how it works first? ": "Envie de voir d’abord comment ça marche ? ",
+    "Open a sample comparison": "Ouvrir un exemple",
     "Pros": "Avantages",
     "Cons": "Inconvénients",
     "The Verdict": "Verdict",
@@ -65,6 +70,11 @@ const D: Partial<Record<Lang, Dict>> = {
     'or ': 'ou ',
   },
   de: {
+    "Could not load that comparison. Try another product above.": "Dieser Vergleich ließ sich nicht laden. Versuche oben ein anderes Produkt.",
+    "Ready-made comparisons": "Fertige Vergleiche",
+    "Two kinds of product, what each does better, and live AliExpress picks for both.": "Zwei Arten von Produkten, was jede besser kann, und aktuelle AliExpress-Angebote für beide.",
+    "Want to see how it works first? ": "Erst mal sehen, wie es funktioniert? ",
+    "Open a sample comparison": "Beispielvergleich öffnen",
     "Pros": "Vorteile",
     "Cons": "Nachteile",
     "The Verdict": "Fazit",
@@ -125,6 +135,11 @@ const D: Partial<Record<Lang, Dict>> = {
     'or ': 'oder ',
   },
   es: {
+    "Could not load that comparison. Try another product above.": "No hemos podido cargar esa comparación. Prueba con otro producto arriba.",
+    "Ready-made comparisons": "Comparaciones ya hechas",
+    "Two kinds of product, what each does better, and live AliExpress picks for both.": "Dos tipos de producto, en qué destaca cada uno y ofertas de AliExpress en directo para ambos.",
+    "Want to see how it works first? ": "¿Quieres ver antes cómo funciona? ",
+    "Open a sample comparison": "Abrir una comparación de ejemplo",
     Pros: 'Ventajas',
     Cons: 'Inconvenientes',
     'The Verdict': 'Veredicto',
@@ -185,6 +200,11 @@ const D: Partial<Record<Lang, Dict>> = {
     'or ': 'o ',
   },
   it: {
+    "Could not load that comparison. Try another product above.": "Non siamo riusciti a caricare il confronto. Prova con un altro prodotto qui sopra.",
+    "Ready-made comparisons": "Confronti già pronti",
+    "Two kinds of product, what each does better, and live AliExpress picks for both.": "Due tipi di prodotto, cosa fa meglio ciascuno e offerte AliExpress in tempo reale per entrambi.",
+    "Want to see how it works first? ": "Vuoi vedere prima come funziona? ",
+    "Open a sample comparison": "Apri un confronto di esempio",
     "Pros": "Pro",
     "Cons": "Contro",
     "The Verdict": "Verdetto",
@@ -245,6 +265,11 @@ const D: Partial<Record<Lang, Dict>> = {
     'or ': 'o ',
   },
   ru: {
+    "Could not load that comparison. Try another product above.": "Не удалось загрузить это сравнение. Попробуйте другой товар выше.",
+    "Ready-made comparisons": "Готовые сравнения",
+    "Two kinds of product, what each does better, and live AliExpress picks for both.": "Два вида товаров, в чём каждый лучше, и актуальные предложения AliExpress для обоих.",
+    "Want to see how it works first? ": "Хотите сначала посмотреть, как это работает? ",
+    "Open a sample comparison": "Открыть пример сравнения",
     "Pros": "Плюсы",
     "Cons": "Минусы",
     "The Verdict": "Вердикт",

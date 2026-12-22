@@ -1,7 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
-import { ALL_REGIONS, getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
+import { ALL_REGIONS, getRegion, isValidRegion, localCurrency, RegionCode, type RegionConfig } from '../../../lib/regions';
 import { getBlogPostsForRegionLive } from '../../../lib/blog';
 import Link from 'next/link';
 import { breadcrumbJsonLd, SITE_URL } from '../../../lib/seo';
@@ -54,11 +54,22 @@ const HEAD: Record<string, { title: string; description: string; h1: string; sub
   },
 };
 
+const LIST: Record<RegionConfig['lang'], { kinds: Record<string, string>; more: string; none: string }> = {
+  en: { kinds: { 'buying-guide': 'Buying Guide', comparison: 'Comparison', seasonal: 'Seasonal', tips: 'Tips' }, more: 'Read more', none: 'No posts yet' },
+  he: { kinds: { 'buying-guide': 'מדריך קנייה', comparison: 'השוואה', seasonal: 'עונתי', tips: 'טיפים' }, more: 'קראו עוד', none: 'אין כתבות עדיין' },
+  fr: { kinds: { 'buying-guide': 'Guide d’achat', comparison: 'Comparatif', seasonal: 'De saison', tips: 'Conseils' }, more: 'Lire la suite', none: 'Pas encore d’article' },
+  de: { kinds: { 'buying-guide': 'Kaufratgeber', comparison: 'Vergleich', seasonal: 'Saison', tips: 'Tipps' }, more: 'Weiterlesen', none: 'Noch keine Beiträge' },
+  es: { kinds: { 'buying-guide': 'Guía de compra', comparison: 'Comparativa', seasonal: 'De temporada', tips: 'Consejos' }, more: 'Seguir leyendo', none: 'Aún no hay artículos' },
+  it: { kinds: { 'buying-guide': 'Guida all’acquisto', comparison: 'Confronto', seasonal: 'Di stagione', tips: 'Consigli' }, more: 'Continua a leggere', none: 'Ancora nessun articolo' },
+  ru: { kinds: { 'buying-guide': 'Гид по покупкам', comparison: 'Сравнение', seasonal: 'К сезону', tips: 'Советы' }, more: 'Читать дальше', none: 'Статей пока нет' },
+};
+
 export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, saleReport }: any) {
   const lang = config?.lang || 'en';
 
   const head = HEAD[lang] || HEAD.en;
   const { title, description } = head;
+  const t = LIST[lang];
 
   const pageUrl = `${SITE_URL}/${region}/blog`;
   const structuredData = breadcrumbJsonLd([
@@ -115,13 +126,10 @@ export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, s
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-3">
                     <span className="text-xs font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-orange-100 text-orange-700">
-                      {post.category === 'buying-guide' ? (rtl ? 'מדריך קנייה' : 'Buying Guide') :
-                       post.category === 'comparison' ? (rtl ? 'השוואה' : 'Comparison') :
-                       post.category === 'seasonal' ? (rtl ? 'עונתי' : 'Seasonal') :
-                       (rtl ? 'טיפים' : 'Tips')}
+                      {t.kinds[post.category] || t.kinds.tips}
                     </span>
                     <time className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }} dateTime={post.publishDate}>
-                      {new Date(post.publishDate).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
+                      {new Date(post.publishDate).toLocaleDateString(lang === 'he' ? 'he-IL' : lang === 'en' ? 'en-US' : lang, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
                     </time>
                   </div>
                   <Link href={`/${region}/blog/${post.slug}`}>
@@ -133,7 +141,7 @@ export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, s
                     {post.excerpt}...
                   </p>
                   <Link href={`/${region}/blog/${post.slug}`} className="text-sm font-semibold text-orange-700 hover:underline inline-flex items-center gap-1">
-                    {rtl ? 'קראו עוד' : 'Read more'}
+                    {t.more}
                     {/* "Read more" alone tells search engines and screen readers
                         nothing about the target; the title does. */}
                     <span className="sr-only">: {post.title}</span>
@@ -147,7 +155,7 @@ export default function BlogIndexPage({ region, config, posts, rtl, hasWeekly, s
 
         {posts.length === 0 && (
           <div className="text-center py-12" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {rtl ? 'אין כתבות עדיין' : 'No posts yet'}
+            {t.none}
           </div>
         )}
       </main>

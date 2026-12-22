@@ -224,7 +224,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
               </div>
             </div>
           </section>
-          {hero && <VideoHero item={hero} rtl={rtl} eager />}
+          {hero && <VideoHero item={hero} rtl={rtl} lang={rtl ? 'he' : 'en'} eager />}
         </div>
 
         {!q && (

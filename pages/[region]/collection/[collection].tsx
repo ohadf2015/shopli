@@ -1,3 +1,4 @@
+import { kitUi } from '../../../lib/mood-i18n/ui';
 import { hideCollectionFromGoogle } from '../../../lib/index-policy';
 import { GetServerSideProps } from 'next';
 import { useState } from 'react';
@@ -21,7 +22,7 @@ import PageCouponsRow from '../../../components/PageCouponsRow';
 import { couponsForPage } from '../../../lib/coupon-topics';
 import { withCouponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
-import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
+import { getRegion, isValidRegion, RegionCode, type RegionConfig } from '../../../lib/regions';
 import { getCollection } from '../../../lib/collections';
 import { dedupePageSections } from '../../../lib/trending';
 import { winterCopy } from '../../../lib/winter';
@@ -60,6 +61,19 @@ const PICKS_TITLE: Record<string, (name: string, n: number, from: string) => str
   es: (name, n, from) => `${name}: ${n} productos de AliExpress mejor valorados desde ${from}`,
   it: (name, n, from) => `${name}: ${n} migliori scelte AliExpress da ${from}`,
   ru: (name, n, from) => `${name}: ${n} лучших товаров с AliExpress от ${from}`,
+};
+
+const CATEGORIES: Record<RegionConfig['lang'], string> = { en: 'Categories', he: 'קטגוריות', fr: 'Catégories', de: 'Kategorien', es: 'Categorías', it: 'Categorie', ru: 'Категории' };
+
+/** The line over the share buttons, and the title that goes into the shared message. */
+const SHARE: Record<RegionConfig['lang'], { line: string; title: (name: string) => string }> = {
+  en: { line: 'Like this collection? Share it with friends', title: (n) => `${n} collection — Shopli` },
+  he: { line: 'אהבתם את האוסף? שתפו עם חברים', title: (n) => `אוסף ${n} — שופלי` },
+  fr: { line: 'Cette sélection vous plaît ? Partagez-la avec vos amis', title: (n) => `${n}, la sélection Shopli` },
+  de: { line: 'Gefällt dir die Auswahl? Teile sie mit Freunden', title: (n) => `${n}, ausgewählt von Shopli` },
+  es: { line: '¿Te gusta esta selección? Compártela con tus amigos', title: (n) => `${n}, la selección de Shopli` },
+  it: { line: 'Ti piace questa selezione? Condividila con gli amici', title: (n) => `${n}, la selezione di Shopli` },
+  ru: { line: 'Понравилась подборка? Поделитесь с друзьями', title: (n) => `${n}: подборка Shopli` },
 };
 
 export default function CollectionPage({ region, config, collection, content, sections, rtl, noindex, byline, error, related, pageCoupons }: any) {
@@ -186,11 +200,11 @@ export default function CollectionPage({ region, config, collection, content, se
           aria-label="Breadcrumb"
         >
           <a href={`/${region}`} className="hover:underline">
-            {rtl ? 'דף הבית' : 'Home'}
+            {kitUi(lang).home}
           </a>
           <span>/</span>
           <a href={`/${region}#categories`} className="hover:underline">
-            {rtl ? 'קטגוריות' : 'Categories'}
+            {CATEGORIES[lang]}
           </a>
           <span>/</span>
           <span style={{ color: 'var(--shopli-navy)' }}>{collection.name}</span>
@@ -293,7 +307,7 @@ export default function CollectionPage({ region, config, collection, content, se
         {content?.faq && (
           <section className="py-8">
             <h2 className="text-xl font-bold mb-4" style={{ color: 'var(--shopli-navy)' }}>
-              {rtl ? 'שאלות נפוצות' : 'FAQ'}
+              {kitUi(lang).faq}
             </h2>
             {content.faq.map((item: any, i: number) => (
               <details
@@ -344,10 +358,10 @@ export default function CollectionPage({ region, config, collection, content, se
         <section className="py-6 border-t border-[#141414]">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-sm font-medium" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {rtl ? 'אהבתם את האוסף? שתפו עם חברים' : 'Like this collection? Share it with friends'}
+              {SHARE[lang].line}
             </p>
             <ShareBar
-              title={rtl ? `אוסף ${collection.name} — שופלי` : `${collection.name} collection — Shopli`}
+              title={SHARE[lang].title(collection.name)}
               url={pageUrl}
               description={description}
               pageType="collection"

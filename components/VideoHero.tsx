@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { productImage } from '../lib/img';
+import type { RegionConfig } from '../lib/regions';
 
 export interface VideoHeroItem {
   href: string;
@@ -62,12 +63,22 @@ function mayAutoplay(): boolean {
   return !(conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || ''));
 }
 
+const SELLER_VIDEO: Record<RegionConfig['lang'], string> = {
+  en: 'Seller video',
+  he: 'וידאו מהמוכר',
+  fr: 'Vidéo du vendeur',
+  de: 'Video des Verkäufers',
+  es: 'Vídeo del vendedor',
+  it: 'Video del venditore',
+  ru: 'Видео продавца',
+};
+
 /**
  * A product's own video, big. The poster is what paints first (and is the LCP
  * element); the video file (often 10-20 MB) is only fetched once the card is on
  * screen, and never under reduced motion or data saver.
  */
-export default function VideoHero({ item, rtl, eager = false, className = '' }: { item: VideoHeroItem; rtl: boolean; eager?: boolean; className?: string }) {
+export default function VideoHero({ item, rtl, lang, eager = false, className = '' }: { item: VideoHeroItem; rtl: boolean; lang: RegionConfig['lang']; eager?: boolean; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -136,7 +147,7 @@ export default function VideoHero({ item, rtl, eager = false, className = '' }: 
             className="absolute bottom-3 start-4 text-xs font-bold px-2.5 py-1 rounded-full"
             style={{ background: 'rgba(20,20,20,.72)', color: '#fff' }}
           >
-            {rtl ? '▶ וידאו מהמוכר' : '▶ Seller video'}
+            ▶ {SELLER_VIDEO[lang]}
           </span>
         )}
       </div>

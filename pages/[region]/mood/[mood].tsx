@@ -7,7 +7,7 @@ import DealAlertsForm from '../../../components/DealAlertsForm';
 import KitAddBar from '../../../components/KitAddBar';
 import ProductCard from '../../../components/ProductCard';
 import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads';
-import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
+import { getRegion, isValidRegion, RegionCode, type RegionConfig } from '../../../lib/regions';
 import { getMoodBoard, getMoodBoardsByTag, slotRules } from '../../../lib/moodboards';
 import { kitFacts, kitSummary, moodTitle, pickReason, reasonLine } from '../../../lib/mood-facts';
 import { collectionByline } from '../../../lib/collection-content';
@@ -24,12 +24,22 @@ interface Product { id: string; title: string; price: number; originalPrice: num
 interface ItemGroup { caption: string; note: string; products: Product[]; }
 
 
+const PURIM: Record<RegionConfig['lang'], [string, string]> = {
+  en: ['For Purim:', 'Every item in this board combines into one complete costume.'],
+  he: ['לפורים:', 'כל הפריטים בערכה הזו יחד יוצרים תחפושת שלמה.'],
+  fr: ['Pour Pourim :', 'réunies, toutes les pièces de ce kit forment un costume complet.'],
+  de: ['Für Purim:', 'Alle Teile dieses Sets ergeben zusammen ein komplettes Kostüm.'],
+  es: ['Para Purim:', 'todas las piezas de este kit juntas forman un disfraz completo.'],
+  it: ['Per Purim:', 'tutti i pezzi di questo kit insieme formano un costume completo.'],
+  ru: ['На Пурим:', 'все вещи из этого набора вместе составляют полный костюм.'],
+};
+
 export default function MoodPage({ region, config, board, itemGroups, related, links, rtl, error }: any) {
   if (error) return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
   const lang = config?.lang || 'en';
   const get = (o: any) => o?.[lang] || o?.en || '';
   // Numbers and labels are worded in the language of the board copy around them.
-  const textLang: string = board?.h1?.[lang] ? lang : 'en';
+  const textLang = board?.h1?.[lang] ? lang : 'en';
   const ui = kitUi(textLang);
   const sym = config?.currencySymbol || '€';
   const money = (n: number) => `${sym}${n.toFixed(2)}`;
@@ -129,10 +139,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         {board.tags?.includes('purim') && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-6">
             <div className="rounded-xl p-4 text-sm" style={{ background: 'oklch(90% 0.08 25)', color: 'oklch(30% 0.1 25)' }}>
-              <strong>{rtl ? 'לפורים:' : 'For Purim:'}</strong>{' '}
-              {rtl
-                ? 'כל הפריטים בערכה הזו יחד יוצרים תחפושת שלמה.'
-                : 'Every item in this board combines into one complete costume.'}
+              <strong>{PURIM[textLang][0]}</strong> {PURIM[textLang][1]}
             </div>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { kitUi } from '../../../lib/mood-i18n/ui';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import type { ReactNode } from 'react';
 import { blogHeroSrcSet } from '../../../lib/img';
@@ -8,7 +9,7 @@ import { couponsForPage } from '../../../lib/coupon-topics';
 import { withCouponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
-import { getRegion, isValidRegion, localCurrency, RegionCode } from '../../../lib/regions';
+import { getRegion, isValidRegion, localCurrency, RegionCode, type RegionConfig } from '../../../lib/regions';
 import type { BlogSource } from '../../../lib/blog';
 import { blogPostNativeRegions, getBlogPost, getBlogPostLive, isBlogPostInRegion } from '../../../lib/blog';
 import type { BlogPick } from '../../../lib/blog-picks';
@@ -29,6 +30,16 @@ interface PickProduct extends ProductCardProduct {
   /** The pick's `name`, to tell which picks resolved. */
   pickKey: string;
 }
+
+const PICKS: Record<RegionConfig['lang'], { title: string; note: string; related: string }> = {
+  en: { title: 'The picks from this guide', note: 'Live AliExpress prices, quality-filtered.', related: 'Related buying guides' },
+  he: { title: 'הפריטים מהמדריך', note: 'מחירים חיים מאליאקספרס, אחרי סינון איכות.', related: 'מדריכים קשורים' },
+  fr: { title: 'Les produits de ce guide', note: 'Prix AliExpress en direct, produits triés selon leur qualité.', related: 'Guides d’achat à lire aussi' },
+  de: { title: 'Die Produkte aus diesem Ratgeber', note: 'Aktuelle AliExpress-Preise, nach Qualität gefiltert.', related: 'Weitere Kaufratgeber' },
+  es: { title: 'Los productos de esta guía', note: 'Precios de AliExpress en directo, con filtro de calidad.', related: 'Otras guías de compra' },
+  it: { title: 'I prodotti di questa guida', note: 'Prezzi AliExpress in tempo reale, filtrati per qualità.', related: 'Altre guide all’acquisto' },
+  ru: { title: 'Товары из этого гида', note: 'Актуальные цены AliExpress, товары отобраны по качеству.', related: 'Другие гиды по покупкам' },
+};
 
 /**
  * The picks from a guide, as products.
@@ -52,7 +63,7 @@ function ShopThePicks({
 }: {
   region: string;
   rtl: boolean;
-  lang: string;
+  lang: RegionConfig['lang'];
   currencySymbol: string;
   products?: PickProduct[];
   items?: BlogPick[];
@@ -64,10 +75,10 @@ function ShopThePicks({
   return (
     <div className="mt-6 p-4 sm:p-5 rounded-xl border border-orange-100 bg-orange-50/50">
       <h3 className="text-sm font-semibold mb-1" style={{ color: 'var(--shopli-navy)' }}>
-        {rtl ? 'הפריטים מהמדריך' : 'The picks from this guide'}
+        {PICKS[lang].title}
       </h3>
       <p className="text-xs mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-        {rtl ? 'מחירים חיים מאליאקספרס, אחרי סינון איכות.' : 'Live AliExpress prices, quality-filtered.'}
+        {PICKS[lang].note}
       </p>
 
       {resolved.length > 0 && (
@@ -315,7 +326,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
               <section className="py-8 bg-white -mx-4 sm:-mx-6 px-4 sm:px-6">
                 <div className="max-w-3xl mx-auto">
                   <h2 className="text-xl font-bold mb-6" style={{ color: 'var(--shopli-navy)' }}>
-                    {rtl ? 'שאלות נפוצות' : 'FAQ'}
+                    {kitUi(lang).faq}
                   </h2>
                   <div className="space-y-4">
                     {p.faq.map((item: any, i: number) => (
@@ -357,9 +368,9 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
             </section>
 
             {relatedLinks?.length > 0 && (
-              <nav aria-label={rtl ? 'מדריכים קשורים' : 'Related buying guides'} className="pt-8">
+              <nav aria-label={PICKS[lang].related} className="pt-8">
                 <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-                  {rtl ? 'מדריכים קשורים' : 'Related buying guides'}
+                  {PICKS[lang].related}
                 </h2>
                 <ul className="space-y-2">
                   {relatedLinks.map((l: { href: string; label: string }) => (
