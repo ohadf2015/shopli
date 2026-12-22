@@ -23,6 +23,25 @@ interface Props {
 
 const TILE = 132;
 const PHOTO = 104;
+/** Two lines of the tile's small type hold about this many characters. */
+const TITLE_MAX = 42;
+
+/**
+ * A pack count written as "3-12 Pcs/Set" or "2Pcs/Sets" in front of the name.
+ * The shared headline cleanup drops "3PCS" but stops at the slash in "Pcs/Set",
+ * which then takes the room the product name needs.
+ */
+const PACK_SET_PREFIX = /^\s*\d+(?:\s*[-\/x]\s*\d+)?\s*(?:pcs|pieces|pc)\s*\/\s*sets?\b[\s,.:;-]*/i;
+
+export function stripTitle(title: string): string {
+  const stripped = title.replace(PACK_SET_PREFIX, '');
+  return headlineTitle(stripped.length >= 8 ? stripped : title, TITLE_MAX);
+}
+
+/** The usual price to cross out beside the current one: only a recorded usual price above a real drop. */
+export function usualFor(c: Pick<HomeCard, 'tone' | 'usual' | 'price'>): number | null {
+  return c.tone === 'drop' && typeof c.usual === 'number' && c.usual > c.price ? c.usual : null;
+}
 
 export default function DealStrip({ cards, region, lang, sym, rtl }: Props) {
   if (cards.length < 3) return null;
@@ -55,11 +74,19 @@ export default function DealStrip({ cards, region, lang, sym, rtl }: Props) {
                 )}
               </span>
               <span className="mt-2 text-xs font-semibold leading-snug line-clamp-2">
-                {rtl ? c.title : headlineTitle(c.title, 26)}
+                {rtl ? c.title : stripTitle(c.title)}
               </span>
-              <span className="mt-auto pt-1 font-extrabold text-[15px] tabular-nums" dir="ltr" style={{ textAlign: rtl ? 'right' : 'left' }}>
-                {sym}
-                {c.price.toFixed(2)}
+              <span className="mt-auto pt-1 flex flex-wrap items-baseline gap-x-1.5" dir="ltr" style={{ justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
+                <span className="font-extrabold text-[15px] tabular-nums">
+                  {sym}
+                  {c.price.toFixed(2)}
+                </span>
+                {usualFor(c) !== null && (
+                  <s className="text-xs tabular-nums" style={{ color: 'var(--shopli-warm-gray)' }}>
+                    {sym}
+                    {usualFor(c)!.toFixed(2)}
+                  </s>
+                )}
               </span>
             </a>
           </li>
