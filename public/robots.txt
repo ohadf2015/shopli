@@ -72,4 +72,8 @@ Disallow: /api/
 # SEO backlink crawlers: no search or assistant uses them, and each visit renders a live-priced page.
 User-agent: SemrushBot
 User-agent: MJ12bot
+User-agent: AhrefsBot
+User-agent: SERankingBacklinksBot
+User-agent: DotBot
+User-agent: BLEXBot
 Disallow: /
