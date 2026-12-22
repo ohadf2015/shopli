@@ -35,7 +35,12 @@ export default function RegionHint({ region, productId, price }: { region: Regio
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const to = suggestedRegion(region, tz, navigator.language);
-      if (to) show(to, REGION_HINT[to]);
+      if (to) {
+        // Many listings are sold in one region only, and the link would open a page that is not there.
+        priceIn(to, productId)
+          .then((there) => { if (there != null) show(to, REGION_HINT[to]); })
+          .catch(() => {});
+      }
       const home = to ? null : homePriceRegion(region, tz);
       if (home) {
         priceIn(home, productId)

@@ -398,6 +398,13 @@ export function trackGallery(props: { product_id: string; region: string; photos
   trackConversion('product_photos_browsed', props);
 }
 
+export type PhotoPlace = 'product' | 'buyer_review' | 'guide_product' | 'guide_buyer';
+
+/** A photo was opened large. */
+export function trackPhotoOpened(props: { place: PhotoPlace; region: string; photo: number; photos: number }) {
+  trackConversion('photo_opened', props);
+}
+
 /** A product page was shown: the step between landing and the click out. */
 export function trackProductViewed(props: { product_id: string; category?: string; price?: number; currency?: string; region: string }) {
   trackConversion('product_viewed', { ...props, via: viaFor(props.product_id) });

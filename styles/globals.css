@@ -927,6 +927,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .gift-card-thumbs img { width: 2.75rem; height: 2.75rem; object-fit: cover; border-radius: 0.625rem; background: #fff; border: 2px solid rgba(255, 255, 255, 0.55); }
 
 /* Product photos */
+.photo-viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--shopli-cream); color: var(--shopli-ink); }
+.photo-viewer[open] { display: flex; flex-direction: column; }
+.photo-viewer button:focus-visible { outline: 3px solid var(--shopli-ink); outline-offset: -5px; }
+html:has(.photo-viewer[open]) { overflow: hidden; }
 .gallery-strip, .gallery-thumbs { overflow-x: auto; scrollbar-width: none; }
 .gallery-strip::-webkit-scrollbar, .gallery-thumbs::-webkit-scrollbar { display: none; }
 .gallery-strip { scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }

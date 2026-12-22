@@ -3,9 +3,12 @@ import { popcornCopy, TIME_ZONES } from '../lib/popcorn-copy';
 import { getRegion } from '../lib/regions';
 import { outHref } from '../lib/out-link';
 import { productImage, cdnImage } from '../lib/img';
+import type { Closest } from '../lib/closest';
+import ClosestProducts from './ClosestProducts';
+import PhotoButton from './PhotoButton';
 
 /** The single recommended set, with only the things that were actually looked up. */
-export default function PopcornPickCard({ pick, placement, region }: { pick: PopcornPick | null; placement: string; region: string }) {
+export default function PopcornPickCard({ pick, closest, placement, region }: { pick: PopcornPick | null; closest: Closest | null; placement: string; region: string }) {
   const config = getRegion(region);
   const t = popcornCopy(config.lang).card;
   const checked = (iso: string) =>
@@ -13,13 +16,7 @@ export default function PopcornPickCard({ pick, placement, region }: { pick: Pop
       day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONES[region],
       ...(region === 'il' ? {} : { timeZoneName: 'short' }),
     }).format(new Date(iso));
-  if (!pick) {
-    return (
-      <p className="rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">
-        {t.none}
-      </p>
-    );
-  }
+  if (!pick) return <ClosestProducts region={region} closest={closest} none={t.none} affiliate={t.affiliate} />;
   const { set, reviews } = pick;
   const photos = (reviews?.reviews.flatMap((r) => r.photos) || []).slice(0, 4);
   const good = reviews?.reviews.find((r) => r.stars >= 4 && r.text.length > 15);
@@ -35,7 +32,9 @@ export default function PopcornPickCard({ pick, placement, region }: { pick: Pop
       data-category="popcorn-pens"
     >
       <figure className="m-0">
-        <img {...productImage(set.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} alt={set.title} className="aspect-square w-full rounded-2xl object-cover" />
+        <PhotoButton photos={[set.imageUrl]} region={region} place="guide_product">
+          <img {...productImage(set.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} alt={set.title} className="aspect-square w-full rounded-2xl object-cover" />
+        </PhotoButton>
         <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">{t.sellerPhoto}</figcaption>
       </figure>
       <div className="flex flex-col gap-4">
@@ -76,8 +75,10 @@ export default function PopcornPickCard({ pick, placement, region }: { pick: Pop
           <h3 className="mb-2 font-bold">{t.fromBuyers}</h3>
           {photos.length > 0 && (
             <div className="mb-3 grid grid-cols-4 gap-2">
-              {photos.map((src) => (
-                <img key={src} src={cdnImage(src, 220)} alt={t.buyerPhoto} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+              {photos.map((src, i) => (
+                <PhotoButton key={src} photos={photos} at={i} region={region} place="guide_buyer">
+                  <img src={cdnImage(src, 220)} alt={t.buyerPhoto} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                </PhotoButton>
               ))}
             </div>
           )}

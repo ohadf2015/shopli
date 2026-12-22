@@ -461,6 +461,7 @@ export default function ProductPage({
               reviews={reviews}
               rtl={rtl}
               lang={lang}
+              region={region}
               buy={
                 product
                   ? {

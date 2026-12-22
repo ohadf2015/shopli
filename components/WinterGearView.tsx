@@ -5,6 +5,10 @@ import { PopcornPage as Layout } from './PopcornPage';
 import { getRegion, type RegionCode } from '../lib/regions';
 import { SITE_URL, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '../lib/seo';
 import { productImage } from '../lib/img';
+import type { Closest } from '../lib/closest';
+import { closestHeading } from '../lib/closest-copy';
+import ClosestProducts from './ClosestProducts';
+import PhotoButton from './PhotoButton';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { trendBuyHref } from '../lib/trend-page';
 import { priceRange } from '../lib/desk-robots';
@@ -97,7 +101,7 @@ function alternates(kind: WinterGearKind) {
   ));
 }
 
-export function WinterGearPage({ region, data }: { region: string; data: WinterKindData }) {
+export function WinterGearPage({ region, data, closest }: { region: string; data: WinterKindData; closest: Closest | null }) {
   const { config, t, lang, money, when, num } = useFormat(region);
   const k = t.kinds[data.kind];
   const url = `${SITE_URL}${winterGearPath(region, data.kind)}`;
@@ -146,7 +150,9 @@ export function WinterGearPage({ region, data }: { region: string; data: WinterK
             {...cardData(pick, region, data.kind)}
           >
             <figure className="m-0">
-              <img {...productImage(pick.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} loading="eager" alt={pick.title} className="aspect-square w-full rounded-2xl object-cover" />
+              <PhotoButton photos={[pick.imageUrl]} region={region} place="guide_product">
+                <img {...productImage(pick.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} loading="eager" alt={pick.title} className="aspect-square w-full rounded-2xl object-cover" />
+              </PhotoButton>
               <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">{t.ui.sellerPhoto}</figcaption>
             </figure>
             <div className="flex flex-col gap-3">
@@ -170,7 +176,12 @@ export function WinterGearPage({ region, data }: { region: string; data: WinterK
             </div>
           </article>
         ) : (
-          !data.listings.length && <p className="mt-8 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-5">{t.ui.none}</p>
+          !data.listings.length && (
+            <section className="mt-8">
+              <H2>{closestHeading(config.lang, closest)}</H2>
+              <ClosestProducts region={region} closest={closest} none={t.ui.none} affiliate={t.ui.affiliate} />
+            </section>
+          )
         )}
 
         <Voice region={region} voice={data.voice} />
@@ -198,7 +209,7 @@ export function WinterGearPage({ region, data }: { region: string; data: WinterK
             </div>
           </section>
         )}
-        <p className="mt-4 max-w-3xl text-sm"><strong>{t.ui.how}</strong> {t.ui.howBody}</p>
+        {data.listings.length > 0 && <p className="mt-4 max-w-3xl text-sm"><strong>{t.ui.how}</strong> {t.ui.howBody}</p>}
 
         <section className="mt-12 max-w-3xl">
           <H2>{t.ui.whatReviewsSay}</H2>

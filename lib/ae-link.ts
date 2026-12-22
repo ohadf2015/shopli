@@ -23,3 +23,15 @@ export function aliexpressIdFromInput(input: string): string | null {
   const q = url.searchParams.get('productId') || url.searchParams.get('product_id');
   return q && /^\d{10,20}$/.test(q) ? q : null;
 }
+
+const LINK = /(?:https?:\/\/|www\.|\b(?:[\w-]+\.)*aliexpress\.[a-z.]+\/)\S+/gi;
+/** "I just found this on AliExpress:" in any language: a short run of words ending in the shop's name and a colon. */
+const SHARED_FROM = /^[^:：]{0,80}?(?:ali ?express|אלי ?אקספרס|али ?экспресс?)\s*[:：]\s*/i;
+/** The app puts the price before the title, as in "US $4.99 | Title". */
+const SHARED_PRICE = /^(?:[A-Z]{2,3}\s?)?[$€£₪₽]?\s?\d[\d.,]*\s?(?:[$€£₪₽]|[A-Z]{3})?\s*\|\s*/i;
+
+/** The product's name out of text shared from the AliExpress app; any other search comes back as typed. */
+export function searchText(input: string): string {
+  const typed = input.trim();
+  return typed.replace(LINK, ' ').trim().replace(SHARED_FROM, '').replace(SHARED_PRICE, '').trim();
+}

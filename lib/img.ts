@@ -52,6 +52,9 @@ function baseUrl(url: string): string {
   return url.replace(/(\.(?:jpg|jpeg|png|webp|avif))_.*$/i, '$1');
 }
 
+/** The photo at the size the seller uploaded it. */
+export const fullImage = (url: string): string => (isCdnImage(url) ? baseUrl(url) : url);
+
 function nearestWidth(width: number): number {
   return CDN_WIDTHS.find((w) => w >= width) ?? CDN_WIDTHS[CDN_WIDTHS.length - 1];
 }

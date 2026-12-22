@@ -39,7 +39,7 @@ interface KindRule {
 }
 
 /** Things sold for animals, cars and spare parts turn up in every winter search. */
-const NOT_FOR_PEOPLE = /\b(dog|dogs|cat|cats|pet|pets|puppy|car|cars|truck|rv|12v|24v)\b|replacement|spare part|sticker|repair/i;
+export const NOT_FOR_PEOPLE = /\b(dog|dogs|cat|cats|pet|pets|puppy|car|cars|truck|rv|12v|24v)\b|replacement|spare part|sticker|repair/i;
 
 export const KIND_RULES: Record<WinterGearKind, KindRule> = {
   'heated-vests': {
