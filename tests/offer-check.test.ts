@@ -15,15 +15,17 @@ const ask = async (id: string, region = 'uk') => {
 };
 
 /** AliExpress as it hangs: no answer, ever. A cancelled call ends, as a real one does. */
-async function withAliExpress(answer: (id: string, n: number) => unknown, run: (seen: { calls: number; cancelled: number }) => Promise<void>, delay = 0) {
+async function withAliExpress(answer: (id: string, n: number) => unknown, run: (seen: { calls: number; cancelled: number; most: number }) => Promise<void>, delay = 0) {
   const real = globalThis.fetch;
-  const seen = { calls: 0, cancelled: 0 };
+  const seen = { calls: 0, cancelled: 0, most: 0 };
+  let open = 0;
   // An open socket keeps a real server running until its time limit; this stands in for one.
   const socket = setTimeout(() => {}, 20_000);
   globalThis.fetch = ((url: string, init?: RequestInit) => new Promise((resolve, reject) => {
     const reply = answer(new URL(url).searchParams.get('product_ids')!, ++seen.calls);
-    if (reply) return void setTimeout(() => resolve(Response.json(reply)), delay);
-    init?.signal?.addEventListener('abort', () => { seen.cancelled++; reject(init.signal!.reason); });
+    seen.most = Math.max(seen.most, ++open);
+    if (reply) return void setTimeout(() => { open--; resolve(Response.json(reply)); }, delay);
+    init?.signal?.addEventListener('abort', () => { open--; seen.cancelled++; reject(init.signal!.reason); });
   })) as typeof fetch;
   try {
     await run(seen);
@@ -42,7 +44,7 @@ test('sixty visitors of one product share a call that never answers, and it is c
     const answers = await Promise.all(Array.from({ length: 60 }, () => ask('1005000000000001')));
     const took = Date.now() - from;
     assert.ok(took >= 2900 && took < 3600, `${took} ms`);
-    assert.deepEqual(seen, { calls: 1, cancelled: 1 });
+    assert.deepEqual(seen, { calls: 1, cancelled: 1, most: 1 });
     for (const a of answers) {
       assert.equal(a.body.success, false, 'a check without an answer is not "not sold here"');
       assert.equal(a.headers['Cache-Control'], 'no-store');
@@ -69,7 +71,8 @@ test('checks of sixty products queue for a slot no longer than three seconds, an
     const took = Date.now() - from;
     assert.ok(took < 3600, `${took} ms`);
     assert.ok(answers.every((a) => !a.body.success));
-    assert.deepEqual(seen, { calls: 10, cancelled: 10 });
+    assert.equal(seen.cancelled, seen.calls);
+    assert.equal(seen.most, 10, 'the limit on calls at once holds');
   });
   await withAliExpress(sold, async () => {
     const answers = await Promise.all(ids.map((id) => ask(id)));
