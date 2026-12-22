@@ -21,6 +21,7 @@ import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../lib/cach
 import { RECENT_CHANGES } from '../../lib/daily-rate';
 import { ratesFor, readRisers, ShownRiser } from '../../lib/trending-pages';
 import { productImage } from '../../lib/img';
+import { oneDecimal, shortCount } from '../../lib/page-format';
 import { isTrendRegion } from '../../lib/trend-page';
 import { trendCopy } from '../../lib/trend-page-copy';
 
@@ -58,14 +59,15 @@ const REASONS: Record<RegionConfig['lang'], { sold: (n: string) => string; loved
   ru: { sold: (n) => `Продано: ${n}`, loved: (s, n) => `Оценка ${s} · продано ${n}`, rated: (s) => `Высокая оценка ${s}`, now: 'Сейчас в тренде' },
 };
 
-function getTrendReason(p: SearchProduct, lang: RegionConfig['lang']): string {
+export function getTrendReason(p: SearchProduct, lang: RegionConfig['lang']): string {
   const volume = p.volume || 0;
   const rating = (p.rating || 0) / 20;
   const r = REASONS[lang];
-  const sold = volume >= 1000 ? `${(volume / 1000).toFixed(1)}k` : String(volume);
+  const sold = shortCount(volume, lang);
+  const stars = oneDecimal(rating, lang, 1);
   if (volume >= 10000) return r.sold(sold);
-  if (rating >= 4.7 && volume >= 1000) return r.loved(rating.toFixed(1), sold);
-  if (rating >= 4.5) return r.rated(rating.toFixed(1));
+  if (rating >= 4.7 && volume >= 1000) return r.loved(stars, sold);
+  if (rating >= 4.5) return r.rated(stars);
   return r.now;
 }
 
@@ -74,8 +76,8 @@ function getTrendReason(p: SearchProduct, lang: RegionConfig['lang']): string {
  * getTrendReason, which infers from lifetime figures — this one is a claim we
  * can stand behind because we counted it.
  */
-function risingReason(perDay: number, lang: string): string {
-  const n = perDay >= 10 ? Math.round(perDay) : Math.round(perDay * 10) / 10;
+export function risingReason(perDay: number, lang: RegionConfig['lang'], numbers = lang): string {
+  const n = oneDecimal(perDay >= 10 ? Math.round(perDay) : Math.round(perDay * 10) / 10, numbers);
   if (lang === 'he') return `~${n} נמכרו ביום השבוע`;
   if (lang === 'ru') return `~${n} шт. в день на этой неделе`;
   if (lang === 'fr') return `~${n} vendus par jour cette semaine`;
@@ -135,7 +137,7 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
     const perDay = p.id ? velocity.get(p.id) : undefined;
     p.trendScore = scoreTrending(p, perDay);
     p.soldPerDay = perDay;
-    if (perDay && perDay >= 1) p.trendReason = risingReason(perDay, lang);
+    if (perDay && perDay >= 1) p.trendReason = risingReason(perDay, lang, 'en');
   }
 
   // No write here. A fire-and-forget promise in a serverless function is not

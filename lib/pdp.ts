@@ -1,7 +1,7 @@
 import type { SearchProduct } from './aliexpress';
 import { COLLECTIONS, type CollectionDef } from './collections';
 import { PDP_BODY_COPY } from './pdp-body-copy';
-import { numberLocale, type PageLang } from './pdp-copy';
+import { numberLocale, priceText, type PageLang } from './page-format';
 
 /**
  * PDP content builders — generate unique, structured content per product so
@@ -69,7 +69,7 @@ export function pdpAboutText(p: SearchProduct, lang: PageLang): string {
   const c = PDP_BODY_COPY[lang].about;
   const rate = Math.round(p.rating);
   return [
-    c.lead(p.title, `${p.price.toFixed(2)} ${p.currency}`, p.freeShipping, p.categoryPath),
+    c.lead(p.title, priceText(p.price, p.currency, lang), p.freeShipping, p.categoryPath),
     p.shopName && c.soldBy(p.shopName),
     rate > 0 && c.rated(rate),
     p.volume > 0 && c.orders(p.volume.toLocaleString(numberLocale(lang)), p.volume),
@@ -81,9 +81,9 @@ export function pdpAboutText(p: SearchProduct, lang: PageLang): string {
 
 export function buildPdpSpecs(p: SearchProduct, lang: PageLang): SpecRow[] {
   const c = PDP_BODY_COPY[lang];
-  const rows: SpecRow[] = [{ label: c.price, value: `${p.price.toFixed(2)} ${p.currency}` }];
+  const rows: SpecRow[] = [{ label: c.price, value: priceText(p.price, p.currency, lang) }];
   if (p.originalPrice && p.originalPrice > p.price) {
-    rows.push({ label: c.listPrice, value: `${p.originalPrice.toFixed(2)} ${p.currency}` });
+    rows.push({ label: c.listPrice, value: priceText(p.originalPrice, p.currency, lang) });
   }
   if (p.discount) rows.push({ label: c.sellerDiscount, value: p.discount });
   if (p.categoryPath) rows.push({ label: c.category, value: p.categoryPath });

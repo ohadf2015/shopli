@@ -12,6 +12,7 @@
  */
 
 import type { RegionConfig } from './regions';
+import { plural } from './page-format';
 
 export interface PricePoint {
   /** YYYY-MM-DD */
@@ -202,11 +203,11 @@ export function sparklineSegments(
 type Lang = RegionConfig['lang'];
 
 const LABELS: Record<VerdictKind, Record<Lang, string>> = {
-  good: { en: 'Good time to buy', he: 'זמן טוב לקנות', fr: 'Bon moment', de: 'Guter Zeitpunkt', es: 'Buen momento', it: 'Buon momento', ru: 'Хорошее время для покупки' },
+  good: { en: 'Good time to buy', he: 'זמן טוב לקנות', fr: 'Bon moment pour acheter', de: 'Guter Kaufzeitpunkt', es: 'Buen momento para comprar', it: 'Buon momento per comprare', ru: 'Хорошее время для покупки' },
   fair: { en: 'Fair price', he: 'מחיר הוגן', fr: 'Prix correct', de: 'Fairer Preis', es: 'Precio razonable', it: 'Prezzo giusto', ru: 'Нормальная цена' },
   wait: { en: 'Pricier than usual', he: 'יקר מהרגיל', fr: 'Plus cher que d’habitude', de: 'Teurer als sonst', es: 'Más caro de lo normal', it: 'Più caro del solito', ru: 'Дороже обычного' },
   mixed: { en: 'Buyers are mixed', he: 'הקונים חלוקים', fr: 'Avis partagés', de: 'Geteilte Meinungen', es: 'Opiniones divididas', it: 'Pareri discordanti', ru: 'Покупатели расходятся во мнениях' },
-  new: { en: 'New to our tracking', he: 'חדש במעקב שלנו', fr: 'Suivi depuis peu', de: 'Neu erfasst', es: 'Seguimiento reciente', it: 'Seguito da poco', ru: 'Недавно в отслеживании' },
+  new: { en: 'New to our tracking', he: 'חדש במעקב שלנו', fr: 'Suivi depuis peu', de: 'Neu erfasst', es: 'Seguimiento reciente', it: 'Seguito da poco', ru: 'Следим недавно' },
 };
 
 export function verdictLabel(kind: VerdictKind, lang: Lang): string {
@@ -251,32 +252,32 @@ const REASONS: Record<Lang, Reasons> = {
   fr: {
     new: 'Nous suivons ce prix depuis trop peu de temps pour en juger. Fiez-vous à la note et aux avis.',
     mixed: 'Sa note est plus basse que celle des produits que nous conseillons d’habitude. Lisez d’abord les avis.',
-    lowest: (f) => `Le prix le plus bas que nous ayons vu en ${f.days} jours. D’habitude, il tourne autour de ${f.usual}.`,
-    good: (f) => `${f.pct} % sous son prix habituel (${f.usual}) sur les ${f.days} derniers jours.`,
+    lowest: (f) => `Le prix le plus bas que nous ayons vu en ${plural('fr', f.days, `${f.days} jour`, `${f.days} jours`)}. D’habitude, il tourne autour de ${f.usual}.`,
+    good: (f) => `${f.pct} % sous son prix habituel (${f.usual}) sur ${plural('fr', f.days, `${f.days} jour`, `les ${f.days} derniers jours`)}.`,
     wait: (f) => `${f.pct} % au-dessus de son prix habituel (${f.usual}). Nous l’avons déjà vu à ${f.low}.`,
     fair: (f) => `Proche de son prix habituel (${f.usual}). Il a varié entre ${f.low} et ${f.high}.`,
   },
   de: {
     new: 'Wir beobachten den Preis noch nicht lange genug, um ihn einzuschätzen. Achte auf Bewertung und Rezensionen.',
     mixed: 'Die Bewertung ist schlechter als bei den Produkten, die wir sonst empfehlen. Lies zuerst die Rezensionen.',
-    lowest: (f) => `Der niedrigste Preis, den wir in ${f.days} Tagen gesehen haben. Sonst sind es rund ${f.usual}.`,
-    good: (f) => `${f.pct} % unter dem üblichen Preis (${f.usual}) der letzten ${f.days} Tage.`,
+    lowest: (f) => `Der niedrigste Preis, den wir in ${plural('de', f.days, `${f.days} Tag`, `${f.days} Tagen`)} gesehen haben. Üblich sind rund ${f.usual}.`,
+    good: (f) => `${f.pct} % unter dem üblichen Preis (${f.usual}) ${plural('de', f.days, `über ${f.days} Tag`, `der letzten ${f.days} Tage`)}.`,
     wait: (f) => `${f.pct} % über dem üblichen Preis (${f.usual}). Wir haben es schon für ${f.low} gesehen.`,
     fair: (f) => `Nah am üblichen Preis (${f.usual}). Bisher lag er zwischen ${f.low} und ${f.high}.`,
   },
   es: {
     new: 'Llevamos poco tiempo siguiendo su precio y aún no podemos valorarlo. Fíjate en la valoración y las reseñas.',
     mixed: 'Su valoración es más baja que la de los productos que solemos recomendar. Lee antes las reseñas.',
-    lowest: (f) => `El precio más bajo que hemos visto en ${f.days} días. Lo habitual son unos ${f.usual}.`,
-    good: (f) => `Un ${f.pct} % por debajo de su precio habitual (${f.usual}) en los últimos ${f.days} días.`,
+    lowest: (f) => `El precio más bajo que hemos visto en ${plural('es', f.days, `${f.days} día`, `${f.days} días`)}. Lo habitual son unos ${f.usual}.`,
+    good: (f) => `Un ${f.pct} % por debajo de su precio habitual (${f.usual}) en ${plural('es', f.days, `${f.days} día`, `los últimos ${f.days} días`)}.`,
     wait: (f) => `Un ${f.pct} % por encima de su precio habitual (${f.usual}). Lo hemos visto a ${f.low}.`,
     fair: (f) => `Cerca de su precio habitual (${f.usual}). Ha estado entre ${f.low} y ${f.high}.`,
   },
   it: {
     new: 'Seguiamo questo prezzo da troppo poco per giudicarlo. Per ora guarda la valutazione e le recensioni.',
     mixed: 'La sua valutazione è più bassa di quella dei prodotti che consigliamo di solito. Leggi prima le recensioni.',
-    lowest: (f) => `Il prezzo più basso che abbiamo visto in ${f.days} giorni. Di solito costa circa ${f.usual}.`,
-    good: (f) => `${f.pct}% in meno rispetto al prezzo abituale (${f.usual}) degli ultimi ${f.days} giorni.`,
+    lowest: (f) => `Il prezzo più basso che abbiamo visto in ${plural('it', f.days, `${f.days} giorno`, `${f.days} giorni`)}. Di solito costa circa ${f.usual}.`,
+    good: (f) => `${f.pct}% in meno rispetto al prezzo abituale (${f.usual}) ${plural('it', f.days, `in ${f.days} giorno`, `degli ultimi ${f.days} giorni`)}.`,
     wait: (f) => `${f.pct}% in più rispetto al prezzo abituale (${f.usual}). Lo abbiamo visto a ${f.low}.`,
     fair: (f) => `Vicino al suo prezzo abituale (${f.usual}). Finora è stato tra ${f.low} e ${f.high}.`,
   },

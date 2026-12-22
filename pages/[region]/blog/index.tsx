@@ -58,7 +58,7 @@ const LIST: Record<RegionConfig['lang'], { kinds: Record<string, string>; more: 
   en: { kinds: { 'buying-guide': 'Buying Guide', comparison: 'Comparison', seasonal: 'Seasonal', tips: 'Tips' }, more: 'Read more', none: 'No posts yet' },
   he: { kinds: { 'buying-guide': 'מדריך קנייה', comparison: 'השוואה', seasonal: 'עונתי', tips: 'טיפים' }, more: 'קראו עוד', none: 'אין כתבות עדיין' },
   fr: { kinds: { 'buying-guide': 'Guide d’achat', comparison: 'Comparatif', seasonal: 'De saison', tips: 'Conseils' }, more: 'Lire la suite', none: 'Pas encore d’article' },
-  de: { kinds: { 'buying-guide': 'Kaufratgeber', comparison: 'Vergleich', seasonal: 'Saison', tips: 'Tipps' }, more: 'Weiterlesen', none: 'Noch keine Beiträge' },
+  de: { kinds: { 'buying-guide': 'Kaufratgeber', comparison: 'Vergleich', seasonal: 'Saisonales', tips: 'Tipps' }, more: 'Weiterlesen', none: 'Noch keine Beiträge' },
   es: { kinds: { 'buying-guide': 'Guía de compra', comparison: 'Comparativa', seasonal: 'De temporada', tips: 'Consejos' }, more: 'Seguir leyendo', none: 'Aún no hay artículos' },
   it: { kinds: { 'buying-guide': 'Guida all’acquisto', comparison: 'Confronto', seasonal: 'Di stagione', tips: 'Consigli' }, more: 'Continua a leggere', none: 'Ancora nessun articolo' },
   ru: { kinds: { 'buying-guide': 'Гид по покупкам', comparison: 'Сравнение', seasonal: 'К сезону', tips: 'Советы' }, more: 'Читать дальше', none: 'Статей пока нет' },

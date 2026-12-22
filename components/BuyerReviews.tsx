@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ProductReviews } from '../lib/reviews';
 import { pickReviews, summarizeReviews, variantLabel, type PickedReview, type ReviewGroup } from '../lib/review-summary';
 import { cdnImage } from '../lib/img';
+import { oneDecimal, plural, type PageLang } from '../lib/page-format';
 
 /**
  * What people who actually bought it think, set out so a shopper can decide:
@@ -31,15 +32,15 @@ export interface ReviewsBuy {
 interface Props {
   reviews: ProductReviews;
   rtl: boolean;
-  lang: string;
+  lang: PageLang;
   buy?: ReviewsBuy | null;
 }
 
 interface Copy {
   heading: string;
   source: string;
-  ratings: (n: string) => string;
-  written: (n: string) => string;
+  ratings: (n: string, count: number) => string;
+  written: (n: string, count: number) => string;
   mention: string;
   mentionNote: string;
   worth: string;
@@ -50,19 +51,19 @@ interface Copy {
   fitSmall: string;
   fitOk: string;
   fitLarge: string;
-  fitOf: (n: string) => string;
+  fitOf: (n: string, count: number) => string;
   photoAlt: (i: number) => string;
   bought: string;
   /** Under the heading: why these reviews and not all of them. */
   picked: string;
   groups: Record<ReviewGroup, { title: string; sub: string }>;
   readWhole: string;
-  moreWorth: (n: string) => string;
+  moreWorth: (n: string, count: number) => string;
   countries: string;
   rated: (avg: string) => string;
 }
 
-const COPY: Record<string, Copy> = {
+export const REVIEWS_COPY: Record<string, Copy> = {
   en: {
     heading: 'What buyers say',
     source: 'From verified AliExpress buyers',
@@ -124,8 +125,8 @@ const COPY: Record<string, Copy> = {
   fr: {
     heading: 'Ce qu’en disent les acheteurs',
     source: 'Acheteurs vérifiés sur AliExpress',
-    ratings: (n) => `${n} notes`,
-    written: (n) => `${n} avis écrits`,
+    ratings: (n, count) => plural('fr', count, `${n} note`, `${n} notes`),
+    written: (n, count) => plural('fr', count, `${n} avis écrit`, `${n} avis écrits`),
     mention: 'Ce que les acheteurs citent',
     mentionNote: 'Nombre d’acheteurs ayant choisi chaque mot-clé sur AliExpress.',
     worth: 'Bon à savoir',
@@ -136,7 +137,7 @@ const COPY: Record<string, Copy> = {
     fitSmall: 'Taille petit',
     fitOk: 'Taille normalement',
     fitLarge: 'Taille grand',
-    fitOf: (n) => `${n} acheteurs ont noté la taille`,
+    fitOf: (n, count) => plural('fr', count, `${n} acheteur a noté la taille`, `${n} acheteurs ont noté la taille`),
     photoAlt: (i) => `Photo ${i} d’un acheteur. Ouvre son avis.`,
     bought: 'Acheté',
     countries: 'Acheteurs en',
@@ -148,13 +149,13 @@ const COPY: Record<string, Copy> = {
       real: { title: 'En vrai', sub: 'Leurs propres photos' },
     },
     readWhole: 'Lire l’avis complet',
-    moreWorth: (n) => `${n} autres avis utiles`,
+    moreWorth: (n, count) => plural('fr', count, `${n} autre avis utile`, `${n} autres avis utiles`),
   },
   de: {
     heading: 'Was Käufer sagen',
     source: 'Von verifizierten AliExpress-Käufern',
-    ratings: (n) => `${n} Bewertungen`,
-    written: (n) => `${n} geschriebene Rezensionen`,
+    ratings: (n, count) => plural('de', count, `${n} Bewertung`, `${n} Bewertungen`),
+    written: (n, count) => plural('de', count, `${n} geschriebene Rezension`, `${n} geschriebene Rezensionen`),
     mention: 'Was Käufer erwähnen',
     mentionNote: 'Wie viele Käufer jedes Stichwort auf AliExpress gewählt haben.',
     worth: 'Gut zu wissen',
@@ -165,7 +166,7 @@ const COPY: Record<string, Copy> = {
     fitSmall: 'Fällt klein aus',
     fitOk: 'Passt genau',
     fitLarge: 'Fällt groß aus',
-    fitOf: (n) => `${n} Käufer haben die Passform bewertet`,
+    fitOf: (n, count) => plural('de', count, `${n} Käufer hat die Passform bewertet`, `${n} Käufer haben die Passform bewertet`),
     photoAlt: (i) => `Foto ${i} von einem Käufer. Öffnet die Rezension.`,
     bought: 'Gekauft',
     countries: 'Käufer aus',
@@ -177,13 +178,13 @@ const COPY: Record<string, Copy> = {
       real: { title: 'In echt', sub: 'Ihre eigenen Fotos' },
     },
     readWhole: 'Ganze Rezension lesen',
-    moreWorth: (n) => `${n} weitere lesenswerte Rezensionen`,
+    moreWorth: (n, count) => plural('de', count, `${n} weitere lesenswerte Rezension`, `${n} weitere lesenswerte Rezensionen`),
   },
   es: {
     heading: 'Lo que dicen los compradores',
     source: 'De compradores verificados de AliExpress',
-    ratings: (n) => `${n} valoraciones`,
-    written: (n) => `${n} reseñas escritas`,
+    ratings: (n, count) => plural('es', count, `${n} valoración`, `${n} valoraciones`),
+    written: (n, count) => plural('es', count, `${n} reseña escrita`, `${n} reseñas escritas`),
     mention: 'Lo que mencionan los compradores',
     mentionNote: 'Cuántos compradores eligieron cada etiqueta en AliExpress.',
     worth: 'Conviene saber',
@@ -194,7 +195,7 @@ const COPY: Record<string, Copy> = {
     fitSmall: 'Talla pequeña',
     fitOk: 'Talla correcta',
     fitLarge: 'Talla grande',
-    fitOf: (n) => `${n} compradores valoraron la talla`,
+    fitOf: (n, count) => plural('es', count, `${n} comprador valoró la talla`, `${n} compradores valoraron la talla`),
     photoAlt: (i) => `Foto ${i} de un comprador. Abre la reseña.`,
     bought: 'Comprado',
     countries: 'Compradores en',
@@ -206,13 +207,13 @@ const COPY: Record<string, Copy> = {
       real: { title: 'En la vida real', sub: 'Sus propias fotos' },
     },
     readWhole: 'Leer la reseña completa',
-    moreWorth: (n) => `${n} reseñas más que vale la pena leer`,
+    moreWorth: (n, count) => plural('es', count, `${n} reseña más que vale la pena leer`, `${n} reseñas más que vale la pena leer`),
   },
   it: {
     heading: 'Cosa dicono gli acquirenti',
     source: 'Da acquirenti verificati su AliExpress',
-    ratings: (n) => `${n} valutazioni`,
-    written: (n) => `${n} recensioni scritte`,
+    ratings: (n, count) => plural('it', count, `${n} valutazione`, `${n} valutazioni`),
+    written: (n, count) => plural('it', count, `${n} recensione scritta`, `${n} recensioni scritte`),
     mention: 'Cosa citano gli acquirenti',
     mentionNote: 'Quanti acquirenti hanno scelto ogni etichetta su AliExpress.',
     worth: 'Da sapere',
@@ -223,7 +224,7 @@ const COPY: Record<string, Copy> = {
     fitSmall: 'Veste piccolo',
     fitOk: 'Taglia giusta',
     fitLarge: 'Veste grande',
-    fitOf: (n) => `${n} acquirenti hanno valutato la taglia`,
+    fitOf: (n, count) => plural('it', count, `${n} acquirente ha valutato la taglia`, `${n} acquirenti hanno valutato la taglia`),
     photoAlt: (i) => `Foto ${i} di un acquirente. Apre la recensione.`,
     bought: 'Acquistato',
     countries: 'Acquirenti in',
@@ -235,7 +236,7 @@ const COPY: Record<string, Copy> = {
       real: { title: 'Dal vivo', sub: 'Le loro foto' },
     },
     readWhole: 'Leggi la recensione completa',
-    moreWorth: (n) => `Altre ${n} recensioni utili`,
+    moreWorth: (n, count) => plural('it', count, `${n} altra recensione utile`, `Altre ${n} recensioni utili`),
   },
   ru: {
     heading: 'Что говорят покупатели',
@@ -316,7 +317,7 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<ReviewGroup | null>(null);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
-  const c = COPY[lang] || (rtl ? COPY.he : COPY.en);
+  const c = REVIEWS_COPY[lang] || (rtl ? REVIEWS_COPY.he : REVIEWS_COPY.en);
   const locale = LOCALE[lang] || 'en-US';
   const num = (n: number) => n.toLocaleString(locale);
   const s = summarizeReviews(reviews);
@@ -358,14 +359,14 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
           <div className="shrink-0 min-w-[9rem]">
             <div className="flex items-baseline gap-2.5">
               <span className="text-5xl font-bold leading-none" style={{ color: 'var(--shopli-navy)' }}>
-                {reviews.averageStars.toFixed(1)}
+                {oneDecimal(reviews.averageStars, lang, 1)}
               </span>
               <Stars n={Math.round(reviews.averageStars)} size="text-xl" />
             </div>
             <div className="mt-1.5 text-sm leading-snug" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {c.ratings(num(reviews.ratingCount))}
+              {c.ratings(num(reviews.ratingCount), reviews.ratingCount)}
               <br />
-              {c.written(num(reviews.writtenCount))}
+              {c.written(num(reviews.writtenCount), reviews.writtenCount)}
             </div>
           </div>
 
@@ -447,7 +448,7 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
                       <span>{c.fitOk} {s.fit.ok}%</span>
                       <span>{c.fitLarge} {s.fit.large}%</span>
                     </p>
-                    <p className="mt-0.5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{c.fitOf(num(s.fit.count))}</p>
+                    <p className="mt-0.5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{c.fitOf(num(s.fit.count), s.fit.count)}</p>
                   </div>
                 )}
               </div>
@@ -597,7 +598,7 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
               className="mt-5 min-h-[44px] px-5 rounded-full border-2 border-[#141414] bg-white text-sm font-bold"
               style={{ color: 'var(--shopli-navy)', boxShadow: '3px 3px 0 #141414' }}
             >
-              {c.moreWorth(num(hidden))}
+              {c.moreWorth(num(hidden), hidden)}
             </button>
           )}
         </div>
@@ -606,7 +607,7 @@ export default function BuyerReviews({ reviews, rtl, lang, buy }: Props) {
       {buy && (
         <div className="mt-5 rounded-2xl border-2 border-[#141414] px-5 py-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3" style={{ background: 'var(--shopli-ink)', color: 'var(--shopli-on-ink)' }}>
           <div className="flex-1 basis-60 min-w-0">
-            <div className="text-base font-bold">{c.rated(reviews.averageStars.toFixed(1))}</div>
+            <div className="text-base font-bold">{c.rated(oneDecimal(reviews.averageStars, lang, 1))}</div>
             <div className="mt-1 text-sm opacity-90">
               <span className="price-mono font-bold" dir="ltr">{buy.price}</span> {buy.priceNote}
             </div>
