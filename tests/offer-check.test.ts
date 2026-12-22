@@ -19,7 +19,7 @@ async function withAliExpress(answer: (id: string, n: number) => unknown, run: (
   const real = globalThis.fetch;
   const seen = { calls: 0, cancelled: 0 };
   // An open socket keeps a real server running until its time limit; this stands in for one.
-  const socket = setInterval(() => {}, 1000);
+  const socket = setTimeout(() => {}, 20_000);
   globalThis.fetch = ((url: string, init?: RequestInit) => new Promise((resolve, reject) => {
     const reply = answer(new URL(url).searchParams.get('product_ids')!, ++seen.calls);
     if (reply) return void setTimeout(() => resolve(Response.json(reply)), delay);
@@ -28,7 +28,7 @@ async function withAliExpress(answer: (id: string, n: number) => unknown, run: (
   try {
     await run(seen);
   } finally {
-    clearInterval(socket);
+    clearTimeout(socket);
     globalThis.fetch = real;
   }
 }
