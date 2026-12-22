@@ -67,7 +67,7 @@ export default function LandedCostBadge({
       >
         <Icon name="shield" size={10} className="shrink-0" />
         {est.dutyFree ? (
-          <span>{kit ? 'ההזמנה פטורה ממע״מ וממכס · מתחת ל-$75' : 'פטור ממע״מ וממכס · מתחת ל-$75'}</span>
+          <span>{kit ? 'ההזמנה פטורה ממע״מ וממכס · עד $75' : 'פטור ממע״מ וממכס · עד $75'}</span>
         ) : (
           <span>
             {kit ? 'ההזמנה כולל מע״מ' : 'כולל מע״מ'} {vatPct}% ≈ {ils(est.totalIls)}
@@ -107,8 +107,8 @@ export default function LandedCostBadge({
         <Icon name="shield" size={14} className="shrink-0" />
         {est.dutyFree
           ? kit
-            ? 'ההזמנה כולה מתחת ל-$75, ולכן פטורה ממע״מ וממכס'
-            : 'מתחת ל-$75, ולכן פטור ממע״מ וממכס'
+            ? 'ההזמנה כולה עד $75, ולכן פטורה ממע״מ וממכס'
+            : 'עד $75, ולכן פטור ממע״מ וממכס'
           : kit
             ? `ההזמנה כולה מעל $75, ולכן מתווסף מע״מ של ${vatPct}%`
             : `מעל $75, ולכן מתווסף מע״מ של ${vatPct}%`}

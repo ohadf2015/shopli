@@ -384,7 +384,7 @@ export default function ProductPage({
 
             <RegionHint region={region} productId={product.id} price={product.price} />
 
-            {/* IL landed-cost breakdown: duty-free under $75 vs +18% VAT */}
+            {/* IL landed-cost breakdown: duty-free up to $75 vs +18% VAT */}
             {region === 'il' && (
               <LandedCostBadge
                 variant="full"
