@@ -33,12 +33,12 @@ import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
 import { galleryPhotos } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
-import { getProductsByIds, isPromotionLink, SearchProduct } from '../../../lib/aliexpress';
+import { getProductsByIds, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
 import { isPriceFresh, pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
 import { BROAD_SETS } from '../../../lib/pdp-picks';
 import { withHebrewTitles } from '../../../lib/hebrew-titles';
-import { getProductCopy, saveProductCopy, trackedBuyLink } from '../../../lib/product-copy';
+import { getProductCopy, saveProductCopy } from '../../../lib/product-copy';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
 import { waitUntil } from '@vercel/functions';
 import { DEMO_PRODUCT_IDS, getDemoProductById } from '../../../lib/demo-products';
@@ -60,7 +60,7 @@ import {
 } from '../../../lib/pdp';
 import { breadcrumbJsonLd, productJsonLd, getProductOgImage, SITE_URL, productPageTitle } from '../../../lib/seo';
 import type { CollectionDef } from '../../../lib/collections';
-import { outHref } from '../../../lib/out-link';
+import { outHref, railBuyHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
 import { trackProductViewed } from '../../../lib/analytics';
 import { tileBg } from '../../../lib/tile';
@@ -646,7 +646,7 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
     currency: row.currency,
     imageUrl: row.imageUrl,
     images: copy?.images ?? [],
-    affiliateLink: trackedBuyLink(row.id),
+    affiliateLink: railBuyHref(row.id, region),
     rating: row.rating,
     reviewCount: 0,
     volume: row.volume || 0,
@@ -655,7 +655,6 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
     shopName: row.brand || '',
     shopId: '',
     discount: '',
-    commissionRate: 0,
     freeShipping: false,
     pricedAt: row.pricedAt,
   };
@@ -774,7 +773,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
   cacheIfNotEmpty(
     context.res,
     !!product,
-    product === live && isPromotionLink(product.affiliateLink) && rail
+    product === live && rail
       ? PRICE_PAGE_CACHE
       : 'public, s-maxage=60, stale-while-revalidate=1800'
   );

@@ -5,6 +5,7 @@
  * when it passes. Published guides are re-measured and redrafted after
  * REFRESH_DAYS, and the ones whose readers click out most go first.
  */
+import { currentSweep } from './ali-limiter';
 import { getProductsByIds, searchAliExpress } from './aliexpress';
 import { blogPosts } from './blog';
 import { passesFeaturedGate } from './quality';
@@ -254,6 +255,7 @@ export async function deskDraft(sql: any, input: { topic: string; facts: Article
 export async function draftOne(sql: any, topic: RadarTopic, opts: { gatewayToken?: string; dry?: boolean; slug?: string } = {}): Promise<EngineOutcome> {
   const taken = await takenSlugs(sql, opts.slug);
   const facts = await gatherFacts(sql, topic, taken);
+  if (currentSweep()?.stopped) return { region: topic.region, topic: topic.topic, status: 'skipped', problems: ['AliExpress calls stopped'] };
   if (facts.listings.length < 3) {
     if (!opts.dry && !opts.slug) await saveArticle(sql, { slug: `skip-${Date.now()}`, region: topic.region, topic: topic.topic, status: 'rejected', post: {} as any, facts, problems: ['fewer than 3 listings worth comparing'] });
     return { region: topic.region, topic: topic.topic, status: 'rejected', problems: ['fewer than 3 listings worth comparing'] };

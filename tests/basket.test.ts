@@ -8,13 +8,14 @@ import { goProductId, goTarget } from '../lib/out-link';
 const SCLICK = 'https://s.click.aliexpress.com/e/_oABC123';
 const ID = '1005007375606408';
 
-test('a saved promotion link goes out through /api/go unchanged', () => {
-  const href = basketHref({ id: ID, affiliateLink: SCLICK })!;
+test('a saved promotion link is used only when the item has no product id', () => {
+  assert.equal(basketHref({ id: ID, affiliateLink: SCLICK }), `/api/go?id=${ID}`);
+  const href = basketHref({ id: 'saved-1', affiliateLink: SCLICK })!;
   const u = new URL(href, 'https://www.tryshopli.com').searchParams.get('u');
   assert.equal(goTarget(u), SCLICK);
 });
 
-test('an item without a promotion link gets a fresh one by id', () => {
+test('an item goes out by id whatever link was saved with it', () => {
   for (const link of [null, '', `https://www.aliexpress.com/item/${ID}.html`]) {
     assert.equal(basketHref({ id: ID, affiliateLink: link }), `/api/go?id=${ID}`);
   }

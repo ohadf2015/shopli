@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { authorized } from '../../../lib/admin-auth';
 import { getProductsByIds, searchAliExpress, type SearchProduct } from '../../../lib/aliexpress';
 import { chooseNeighbours, neighbourQuery, NEIGHBOUR_WINDOW_DAYS, topClickedSources, type ClickedSource } from '../../../lib/catalogue-seeds';
@@ -13,7 +14,7 @@ const DEADLINE_MS = 240_000;
  * the last two weeks (lib/catalogue-seeds.ts, neighbour seeds): a saved page copy
  * and a daily price reading, tagged 'neighbour'. `?dry=1` lists them without saving.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -84,3 +85,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Every search failing is an outage, not a quiet day.
   res.status(searched > 0 && failed === searched ? 502 : 200).json({ dry, regions: out, ms: Date.now() - started });
 }
+
+export default sweepRoute('catalogue-neighbours', handler);

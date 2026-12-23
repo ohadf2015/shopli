@@ -48,7 +48,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Purchases on AliExpress',
         content: [
-          'All transactions, payments, shipping, returns, and disputes happen directly with AliExpress or the merchant. Shopli is merely a curator and affiliate partner. For questions, complaints, or refunds, contact AliExpress directly, not Shopli.',
+          'All transactions, payments, shipping, returns, and disputes happen directly with AliExpress or the merchant. Shopli only curates products and links to them. It is an independent site and does not act for AliExpress. For questions, complaints, or refunds, contact AliExpress directly, not Shopli.',
         ],
       },
       {
@@ -125,7 +125,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'קנייות באליאקספרס',
         content: [
-          'כל עסקאות, תשלומים, משלוח, החזרות וסכסוכים מתרחשים ישירות עם אליאקספרס או הסוחר. שופלי היא רק קיוריית ושותפת אפיליאט. לשאלות, תלונות או החזרים, צרו קשר ישירות עם אליאקספרס, לא עם שופלי.',
+          'כל עסקאות, תשלומים, משלוח, החזרות וסכסוכים מתרחשים ישירות עם אליאקספרס או הסוחר. שופלי רק אוספת מוצרים ומקשרת אליהם, ואינה פועלת מטעם אליאקספרס. לשאלות, תלונות או החזרים, צרו קשר ישירות עם אליאקספרס, לא עם שופלי.',
         ],
       },
       {
@@ -202,7 +202,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Achats sur AliExpress',
         content: [
-          'Toutes les transactions, paiements, expéditions, retours et litiges se font directement avec AliExpress ou le commerçant. Shopli n\'est que curateur et partenaire affilié. Pour les questions, plaintes ou remboursements, contactez AliExpress directement, pas Shopli.',
+          'Toutes les transactions, paiements, expéditions, retours et litiges se font directement avec AliExpress ou le commerçant. Shopli se contente de sélectionner des produits et d\'y renvoyer. C\'est un site indépendant, qui n\'agit pas au nom d\'AliExpress. Pour les questions, plaintes ou remboursements, contactez AliExpress directement, pas Shopli.',
         ],
       },
       {
@@ -279,7 +279,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Käufe auf AliExpress',
         content: [
-          'Alle Transaktionen, Zahlungen, Versand, Rückgaben und Streitigkeiten erfolgen direkt mit AliExpress oder dem Verkäufer. Shopli ist nur ein Kurator und Affiliatepartner. Bei Fragen, Beschwerden oder Rückerstattungen wenden Sie sich bitte direkt an AliExpress, nicht an Shopli.',
+          'Alle Transaktionen, Zahlungen, Versand, Rückgaben und Streitigkeiten erfolgen direkt mit AliExpress oder dem Verkäufer. Shopli wählt nur Produkte aus und verlinkt sie. Shopli ist unabhängig und handelt nicht im Auftrag von AliExpress. Bei Fragen, Beschwerden oder Rückerstattungen wenden Sie sich bitte direkt an AliExpress, nicht an Shopli.',
         ],
       },
       {
@@ -356,7 +356,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Compras en AliExpress',
         content: [
-          'Todas las transacciones, pagos, envíos, devoluciones y disputas ocurren directamente con AliExpress o el comerciante. Shopli es solo un curador y socio afiliado. Para preguntas, quejas o reembolsos, ponte en contacto directamente con AliExpress, no con Shopli.',
+          'Todas las transacciones, pagos, envíos, devoluciones y disputas ocurren directamente con AliExpress o el comerciante. Shopli solo selecciona productos y los enlaza. Es un sitio independiente y no actúa en nombre de AliExpress. Para preguntas, quejas o reembolsos, ponte en contacto directamente con AliExpress, no con Shopli.',
         ],
       },
       {
@@ -433,7 +433,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Acquisti su AliExpress',
         content: [
-          'Tutte le transazioni, i pagamenti, le spedizioni, i resi e le controversie avvengono direttamente con AliExpress o il commerciante. Shopli è solo un curatore e partner affiliato. Per domande, reclami o rimborsi, contatta direttamente AliExpress, non Shopli.',
+          'Tutte le transazioni, i pagamenti, le spedizioni, i resi e le controversie avvengono direttamente con AliExpress o il commerciante. Shopli si limita a selezionare i prodotti e a linkarli. È un sito indipendente e non agisce per conto di AliExpress. Per domande, reclami o rimborsi, contatta direttamente AliExpress, non Shopli.',
         ],
       },
       {
@@ -481,7 +481,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Партнёрские отношения',
         content: [
-          'Shopli участвует в программе партнёрства AliExpress. Когда вы нажимаете на ссылку на продукт и совершаете покупку на AliExpress, Shopli может получить комиссию. Эта комиссия не влияет на цену, которую вы платите.',
+          'Shopli участвует в партнёрской программе AliExpress. Когда вы нажимаете на ссылку на продукт и совершаете покупку на AliExpress, Shopli может получить комиссию. Эта комиссия не влияет на цену, которую вы платите.',
         ],
       },
       {
@@ -510,7 +510,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Покупки на AliExpress',
         content: [
-          'Все транзакции, платежи, доставка, возвраты и споры осуществляются непосредственно с AliExpress или продавцом. Shopli — это просто куратор и партнёр-партнёр. По вопросам, жалобам или возвратам обращайтесь напрямую в AliExpress, а не в Shopli.',
+          'Все транзакции, платежи, доставка, возвраты и споры осуществляются непосредственно с AliExpress или продавцом. Shopli только подбирает товары и даёт на них ссылки. Это независимый сайт, он не действует от имени AliExpress. По вопросам, жалобам или возвратам обращайтесь напрямую в AliExpress, а не в Shopli.',
         ],
       },
       {

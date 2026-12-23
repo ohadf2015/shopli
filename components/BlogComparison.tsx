@@ -132,7 +132,7 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
                       <a
                         href={outHref(mine.affiliateLink)}
                         target="_blank"
-                        rel="noopener noreferrer sponsored"
+                        rel="nofollow sponsored noopener noreferrer"
                         data-cta="blog_comparison"
                         className="cmp-buy flex items-center justify-center gap-1.5 w-full text-center text-sm font-bold px-3 py-2.5 rounded-xl"
                         style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}

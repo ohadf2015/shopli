@@ -217,7 +217,7 @@ test('the deck reports its five events, buys through the affiliate exit, and hon
   assert.match(src, /markNotForMe\(region, card\.id, card\.category\)/);
   assert.match(src, /href=\{railBuyHref\(card\.id, region\)\}/);
   assert.match(src, /data-cta="deck"/);
-  assert.match(src, /rel="sponsored noopener noreferrer"/);
+  assert.match(src, /rel="nofollow sponsored noopener noreferrer"/);
   assert.match(src, /\/product\/\$\{card\.id\}/);
   assert.match(src, /prefers-reduced-motion/);
   assert.match(src, /onPointerDown/);

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { goByIdPath } from '../lib/out-link';
 import assert from 'node:assert/strict';
 import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildCouponPost, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
 import type { Pick, PickReason } from '../lib/picks';
@@ -29,8 +30,8 @@ test('a price drop shows the usual price it dropped from', () => {
 });
 
 test('the buy button appears only with a tracked promotion link', () => {
-  const withLink = buildPickPost('il', pick(), { currencySymbol: '₪', buyLink: LINK });
-  assert.deepEqual(withLink.buttons.slice(0, 2).map((b) => b.url), [`https://www.tryshopli.com/api/go?u=${encodeURIComponent(LINK)}&src=telegram&pid=1005001&region=il`, 'https://www.tryshopli.com/il/product/1005001?utm_source=telegram&utm_medium=channel']);
+  const withLink = buildPickPost('il', pick({ productId: '1005007001234567' }), { currencySymbol: '₪', buyLink: LINK });
+  assert.deepEqual(withLink.buttons.slice(0, 2).map((b) => b.url), [`https://www.tryshopli.com${goByIdPath('1005007001234567', 'telegram', 'il')}`, 'https://www.tryshopli.com/il/product/1005007001234567?utm_source=telegram&utm_medium=channel']);
   assert.match(withLink.buttons[2].url, /^https:\/\/t\.me\/share\/url\?url=https%3A%2F%2Fwww\.tryshopli\.com/);
   const untracked = buildPickPost('il', pick(), { buyLink: 'https://www.aliexpress.com/item/1.html' });
   assert.equal(untracked.buttons.length, 2);

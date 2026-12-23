@@ -9,7 +9,6 @@ export interface Product {
   originalPrice?: number;
   imageUrl: string;
   affiliateLink: string;
-  commissionRate: number;
   rating: number;
   reviewCount: number;
   volume: number;

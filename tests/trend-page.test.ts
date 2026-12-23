@@ -114,7 +114,7 @@ test('a page sharing most listings with another live page is a duplicate', () =>
 });
 
 test('every buy link goes through our redirect', () => {
-  assert.match(trendBuyHref(listing('1005001234567890')), /^\/api\/go\?u=/);
+  assert.equal(trendBuyHref(listing('1005001234567890')), '/api/go?id=1005001234567890');
   assert.equal(trendBuyHref(listing('1005001234567890', { affiliateLink: 'https://www.aliexpress.com/item/1005001234567890.html' })), '/api/go?id=1005001234567890');
   assert.equal(trendBuyHref(listing('1005001234567890', { affiliateLink: '' })), '/api/go?id=1005001234567890');
   assert.equal(trendBuyHref(listing('1005001234567890', { affiliateLink: 'https://example.com/x' })), '/api/go?id=1005001234567890');

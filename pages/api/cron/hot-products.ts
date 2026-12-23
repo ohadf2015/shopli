@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { getPromoProducts, hotProducts, type SearchProduct } from '../../../lib/aliexpress';
 import { FEATURED_POOLS, sweepCategories } from '../../../lib/hot-sweep';
 import { authorized } from '../../../lib/admin-auth';
@@ -20,7 +21,7 @@ const PAGES = 3;
  * those pools are busiest in, a few categories a day in turn (lib/hot-sweep.ts).
  * `?dry=1` reports without saving.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -64,3 +65,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({ dry, regions: out });
 }
+
+export default sweepRoute('hot-products', handler);

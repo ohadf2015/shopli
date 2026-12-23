@@ -21,7 +21,7 @@ const TRACKED = 'https://s.click.aliexpress.com/e/_tracked';
 const base = {
   id: ID1, sku: '', title: 'Office chair', price: 80, originalPrice: 160, currency: 'GBP', imageUrl: 'https://ae01.alicdn.com/x.jpg', images: [],
   affiliateLink: TRACKED, rating: 95, reviewCount: 0, volume: 1200, category: '', categoryPath: '',
-  shopName: 'Shop', shopId: '1', discount: '50%', commissionRate: 7, freeShipping: false,
+  shopName: 'Shop', shopId: '1', discount: '50%', freeShipping: false,
 };
 
 /** True for a link that goes through Shopli's /api/go redirect on the site's own host. */

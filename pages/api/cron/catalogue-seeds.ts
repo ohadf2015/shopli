@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { authorized } from '../../../lib/admin-auth';
 import { getProductsByIds, searchAliExpress, type SearchProduct } from '../../../lib/aliexpress';
 import { chooseGroupSeeds, chooseSeeds, GROUP_REGIONS, HAIR_QUERIES, SEED_GROUPS, SEED_REGIONS, SEED_TOPICS } from '../../../lib/catalogue-seeds';
@@ -51,7 +52,7 @@ async function stock(region: string, chosen: SearchProduct[], via: WatchVia): Pr
  * region, tagged 'seed', then the seed groups, tagged 'seed-<group>'. Each gets
  * a saved page copy and a daily price reading. `?dry=1` lists them without saving.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -97,3 +98,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Every search failing is an outage, not a full catalogue.
   res.status(failed === searches ? 502 : 200).json({ dry, regions: out, ms: Date.now() - started });
 }
+
+export default sweepRoute('catalogue-seeds', handler);

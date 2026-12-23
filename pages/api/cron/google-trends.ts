@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { authorized } from '../../../lib/admin-auth';
 import { fetchTrendingNow, rssSignals, rssStarting } from '../../../lib/google-trends';
 import { SEEDS, type Signal } from '../../../lib/trend-signals';
@@ -20,7 +21,7 @@ const DEADLINE_MS = 240_000;
  * best AliExpress listings naming it get a saved page copy and a daily reading.
  * New phrases from the feed are added to the keyword list by /api/cron/trend-sources.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -73,3 +74,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   console.log('[GOOGLE-TRENDS]', JSON.stringify({ geos, read: read.length, starting: read.filter((r) => r.starting).map((s) => `${s.geo}:${s.keyword}`), errors }));
   res.status(200).json({ dry, geos, read, errors, pages, ms: Date.now() - started });
 }
+
+export default sweepRoute('google-trends', handler);

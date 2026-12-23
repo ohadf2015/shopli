@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { neon } from '@neondatabase/serverless';
 import { getProductsByIds } from '../../../lib/aliexpress';
 import { getProductCopy } from '../../../lib/product-copy';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { sendMail } from '../../../lib/mail';
 import { sendServerEvents, type ServerEvent } from '../../../lib/offsite-click';
 import { ensureNewsletterTable } from '../../../lib/newsletter';
@@ -66,7 +67,8 @@ export const defaultPriceDropDeps: PriceDropHandlerDeps = {
   fetchPrices: async (ids, region) => {
     const products = await getProductsByIds(ids, region);
     return products.map((p) => ({ id: p.id, title: p.title, price: p.price, currency: p.currency, imageUrl: p.imageUrl }));
-  },  storedPrice: async (id, region) => {
+  },
+  storedPrice: async (id, region) => {
     const p = await getProductCopy(id, region);
     const at = p?.pricedAt ? Date.parse(p.pricedAt) : NaN;
     // Only a price we recorded in the last day and a half stands in for today's.
@@ -119,4 +121,4 @@ export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
   };
 }
 
-export default createPriceDropHandler(defaultPriceDropDeps);
+export default sweepRoute('price-drop', createPriceDropHandler(defaultPriceDropDeps));

@@ -65,10 +65,8 @@ const config = {
     ];
   },
   async rewrites() {
-    // AliExpress deals feed aliases on the canonical /il path, and the first-party PostHog proxy.
-    const feedAliases = [
-      { source: '/il/api/deals', destination: '/il/data/deals.json' },
-      { source: '/il/api/health', destination: '/il/health.json' },
+    // The first-party PostHog proxy.
+    const ingest = [
       { source: '/ingest/static/:path*', destination: 'https://eu-assets.i.posthog.com/static/:path*' },
       { source: '/ingest/array/:path*', destination: 'https://eu-assets.i.posthog.com/array/:path*' },
       { source: '/ingest/:path*', destination: 'https://eu.i.posthog.com/:path*' },
@@ -111,10 +109,10 @@ const config = {
     // Local-only proxy to the standalone API server. In production every /api
     // route is served by pages/api, and this rule would point unmatched ones at
     // a localhost that does not exist inside the Vercel function.
-    if (process.env.NODE_ENV === 'production') return { beforeFiles, afterFiles: feedAliases };
+    if (process.env.NODE_ENV === 'production') return { beforeFiles, afterFiles: ingest };
     return {
       beforeFiles,
-      afterFiles: [...feedAliases, { source: '/api/:path*', destination: 'http://localhost:4123/api/v1/:path*' }],
+      afterFiles: [...ingest, { source: '/api/:path*', destination: 'http://localhost:4123/api/v1/:path*' }],
     };
   },
   async headers() {
@@ -138,21 +136,6 @@ const config = {
       {
         source: '/:region/product/:id(\\d+)',
         headers: [{ key: 'Link', value: `</:region/product/:id.md>; rel="alternate"; type="text/markdown", ${AGENT_LINKS}` }],
-      },
-      // CORS for the ali_express deals feed mirrored under /il
-      {
-        source: '/il/data/:path*',
-        headers: [
-          { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
-        ],
-      },
-      {
-        source: '/il/api/:path*',
-        headers: [
-          { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
-        ],
       },
     ];
   },

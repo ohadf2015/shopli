@@ -11,7 +11,7 @@ const ID2 = '1005007168533726';
 const base = {
   id: ID1, sku: '', title: 'Desk robot', price: 30, originalPrice: 60, currency: 'USD', imageUrl: 'https://ae01.alicdn.com/x.jpg', images: [],
   affiliateLink: 'https://s.click.aliexpress.com/e/_tracked', rating: 95, reviewCount: 0, volume: 1200, category: '', categoryPath: '',
-  shopName: 'Shop', shopId: '1', discount: '50%', commissionRate: 7, freeShipping: true,
+  shopName: 'Shop', shopId: '1', discount: '50%', freeShipping: true,
 };
 const p2 = { ...base, id: ID2, title: 'Robot charger', price: 25, affiliateLink: '' };
 const deps = { getProduct: async (id: string) => (id === ID1 ? base : id === ID2 ? p2 : null) };

@@ -176,8 +176,8 @@ export default function SearchPage({
     ]),
   ];
 
-  // A recorded product's buy link is our own redirect, which structured data must not point at.
-  const offerUrl = (p: SearchCard) => (p.affiliateLink.startsWith('http') ? p.affiliateLink : `${SITE_URL}/${region}/product/${p.id}`);
+  // The buy link is our own redirect, which structured data must not point at.
+  const offerUrl = (p: SearchCard) => `${SITE_URL}/${region}/product/${p.id}`;
   if (products.length > 0) {
     structuredData.push(
       itemListJsonLd(
