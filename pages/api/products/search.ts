@@ -5,8 +5,9 @@ import { filterQuality } from '../../../lib/quality';
 import { rankByQuery } from '../../../lib/search-rank';
 import { bySales } from '../../../lib/search-text';
 import { agentBuyLink } from '../../../lib/agent';
+import { tagged } from '../../../lib/call-source';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { q = '', region = 'eu', limit = '8' } = req.query;
   const pageSize = Math.min(parseInt(limit as string, 10) || 8, 10);
 
@@ -28,3 +29,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(200).json({ success: false, error: error.message, products: [] });
   }
 }
+
+export default tagged('api', handler);

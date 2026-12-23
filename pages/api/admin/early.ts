@@ -3,6 +3,7 @@ import { authorized } from '../../../lib/admin-auth';
 import { stageOf } from '../../../lib/early';
 import { dropFind, listFinds, takeFind } from '../../../lib/early-store';
 import { db } from '../../../lib/trend-store';
+import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 60 };
 
@@ -11,7 +12,7 @@ export const config = { maxDuration: 60 };
  * POST {term, clips, names?, what?, sources?}: one find at a time; a new term is checked first. `?dry=1` saves nothing.
  * DELETE ?term=: takes a find off the page.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (!authorized(req)) return res.status(401).json({ error: 'unauthorized' });
   const sql = db();
@@ -24,3 +25,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const finds = await listFinds(sql);
   res.status(200).json({ finds: finds.map((f) => ({ term: f.term, foundOn: f.foundOn, stage: stageOf(f), last: f.readings[f.readings.length - 1] ?? null })) });
 }
+
+export default tagged('admin', handler);

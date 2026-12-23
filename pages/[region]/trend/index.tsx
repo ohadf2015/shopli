@@ -4,6 +4,7 @@ import { isTrendRegion, pageFacts } from '../../../lib/trend-page';
 import { isValidRegion } from '../../../lib/regions';
 import type { HubFallback } from '../../../lib/starter-deals';
 import type { HomeCard } from '../../../lib/home-markdown';
+import { tagged } from '../../../lib/call-source';
 
 interface Props {
   region: string;
@@ -12,7 +13,7 @@ interface Props {
   fallback: { mode: HubFallback; cards: HomeCard[] } | null;
 }
 
-export const getServerSideProps: GetServerSideProps<Props> = async ({ params, res }) => {
+export const getServerSideProps: GetServerSideProps<Props> = tagged('trend', async ({ params, res }) => {
   const region = String(params?.region || '');
   // Every shop region has a hub, so no region's Trend link ends in a 404. Only the
   // regions the trend radar scans have trend pages to list.
@@ -47,7 +48,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, re
   const { mode, cards, checked } = await loadHubFallback(region).catch(() => ({ mode: 'empty' as const, cards: [], checked: false }));
   res.setHeader('Cache-Control', hubCache({ pages: 0, failed, checked: checked && cards.length > 0 }));
   return { props: { region, links, early, fallback: { mode, cards } } };
-};
+});
 
 export default function Page({ region, links, early, fallback }: Props) {
   return <TrendHub region={region} links={links} early={early} fallback={fallback} />;

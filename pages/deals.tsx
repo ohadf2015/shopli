@@ -15,6 +15,7 @@ import {
   DealsLang,
   getDealsCopy,
 } from '../lib/deals';
+import { tagged } from '../lib/call-source';
 
 interface FlatProduct extends Product { collectionSlug?: string; collectionName?: string; }
 
@@ -174,7 +175,7 @@ export default function DealsPage({ region, config, lang, groups, updatedIso, up
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ res, query }) => {
+export const getServerSideProps: GetServerSideProps = tagged('deals', async ({ res, query }) => {
   const asked = typeof query.region === 'string' && isValidRegion(query.region) ? query.region : null;
   // Hebrew browsers arrive with ?region=il from a header rewrite in next.config.js.
   const region = asked || 'eu';
@@ -229,4 +230,4 @@ export const getServerSideProps: GetServerSideProps = async ({ res, query }) => 
       rtl,
     },
   };
-};
+});

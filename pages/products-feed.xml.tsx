@@ -2,6 +2,7 @@ import { GetServerSideProps } from 'next';
 import { cacheIfNotEmpty } from '../lib/cache';
 import { getFeedProducts, recordFeedProducts } from '../lib/feed-store';
 import { buildGmcFeedXml, fetchLiveFeedSample } from '../lib/gmc-feed';
+import { tagged } from '../lib/call-source';
 
 /**
  * Legacy feed URL (referenced from llms.txt and older docs). The canonical
@@ -10,7 +11,7 @@ import { buildGmcFeedXml, fetchLiveFeedSample } from '../lib/gmc-feed';
  * AliExpress search per collection on every uncached request (~1,500 signed
  * calls against a key that rate-limits ~10% of calls) — that is gone.
  */
-export const getServerSideProps: GetServerSideProps = async ({ res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('feed', async ({ res }) => {
   let items = await getFeedProducts('il');
   const fromStore = items.length > 0;
 
@@ -42,6 +43,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   res.end();
 
   return { props: {} };
-};
+});
 
 export default function ProductsFeedPage() { return null; }

@@ -19,6 +19,7 @@ import { productImage } from '../../../lib/img';
 import { articleJsonLd, breadcrumbJsonLd, isEnglishCopy, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 import { outHref } from '../../../lib/out-link';
+import { tagged } from '../../../lib/call-source';
 
 export default function ComparisonPage({ region, config, comparison, prod1Items, prod2Items, rtl, error }: any) {
   if (error) {
@@ -325,7 +326,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('compare', async ({ params, res }) => {
   const slug = params?.slug as string;
   const region = (params?.region as string) || 'eu';
   if (!isValidRegion(region)) return { notFound: true };
@@ -353,4 +354,4 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   return {
     props: { region, config, comparison, prod1Items, prod2Items, rtl },
   };
-};
+});

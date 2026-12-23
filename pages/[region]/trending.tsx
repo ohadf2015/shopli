@@ -24,6 +24,7 @@ import { productImage } from '../../lib/img';
 import { oneDecimal, shortCount } from '../../lib/page-format';
 import { isTrendRegion } from '../../lib/trend-page';
 import { trendCopy } from '../../lib/trend-page-copy';
+import { tagged } from '../../lib/call-source';
 
 interface TrendingProduct extends SearchProduct {
   trendReason: string;
@@ -460,7 +461,7 @@ export default function TrendingPage({ region, config, products, risers, trendPa
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('trending', async ({ params, query, res }) => {
   const region = (query?.region as string) || (params?.region as string) || 'eu';
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
@@ -492,4 +493,4 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       generatedAt,
     },
   };
-};
+});

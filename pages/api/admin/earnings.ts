@@ -1,8 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
 import { loadEarningsRows, loadSyncStatus, summarizeEarnings } from '../../../lib/affiliate-orders';
+import { tagged } from '../../../lib/call-source';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (!process.env.ADMIN_TOKEN) return res.status(503).json({ error: 'ADMIN_TOKEN not configured' });
   if (!authorized(req)) return res.status(401).json({ error: 'Unauthorized' });
@@ -22,3 +23,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ error: 'Could not read earnings.' });
   }
 }
+
+export default tagged('admin', handler);

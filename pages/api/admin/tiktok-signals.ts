@@ -9,6 +9,7 @@ import { addKeyword, db, ensureTrendTables } from '../../../lib/trend-store';
 import { listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS } from '../../../lib/trending-now';
 import { askProductTypes } from '../../../lib/name-types';
 import { productTypeContent, risingVideos, type TikTokVideo } from '../../../lib/tiktok-signals';
+import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 120, api: { bodyParser: { sizeLimit: '8mb' } } };
 
@@ -22,7 +23,7 @@ const DEADLINE_MS = 100_000;
  * country when AliExpress has listings naming it; those listings are saved and watched so their daily
  * readings start today. `?dry=1` answers without saving.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!authorized(req)) return res.status(401).json({ error: 'unauthorized' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const sql = db();
@@ -73,3 +74,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({ received: videos.length, rising: rising.length, kept, rejected, ms: Date.now() - started });
 }
+
+export default tagged('admin', handler);

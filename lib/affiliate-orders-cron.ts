@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { withOrigin } from './call-source';
 import { syncAffiliateOrders, type SyncOptions, type SyncResult } from './affiliate-orders';
 
 const DEADLINE_MS = 90_000;
@@ -12,7 +13,7 @@ export function syncCronHandler(windowDays: number, sync: (opts: SyncOptions) =>
       return res.status(401).json({ error: 'unauthorized' });
     }
     const dry = req.query.dry === '1' || req.query.dry === 'true';
-    const result = await sync({ dryRun: dry, deadlineMs: DEADLINE_MS, windowDays });
+    const result = await withOrigin('cron:affiliate-orders', false, () => sync({ dryRun: dry, deadlineMs: DEADLINE_MS, windowDays }));
     res.setHeader('Cache-Control', 'no-store');
     return res.status(result.ok ? 200 : 502).json(result);
   };

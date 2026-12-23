@@ -16,6 +16,7 @@ import type { StoreHit } from '../../lib/search-results';
 import { isBotUserAgent } from '../../lib/out-link';
 import { cacheIfNotEmpty } from '../../lib/cache';
 import { endedProduct } from '../../lib/ended-products';
+import { tagged } from '../../lib/call-source';
 
 interface SearchPageProps {
   region: RegionCode;
@@ -311,7 +312,7 @@ export default function SearchPage({
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, req, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('search', async ({ params, query, req, res }) => {
   const region = ((params?.region as string) || 'eu') as RegionCode;
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
@@ -387,4 +388,4 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       ended,
     },
   };
-};
+});

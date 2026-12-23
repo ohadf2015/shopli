@@ -11,6 +11,7 @@ import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../../lib/c
 import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import { WINTER_GEAR_KINDS, WINTER_GEAR_SLOT, isWinterGearRegion, winterGearPath } from '../../../lib/winter-gear';
 import { winterGearCopy } from '../../../lib/winter-gear-copy';
+import { tagged } from '../../../lib/call-source';
 
 const art = (key: string) => `/winter/${key}.webp`;
 
@@ -165,7 +166,7 @@ export default function WinterPage({ region, config, sections }: any) {
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('winter', async ({ params, res }) => {
   const region = params?.region as string;
   if (!isValidRegion(region)) return { notFound: true };
   const { searchMoodSlots } = await import('../../../lib/aliexpress');
@@ -177,4 +178,4 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
     PRICE_PAGE_CACHE
   );
   return { props: { region, config: getRegion(region), sections: JSON.parse(JSON.stringify(sections)) } };
-};
+});

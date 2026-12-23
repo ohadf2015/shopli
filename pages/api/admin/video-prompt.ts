@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
 import { NAME_MODELS } from '../../../lib/trend-page-build';
 import { parseVideoPrompt, videoPromptInstructions, type SourceShape } from '../../../lib/video-prompt';
+import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 90, api: { bodyParser: { sizeLimit: '4mb' } } };
 
@@ -11,7 +12,7 @@ const MAX_FRAMES = 8;
  * POST { frames: base64 JPEG[], shape: SourceShape, product: { title, region } } from the local social
  * runner (social/trend-video.mjs). Returns { structure, prompt } for a 15-second clip of our listing.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!authorized(req)) return res.status(401).json({ error: 'unauthorized' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const oidc = req.headers['x-vercel-oidc-token'];
@@ -44,3 +45,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json(out);
 }
+
+export default tagged('admin', handler);

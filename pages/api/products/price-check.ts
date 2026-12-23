@@ -1,8 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { agentRegion } from '../../../lib/agent';
 import { livePriceCheck } from '../../../lib/price-check-live';
+import { tagged } from '../../../lib/call-source';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'method_not_allowed' });
@@ -11,3 +12,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', result.ok && !result.historyUnavailable ? 's-maxage=1800, stale-while-revalidate=3600' : 'no-store');
   res.status(result.ok ? 200 : 'error' in result && result.error === 'not_found' ? 404 : 400).json({ region, ...result });
 }
+
+export default tagged('api', handler);

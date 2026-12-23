@@ -168,7 +168,7 @@ async function callApiLive(params: Record<string, string>, attempts: number, sig
           signal: signal ?? AbortSignal.timeout(API_TIMEOUT_MS),
         });
         const data = await res.json();
-        countCall(isLimitError(data));
+        countCall(params.method, isLimitError(data));
         if (!data?.error_response) return data;
         last = data;
       } catch {

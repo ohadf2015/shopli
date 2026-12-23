@@ -4,6 +4,7 @@ import { getDemoProductById } from '../../../lib/demo-products';
 import { findSimilar, tokenizeTitle, SIMILAR_ALGO_VERSION, SimilarCandidate, SimilarChip } from '../../../lib/similar';
 import { isValidRegion } from '../../../lib/regions';
 import { agentBuyLink } from '../../../lib/agent';
+import { tagged } from '../../../lib/call-source';
 
 function toSimilarCandidate(p: SearchProduct): SimilarCandidate {
   return {
@@ -21,7 +22,7 @@ function toSimilarCandidate(p: SearchProduct): SimilarCandidate {
   };
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { region = 'eu', id = '' } = req.query;
 
   if (!id || typeof id !== 'string') {
@@ -96,3 +97,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ success: false, error: error?.message || 'Unknown error', results: [] });
   }
 }
+
+export default tagged('card', handler);

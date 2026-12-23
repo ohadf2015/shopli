@@ -11,6 +11,7 @@ import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import {
   GIFT_REGIONS, giftCopy, giftThemeBySlug, giftThemeOpen, giftThemesBySlugs, gt, isGiftLang, liveGiftThemes, mostOrdered, priceCapFor, recordedFirst, withinCap,
 } from '../../../lib/gifts';
+import { tagged } from '../../../lib/call-source';
 
 export default function GiftThemePage({ region, config, slug, sections, cap, top, openThemes }: any) {
   const theme = giftThemeBySlug(slug)!;
@@ -146,7 +147,7 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('gifts', async ({ params, res }) => {
   const region = params?.region as string;
   const slug = params?.theme as string;
   if (!isValidRegion(region)) return { notFound: true };
@@ -181,4 +182,4 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   const sections = built.map((s) => ({ ...s, products: s.products.filter((p) => p.id !== top?.id) }));
   cacheIfNotEmpty(res, built.some((s) => s.products.length > 0) && offersChecked(built.flatMap((s) => s.products)), PRICE_PAGE_CACHE);
   return { props: { region, config, slug, sections, cap: cap ?? null, top, openThemes: liveGiftThemes().map((o) => o.slug) } };
-};
+});

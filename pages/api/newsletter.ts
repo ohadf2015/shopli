@@ -9,6 +9,7 @@ import { consentScope } from '../../lib/mail-copy';
 import { isValidRegion } from '../../lib/regions';
 import { parsePrice, targetFits } from '../../lib/price-drop-rule';
 import { getProductCopy } from '../../lib/product-copy';
+import { tagged } from '../../lib/call-source';
 
 const SOURCES = ['shopli_web', 'shopli_wishlist', 'shopli_price_alert', 'home', 'collection', 'mood', 'weekly'];
 
@@ -134,4 +135,4 @@ export function createSignupHandler(deps: {
   };
 }
 
-export default createSignupHandler({ openStore: openNewsletterStore, send: (m) => sendMail(m), lookup: lookupPrices, seed: seedPrices, stored: storedPrice });
+export default tagged('email', createSignupHandler({ openStore: openNewsletterStore, send: (m) => sendMail(m), lookup: lookupPrices, seed: seedPrices, stored: storedPrice }));

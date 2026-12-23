@@ -3,8 +3,9 @@ import { agentRegion } from '../../../lib/agent';
 import { livePriceCheck } from '../../../lib/price-check-live';
 import { productMarkdown } from '../../../lib/product-markdown';
 import { getProductReviews } from '../../../lib/review-store';
+import { tagged } from '../../../lib/call-source';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const region = agentRegion(req.query.region);
   const id = String(req.query.id || '');
   const valid = /^\d{10,20}$/.test(id);
@@ -23,3 +24,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=21600');
   res.status(200).send(productMarkdown(region, result.product, result.history, reviews));
 }
+
+export default tagged('api', handler);

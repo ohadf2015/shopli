@@ -3,6 +3,7 @@ import { cacheIfNotEmpty } from '../../lib/cache';
 import { getFeedProducts, recordFeedProducts } from '../../lib/feed-store';
 import { buildGmcFeedXml, fetchLiveFeedSample } from '../../lib/gmc-feed';
 import { isValidRegion } from '../../lib/regions';
+import { tagged } from '../../lib/call-source';
 
 /**
  * The Google Merchant Center feed. This route used to be an HTML page that
@@ -19,7 +20,7 @@ import { isValidRegion } from '../../lib/regions';
  * empty shell, written back into the store and cached for only 5 minutes so
  * the cron-filled catalog takes over quickly.
  */
-export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('feed', async ({ params, query, res }) => {
   const region = (query?.region as string) || (params?.region as string) || '';
   if (!isValidRegion(region)) return { notFound: true };
 
@@ -53,6 +54,6 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   res.end();
 
   return { props: {} };
-};
+});
 
 export default function GoogleShoppingFeedPage() { return null; }

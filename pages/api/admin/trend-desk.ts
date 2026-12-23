@@ -3,6 +3,7 @@ import { authorized } from '../../../lib/admin-auth';
 import { deskDraft, deskJob } from '../../../lib/trend-engine';
 import { parseDraft } from '../../../lib/trend-article';
 import { db } from '../../../lib/trend-store';
+import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 120, api: { bodyParser: { sizeLimit: '2mb' } } };
 
@@ -10,7 +11,7 @@ export const config = { maxDuration: 120, api: { bodyParser: { sizeLimit: '2mb' 
  * The writing desk on the owner's Mac (desk/guides.mjs). GET: the next guide to write, with its measured facts; `?slug=` asks for one published guide again.
  * POST {topic, facts, draft, slug?, last?}: runs the publishing gate and publishes a draft that passes. `?dry=1` only checks.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (!authorized(req)) return res.status(401).json({ error: 'unauthorized' });
   const sql = db();
@@ -24,3 +25,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (out.status === 'published' && out.url) await res.revalidate(new URL(out.url).pathname).catch((e) => console.warn('[trend-desk] page not refreshed', String(e).slice(0, 200)));
   res.status(200).json(out);
 }
+
+export default tagged('admin', handler);

@@ -3,7 +3,8 @@ import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { addCalls, asSweep, backoffMs, callsToday, DAILY_CALLS, isLimitError, PAUSES_MS, REFUSALS_TO_PAUSE, type Sweep } from '../lib/ali-limiter';
+import { addCalls, asSweep, backoffMs, callsToday, DAILY_CALLS, isLimitError, PAUSES_MS, REFUSALS_TO_PAUSE, type CallCount, type Sweep } from '../lib/ali-limiter';
+import { fakeCallsTable } from './fake-calls-table';
 import { getOffers, getProductsByIds } from '../lib/aliexpress';
 import { sweepPrices } from '../lib/price-sweep';
 
@@ -88,19 +89,15 @@ test('page views are not held back by a stopped sweep', async () => {
 
 test('a used-up daily budget stops sweeps before their first call, and a count that cannot be read does not', async () => {
   const net = network((url) => found(url));
-  let total = 0;
-  const sql = async (strings: TemplateStringsArray, ...v: unknown[]) => {
-    if (!strings.join('').includes('INSERT')) return [];
-    total += Number(v[1]);
-    return [{ calls: total }];
-  };
+  const { sql } = fakeCallsTable();
+  const count = (calls: number, refused: number): CallCount[] => [{ method: 'product.query', source: 'other', bot: false, calls, refused }];
   const once = (sweep: Sweep) => getOffers(['1005000000400000'], 'eu').then(() => sweep.stopped);
   assert.equal(await callsToday(async () => { throw new Error('down'); }), 0);
   assert.equal(await asSweep('test', once), false);
-  assert.equal(await addCalls(sql, DAILY_CALLS - 1, 5), DAILY_CALLS - 1);
+  assert.equal(await addCalls(sql, count(DAILY_CALLS - 1, 5)), DAILY_CALLS - 1);
   assert.equal(await asSweep('test', once), false);
   const before = net.calls;
-  await addCalls(sql, 1, 0);
+  await addCalls(sql, count(1, 0));
   assert.equal(await asSweep('test', once), 'budget');
   assert.equal(net.calls, before);
 });
