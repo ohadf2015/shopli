@@ -14,8 +14,6 @@ import SaveButton from '../../../components/SaveButton';
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import { euDutyNote, EU_DUTY_SOURCE } from '../../../lib/eu-duty';
 import CouponChip from '../../../components/CouponChip';
-import { couponFor } from '../../../lib/coupons';
-import { pdpPromo } from '../../../lib/coupon-view';
 import LandedCostBadge from '../../../components/LandedCostBadge';
 import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
@@ -67,7 +65,7 @@ import { tileBg } from '../../../lib/tile';
 import { headlineTitle } from '../../../lib/titles';
 import { tagged } from '../../../lib/call-source';
 
-// Worst case of a cold render: two AliExpress attempts, then reviews and history.
+// Worst case of a cold render: two AliExpress attempts, then history.
 export const config = { maxDuration: 30 };
 
 interface ProductPageProps {
@@ -87,7 +85,6 @@ interface ProductPageProps {
   picks: PdpPickSets | null;
   reviews: ProductReviews | null;
   otherStore: OtherStoreOffer | null;
-  coupon: ReturnType<typeof pdpPromo>;
   verdict: Verdict;
   drop: DropProof | null;
   sparkline: { solid: string[]; gaps: string[] };
@@ -124,7 +121,6 @@ export default function ProductPage({
   picks,
   reviews,
   otherStore,
-  coupon,
   verdict,
   drop,
   priceDay,
@@ -193,10 +189,6 @@ export default function ProductPage({
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const checkedOn = priceDay ? `${copy.lastChecked}${lang === 'he' ? '' : ' '}${dateFmt(priceDay)}` : null;
 
-  // Still no aggregateRating, deliberately, now that the page HAS reviews: they
-  // are AliExpress buyers' reviews republished with attribution, and marking up
-  // third-party review content as this site's own is a manual-action pattern
-  // (docs/PDP-V1-SPEC.md). Displayed, not claimed.
   const photos = galleryPhotos(product.imageUrl, product.images);
   const structuredData = [
     breadcrumbJsonLd([
@@ -294,12 +286,6 @@ export default function ProductPage({
                   </span>
                 </div>
               )}
-              {/*
-                Was product.reviewCount, which reads last_5_days_trade_count —
-                a field the affiliate API does not return, so this said "0" on
-                every product and rendered nothing at all. The count now comes
-                from the buyer reviews themselves.
-              */}
               {reviews && reviews.ratingCount > 0 && (
                 <a href="#buyer-reviews" className="text-xs hover:underline" style={{ color: 'var(--shopli-warm-gray)' }}>
                   ({words.ratings(reviews.ratingCount.toLocaleString(numberLocale(lang)), reviews.ratingCount)})
@@ -361,7 +347,7 @@ export default function ProductPage({
                 {copy.cta}
                 <Icon name="external" size={16} rtl={rtl} />
               </a>
-              {coupon && <CouponChip promo={coupon} productId={product.id} locale={lang} placement="pdp_main" large />}
+              {product.promoCode && <CouponChip promo={product.promoCode} productId={product.id} locale={lang} placement="pdp_main" large />}
               {otherStore && (
                 <OtherStoreLine
                   offer={otherStore}
@@ -574,7 +560,7 @@ export default function ProductPage({
             </div>
           </section>
         )}
-        {/* Phone: the buy button stays in reach while reading the verdict and reviews. */}
+        {/* Phone: the buy button stays in reach while reading the verdict. */}
         {/* Keep the footer's last lines clear of the fixed bar on phones. */}
         <style>{'@media (max-width: 767px) { footer { padding-bottom: 96px; } }'}</style>
         <div
@@ -694,10 +680,6 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('
   const collName = (c: CollectionDef) =>
     c.name?.[lang] || c.name?.en || c.tag?.[lang] || c.tag?.en || c.slug;
 
-  // Buyer reviews, from the read-through store (lib/review-store.ts): a cached
-  // row costs one cheap query, and only a product nobody has opened in a week
-  // pays a live fetch. Bounded tightly and null on any failure — this section
-  // enriches the page, it must never be why the page is slow or blank.
   const related = relatedCollections(product);
   const feedName = (c: CollectionDef) => c.name?.[lang] || c.name?.en || c.slug;
   // A similar item at another store, only where that store's feed is set up (lib/stores.ts).
@@ -822,8 +804,6 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('
       picks: rail?.picks ?? null,
       reviews,
       otherStore,
-      // Only a code Israeli checkout accepted; the API's own codes are refused in many countries.
-      coupon: region === 'il' ? pdpPromo(couponFor(productId, 'IL')) : null,
       verdict,
       drop: priceDay ? null : drop,
       priceDay,

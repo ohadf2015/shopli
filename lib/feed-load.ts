@@ -132,7 +132,7 @@ export async function loadFeedPage(
   const reviews = await getReviewsBatch(region, slice.map((p) => p.productId)).catch(() => ({} as Record<string, any>));
   const sym = cfg.currencySymbol;
   const raw = slice.map((p) => {
-    const card = toFeedCard(p, cfg.lang, sym, cfg.locale, reviews[p.productId]?.averageStars ?? 0);
+    const card = toFeedCard(p, cfg.lang, sym, cfg.locale, reviews[p.productId]?.averageStars ?? (p.rating || 0) / 20);
     return { ...card, title: localCurrency(card.title, region) };
   });
   const series = new Map(slice.map((p) => [p.productId, p.priceSeries]));

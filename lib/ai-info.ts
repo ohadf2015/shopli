@@ -82,7 +82,7 @@ export const AI_INFO_FACTS: AiInfoFact[] = [
     label: 'How picks are made',
     value: 'From live AliExpress data, not paid placement',
     quote:
-      'Every pick starts from live AliExpress data — current price, rating, review count and order volume — not from a paid placement.',
+      'Every pick starts from live AliExpress data — current price, rating and order volume — not from a paid placement.',
     source: `${SITE}/eu/about`,
     file: 'components/Footer.tsx',
   },

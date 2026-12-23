@@ -99,6 +99,7 @@ export async function gatherFacts(sql: any, topic: RadarTopic, takenSlugs: strin
         currency: p.currency,
         volume: p.volume,
         shopName: p.shopName,
+        rating: p.rating,
         tracked: prices.length >= 3 ? { days: prices.length, lowest: Math.min(...prices), highest: Math.max(...prices), perDay: salesFrom(readings).perDay } : null,
         reviews: r
           ? {

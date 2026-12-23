@@ -10,13 +10,13 @@ import { buyCopy } from '../lib/buy-copy';
 interface Seller { id: string; price: number; shopName: string; promoCode: PromoCode | null }
 
 const UI: Record<string, Record<string, string>> = {
-  en: { side: 'Side by side', price: 'Price', rating: 'Rating', buyers: 'What buyers say', liked: 'Liked', disliked: 'Complaints', sample: '{p} of {n} recent written reviews gave 4-5 stars', ratings: 'ratings', measured: 'Prices and reviews read on {d}.', verdict: 'Verdict', low: 'Lowest price for this model on AliExpress right now: {p} from {s}', same: 'This listing is the cheapest seller of this model we found right now.', ship: 'item price, before shipping', life: '{p}% of {n} ratings are 4-5 stars', picks: 'Our three picks', anyPicks: 'Our picks', specs: 'Specs side by side', more: 'More from the reviews' },
-  he: { side: 'השוואה', price: 'מחיר', rating: 'דירוג', buyers: 'מה הקונים אומרים', liked: 'אהבו', disliked: 'תלונות', sample: '{p} מתוך {n} ביקורות כתובות אחרונות נתנו 4-5 כוכבים', ratings: 'דירוגים', measured: 'המחירים והביקורות נבדקו ב-{d}.', verdict: 'השורה התחתונה', low: 'המחיר הכי נמוך לדגם הזה באליאקספרס כרגע: {p} אצל {s}', same: 'זה המוכר הכי זול של הדגם הזה שמצאנו כרגע.', ship: 'מחיר המוצר, לפני משלוח', life: '{p}% מתוך {n} דירוגים הם 4-5 כוכבים', picks: 'שלוש הבחירות שלנו', anyPicks: 'הבחירות שלנו', specs: 'המפרט זה לצד זה', more: 'עוד מהביקורות' },
-  fr: { side: 'Comparatif', price: 'Prix', rating: 'Note', buyers: 'Ce que disent les acheteurs', liked: 'Points forts', disliked: 'Reproches', sample: '{p} avis écrits récents sur {n} donnent 4 ou 5 étoiles', ratings: 'notes', measured: 'Prix et avis relevés le {d}.', verdict: 'Verdict', low: 'Prix le plus bas pour ce modèle sur AliExpress en ce moment : {p} chez {s}', same: "C'est le vendeur le moins cher de ce modèle que nous trouvons en ce moment.", ship: 'prix de l’article, hors livraison', life: '{p} % des {n} notes sont de 4 ou 5 étoiles', picks: 'Nos trois choix', anyPicks: 'Notre sélection', specs: 'Caractéristiques côte à côte', more: 'Plus d’avis' },
-  de: { side: 'Im Vergleich', price: 'Preis', rating: 'Bewertung', buyers: 'Was Käufer sagen', liked: 'Gelobt', disliked: 'Kritik', sample: '{p} von {n} aktuellen schriftlichen Bewertungen geben 4-5 Sterne', ratings: 'Bewertungen', measured: 'Preise und Bewertungen erfasst am {d}.', verdict: 'Fazit', low: 'Günstigster Preis für dieses Modell auf AliExpress gerade: {p} bei {s}', same: 'Das ist gerade der günstigste Anbieter dieses Modells, den wir gefunden haben.', ship: 'Artikelpreis ohne Versand', life: '{p} % von {n} Bewertungen haben 4-5 Sterne', picks: 'Unsere drei Favoriten', anyPicks: 'Unsere Auswahl', specs: 'Technische Daten im Vergleich', more: 'Mehr aus den Bewertungen' },
-  es: { side: 'Comparativa', price: 'Precio', rating: 'Valoración', buyers: 'Qué dicen los compradores', liked: 'Lo bueno', disliked: 'Quejas', sample: '{p} de {n} reseñas escritas recientes dan 4-5 estrellas', ratings: 'valoraciones', measured: 'Precios y reseñas consultados el {d}.', verdict: 'Veredicto', low: 'Precio más bajo de este modelo en AliExpress ahora mismo: {p} en {s}', same: 'Este es el vendedor más barato de este modelo que encontramos ahora mismo.', ship: 'precio del artículo, sin envío', life: 'El {p} % de {n} valoraciones son de 4-5 estrellas', picks: 'Nuestras tres opciones', anyPicks: 'Nuestra selección', specs: 'Características frente a frente', more: 'Más de las reseñas' },
-  it: { side: 'A confronto', price: 'Prezzo', rating: 'Valutazione', buyers: 'Cosa dicono gli acquirenti', liked: 'Piace', disliked: 'Lamentele', sample: '{p} recensioni scritte recenti su {n} danno 4-5 stelle', ratings: 'valutazioni', measured: 'Prezzi e recensioni rilevati il {d}.', verdict: 'Verdetto', low: 'Prezzo più basso per questo modello su AliExpress in questo momento: {p} da {s}', same: 'Questo è il venditore più economico di questo modello che troviamo adesso.', ship: 'prezzo dell’articolo, spedizione esclusa', life: 'Il {p}% di {n} valutazioni è da 4-5 stelle', picks: 'Le nostre tre scelte', anyPicks: 'La nostra selezione', specs: 'Caratteristiche a confronto', more: 'Altro dalle recensioni' },
-  ru: { side: 'Сравнение', price: 'Цена', rating: 'Оценка', buyers: 'Что говорят покупатели', liked: 'Хвалят', disliked: 'Жалобы', sample: '{p} из {n} последних письменных отзывов — 4-5 звёзд', ratings: 'оценок', measured: 'Цены и отзывы проверены {d}.', verdict: 'Итог', low: 'Самая низкая цена на эту модель на AliExpress сейчас: {p} у продавца {s}', same: 'Это самый дешёвый продавец этой модели, которого мы нашли сейчас.', ship: 'цена товара без доставки', life: '{p}% из {n} оценок — 4-5 звёзд', picks: 'Наши три варианта', anyPicks: 'Наш выбор', specs: 'Характеристики рядом', more: 'Ещё из отзывов' },
+  en: { side: 'Side by side', price: 'Price', rating: 'Rating', buyers: 'What buyers say', liked: 'Liked', disliked: 'Complaints', sample: '{p} of {n} recent written reviews gave 4-5 stars', ratings: 'ratings', measured: 'Prices and reviews read on {d}.', measuredPrices: 'Prices read on {d}.', verdict: 'Verdict', low: 'Lowest price for this model on AliExpress right now: {p} from {s}', same: 'This listing is the cheapest seller of this model we found right now.', ship: 'item price, before shipping', life: '{p}% of {n} ratings are 4-5 stars', picks: 'Our three picks', anyPicks: 'Our picks', specs: 'Specs side by side', more: 'More from the reviews' },
+  he: { side: 'השוואה', price: 'מחיר', rating: 'דירוג', buyers: 'מה הקונים אומרים', liked: 'אהבו', disliked: 'תלונות', sample: '{p} מתוך {n} ביקורות כתובות אחרונות נתנו 4-5 כוכבים', ratings: 'דירוגים', measured: 'המחירים והביקורות נבדקו ב-{d}.', measuredPrices: 'המחירים נבדקו ב-{d}.', verdict: 'השורה התחתונה', low: 'המחיר הכי נמוך לדגם הזה באליאקספרס כרגע: {p} אצל {s}', same: 'זה המוכר הכי זול של הדגם הזה שמצאנו כרגע.', ship: 'מחיר המוצר, לפני משלוח', life: '{p}% מתוך {n} דירוגים הם 4-5 כוכבים', picks: 'שלוש הבחירות שלנו', anyPicks: 'הבחירות שלנו', specs: 'המפרט זה לצד זה', more: 'עוד מהביקורות' },
+  fr: { side: 'Comparatif', price: 'Prix', rating: 'Note', buyers: 'Ce que disent les acheteurs', liked: 'Points forts', disliked: 'Reproches', sample: '{p} avis écrits récents sur {n} donnent 4 ou 5 étoiles', ratings: 'notes', measured: 'Prix et avis relevés le {d}.', measuredPrices: 'Prix relevés le {d}.', verdict: 'Verdict', low: 'Prix le plus bas pour ce modèle sur AliExpress en ce moment : {p} chez {s}', same: "C'est le vendeur le moins cher de ce modèle que nous trouvons en ce moment.", ship: 'prix de l’article, hors livraison', life: '{p} % des {n} notes sont de 4 ou 5 étoiles', picks: 'Nos trois choix', anyPicks: 'Notre sélection', specs: 'Caractéristiques côte à côte', more: 'Plus d’avis' },
+  de: { side: 'Im Vergleich', price: 'Preis', rating: 'Bewertung', buyers: 'Was Käufer sagen', liked: 'Gelobt', disliked: 'Kritik', sample: '{p} von {n} aktuellen schriftlichen Bewertungen geben 4-5 Sterne', ratings: 'Bewertungen', measured: 'Preise und Bewertungen erfasst am {d}.', measuredPrices: 'Preise erfasst am {d}.', verdict: 'Fazit', low: 'Günstigster Preis für dieses Modell auf AliExpress gerade: {p} bei {s}', same: 'Das ist gerade der günstigste Anbieter dieses Modells, den wir gefunden haben.', ship: 'Artikelpreis ohne Versand', life: '{p} % von {n} Bewertungen haben 4-5 Sterne', picks: 'Unsere drei Favoriten', anyPicks: 'Unsere Auswahl', specs: 'Technische Daten im Vergleich', more: 'Mehr aus den Bewertungen' },
+  es: { side: 'Comparativa', price: 'Precio', rating: 'Valoración', buyers: 'Qué dicen los compradores', liked: 'Lo bueno', disliked: 'Quejas', sample: '{p} de {n} reseñas escritas recientes dan 4-5 estrellas', ratings: 'valoraciones', measured: 'Precios y reseñas consultados el {d}.', measuredPrices: 'Precios consultados el {d}.', verdict: 'Veredicto', low: 'Precio más bajo de este modelo en AliExpress ahora mismo: {p} en {s}', same: 'Este es el vendedor más barato de este modelo que encontramos ahora mismo.', ship: 'precio del artículo, sin envío', life: 'El {p} % de {n} valoraciones son de 4-5 estrellas', picks: 'Nuestras tres opciones', anyPicks: 'Nuestra selección', specs: 'Características frente a frente', more: 'Más de las reseñas' },
+  it: { side: 'A confronto', price: 'Prezzo', rating: 'Valutazione', buyers: 'Cosa dicono gli acquirenti', liked: 'Piace', disliked: 'Lamentele', sample: '{p} recensioni scritte recenti su {n} danno 4-5 stelle', ratings: 'valutazioni', measured: 'Prezzi e recensioni rilevati il {d}.', measuredPrices: 'Prezzi rilevati il {d}.', verdict: 'Verdetto', low: 'Prezzo più basso per questo modello su AliExpress in questo momento: {p} da {s}', same: 'Questo è il venditore più economico di questo modello che troviamo adesso.', ship: 'prezzo dell’articolo, spedizione esclusa', life: 'Il {p}% di {n} valutazioni è da 4-5 stelle', picks: 'Le nostre tre scelte', anyPicks: 'La nostra selezione', specs: 'Caratteristiche a confronto', more: 'Altro dalle recensioni' },
+  ru: { side: 'Сравнение', price: 'Цена', rating: 'Оценка', buyers: 'Что говорят покупатели', liked: 'Хвалят', disliked: 'Жалобы', sample: '{p} из {n} последних письменных отзывов — 4-5 звёзд', ratings: 'оценок', measured: 'Цены и отзывы проверены {d}.', measuredPrices: 'Цены проверены {d}.', verdict: 'Итог', low: 'Самая низкая цена на эту модель на AliExpress сейчас: {p} у продавца {s}', same: 'Это самый дешёвый продавец этой модели, которого мы нашли сейчас.', ship: 'цена товара без доставки', life: '{p}% из {n} оценок — 4-5 звёзд', picks: 'Наши три варианта', anyPicks: 'Наш выбор', specs: 'Характеристики рядом', more: 'Ещё из отзывов' },
 };
 
 const LOCALES: Record<string, string> = { en: 'en-US', he: 'he-IL', fr: 'fr-FR', de: 'de-DE', es: 'es-ES', it: 'it-IT', ru: 'ru-RU' };
@@ -37,7 +37,7 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
   /** Cheapest seller of each pick's model, by pick name, read at render. */
   cheapest?: Record<string, Seller>;
   /** The live listings the picks resolved to, to compare against. */
-  picked?: { id: string; price: number; pickKey: string; promoCode?: PromoCode | null; imageUrl?: string; affiliateLink?: string; title?: string }[];
+  picked?: { id: string; price: number; pickKey: string; promoCode?: PromoCode | null; imageUrl?: string; affiliateLink?: string; title?: string; rating?: number }[];
 }) {
   const ui = UI[lang] || UI.en;
   const locale = LOCALES[lang] || 'en-US';
@@ -51,6 +51,9 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
       return `${currencySymbol}${n.toFixed(2)}`;
     }
   };
+
+  const withReviews = comparison.picks.some((p) => p.reviews);
+  const officialRating = (pick: string) => picked.find((x) => x.pickKey === pick)?.rating || 0;
 
   const BADGE_ICONS = ['tag', 'star', 'flash'] as const;
   const BAR = ['#dc2626', '#f97316', '#facc15', '#86efac', '#16a34a'];
@@ -66,7 +69,8 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
             const low = cheapest[p.pick];
             const cheaperElsewhere = low && mine && low.id !== mine.id && low.price < mine.price;
             const coupon = cheaperElsewhere ? low!.promoCode : mine?.promoCode;
-            const good = r.histogram ? Math.round((100 * (r.histogram[3] + r.histogram[4])) / Math.max(1, r.ratingCount)) : null;
+            const good = r?.histogram ? Math.round((100 * (r.histogram[3] + r.histogram[4])) / Math.max(1, r.ratingCount)) : null;
+            const stars = r ? r.avgStars : (mine?.rating || 0) / 20;
             return (
               <Reveal key={p.productId} delay={idx * 90} className="cmp-card flex flex-col rounded-2xl border border-orange-100 bg-white overflow-hidden">
                 <div className="relative bg-orange-50/40">
@@ -83,12 +87,14 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
                     <span className="text-2xl font-extrabold tabular-nums" style={{ color: 'var(--shopli-navy)' }}>
                       {mine ? money(mine.price) : t(p.price)}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>
-                      <Icon name="star" size={14} className="text-yellow-500" />
-                      {r.avgStars.toFixed(1)}
-                    </span>
+                    {stars > 0 && (
+                      <span className="inline-flex items-center gap-1 text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>
+                        <Icon name="star" size={14} className="text-yellow-500" />
+                        {stars.toFixed(1)}
+                      </span>
+                    )}
                   </div>
-                  {r.histogram && (
+                  {r?.histogram && (
                     <div>
                       <div className="cmp-bar flex h-2 rounded-full overflow-hidden" role="img" aria-label={r.histogram.map((c, i) => `${i + 1}★ ${c}`).join(', ')}>
                         {r.histogram.map((c, i) => (
@@ -100,16 +106,16 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
                       </p>
                     </div>
                   )}
-                  <ul className="text-sm space-y-1" style={{ color: 'var(--shopli-navy)' }}>
+                  {r && <ul className="text-sm space-y-1" style={{ color: 'var(--shopli-navy)' }}>
                     {r.praise.slice(0, 2).map((x, i) => (
                       <li key={`p${i}`} className="flex gap-1.5"><Icon name="check" size={14} className="text-green-600 shrink-0 mt-0.5" />{t(x)}</li>
                     ))}
                     {r.complaints.slice(0, 2).map((x, i) => (
                       <li key={`c${i}`} className="flex gap-1.5"><Icon name="close" size={14} className="text-red-600 shrink-0 mt-0.5" />{t(x)}</li>
                     ))}
-                  </ul>
+                  </ul>}
                   <p className="text-sm leading-snug" style={{ color: 'var(--shopli-warm-gray)' }}>{t(p.verdict)}</p>
-                  {(r.praise.length > 2 || r.complaints.length > 2 || r.quote) && (
+                  {r && (r.praise.length > 2 || r.complaints.length > 2 || r.quote) && (
                     <details className="text-sm group">
                       <summary className="cursor-pointer text-orange-700 font-semibold text-xs">{ui.more}</summary>
                       <ul className="mt-2 space-y-1" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -168,10 +174,16 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
                   <th className={`${cell} font-medium`} scope="row">{ui.price}</th>
                   {comparison.picks.map((p) => <td key={p.productId} className={cell}>{t(p.price)}</td>)}
                 </tr>
-                <tr>
-                  <th className={`${cell} font-medium`} scope="row">{ui.rating}</th>
-                  {comparison.picks.map((p) => <td key={p.productId} className={cell}>{p.reviews.avgStars.toFixed(1)} ★ · {num(p.reviews.ratingCount)} {ui.ratings}</td>)}
-                </tr>
+                {comparison.picks.some((p) => p.reviews || officialRating(p.pick)) && (
+                  <tr>
+                    <th className={`${cell} font-medium`} scope="row">{ui.rating}</th>
+                    {comparison.picks.map((p) => (
+                      <td key={p.productId} className={cell}>
+                        {p.reviews ? `${p.reviews.avgStars.toFixed(1)} ★ · ${num(p.reviews.ratingCount)} ${ui.ratings}` : officialRating(p.pick) ? `${(officialRating(p.pick) / 20).toFixed(1)} ★` : '–'}
+                      </td>
+                    ))}
+                  </tr>
+                )}
                 {comparison.specLabels.map((label, i) => (
                   <tr key={i}>
                     <th className={`${cell} font-medium`} scope="row">{t(label)}</th>
@@ -184,7 +196,7 @@ export default function BlogComparison({ comparison, lang, t, region, currencySy
         </details>
         <p className="text-xs mt-3 flex items-center gap-1" style={{ color: 'var(--shopli-warm-gray)' }}>
           <Icon name="clock" size={12} />
-          {ui.measured.replace('{d}', date)}
+          {(withReviews ? ui.measured : ui.measuredPrices).replace('{d}', date)}
         </p>
       </div>
     </section>

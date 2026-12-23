@@ -5,6 +5,9 @@ import { findSimilar, tokenizeTitle, SIMILAR_ALGO_VERSION, SimilarCandidate, Sim
 import { isValidRegion } from '../../../lib/regions';
 import { agentBuyLink } from '../../../lib/agent';
 import { tagged } from '../../../lib/call-source';
+import { PRODUCT_LIMIT, overLimit, rateLimiter } from '../../../lib/rate-limit';
+
+const allow = rateLimiter(PRODUCT_LIMIT.burst, PRODUCT_LIMIT.perSecond);
 
 function toSimilarCandidate(p: SearchProduct): SimilarCandidate {
   return {
@@ -23,6 +26,7 @@ function toSimilarCandidate(p: SearchProduct): SimilarCandidate {
 }
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (overLimit(allow, req, res, { success: false, results: [] })) return;
   const { region = 'eu', id = '' } = req.query;
 
   if (!id || typeof id !== 'string') {

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   buildSaleReport,
   emptyReport,
@@ -195,4 +196,22 @@ test('structured data: Article always, Dataset only once there are figures, no r
 
 test('the report page is a deals page for analytics', () => {
   assert.equal(pageType(`/us/${SALE_REPORT_SLUG}`), 'deals');
+});
+
+test('no title, heading or label accuses anyone of faking a discount, in any language', () => {
+  const accuse = /fake|made.up|scam|mislead|inflated|raised first|מנופח|מזויפ|מומצא|פיקטיבי|fauss|truqu|gonfl|scheinrabatt|falsch|gefälscht|fals[oa]|inflad|finti|falsi|gonfiat|мним|фальшив|ложн|обман|завышен/i;
+  for (const lang of ['en', 'he', 'fr', 'de', 'es', 'it', 'ru']) {
+    const c: any = saleReportCopy(lang);
+    const said = (v: any): string[] => typeof v === 'string' ? [v] : typeof v === 'function' ? [String(v).replace(/\$\{[^}]*\}/g, '#')] : Array.isArray(v) ? v.flatMap(said) : v && typeof v === 'object' ? Object.values(v).flatMap(said) : [];
+    const all = said(c);
+    assert.ok(all.length > 25, `${lang} read ${all.length} strings`);
+    for (const line of all) assert.doesNotMatch(line, accuse, `${lang}: ${line}`);
+    assert.match(c.title, /12\.12/);
+  }
+});
+
+test('the article and the dataset are both named by the report title', () => {
+  const src = readFileSync('lib/sale-report-copy.ts', 'utf8');
+  assert.doesNotMatch(src, /datasetName/);
+  assert.match(src, /'@type': 'Dataset',\s*name: title,/);
 });

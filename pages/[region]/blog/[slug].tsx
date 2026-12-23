@@ -4,14 +4,11 @@ import type { ReactNode } from 'react';
 import { blogHeroSrcSet } from '../../../lib/img';
 import Link from 'next/link';
 import Header from '../../../components/Header';
-import PageCouponsRow from '../../../components/PageCouponsRow';
-import { couponsForPage } from '../../../lib/coupon-topics';
-import { withCouponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import { getRegion, isValidRegion, localCurrency, RegionCode, type RegionConfig } from '../../../lib/regions';
 import type { BlogSource } from '../../../lib/blog';
-import { blogPostNativeRegions, getBlogPost, getBlogPostLive, isBlogPostInRegion } from '../../../lib/blog';
+import { blogPostNativeRegions, getBlogPost, getBlogPostLive, isBlogPostInRegion, shownPost } from '../../../lib/blog';
 import type { BlogPick } from '../../../lib/blog-picks';
 import { guideListings, guidesWithSnapshot, inLanguage } from '../../../lib/blog-page';
 import RelatedReads from '../../../components/RelatedReads';
@@ -176,7 +173,7 @@ function SectionBody({ text, more, sources }: { text: string; more: string; sour
   );
 }
 
-export default function BlogPostPage({ region, config, post, rtl, regionOnly, nativeRegions, pickProducts, cheapest, relatedLinks, moodLinks, pageCoupons, error }: any) {
+export default function BlogPostPage({ region, config, post, rtl, regionOnly, nativeRegions, pickProducts, cheapest, relatedLinks, moodLinks, error }: any) {
   if (error) {
     return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
   }
@@ -232,7 +229,7 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
         path={`/blog/${p.slug}`}
         hideFromGoogle={isEnglishCopy(`/${region}/blog/`) && !!nativeRegions?.includes('eu')}
         title={title}
-        description={withCouponNote(description, pageCoupons?.coupons.length || 0)}
+        description={description}
         ogType="article"
         image={hero}
         articlePublishedTime={p.publishDate}
@@ -320,7 +317,6 @@ export default function BlogPostPage({ region, config, post, rtl, regionOnly, na
               </section>
             ))}
 
-            {pageCoupons && <PageCouponsRow {...pageCoupons} placement="guide" />}
 
             {/* FAQ */}
             {p.faq?.length > 0 && (
@@ -436,9 +432,8 @@ export const getStaticProps: GetStaticProps = tagged('blog', async ({ params }) 
     // A region whose language the post isn't written in shows the English text,
     // so it points search engines at the version it duplicates.
     props: {
-      region, config, post: inLanguage(post, lang), rtl: config.direction === 'rtl', regionOnly: !!post.regions,
+      region, config, post: inLanguage(shownPost(post), lang), rtl: config.direction === 'rtl', regionOnly: !!post.regions,
       nativeRegions: blogPostNativeRegions(post), pickProducts, cheapest, relatedLinks, moodLinks: moodBoardLinks(lang, 4),
-      pageCoupons: couponsForPage(region, post.slug),
     },
     revalidate,
   };

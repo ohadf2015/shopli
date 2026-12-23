@@ -4,6 +4,9 @@ import { isFeedChip } from '../../lib/feed';
 import { clampBatch, loadFeedPage } from '../../lib/feed-load';
 import { PRICE_PAGE_CACHE } from '../../lib/cache';
 import { tagged } from '../../lib/call-source';
+import { OWN_DATA_LIMIT, overLimit, rateLimiter } from '../../lib/rate-limit';
+
+const allow = rateLimiter(OWN_DATA_LIMIT.burst, OWN_DATA_LIMIT.perSecond);
 
 /**
  * One batch of the home deal feed, for the "Load more" button and chip changes.
@@ -16,6 +19,7 @@ import { tagged } from '../../lib/call-source';
  * for seconds only, so a bad moment upstream does not freeze at the CDN.
  */
 async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (overLimit(allow, req, res, { success: false, cards: [], next: null })) return;
   const region = String(req.query.region || '').toLowerCase();
   const chip = String(req.query.chip || 'all');
   if (!isValidRegion(region) || !isFeedChip(chip)) {

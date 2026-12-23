@@ -3,7 +3,6 @@ import { SITE_URL } from './seo';
 import { estimateLandedCost } from './landed-cost';
 import { isPromotionLink } from './aliexpress';
 import { goByIdPath } from './out-link';
-import { afterCode, dayMonth, ils, type CheckedCoupon, type CouponKind } from './coupon-view';
 
 /**
  * The daily channel posts, fed by lib/picks.ts (the same data the site uses)
@@ -40,7 +39,7 @@ const COPY: Record<string, {
     share: '↗️ לשלוח לחבר',
     dutyFree: 'עד $75, בלי מע״מ ומכס',
     buy: '🛒 לקנייה באליאקספרס',
-    see: '📊 מחיר וביקורות בשופלי',
+    see: '📊 היסטוריית המחיר בשופלי',
     disclosure: 'שופלי מרוויחה עמלה כשקונים דרך הקישורים.',
   },
   en: {
@@ -54,7 +53,7 @@ const COPY: Record<string, {
     share: '↗️ Send to a friend',
     dutyFree: '',
     buy: '🛒 Buy on AliExpress',
-    see: '📊 Price and reviews on Shopli',
+    see: '📊 Price history on Shopli',
     disclosure: 'Shopli earns a commission when you buy through these links.',
   },
 };
@@ -103,12 +102,10 @@ export interface PickPost {
 export function buildPickPost(
   region: string,
   p: Pick,
-  { currencySymbol = '', ratings, buyLink, title, coupon }: {
+  { currencySymbol = '', ratings, buyLink, title }: {
     currencySymbol?: string;
     /** Star average and how many buyers gave one, from lib/review-store.ts. */
     ratings?: { stars: number; count: number } | null;
-    /** A live checked code for this product, Hebrew channel only. */
-    coupon?: CheckedCoupon | null;
     /** A tracked s.click promotion link; without one the post has only the Shopli button. */
     buyLink?: string;
     /** Localised title (Hebrew for il) when we have one. */
@@ -150,9 +147,6 @@ export function buildPickPost(
     if (landed?.dutyFree) lines.push(`🇮🇱 ${escapeHtml(c.dutyFree)}`);
   }
 
-  if (coupon && coupon.productId === p.productId) {
-    lines.push('', `🎟 קוד קופון: <code>${escapeHtml(coupon.code)}</code>, ${escapeHtml(ils(coupon.off))} הנחה בקופה`);
-  }
   const tags = [`#${c.tags[p.reason]}`, hashtag(p.category), region === 'il' ? '#אלי_אקספרס' : '#AliExpress'].filter(Boolean);
   lines.push('', escapeHtml(c.disclosure), '', tags.join(' '));
 
@@ -163,39 +157,6 @@ export function buildPickPost(
   buttons.push({ text: c.share, url: shareUrl(region, p.productId, shortTitle(title || p.title, 75)) });
 
   return { photo: p.imageUrl, caption: lines.join('\n'), buttons };
-}
-
-const COUPON_TAG: Record<CouponKind, string> = {
-  tools: 'כלי_עבודה', car: 'לרכב', tech: 'גאדגטים', home: 'לבית', beauty: 'טיפוח', fashion: 'אופנה', fun: 'פנאי',
-};
-
-/** The daily coupon for the Hebrew channel: a code checkout accepted, in <code> so one tap copies it. */
-export function buildCouponPost(c: CheckedCoupon): PickPost {
-  const terms = c.minSpend > c.off + 1 ? `בהזמנה מעל ${ils(c.minSpend)}, עד ${dayMonth(c.endsAt)}` : `בתוקף עד ${dayMonth(c.endsAt)}`;
-  const caption = [
-    `🎟 <b>קוד קופון לאלי אקספרס: ${ils(c.off)} הנחה</b>`,
-    escapeHtml(c.title),
-    '',
-    `💰 <s>${ils(c.price)}</s> <b>${ils(afterCode(c))}</b>`,
-    `👇 לוחצים על הקוד והוא מועתק`,
-    `<code>${escapeHtml(c.code)}</code>`,
-    '',
-    `${terms}. מדביקים בקופה תחת Promo codes.`,
-    `✅ הזנו אותו בקופה ב-${dayMonth(c.checkedOn)} עם כתובת בישראל, והמחיר ירד.`,
-    '',
-    COPY.he.disclosure,
-    '',
-    `#קופון #קופונים #אלי_אקספרס #${COUPON_TAG[c.kind]}`,
-  ].join('\n');
-  return {
-    photo: c.imageUrl,
-    caption,
-    buttons: [
-      { text: '🛒 לקנייה באליאקספרס', url: `${SITE_URL}${goByIdPath(c.productId, 'telegram', 'il')}` },
-      { text: '🎟 לכל הקופונים', url: `${SITE_URL}/il/coupons?utm_source=telegram&utm_medium=channel` },
-      { text: COPY.he.share, url: `https://t.me/share/url?url=${encodeURIComponent(`${SITE_URL}/il/coupons?utm_source=telegram&utm_medium=share`)}&text=${encodeURIComponent(`${ils(c.off)} הנחה על ${c.title}, קוד ${c.code}`)}` },
-    ],
-  };
 }
 
 /**
@@ -239,17 +200,17 @@ export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok
 
 /** What people see on the channel's page and in Telegram search. */
 export const IL_CHANNEL_ABOUT =
-  'קופונים לאלי אקספרס שבדקנו בקופה עם כתובת בישראל, וירידות מחיר מול המחיר הרגיל של המוצר. קופון אחד ושלוש המלצות ביום. כל הקודים: www.tryshopli.com/il/coupons';
+  'ירידות מחיר באלי אקספרס מול המחיר הרגיל של המוצר, לפי המחירים שאנחנו רושמים כל יום. שלוש המלצות ביום. כל המבצעים: www.tryshopli.com/il/aliexpress-deals';
 
 export const IL_CHANNEL_TITLE = 'קופונים ודילים לאלי אקספרס';
 const OLD_TITLE = 'עלי אקספרס דילים סודיים';
-const OLD_ABOUT = 'מציאות בלעדיות';
+const OLD_ABOUT = ['מציאות בלעדיות', 'שבדקנו בקופה'];
 
 /** Which of the channel's texts are still the old ones. A text the owner wrote since is left alone. */
 export function staleChannelInfo(chat: { title?: string; description?: string }): { title?: string; description?: string } {
   return {
     ...(chat.title?.trim() === OLD_TITLE ? { title: IL_CHANNEL_TITLE } : {}),
-    ...(!chat.description || chat.description.includes(OLD_ABOUT) ? { description: IL_CHANNEL_ABOUT } : {}),
+    ...(!chat.description || OLD_ABOUT.some((t) => chat.description!.includes(t)) ? { description: IL_CHANNEL_ABOUT } : {}),
   };
 }
 

@@ -4,6 +4,9 @@ import { RANKING_SPEC, rankPicks, scoreTerms } from '../../../lib/ranking';
 import { getRegion, ALL_REGIONS } from '../../../lib/regions';
 import { SITE_URL } from '../../../lib/seo';
 import { agentBuyUrlById } from '../../../lib/agent';
+import { OWN_DATA_LIMIT, overLimit, rateLimiter } from '../../../lib/rate-limit';
+
+const allow = rateLimiter(OWN_DATA_LIMIT.burst, OWN_DATA_LIMIT.perSecond);
 
 /**
  * Today's picks, computed from our own price/volume history (lib/picks.ts).
@@ -12,8 +15,8 @@ import { agentBuyUrlById } from '../../../lib/agent';
  * site's movers rail, the swipe game and the Telegram channel all read it, so
  * the channel can no longer drift into promoting products the site does not
  * even rank. Every item carries a Shopli URL, not a raw affiliate link — a
- * broadcast should send people to the product page, where the buyer reviews and
- * the quality signals are.
+ * broadcast should send people to the product page, where the
+ * quality signals are.
  *
  * Reads only our own tables, so it is cheap and safe to cache.
  *
@@ -25,6 +28,7 @@ import { agentBuyUrlById } from '../../../lib/agent';
  * mismatch means a real mismatch.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (overLimit(allow, req, res, { success: false, picks: [] })) return;
   const region = String(req.query.region || 'il').toLowerCase();
   if (!ALL_REGIONS.some((r) => r.code === region)) {
     return res.status(400).json({ success: false, error: 'unknown region', picks: [] });

@@ -181,8 +181,8 @@ export default function SaleReportView({ region, config, report: loaded }: SaleR
             </section>
 
             {report.inflated.length > 0 && (
-              <section className="mb-12" aria-labelledby="sale-inflated">
-                <h2 id="sale-inflated" className="text-2xl font-bold mb-1" style={navy}>
+              <section className="mb-12" aria-labelledby="sale-raised">
+                <h2 id="sale-raised" className="text-2xl font-bold mb-1" style={navy}>
                   {c.inflatedTitle}
                 </h2>
                 <p className="text-sm mb-5" style={gray}>

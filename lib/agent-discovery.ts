@@ -62,7 +62,7 @@ export function aiCatalog(displayName: string) {
       },
       {
         identifier: `urn:air:${domain()}:openapi`,
-        displayName: `${displayName} price history API`,
+        displayName: `${displayName} price lookup`,
         type: 'application/openapi+json',
         url: `${SITE_URL}${OPENAPI_PATH}`,
       },

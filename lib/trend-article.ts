@@ -30,6 +30,8 @@ export interface FactListing {
   /** Lifetime orders, as AliExpress reports them. */
   volume: number;
   shopName: string;
+  /** Percent of buyers who left positive feedback, from the affiliate API. */
+  rating?: number;
   reviews: {
     ratingCount: number;
     avgStars: number;
@@ -166,6 +168,7 @@ export function allowedNumbers(f: ArticleFacts): Set<number> {
   for (const l of f.listings) {
     add(l.price);
     add(l.volume);
+    if (l.rating) add(l.rating);
     if (l.volume >= 1000) add(l.volume / 1000);
     if (l.tracked) [l.tracked.days, l.tracked.lowest, l.tracked.highest, l.tracked.perDay ?? NaN].forEach(add);
     if (l.reviews) {
@@ -306,16 +309,20 @@ export function toBlogPost(d: ArticleDraft, f: ArticleFacts, publishDate: string
       badge: one(pk.badge),
       price: one(`${formatPrice(l.price, l.currency, lang)}, ${formatDay(f.measuredOn, lang)}`),
       specs: (pk.specs || []).map(one),
-      reviews: {
-        ratingCount: r?.ratingCount ?? 0,
-        avgStars: r?.avgStars ?? 0,
-        histogram: r?.histogram,
-        sampled: sample.length,
-        positive: sample.filter((x) => x.stars >= 4).length,
-        praise: countedThemes(pk.praise, sample, lang),
-        complaints: countedThemes(pk.complaints, sample, lang),
-        ...(quote ? { quote } : {}),
-      },
+      ...(r
+        ? {
+            reviews: {
+              ratingCount: r.ratingCount,
+              avgStars: r.avgStars,
+              histogram: r.histogram,
+              sampled: sample.length,
+              positive: sample.filter((x) => x.stars >= 4).length,
+              praise: countedThemes(pk.praise, sample, lang),
+              complaints: countedThemes(pk.complaints, sample, lang),
+              ...(quote ? { quote } : {}),
+            },
+          }
+        : {}),
       verdict: one(pk.verdict),
     };
   });
@@ -366,16 +373,17 @@ export function chooseListings<T extends { id: string; title: string; volume: nu
 /** The instruction and the facts, in one message. The reply must be JSON in the `ArticleDraft` shape. */
 export function buildPrompt(f: ArticleFacts): { system: string; user: string } {
   const language = LANG_NAME[f.lang] || 'English';
+  const read = f.listings.some((l) => l.reviews);
   const system = [
     `You write buying guides for Shopli, a site that compares AliExpress listings and links to them. Write in ${language} only, for shoppers in region "${f.region}".`,
     'Use only the facts in the message. Every price, count, percentage and date you write must appear in the facts. Do not add numbers from memory. Small counts like "two minutes" or section numbers are fine.',
-    'Be honest and useful: what the product is, why people want it now, how to choose, what buyers praise and complain about, who should skip it, safety where it matters (small parts, children, heat, batteries, skin; never suggest using anything that heats or charges while asleep or out of the room, even when a buyer does), and what it costs. Say plainly when few people have reviewed a listing.',
+    'Be honest and useful: what the product is, why people want it now, how to choose, ' + (read ? 'what buyers praise and complain about, ' : '') + 'who should skip it, safety where it matters (small parts, children, heat, batteries, skin; never suggest using anything that heats or charges while asleep or out of the room, even when a buyer does), and what it costs. Say plainly when few people have bought a listing.' + (read ? '' : ' You have no buyer reviews, so never say what buyers praise, report or complain about.'),
     'Write about the products, never about the facts you were given: no search interest, readings, tracking or sample, and nothing about what we do not know. A topic with no price history simply goes without one. When the facts show people are buying more of it lately, say that in plain words.',
     'Never claim we tested or used a product. Never say guaranteed, non-toxic, risk-free or anything we cannot check. Do not name any other shop or website. No links, no arrows, no stacked dots. Whole sentences.',
     'Open the intro with the answer a shopper needs, in one or two sentences, then the context. Each section body is two to four short paragraphs worth of text (300 to 900 characters). FAQ answers are one to three sentences that stand on their own, because AI assistants quote them.',
-    'Do not count reviews in the text ("5 of 20 reviewers"): say what buyers raise in words, because the comparison table shows our own counts.',
-    'For each listing you compare, pick praise and complaint themes from its sample reviews and list the ids of the reviews that raise each theme. A quote must be copied exactly from one review, under 160 characters.',
-    'Reply with one JSON object and nothing else, shaped as: {"slug": "lower-case-english-words", "title": "...", "metaDesc": "90-160 characters", "intro": "...", "sections": [{"heading": "...", "body": "..."}], "faq": [{"q": "...", "a": "..."}], "keywords": ["..."], "specLabels": ["three or four short labels"], "picks": [{"productId": "...", "label": "short name", "badge": "two to four words", "verdict": "one or two sentences", "specs": ["one value per spec label"], "praise": [{"text": "...", "reviewIds": ["..."]}], "complaints": [{"text": "...", "reviewIds": ["..."]}], "quote": {"reviewId": "...", "text": "..."}}]}.',
+    ...(read ? ['Do not count reviews in the text ("5 of 20 reviewers"): say what buyers raise in words, because the comparison table shows our own counts.',
+    'For each listing you compare, pick praise and complaint themes from its sample reviews and list the ids of the reviews that raise each theme. A quote must be copied exactly from one review, under 160 characters.'] : []),
+    'Reply with one JSON object and nothing else, shaped as: {"slug": "lower-case-english-words", "title": "...", "metaDesc": "90-160 characters", "intro": "...", "sections": [{"heading": "...", "body": "..."}], "faq": [{"q": "...", "a": "..."}], "keywords": ["..."], "specLabels": ["three or four short labels"], "picks": [{"productId": "...", "label": "short name", "badge": "two to four words", "verdict": "one or two sentences", "specs": ["one value per spec label"]' + (read ? ', "praise": [{"text": "...", "reviewIds": ["..."]}], "complaints": [{"text": "...", "reviewIds": ["..."]}], "quote": {"reviewId": "...", "text": "..."}' : '') + '}]}.',
     `Write at least ${MIN_SECTIONS} sections and ${MIN_FAQ} FAQ entries, and compare every listing given. The slug is English even when the article is not, and must not be one of: ${f.takenSlugs.slice(0, 80).join(', ') || 'none'}.`,
   ].join('\n');
 
@@ -395,8 +403,9 @@ export function buildPrompt(f: ArticleFacts): { system: string; user: string } {
         ? { last_month: { days: l.tracked.days, lowest_price: formatPrice(l.tracked.lowest, l.currency, f.lang), highest_price: formatPrice(l.tracked.highest, l.currency, f.lang), sold_a_day: l.tracked.perDay } }
         : {}),
       seller: l.shopName,
-      ratings: l.reviews ? { count: l.reviews.ratingCount, average_stars: l.reviews.avgStars, stars_1_to_5: l.reviews.histogram, percent_4_or_5_stars: goodShare(l) } : null,
-      sample_reviews: (l.reviews?.sample ?? []).map((r) => ({ id: r.id, stars: r.stars, text: r.text.slice(0, 400) })),
+      ...(l.rating ? { positive_feedback_percent: l.rating } : {}),
+      ...(read ? { ratings: l.reviews ? { count: l.reviews.ratingCount, average_stars: l.reviews.avgStars, stars_1_to_5: l.reviews.histogram, percent_4_or_5_stars: goodShare(l) } : null,
+      sample_reviews: (l.reviews?.sample ?? []).map((r) => ({ id: r.id, stars: r.stars, text: r.text.slice(0, 400) })) } : {}),
     })),
   };
   return { system, user: JSON.stringify(facts) };

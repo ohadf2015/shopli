@@ -1,9 +1,11 @@
+import { QUALITY_MIN_RATE, QUALITY_MIN_VOLUME } from './quality';
 import type { ProductReviews } from './reviews';
 
 /**
  * The one listing a trend page (and the popcorn pens page it grew out of)
  * recommends first: the best rated of the listings buyers do not complain
- * about, priced no higher than twice the median of what was found.
+ * about, priced no higher than twice the median of what was found. With no
+ * reviews read, the affiliate API's feedback percentage and orders decide.
  */
 
 /** Written reviews a listing needs before its stars count for anything. */
@@ -19,10 +21,19 @@ export const pickScore = (r: NonNullable<Rated>) => (r.averageStars * r.ratingCo
 /** Share of ratings at one or two stars. */
 export const lowShare = (r: NonNullable<Rated>) => (r.ratingCount ? (r.histogram[1] + r.histogram[2]) / r.ratingCount : 1);
 
-export function pickTop<T extends { price: number; reviews: Rated }>(found: T[]): T | null {
+/** Positive feedback pulled toward the quality floor while there are few orders. */
+const feedbackScore = (p: { rating?: number; volume?: number }) =>
+  ((p.rating ?? 0) * (p.volume ?? 0) + QUALITY_MIN_RATE * 200) / ((p.volume ?? 0) + 200);
+
+export function pickTop<T extends { price: number; reviews: Rated; rating?: number; volume?: number }>(found: T[]): T | null {
   if (!found.length) return null;
   const prices = found.map((p) => p.price).sort((a, b) => a - b);
   const cap = 2 * prices[Math.floor(prices.length / 2)];
+  if (found.every((p) => !p.reviews)) {
+    return found
+      .filter((p) => p.price <= cap && (p.rating ?? 0) >= QUALITY_MIN_RATE && (p.volume ?? 0) >= QUALITY_MIN_VOLUME)
+      .sort((a, b) => feedbackScore(b) - feedbackScore(a))[0] || null;
+  }
   const good = found.filter(
     ({ price, reviews: r }) => price <= cap && r && r.writtenCount >= MIN_WRITTEN && lowShare(r) <= MAX_LOW_SHARE
   );

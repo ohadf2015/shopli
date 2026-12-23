@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { getProductsByIds } from '../lib/aliexpress';
 import handler from '../pages/api/products/by-ids';
 
+let visitor = 0;
 const ask = async (id: string, region = 'uk') => {
   const res = {
     headers: {} as Record<string, string>, body: null as any,
@@ -10,7 +11,7 @@ const ask = async (id: string, region = 'uk') => {
     status() { return this; },
     json(body: unknown) { this.body = body; },
   };
-  await handler({ method: 'GET', query: { ids: id, region, offer: '1' } } as any, res as any);
+  await handler({ method: 'GET', headers: { 'x-real-ip': `visitor-${++visitor}` }, query: { ids: id, region, offer: '1' } } as any, res as any);
   return res;
 };
 

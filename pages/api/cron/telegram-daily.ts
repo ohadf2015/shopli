@@ -2,8 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { sweepRoute } from '../../../lib/ali-limiter';
 import { getPicks } from '../../../lib/picks';
 import { getProductReviews } from '../../../lib/review-store';
-import { buildCouponPost, buildPickPost, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
-import { couponFor, liveCoupons } from '../../../lib/coupons';
+import { buildPickPost, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
 import { markSent, sentLately } from '../../../lib/telegram-log';
 import { generatePromotionLinks } from '../../../lib/aliexpress';
 import { getHebrewTitles } from '../../../lib/hebrew-titles';
@@ -62,9 +61,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const previews: Record<string, unknown> = {};
   for (const { code, chatId } of targets) {
     const sentBefore = (await sentLately(chatId, REPEAT_AFTER_DAYS)) ?? new Set<string>();
-    const coupon = code === 'il' ? liveCoupons('IL').find((c) => !sentBefore.has(`code:${c.code}`) && !sentBefore.has(c.productId)) : undefined;
     const picks = (await getPicks(code, { limit: PICK_POOL }).catch(() => [])).filter((p) => !sentBefore.has(p.productId)).slice(0, count);
-    if (!picks.length && !coupon) {
+    if (!picks.length) {
       out[code] = 'skipped: no picks';
       continue;
     }
@@ -73,7 +71,6 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       generatePromotionLinks(ids).catch(() => new Map<string, string>()),
       getRegion(code).lang === 'he' ? getHebrewTitles(ids).catch(() => new Map<string, string>()) : new Map<string, string>(),
     ]);
-    // Also warms the reviews, so the product pages these posts link to already have them.
     const reviews = await Promise.all(
       ids.map((id) => getProductReviews(id, code, { timeoutMs: 3000 }).catch(() => null))
     );
@@ -84,10 +81,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         ratings: reviews[i] ? { stars: reviews[i]!.averageStars, count: reviews[i]!.ratingCount } : null,
         buyLink: links.get(p.productId),
         title: titles.get(p.productId),
-        coupon: code === 'il' ? couponFor(p.productId, 'IL') : null,
       }),
     }));
-    if (coupon) posts.unshift({ items: [`code:${coupon.code}`, coupon.productId], post: buildCouponPost(coupon) });
 
     if (dry) {
       previews[code] = posts.map((p) => p.post);

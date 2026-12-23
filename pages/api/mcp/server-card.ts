@@ -16,7 +16,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     mcpServerCard(
       SHOPLI_MCP_INFO,
       SHOPLI_MCP_TOOLS,
-      "Is an AliExpress price a real deal? Shopli compares today's price with the prices it recorded for the product on previous days, finds price drops and unbranded alternatives, and estimates Israel import tax. Read-only, no key."
+      "Is an AliExpress price a real deal? Shopli compares today's price with the prices it recorded for the product on previous days, finds price drops and unbranded alternatives, and estimates Israel import tax. Read-only."
     )
   );
 }

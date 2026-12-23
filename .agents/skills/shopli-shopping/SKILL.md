@@ -23,7 +23,6 @@ Shopli records the price and order count of thousands of AliExpress products eve
 | Two to four products side by side | `compare_products` |
 | To buy what they chose, one or several items | `prepare_order` |
 | Today's real price drops, surging items or bestsellers | `get_price_drops` |
-| An AliExpress coupon or promo code that works in Israel | `get_coupon_codes` |
 | A cheaper unbranded stand-in for something seen elsewhere | `find_aliexpress_alternative` |
 | What an order costs once it reaches Israel | `israel_import_tax` |
 | Buying guides | `list_buying_guides` |
@@ -38,7 +37,7 @@ Hosts that show MCP Apps (Claude, ChatGPT and others) draw search, price-drop, p
 
 Every product the tools and the API return has two links:
 
-- `url`: the Shopli product page, with the price chart and buyer reviews.
+- `url`: the Shopli product page, with the price chart.
 - `buyUrl`: the buy link, on `tryshopli.com/api/go?...`. It sends the buyer to AliExpress through Shopli's affiliate link.
 
 When you point someone at where to buy, give them `buyUrl` (and `url` for the price history). Never swap in a bare `aliexpress.com/item/...` link or rebuild the address yourself: the purchase would not be credited to Shopli.

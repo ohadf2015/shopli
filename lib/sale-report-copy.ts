@@ -67,17 +67,16 @@ export interface SaleReportCopy {
   breadcrumbBlog: string;
   home: string;
   promo: { title: string; body: string };
-  datasetName: string;
 }
 
 const COPY: Record<SaleReportLang, SaleReportCopy> = {
   en: {
-    title: 'AliExpress 12.12: Fake Discounts vs Real Price Drops | Shopli',
+    title: 'AliExpress 12.12: How Many Discounts Were Real Price Drops | Shopli',
     name: 'The 12.12 report',
     description: (r) =>
       r.status === 'waiting'
-        ? 'We recorded the price of thousands of AliExpress products before the 12.12 sale. The report shows which discounts were real and which price was raised first.'
-        : `Of ${r.stats.judged} AliExpress products we tracked before 12.12, ${r.stats.real} were really cheaper on sale days and ${r.stats.inflated} had been raised first. Method included.`,
+        ? 'We recorded the price of thousands of AliExpress products before the 12.12 sale. The report shows which discounts were real and which prices went up before the sale.'
+        : `Of ${r.stats.judged} AliExpress products we tracked before 12.12, ${r.stats.real} were really cheaper on sale days and ${r.stats.inflated} had gone up before the sale. Method included.`,
     eyebrow: 'Sale report',
     h1: 'AliExpress 12.12: which discounts were real',
     lead: 'The red percentage on a sale listing is measured against a price the seller chooses. We measure something else: each product against the prices we recorded for it every day before the sale.',
@@ -95,7 +94,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     stat: {
       judged: 'products judged',
       real: 'really cheaper than usual',
-      inflated: 'raised first, then cut',
+      inflated: 'went up before the sale, then down',
       dearer: 'dearer than usual',
       flat: 'about the usual price',
     },
@@ -122,7 +121,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     picksNone: 'No product clears the bar in the latest record. That happens: most sale prices are the usual price.',
     pickLine: (sale, usual, pct) => `${sale} on sale days, ${pct}% below its usual ${usual}.`,
     pickDay: (day, perDay) => `Price recorded ${day}. About ${perDay} orders a day.`,
-    inflatedTitle: 'Raised first, then cut',
+    inflatedTitle: 'Price went up before the sale',
     inflatedSub: (raise, cut, drop) =>
       `The price in the week before the sale was ${raise}% or more above its earlier price, the sale price is ${cut}% or more below that, and it is not ${drop}% under the usual price. These are examples, not buy recommendations.`,
     inflatedLine: (usual, runUp, sale, day) => `Usually ${usual}. ${runUp} in the week before the sale. ${sale} on ${day}.`,
@@ -133,7 +132,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
       `Usual price: the median of the before-sale readings.`,
       `Sale price: the latest reading from ${d.saleFrom} to ${d.saleTo}. Readings in between are left out because the sale opens at different times in different regions.`,
       `Really cheaper: the sale price is at least ${REAL_DROP_MIN_PCT}% under the usual price.`,
-      `Raised first, then cut: the median of ${d.runUpFrom} to ${d.baselineTo} is at least ${RAISE_MIN_PCT}% above the median of ${d.baselineFrom} to ${d.earlierTo}, the sale price is at least ${VISIBLE_CUT_PCT}% below the run-up price, and it is not a real drop. This needs ${MIN_RUNUP_READINGS} readings in the run-up and ${MIN_EARLIER_READINGS} earlier ones.`,
+      `Went up before the sale, then down: the median of ${d.runUpFrom} to ${d.baselineTo} is at least ${RAISE_MIN_PCT}% above the median of ${d.baselineFrom} to ${d.earlierTo}, the sale price is at least ${VISIBLE_CUT_PCT}% below the run-up price, and it is not a real drop. This needs ${MIN_RUNUP_READINGS} readings in the run-up and ${MIN_EARLIER_READINGS} earlier ones.`,
       `Figures appear once ${MIN_JUDGED} products can be judged. Seller list prices and discount stickers are never used.`,
     ],
     limits: 'We record one price per product per day, so a coupon applied at checkout or a price that changed and changed back within a day does not show here. The earlier days may include other sales, which is why we show the usual price next to every number.',
@@ -141,10 +140,9 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     breadcrumbBlog: 'Blog',
     home: 'Home',
     promo: { title: 'AliExpress 12.12: which discounts were real', body: 'Each product against its own recorded prices from before the sale.' },
-    datasetName: 'AliExpress 12.12: sale prices against prices recorded before the sale',
   },
   he: {
-    title: 'מבצע 12.12 באליאקספרס: הנחות מנופחות מול ירידות מחיר אמיתיות | שופלי',
+    title: 'מבצע 12.12 באליאקספרס: כמה הנחות היו ירידות מחיר אמיתיות | שופלי',
     name: 'דוח 12.12',
     description: (r) =>
       r.status === 'waiting'
@@ -167,7 +165,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     stat: {
       judged: 'מוצרים שנבדקו',
       real: 'באמת זולים מהרגיל',
-      inflated: 'התייקרו קודם ואז הוזלו',
+      inflated: 'התייקרו לפני המבצע ואז ירדו',
       dearer: 'יקרים מהרגיל',
       flat: 'קרוב למחיר הרגיל',
     },
@@ -194,7 +192,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     picksNone: 'ברישום האחרון אף מוצר לא עובר את הרף. זה קורה: רוב מחירי המבצע הם המחיר הרגיל.',
     pickLine: (sale, usual, pct) => `${sale} בימי המבצע, ${pct}% מתחת למחיר הרגיל של ${usual}.`,
     pickDay: (day, perDay) => `המחיר נרשם ב-${day}. כ-${perDay} הזמנות ביום.`,
-    inflatedTitle: 'התייקרו קודם ואז הוזלו',
+    inflatedTitle: 'המחיר עלה לפני המבצע',
     inflatedSub: (raise, cut, drop) =>
       `המחיר בשבוע שלפני המבצע היה גבוה ב-${raise}% ומעלה ממחירו הקודם, מחיר המבצע נמוך ממנו ב-${cut}% ומעלה, ועדיין לא ${drop}% מתחת למחיר הרגיל. אלה דוגמאות ולא המלצות קנייה.`,
     inflatedLine: (usual, runUp, sale, day) => `בדרך כלל ${usual}. ${runUp} בשבוע שלפני המבצע. ${sale} ב-${day}.`,
@@ -205,7 +203,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
       'המחיר הרגיל: החציון של הרישומים שלפני המבצע.',
       `מחיר המבצע: הרישום האחרון מ-${d.saleFrom} עד ${d.saleTo}. הימים שביניהם לא נכללים, כי המבצע נפתח בשעות שונות באזורים שונים.`,
       `באמת זול: מחיר המבצע נמוך ב-${REAL_DROP_MIN_PCT}% ומעלה מהמחיר הרגיל.`,
-      `התייקר קודם ואז הוזל: החציון מ-${d.runUpFrom} עד ${d.baselineTo} גבוה ב-${RAISE_MIN_PCT}% ומעלה מהחציון מ-${d.baselineFrom} עד ${d.earlierTo}, מחיר המבצע נמוך ב-${VISIBLE_CUT_PCT}% ומעלה ממחיר השבוע שלפני המבצע, והוא לא ירידה אמיתית. לשם כך צריך ${MIN_RUNUP_READINGS} רישומים בשבוע שלפני המבצע ו-${MIN_EARLIER_READINGS} רישומים קודמים.`,
+      `התייקר לפני המבצע ואז ירד: החציון מ-${d.runUpFrom} עד ${d.baselineTo} גבוה ב-${RAISE_MIN_PCT}% ומעלה מהחציון מ-${d.baselineFrom} עד ${d.earlierTo}, מחיר המבצע נמוך ב-${VISIBLE_CUT_PCT}% ומעלה ממחיר השבוע שלפני המבצע, והוא לא ירידה אמיתית. לשם כך צריך ${MIN_RUNUP_READINGS} רישומים בשבוע שלפני המבצע ו-${MIN_EARLIER_READINGS} רישומים קודמים.`,
       `מספרים מופיעים כשאפשר לשפוט ${MIN_JUDGED} מוצרים. מחירי מחירון של מוכרים ומדבקות הנחה לא משמשים אותנו אף פעם.`,
     ],
     limits: 'אנחנו רושמים מחיר אחד ביום לכל מוצר, ולכן קופון שמוחל בקופה, או מחיר שהשתנה וחזר באותו יום, לא מופיעים כאן. הימים המוקדמים עשויים לכלול מבצעים אחרים, ולכן ליד כל מספר מופיע המחיר הרגיל.',
@@ -213,10 +211,9 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     breadcrumbBlog: 'בלוג',
     home: 'דף הבית',
     promo: { title: 'מבצע 12.12 באליאקספרס: אילו הנחות היו אמיתיות', body: 'כל מוצר מול המחירים שרשמנו לו לפני המבצע.' },
-    datasetName: 'מבצע 12.12 באליאקספרס: מחירי מבצע מול מחירים שנרשמו לפני המבצע',
   },
   fr: {
-    title: 'AliExpress 12.12 : fausses réductions ou vraies baisses de prix | Shopli',
+    title: 'AliExpress 12.12 : combien de réductions étaient de vraies baisses de prix | Shopli',
     name: 'Le rapport 12.12',
     description: (r) =>
       r.status === 'waiting'
@@ -239,7 +236,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     stat: {
       judged: 'produits comparés',
       real: 'vraiment moins chers que d’habitude',
-      inflated: 'augmentés puis baissés',
+      inflated: 'en hausse avant les soldes, puis en baisse',
       dearer: 'plus chers que d’habitude',
       flat: 'proches du prix habituel',
     },
@@ -266,7 +263,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     picksNone: 'Aucun produit ne passe le seuil dans le dernier relevé. C’est fréquent : la plupart des prix de soldes sont le prix habituel.',
     pickLine: (sale, usual, pct) => `${sale} les jours de soldes, ${pct} % sous son prix habituel de ${usual}.`,
     pickDay: (day, perDay) => `Prix relevé le ${day}. Environ ${perDay} commandes par jour.`,
-    inflatedTitle: 'Augmentés puis baissés',
+    inflatedTitle: 'Le prix a augmenté avant les soldes',
     inflatedSub: (raise, cut, drop) =>
       `Le prix de la semaine précédant les soldes était au moins ${raise} % au-dessus de son prix antérieur, le prix des soldes est au moins ${cut} % en dessous, sans être ${drop} % sous le prix habituel. Ce sont des exemples, pas des conseils d’achat.`,
     inflatedLine: (usual, runUp, sale, day) => `Habituellement ${usual}. ${runUp} la semaine avant les soldes. ${sale} le ${day}.`,
@@ -277,7 +274,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
       'Prix habituel : la médiane des relevés d’avant les soldes.',
       `Prix des soldes : le dernier relevé du ${d.saleFrom} au ${d.saleTo}. Les jours intermédiaires sont écartés, car les soldes s’ouvrent à des heures différentes selon les régions.`,
       `Vraiment moins cher : le prix des soldes est au moins ${REAL_DROP_MIN_PCT} % sous le prix habituel.`,
-      `Augmenté puis baissé : la médiane du ${d.runUpFrom} au ${d.baselineTo} dépasse d’au moins ${RAISE_MIN_PCT} % celle du ${d.baselineFrom} au ${d.earlierTo}, le prix des soldes est au moins ${VISIBLE_CUT_PCT} % sous ce prix de la veille des soldes, et ce n’est pas une vraie baisse. Il faut ${MIN_RUNUP_READINGS} relevés dans la semaine précédente et ${MIN_EARLIER_READINGS} relevés antérieurs.`,
+      `En hausse avant les soldes, puis en baisse : la médiane du ${d.runUpFrom} au ${d.baselineTo} dépasse d’au moins ${RAISE_MIN_PCT} % celle du ${d.baselineFrom} au ${d.earlierTo}, le prix des soldes est au moins ${VISIBLE_CUT_PCT} % sous ce prix de la veille des soldes, et ce n’est pas une vraie baisse. Il faut ${MIN_RUNUP_READINGS} relevés dans la semaine précédente et ${MIN_EARLIER_READINGS} relevés antérieurs.`,
       `Les chiffres apparaissent quand ${MIN_JUDGED} produits peuvent être jugés. Les prix catalogue des vendeurs et les pastilles de réduction ne servent jamais.`,
     ],
     limits: 'Nous relevons un prix par produit et par jour : un coupon appliqué à la caisse, ou un prix modifié puis rétabli dans la même journée, n’apparaît pas ici. Les jours antérieurs peuvent inclure d’autres soldes, c’est pourquoi le prix habituel figure à côté de chaque chiffre.',
@@ -285,10 +282,9 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     breadcrumbBlog: 'Blog',
     home: 'Accueil',
     promo: { title: 'AliExpress 12.12 : quelles réductions étaient réelles', body: 'Chaque produit face aux prix relevés avant les soldes.' },
-    datasetName: 'AliExpress 12.12 : prix des soldes face aux prix relevés avant les soldes',
   },
   de: {
-    title: 'AliExpress 12.12: Scheinrabatte oder echte Preissenkungen | Shopli',
+    title: 'AliExpress 12.12: Wie viele Rabatte echte Preissenkungen waren | Shopli',
     name: 'Der 12.12-Bericht',
     description: (r) =>
       r.status === 'waiting'
@@ -311,7 +307,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     stat: {
       judged: 'Produkte verglichen',
       real: 'wirklich günstiger als üblich',
-      inflated: 'erst erhöht, dann gesenkt',
+      inflated: 'vor dem Sale gestiegen, dann gefallen',
       dearer: 'teurer als üblich',
       flat: 'etwa zum üblichen Preis',
     },
@@ -338,7 +334,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     picksNone: 'In der letzten Erfassung erreicht kein Produkt die Schwelle. Das kommt vor: Die meisten Sale-Preise sind der übliche Preis.',
     pickLine: (sale, usual, pct) => `${sale} an Sale-Tagen, ${pct} % unter dem üblichen Preis von ${usual}.`,
     pickDay: (day, perDay) => `Preis erfasst am ${day}. Etwa ${perDay} Bestellungen pro Tag.`,
-    inflatedTitle: 'Erst erhöht, dann gesenkt',
+    inflatedTitle: 'Der Preis stieg vor dem Sale',
     inflatedSub: (raise, cut, drop) =>
       `Der Preis in der Woche vor dem Sale lag mindestens ${raise} % über dem früheren Preis, der Sale-Preis liegt mindestens ${cut} % darunter, aber nicht ${drop} % unter dem üblichen Preis. Das sind Beispiele, keine Kaufempfehlungen.`,
     inflatedLine: (usual, runUp, sale, day) => `Üblich ${usual}. ${runUp} in der Woche vor dem Sale. ${sale} am ${day}.`,
@@ -349,7 +345,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
       'Üblicher Preis: der Median der Messwerte vor dem Sale.',
       `Sale-Preis: der letzte Messwert vom ${d.saleFrom} bis ${d.saleTo}. Die Tage dazwischen bleiben außen vor, weil der Sale in den Regionen zu unterschiedlichen Zeiten startet.`,
       `Wirklich günstiger: Der Sale-Preis liegt mindestens ${REAL_DROP_MIN_PCT} % unter dem üblichen Preis.`,
-      `Erst erhöht, dann gesenkt: Der Median vom ${d.runUpFrom} bis ${d.baselineTo} liegt mindestens ${RAISE_MIN_PCT} % über dem Median vom ${d.baselineFrom} bis ${d.earlierTo}, der Sale-Preis liegt mindestens ${VISIBLE_CUT_PCT} % unter diesem Preis der Woche davor, und es ist keine echte Senkung. Dafür braucht es ${MIN_RUNUP_READINGS} Messwerte in der Woche davor und ${MIN_EARLIER_READINGS} frühere.`,
+      `Vor dem Sale gestiegen, dann gefallen: Der Median vom ${d.runUpFrom} bis ${d.baselineTo} liegt mindestens ${RAISE_MIN_PCT} % über dem Median vom ${d.baselineFrom} bis ${d.earlierTo}, der Sale-Preis liegt mindestens ${VISIBLE_CUT_PCT} % unter diesem Preis der Woche davor, und es ist keine echte Senkung. Dafür braucht es ${MIN_RUNUP_READINGS} Messwerte in der Woche davor und ${MIN_EARLIER_READINGS} frühere.`,
       `Zahlen erscheinen, sobald ${MIN_JUDGED} Produkte beurteilt werden können. Listenpreise von Verkäufern und Rabattsticker verwenden wir nie.`,
     ],
     limits: 'Wir erfassen einen Preis pro Produkt und Tag. Ein Gutschein an der Kasse oder ein Preis, der sich am selben Tag änderte und zurückkam, taucht hier nicht auf. Die früheren Tage können andere Sales enthalten, deshalb steht neben jeder Zahl der übliche Preis.',
@@ -357,10 +353,9 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     breadcrumbBlog: 'Blog',
     home: 'Startseite',
     promo: { title: 'AliExpress 12.12: Welche Rabatte waren echt', body: 'Jedes Produkt gegen die Preise, die wir vor dem Sale erfasst haben.' },
-    datasetName: 'AliExpress 12.12: Sale-Preise gegen die vor dem Sale erfassten Preise',
   },
   es: {
-    title: 'AliExpress 12.12: descuentos falsos o bajadas de precio reales | Shopli',
+    title: 'AliExpress 12.12: cuántos descuentos fueron bajadas de precio reales | Shopli',
     name: 'El informe 12.12',
     description: (r) =>
       r.status === 'waiting'
@@ -383,7 +378,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     stat: {
       judged: 'productos comparados',
       real: 'realmente más baratos que lo normal',
-      inflated: 'subidos antes y rebajados después',
+      inflated: 'subieron antes de las ofertas y luego bajaron',
       dearer: 'más caros que lo normal',
       flat: 'cerca del precio habitual',
     },
@@ -410,7 +405,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     picksNone: 'Ningún producto supera el listón en el último registro. Pasa: la mayoría de los precios de oferta son el precio habitual.',
     pickLine: (sale, usual, pct) => `${sale} en los días de oferta, un ${pct} % por debajo de su precio habitual de ${usual}.`,
     pickDay: (day, perDay) => `Precio registrado el ${day}. Unos ${perDay} pedidos al día.`,
-    inflatedTitle: 'Subidos antes y rebajados después',
+    inflatedTitle: 'El precio subió antes de las ofertas',
     inflatedSub: (raise, cut, drop) =>
       `El precio de la semana anterior a las ofertas estaba al menos un ${raise} % por encima de su precio anterior, el precio de oferta queda al menos un ${cut} % por debajo, sin llegar a un ${drop} % bajo el precio habitual. Son ejemplos, no recomendaciones de compra.`,
     inflatedLine: (usual, runUp, sale, day) => `Habitual ${usual}. ${runUp} la semana antes de las ofertas. ${sale} el ${day}.`,
@@ -421,7 +416,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
       'Precio habitual: la mediana de las lecturas previas a las ofertas.',
       `Precio de oferta: la última lectura del ${d.saleFrom} al ${d.saleTo}. Los días intermedios se dejan fuera porque las ofertas abren a horas distintas según la región.`,
       `Realmente más barato: el precio de oferta está al menos un ${REAL_DROP_MIN_PCT} % por debajo del precio habitual.`,
-      `Subido antes y rebajado después: la mediana del ${d.runUpFrom} al ${d.baselineTo} supera en al menos un ${RAISE_MIN_PCT} % la mediana del ${d.baselineFrom} al ${d.earlierTo}, el precio de oferta está al menos un ${VISIBLE_CUT_PCT} % por debajo de ese precio de la semana previa, y no es una bajada real. Hacen falta ${MIN_RUNUP_READINGS} lecturas en la semana previa y ${MIN_EARLIER_READINGS} anteriores.`,
+      `Subió antes de las ofertas y luego bajó: la mediana del ${d.runUpFrom} al ${d.baselineTo} supera en al menos un ${RAISE_MIN_PCT} % la mediana del ${d.baselineFrom} al ${d.earlierTo}, el precio de oferta está al menos un ${VISIBLE_CUT_PCT} % por debajo de ese precio de la semana previa, y no es una bajada real. Hacen falta ${MIN_RUNUP_READINGS} lecturas en la semana previa y ${MIN_EARLIER_READINGS} anteriores.`,
       `Las cifras aparecen cuando se pueden juzgar ${MIN_JUDGED} productos. Los precios de lista de los vendedores y las etiquetas de descuento no se usan nunca.`,
     ],
     limits: 'Registramos un precio por producto y día, así que un cupón aplicado al pagar, o un precio que cambió y volvió en el mismo día, no aparece aquí. Los días anteriores pueden incluir otras ofertas, por eso mostramos el precio habitual junto a cada cifra.',
@@ -429,10 +424,9 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     breadcrumbBlog: 'Blog',
     home: 'Inicio',
     promo: { title: 'AliExpress 12.12: qué descuentos eran reales', body: 'Cada producto frente a los precios que registramos antes de las ofertas.' },
-    datasetName: 'AliExpress 12.12: precios de oferta frente a los precios registrados antes de las ofertas',
   },
   it: {
-    title: 'AliExpress 12.12: sconti finti o veri cali di prezzo | Shopli',
+    title: 'AliExpress 12.12: quanti sconti erano veri cali di prezzo | Shopli',
     name: 'Il rapporto 12.12',
     description: (r) =>
       r.status === 'waiting'
@@ -455,7 +449,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     stat: {
       judged: 'prodotti confrontati',
       real: 'davvero più economici del solito',
-      inflated: 'alzati prima, poi ribassati',
+      inflated: 'saliti prima dei saldi, poi scesi',
       dearer: 'più cari del solito',
       flat: 'vicini al prezzo abituale',
     },
@@ -482,7 +476,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     picksNone: 'Nell’ultima rilevazione nessun prodotto supera la soglia. Succede: la maggior parte dei prezzi dei saldi è il prezzo abituale.',
     pickLine: (sale, usual, pct) => `${sale} nei giorni dei saldi, ${pct}% sotto il prezzo abituale di ${usual}.`,
     pickDay: (day, perDay) => `Prezzo registrato il ${day}. Circa ${perDay} ordini al giorno.`,
-    inflatedTitle: 'Alzati prima, poi ribassati',
+    inflatedTitle: 'Il prezzo è salito prima dei saldi',
     inflatedSub: (raise, cut, drop) =>
       `Il prezzo della settimana prima dei saldi era almeno ${raise}% sopra quello precedente, il prezzo dei saldi è almeno ${cut}% sotto, senza arrivare a ${drop}% sotto il prezzo abituale. Sono esempi, non consigli d’acquisto.`,
     inflatedLine: (usual, runUp, sale, day) => `Di solito ${usual}. ${runUp} la settimana prima dei saldi. ${sale} il ${day}.`,
@@ -493,7 +487,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
       'Prezzo abituale: la mediana delle rilevazioni prima dei saldi.',
       `Prezzo dei saldi: l’ultima rilevazione dal ${d.saleFrom} al ${d.saleTo}. I giorni intermedi sono esclusi perché i saldi aprono a orari diversi nelle varie regioni.`,
       `Davvero più economico: il prezzo dei saldi è almeno ${REAL_DROP_MIN_PCT}% sotto il prezzo abituale.`,
-      `Alzato prima, poi ribassato: la mediana dal ${d.runUpFrom} al ${d.baselineTo} supera di almeno ${RAISE_MIN_PCT}% quella dal ${d.baselineFrom} al ${d.earlierTo}, il prezzo dei saldi è almeno ${VISIBLE_CUT_PCT}% sotto quel prezzo della settimana precedente, e non è un vero calo. Servono ${MIN_RUNUP_READINGS} rilevazioni nella settimana precedente e ${MIN_EARLIER_READINGS} precedenti.`,
+      `Salito prima dei saldi, poi sceso: la mediana dal ${d.runUpFrom} al ${d.baselineTo} supera di almeno ${RAISE_MIN_PCT}% quella dal ${d.baselineFrom} al ${d.earlierTo}, il prezzo dei saldi è almeno ${VISIBLE_CUT_PCT}% sotto quel prezzo della settimana precedente, e non è un vero calo. Servono ${MIN_RUNUP_READINGS} rilevazioni nella settimana precedente e ${MIN_EARLIER_READINGS} precedenti.`,
       `Le cifre compaiono quando si possono giudicare ${MIN_JUDGED} prodotti. I prezzi di listino dei venditori e le etichette di sconto non vengono mai usati.`,
     ],
     limits: 'Registriamo un prezzo per prodotto al giorno: un coupon applicato alla cassa, o un prezzo cambiato e tornato indietro nello stesso giorno, qui non compare. I giorni precedenti possono includere altri saldi, ed è per questo che accanto a ogni cifra c’è il prezzo abituale.',
@@ -501,10 +495,9 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     breadcrumbBlog: 'Blog',
     home: 'Home',
     promo: { title: 'AliExpress 12.12: quali sconti erano veri', body: 'Ogni prodotto rispetto ai prezzi registrati prima dei saldi.' },
-    datasetName: 'AliExpress 12.12: prezzi dei saldi rispetto ai prezzi registrati prima dei saldi',
   },
   ru: {
-    title: 'AliExpress 12.12: мнимые скидки и настоящее снижение цен | Shopli',
+    title: 'AliExpress 12.12: сколько скидок оказались настоящим снижением цены | Shopli',
     name: 'Отчёт о 12.12',
     description: (r) =>
       r.status === 'waiting'
@@ -527,7 +520,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     stat: {
       judged: 'товаров сравнено',
       real: 'действительно дешевле обычного',
-      inflated: 'сначала подорожали, потом подешевели',
+      inflated: 'подорожали перед распродажей, потом подешевели',
       dearer: 'дороже обычного',
       flat: 'около обычной цены',
     },
@@ -554,7 +547,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     picksNone: 'В последней записи ни один товар не проходит порог. Так бывает: большинство цен распродажи равны обычным.',
     pickLine: (sale, usual, pct) => `${sale} в дни распродажи, на ${pct}% ниже обычной цены ${usual}.`,
     pickDay: (day, perDay) => `Цена записана ${day}. Около ${perDay} заказов в день.`,
-    inflatedTitle: 'Сначала подорожали, потом подешевели',
+    inflatedTitle: 'Цена выросла перед распродажей',
     inflatedSub: (raise, cut, drop) =>
       `Цена за неделю до распродажи была не менее чем на ${raise}% выше прежней, цена распродажи не менее чем на ${cut}% ниже неё, но не на ${drop}% ниже обычной цены. Это примеры, а не рекомендации к покупке.`,
     inflatedLine: (usual, runUp, sale, day) => `Обычно ${usual}. ${runUp} за неделю до распродажи. ${sale} ${day}.`,
@@ -565,7 +558,7 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
       'Обычная цена: медиана записей до распродажи.',
       `Цена распродажи: последняя запись с ${d.saleFrom} по ${d.saleTo}. Дни между ними не учитываются, потому что распродажа открывается в разное время в разных регионах.`,
       `Действительно дешевле: цена распродажи не менее чем на ${REAL_DROP_MIN_PCT}% ниже обычной.`,
-      `Сначала подорожал, потом подешевел: медиана с ${d.runUpFrom} по ${d.baselineTo} не менее чем на ${RAISE_MIN_PCT}% выше медианы с ${d.baselineFrom} по ${d.earlierTo}, цена распродажи не менее чем на ${VISIBLE_CUT_PCT}% ниже цены недели до распродажи, и это не настоящее снижение. Нужно ${MIN_RUNUP_READINGS} записи за неделю до распродажи и ${MIN_EARLIER_READINGS} более ранних.`,
+      `Подорожал перед распродажей, потом подешевел: медиана с ${d.runUpFrom} по ${d.baselineTo} не менее чем на ${RAISE_MIN_PCT}% выше медианы с ${d.baselineFrom} по ${d.earlierTo}, цена распродажи не менее чем на ${VISIBLE_CUT_PCT}% ниже цены недели до распродажи, и это не настоящее снижение. Нужно ${MIN_RUNUP_READINGS} записи за неделю до распродажи и ${MIN_EARLIER_READINGS} более ранних.`,
       `Цифры появляются, когда можно оценить ${MIN_JUDGED} товаров. Цены по прейскуранту продавцов и стикеры скидок мы не используем никогда.`,
     ],
     limits: 'Мы записываем одну цену на товар в день, поэтому купон, применённый при оплате, или цена, которая изменилась и вернулась в тот же день, здесь не видны. В более ранние дни могли идти другие распродажи, поэтому рядом с каждой цифрой мы показываем обычную цену.',
@@ -573,7 +566,6 @@ const COPY: Record<SaleReportLang, SaleReportCopy> = {
     breadcrumbBlog: 'Блог',
     home: 'Главная',
     promo: { title: 'AliExpress 12.12: какие скидки были настоящими', body: 'Каждый товар сравнивается с ценами, записанными до распродажи.' },
-    datasetName: 'AliExpress 12.12: цены распродажи и цены, записанные до неё',
   },
 };
 
@@ -640,7 +632,7 @@ export function saleReportJsonLd(args: { report: SaleReport | null; copy: SaleRe
     out.push({
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: copy.datasetName,
+      name: title,
       description,
       url,
       creator: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
@@ -651,7 +643,7 @@ export function saleReportJsonLd(args: { report: SaleReport | null; copy: SaleRe
       variableMeasured: [
         { '@type': 'PropertyValue', name: 'Products judged', value: s.judged },
         { '@type': 'PropertyValue', name: 'Really cheaper than usual', value: s.real },
-        { '@type': 'PropertyValue', name: 'Raised first, then cut', value: s.inflated },
+        { '@type': 'PropertyValue', name: 'Went up before the sale, then down', value: s.inflated },
         { '@type': 'PropertyValue', name: 'Dearer than usual', value: s.dearer },
         { '@type': 'PropertyValue', name: 'About the usual price', value: s.flat },
       ],

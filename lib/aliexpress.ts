@@ -4,7 +4,7 @@ import { waitUntil } from '@vercel/functions';
 import { answeredWithout, cacheKey, missKey, readApiCache, writeApiCache, writeApiMiss } from './api-cache';
 import { getHebrewTitles } from './hebrew-titles';
 import { cleanTitle } from './titles';
-import { isCheckedCode } from './coupons';
+import { isLivePromo, type PromoCode } from './promo-code';
 import { joinLookups, OFFERS_PER_CALL } from './join-lookups';
 import { keepLinkable, keepLinkableWithin } from './linkable';
 import { backoffMs, countCall, currentSweep, isLimitError, refusedForNow, STOPPED, sweepMayCall } from './ali-limiter';
@@ -309,35 +309,21 @@ export async function withPromotionLinks<T extends { id: string; affiliateLink: 
   });
 }
 
-export interface PromoCode {
-  code: string;
-  /** AliExpress' own wording, e.g. "On order over USD 5.0 , get USD 5.00 off". */
-  value: string;
-  minSpend: number | null;
-  /** "YYYY-MM-DD HH:mm:ss" as the API sends it (seller-side clock, zone unstated). */
-  endsAt: string;
-}
+export type { PromoCode };
 
 /**
  * The seller code the affiliate API attaches to a few listings (1 of 47 on a
- * 2026-11-29 search). Dropped once its end date has passed, a day early, since
- * the API does not say which timezone the date is in.
+ * 2026-11-29 search), until it ends. It does not say where the code works, so
+ * every surface shows it with promoCaveat.
  */
 export function parsePromoCode(info: any, now = new Date()): PromoCode | null {
   const code = String(info?.promo_code || '').trim();
   const endsAt = String(info?.code_availabletime_end || '').trim();
   if (!code || !endsAt) return null;
-  const end = Date.parse(endsAt.replace(' ', 'T') + 'Z');
-  if (!Number.isFinite(end) || end - 86400000 < now.getTime()) return null;
+  if (!isLivePromo(endsAt, now)) return null;
   if (info.code_quantity != null && Number(info.code_quantity) <= 0) return null;
   const min = parseFloat(info.code_mini_spend);
   return { code, value: String(info.code_value || '').trim(), minSpend: Number.isFinite(min) ? min : null, endsAt };
-}
-
-/** The listing's code, only when checkout in the shopper's country accepted it (lib/coupons.ts). */
-export function checkedPromo(info: any, country: string, now = new Date()): PromoCode | null {
-  const promo = parsePromoCode(info, now);
-  return promo && isCheckedCode(promo.code, country, now) ? promo : null;
 }
 
 export interface SearchProduct {
@@ -453,7 +439,7 @@ async function mapApiProducts(products: any[], region: string, cfg: { language: 
     discount: p.discount && !p.discount.startsWith('0') ? p.discount : '',
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
-    promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
+    promoCode: parsePromoCode(p.promo_code_info),
     };
   });
   const tracked = publish(await withPromotionLinks(mapped as SearchProduct[]), region);
@@ -607,7 +593,7 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
     discount: p.discount && !String(p.discount).startsWith('0') ? String(p.discount) : '',
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
-    promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
+    promoCode: parsePromoCode(p.promo_code_info),
   };
 }
 

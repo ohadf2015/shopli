@@ -1,5 +1,4 @@
 import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE } from './landed-cost';
-import { MAX_LOW_SHARE, MIN_WRITTEN } from './trend-pick';
 import { MIN_ORDERS, MIN_RATE } from './desk-robots';
 import type { WinterGearKind } from './winter-gear';
 
@@ -8,8 +7,7 @@ export const WINTER_GEAR_SOURCES_CHECKED = '2026-12-09';
 
 /**
  * What the research paragraphs rest on. A source with a product id is the
- * buyer reviews of that listing, read on AliExpress; the page links to the
- * listing on Shopli, where the same reviews are shown.
+ * buyer reviews of that listing, read by hand on AliExpress on the day above.
  */
 export const WINTER_GEAR_SOURCES = {
   vestReviews: { name: { en: 'Buyer reviews of a best selling heated vest', he: 'ביקורות קונים על אפוד מחומם נמכר במיוחד' }, productId: '3256807371542195' },
@@ -66,8 +64,8 @@ export interface WinterGearCopy {
   };
 }
 
-const howEn = `every listing here has at least ${MIN_ORDERS} orders and ${MIN_RATE}% positive feedback. Our pick is the best rated of those with at least ${MIN_WRITTEN} written reviews and no more than ${Math.round(MAX_LOW_SHARE * 100)}% one and two star ratings, priced no higher than twice the middle price.`;
-const howHe = `כל מוצר כאן עם ${MIN_ORDERS} הזמנות לפחות ו-${MIN_RATE}% משוב חיובי. הבחירה שלנו היא המדורג ביותר מביניהם, עם ${MIN_WRITTEN} ביקורות כתובות לפחות, לא יותר מ-${Math.round(MAX_LOW_SHARE * 100)}% דירוגים של כוכב או שניים, ובמחיר של עד פי שניים מהמחיר האמצעי.`;
+const howEn = `every listing here has at least ${MIN_ORDERS} orders and ${MIN_RATE}% positive feedback. Our pick is the best rated of them, giving more weight to listings with many orders, and priced no higher than twice the middle price.`;
+const howHe = `כל מוצר כאן עם ${MIN_ORDERS} הזמנות לפחות ו-${MIN_RATE}% משוב חיובי. הבחירה שלנו היא המדורג הגבוה מביניהם, עם משקל גדול יותר למוצרים עם הרבה הזמנות, ובמחיר של עד פי שניים מהמחיר האמצעי.`;
 
 const EN: WinterGearCopy = {
   crumb: 'Winter gear',

@@ -60,6 +60,8 @@ const config = {
       { source: '/:region/blog/pet-care-essentials-budget', destination: '/:region/blog/pet-accessories-roundup', permanent: true },
       // Agents type the bare address; the root itself defaults to /eu.
       { source: '/:page(about|contact|privacy|terms)', destination: '/eu/:page', permanent: true },
+      { source: '/il/coupons.md', destination: '/il/aliexpress-deals.md', permanent: false },
+      { source: '/il/coupons', destination: '/il/aliexpress-deals', permanent: false },
       // Ended listings that AI answers still link to: a live search for the same kind of product.
       ...endedProductRedirects(),
     ];
@@ -98,7 +100,6 @@ const config = {
       },
       // Markdown mirror of the Israel weekly deals page.
       { source: '/il/aliexpress-deals.md', destination: '/api/il-deals-markdown' },
-      { source: '/il/coupons.md', destination: '/api/coupons-markdown' },
       { source: '/:region/product/:id(\\d+).md', destination: '/api/products/markdown?region=:region&id=:id' },
       {
         source: '/:region/product/:id(\\d+)',

@@ -31,6 +31,7 @@ function answer(url: string) {
     commission_rate: '9.0%',
     hot_product_commission_rate: '12%',
     product_detail_url: `https://www.aliexpress.com/item/${id}.html`,
+    promo_code_info: { promo_code: 'SELLER5', code_value: 'On order over EUR 15.0 , get EUR 5.00 off', code_mini_spend: '15.0', code_quantity: '100', code_availabletime_end: '2099-12-26 22:59:59' },
     promotion_link: `https://s.click.aliexpress.com/s/${id}`,
   }));
   return { [`${method.replace(/\./g, '_')}_response`]: { resp_result: { resp_code: 200, result: { products: { product } } } } };
@@ -132,6 +133,11 @@ test('/deals and a product page ship no commission and no tracked AliExpress lin
   const productPage = shipped(ProductPage, await product.props);
   assert.match(productPage, new RegExp(`/api/go\\?id=${ID}`), 'the buy button still leads to AliExpress');
   assert.doesNotMatch(productPage, SECRET);
+  assert.match(productPage, /97(\.0)?%/, 'the official feedback percentage stays');
+  assert.match(productPage, /5,?000|5K/i, 'the official order count stays');
+  assert.doesNotMatch(productPage, /"@type":\s*"(Review|AggregateRating)"|aggregateRating|What buyers say|\b0 reviews/i);
+  assert.match(productPage, /SELLER5/);
+  assert.ok(productPage.includes('It may not apply to every order or country.'));
 });
 
 test('a listing stored by an older version is cleaned when it is read back', () => {

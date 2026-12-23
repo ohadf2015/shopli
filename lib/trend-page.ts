@@ -167,7 +167,7 @@ export function gateProblems(body: TrendPageBody, lang: string, others: Array<{ 
   const out: string[] = [];
   const ls = body.listings;
   if (ls.length < MIN_LISTINGS) out.push(`listings: ${ls.length} of ${MIN_LISTINGS}`);
-  if (!body.topPickId || !ls.some((l) => l.id === body.topPickId)) out.push('top-pick: no listing with enough written reviews and few low ratings');
+  if (!body.topPickId || !ls.some((l) => l.id === body.topPickId)) out.push('top-pick: no well rated listing with enough orders');
   const measured = ls.filter((l) => l.perDay != null && l.trackedDays >= MIN_TRACKED_DAYS);
   if (!measured.length && !fastLane(body)) out.push(`tracked: no listing with ${MIN_TRACKED_DAYS} days of our own readings`);
   const perDay = measured.reduce((n, l) => n + (l.perDay || 0), 0);
