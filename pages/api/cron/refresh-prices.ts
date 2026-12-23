@@ -6,6 +6,7 @@ import { authorized } from '../../../lib/admin-auth';
 import { batchByRegion, markNotSold, pricesDue, savePrices } from '../../../lib/price-refresh';
 import { pruneSwept, recordSwept } from '../../../lib/swept-prices';
 import { cronRoute } from '../../../lib/cron-lease';
+import { ensureWantedTable, pruneWanted } from '../../../lib/wanted-prices';
 
 const DEADLINE_MS = 240_000;
 const PER_RUN = 20_000;
@@ -28,6 +29,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   const started = Date.now();
   const dry = req.query.dry === '1';
+  await ensureWantedTable(sql);
   const due = await pricesDue(sql, Math.min(PER_RUN, Math.max(1, Number(req.query.limit) || PER_RUN)), before?.toISOString() ?? null);
   const batches = batchByRegion(due, OFFERS_PER_CALL);
 
@@ -40,7 +42,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       return recorded;
     })
   );
-  if (!dry) await pruneSwept(sql);
+  if (!dry) await Promise.all([pruneSwept(sql), pruneWanted(sql)]);
   const summary = { dry, due: due.length, batches: batches.length, ...run, ms: Date.now() - started };
   console.warn('refresh-prices', summary);
   res.setHeader('Cache-Control', 'no-store');

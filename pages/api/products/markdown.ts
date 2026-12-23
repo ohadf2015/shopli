@@ -3,14 +3,16 @@ import { agentRegion } from '../../../lib/agent';
 import { livePriceCheck } from '../../../lib/price-check-live';
 import { productMarkdown } from '../../../lib/product-markdown';
 import { getProductReviews } from '../../../lib/review-store';
+import { storedPage } from '../../../lib/stored-page';
 import { tagged } from '../../../lib/call-source';
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   const region = agentRegion(req.query.region);
   const id = String(req.query.id || '');
   const valid = /^\d{10,20}$/.test(id);
+  const stored = valid ? await storedPage(id, region) : null;
   const [result, reviews] = valid
-    ? await Promise.all([livePriceCheck(id, region, { watch: false }), getProductReviews(id, region, { timeoutMs: 2500 }).catch(() => null)])
+    ? await Promise.all([livePriceCheck(id, region, { watch: false, stored }), getProductReviews(id, region, { timeoutMs: 2500 }).catch(() => null)])
     : [null, null];
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex');
@@ -22,7 +24,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
   res.setHeader('Link', `<${result.product.url.split('?')[0]}>; rel="canonical"`);
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=21600');
-  res.status(200).send(productMarkdown(region, result.product, result.history, reviews));
+  res.status(200).send(productMarkdown(region, result.product, result.history, reviews, new Date(), stored?.pricedAt));
 }
 
 export default tagged('api', handler);

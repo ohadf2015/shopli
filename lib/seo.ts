@@ -364,6 +364,9 @@ export function faqJsonLd(faqs: Array<{ question: string; answer: string }>) {
   };
 }
 
+/** Thirty days from when the price was read. */
+export const priceValidUntil = (readAt: number) => new Date(readAt + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
 export function productJsonLd({
   title,
   description,
@@ -376,7 +379,7 @@ export function productJsonLd({
   availability = 'https://schema.org/InStock',
   sku,
   region,
-  priceValidUntil,
+  priceValidUntil: priceValidUntilDate,
 }: {
   title: string;
   description?: string;
@@ -394,9 +397,7 @@ export function productJsonLd({
   /** ISO date YYYY-MM-DD; defaults to +30 days for deal freshness */
   priceValidUntil?: string;
 }) {
-  const validUntil =
-    priceValidUntil ||
-    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const validUntil = priceValidUntilDate || priceValidUntil(Date.now());
 
   const shipCountry =
     region && REGIONS[region as RegionCode]

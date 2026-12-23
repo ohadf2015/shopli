@@ -33,10 +33,11 @@ import { galleryPhotos } from '../../../lib/img';
 import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
-import { isPriceFresh, pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
+import { pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
 import { BROAD_SETS } from '../../../lib/pdp-picks';
 import { withHebrewTitles } from '../../../lib/hebrew-titles';
 import { getProductCopy, saveProductCopy } from '../../../lib/product-copy';
+import { oldPriceDay, priceCheckedLine, storedPage } from '../../../lib/stored-page';
 import { buildPdpMetaDescription } from '../../../lib/pdp-meta';
 import { waitUntil } from '@vercel/functions';
 import { DEMO_PRODUCT_IDS, getDemoProductById } from '../../../lib/demo-products';
@@ -56,7 +57,7 @@ import {
   SpecRow,
   FaqItem,
 } from '../../../lib/pdp';
-import { breadcrumbJsonLd, productJsonLd, getProductOgImage, SITE_URL, productPageTitle } from '../../../lib/seo';
+import { breadcrumbJsonLd, priceValidUntil, productJsonLd, getProductOgImage, SITE_URL, productPageTitle } from '../../../lib/seo';
 import type { CollectionDef } from '../../../lib/collections';
 import { outHref, railBuyHref } from '../../../lib/out-link';
 import { recordView } from '../../../lib/recently-viewed';
@@ -90,6 +91,8 @@ interface ProductPageProps {
   sparkline: { solid: string[]; gaps: string[] };
   /** Day the shown price was read, when that was too long ago to call current. */
   priceDay: string | null;
+  /** When a stored price was read, in the page's language. Null for a price read during this render. */
+  checkedOn: string | null;
   /** What search engines are told: noindex for a thin page, a canonical id for a duplicate of a better one. */
   indexing: { noindex: boolean; canonicalId: string | null; hideFromGoogle: boolean };
 }
@@ -124,6 +127,7 @@ export default function ProductPage({
   verdict,
   drop,
   priceDay,
+  checkedOn,
   sparkline,
   indexing,
 }: InferGetServerSidePropsType<typeof getServerSideProps>) {
@@ -187,7 +191,6 @@ export default function ProductPage({
   const listPrice = product.originalPrice != null && product.originalPrice > product.price ? product.originalPrice : null;
   const dateFmt = (d: string) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const checkedOn = priceDay ? `${copy.lastChecked}${lang === 'he' ? '' : ' '}${dateFmt(priceDay)}` : null;
 
   const photos = galleryPhotos(product.imageUrl, product.images);
   const structuredData = [
@@ -197,11 +200,12 @@ export default function ProductPage({
     ]),
     productJsonLd({
       title: product.title,
-      description: buildPdpAbout(product, rtl),
+      description: priceDay ? undefined : buildPdpAbout(product, rtl),
       image: photos,
       url: pageUrl,
       seller: product.shopName,
-      price: product.price,
+      price: priceDay ? undefined : product.price,
+      priceValidUntil: product.pricedAt ? priceValidUntil(Date.parse(product.pricedAt)) : undefined,
       currency: product.currency || config.currency,
       availability: 'https://schema.org/InStock',
       sku: product.sku || product.id,
@@ -314,10 +318,13 @@ export default function ProductPage({
             <p className="mb-0.5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }} data-price-country={config.defaultShipTo}>
               {PRICE_FOR[region]}
             </p>
+            {checkedOn && (
+              <p className="mb-0.5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
+                {checkedOn}
+              </p>
+            )}
             <p className="mb-5 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {checkedOn ? (
-                checkedOn
-              ) : drop ? (
+              {priceDay ? null : drop ? (
                 <>
                   {copy.was} {config.currencySymbol}
                   {drop.wasPrice.toFixed(2)} · {dateFmt(drop.wasDay)} · {copy.verified} <span dir="ltr">−{drop.pct}%</span>
@@ -616,9 +623,9 @@ export default function ProductPage({
 }
 
 /**
- * The daily sweep's copy of a product, shaped like a live one. Used only when
- * the live by-id call comes back empty, so a flaky API call no longer turns a
- * product we featured yesterday into a dead end.
+ * The daily sweep's copy of a product, shaped like a live one. Used only for a
+ * product without a page copy whose live by-id call comes back empty, so a flaky
+ * API call does not turn a product we featured yesterday into a dead end.
  */
 async function storedProduct(id: string, region: string): Promise<SearchProduct | null> {
   const [row, copy] = await Promise.all([getFeedProduct(id, region), getProductCopy(id, region)]);
@@ -658,8 +665,9 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('
   }
 
   let live: SearchProduct | undefined;
-  // Dual-source: AliExpress → demo catalog. Both miss → hard 404 (not soft-404 props).
-  const product = await resolvePdpProduct(productId, region, config.currency, {
+  const stored = await storedPage(productId, region);
+  // Nobody saved it yet: AliExpress → demo catalog. Both miss → hard 404 (not soft-404 props).
+  const product = stored ?? await resolvePdpProduct(productId, region, config.currency, {
     getProductsByIds: async (ids, r) => {
       const found = await getProductsByIds(ids, r);
       live = found[0];
@@ -744,26 +752,19 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('
   // the fetch, so a rate-limited call pinned "Product not found" over a live
   // product for ten minutes.
   //
-  // The stale window is what keeps long-tail pages fast: a cold render costs
-  // ~3.2 s (two AliExpress calls, then the stored-copy fallback), and with a
-  // 1 h window almost every crawler and AI-bot visit to a product page landed
-  // cold. Inside the window the edge answers at once and re-renders in the
-  // background, so the following view gets fresh price data. 6 h, not a day:
-  // the page emits offers.price in its Product markup.
-  //
-  // A stored or demo copy, or a page whose rail could not be read, keeps a
+  // An old price, a demo copy or a page whose rail could not be read keeps a
   // short fresh period so the background re-render fills it in on the next view.
+  const priceDay = oldPriceDay(product.pricedAt);
   cacheIfNotEmpty(
     context.res,
     !!product,
-    product === live && rail
+    (product === live || (product === stored && !priceDay)) && rail
       ? PRICE_PAGE_CACHE
       : 'public, s-maxage=60, stale-while-revalidate=1800'
   );
 
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
   const drop = priceDropProof({ priceNow: product.price, history });
-  const priceDay = product.pricedAt && !isPriceFresh(product.pricedAt) ? product.pricedAt.slice(0, 10) : null;
 
   const readings = family?.self?.readings ?? family?.regions?.find((r) => r.region === region)?.readings ?? recordedReadings(history);
   const indexDecision = pageIndexDecision(
@@ -807,6 +808,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('
       verdict,
       drop: priceDay ? null : drop,
       priceDay,
+      checkedOn: priceCheckedLine(product.pricedAt, lang),
       indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, family?.regions, family?.asked) },
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },

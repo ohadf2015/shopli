@@ -6,6 +6,8 @@ import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks
 import { countsAsOffsiteClick, fromOurPage, recordOffsiteClick, requestSignals } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 import { tagged } from '../../lib/call-source';
+import { isValidRegion } from '../../lib/regions';
+import { markWanted } from '../../lib/wanted-prices';
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
@@ -55,6 +57,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     ]);
   }
 
+  if (asked && isValidRegion(String(req.query.region))) markWanted(String(req.query.region), asked, 'click');
   return redirectOut(res, id, target);
 }
 

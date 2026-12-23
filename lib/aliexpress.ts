@@ -739,7 +739,7 @@ export function checkOffers(ids: string[], region: string, country?: string): Pr
 export { OFFERS_PER_CALL };
 
 /**
- * Current offers for the price refresh: no promotion links, no stored answers read or written.
+ * Current offers for the price refresh: no promotion links asked for (one in the answer is kept), no stored answers read or written.
  * Null when AliExpress did not answer, so a refused call is never taken for ended listings.
  */
 export async function getOffers(ids: string[], region: string): Promise<SearchProduct[] | null> {
@@ -761,7 +761,7 @@ export async function getOffers(ids: string[], region: string): Promise<SearchPr
   const answer = data?.aliexpress_affiliate_productdetail_get_response?.resp_result;
   if (![200, 405].includes(Number(answer?.resp_code))) return null;
   const list = [answer.result?.products?.product ?? []].flat();
-  return list.map((p: any) => asAsked(toPublicProduct(mapRawProduct(p, cfg), region), askedAs)).filter((p: SearchProduct) => ids.includes(p.id));
+  return publish(list.map((p: any) => mapRawProduct(p, cfg)), region).map((p) => asAsked(p, askedAs)).filter((p: SearchProduct) => ids.includes(p.id));
 }
 
 export interface PromoProduct extends SearchProduct {

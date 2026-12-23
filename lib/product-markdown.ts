@@ -2,6 +2,7 @@ import { SITE_URL } from './seo';
 import type { AgentProduct } from './agent';
 import type { PricePoint } from './verdict';
 import type { ProductReviews } from './reviews';
+import { oldPriceDay } from './stored-page';
 
 /** The product page as Markdown, for assistants that read text rather than render HTML. */
 export function productMarkdown(
@@ -9,15 +10,19 @@ export function productMarkdown(
   p: AgentProduct,
   history: PricePoint[],
   reviews: ProductReviews | null = null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** When a stored price was read; without it the price was read just now. */
+  pricedAt?: string
 ): string {
   const money = (n: number | null | undefined) => (n == null ? 'n/a' : `${n.toFixed(2)} ${p.currency}`);
   const v = p.verdict;
   const lines = [
     `# ${p.title}`,
     '',
-    `- Checked: ${now.toISOString().slice(0, 10)}`,
-    `- Price today: ${money(p.price)}${p.sellerListPrice ? ` (seller's crossed-out price: ${money(p.sellerListPrice)})` : ''}`,
+    pricedAt
+      ? `- Price last checked on ${pricedAt.slice(0, 10)}${oldPriceDay(pricedAt, now.getTime()) ? ', so it may have changed since' : ''}`
+      : `- Checked: ${now.toISOString().slice(0, 10)}`,
+    `- ${pricedAt ? 'Price' : 'Price today'}: ${money(p.price)}${p.sellerListPrice ? ` (seller's crossed-out price: ${money(p.sellerListPrice)})` : ''}`,
   ];
   if (p.promoCode) lines.push(`- Promo code: \`${p.promoCode.code}\` (${p.promoCode.terms}, until ${p.promoCode.endsOn}). ${p.promoCode.note}`);
   if (v) {

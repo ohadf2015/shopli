@@ -1,10 +1,13 @@
 import type { SearchProduct } from './aliexpress';
 import { COPY_MAX_AGE_DAYS } from './product-copy';
+import { WANTED } from './wanted-prices';
 
 /** Re-read before PRICE_FRESH_MS (lib/recommend.ts) runs out, with room for a missed run and the page cache. */
 export const REPRICE_AFTER_HOURS = 24;
 /** A listing AliExpress left out of its answer is asked for again after this long. */
 export const RETRY_AFTER_HOURS = 12;
+/** A clicked product's price is read again once it is older than this. */
+export const CLICKED_AFTER_HOURS = 1;
 
 export interface DueProduct {
   id: string;
@@ -12,24 +15,28 @@ export interface DueProduct {
 }
 
 /**
- * Stored products whose price is getting old, oldest first. A product held in both tables counts by its newer price.
+ * Stored products whose price is getting old: clicked ones first, then the ones visitors opened, then crawlers', then
+ * the rest, oldest first. A product with a page copy counts by the copy, since the feed's price can come from a search.
  * With `before`, every product not asked about since that time, however recently its page was saved.
  */
 export async function pricesDue(sql: any, limit: number, before: string | null = null): Promise<DueProduct[]> {
   const rows: Array<{ product_id: string; region: string }> = await sql`
-    SELECT product_id, region FROM (
-      SELECT product_id, region, updated_at AS saved, priced_at AS priced, price_tried_at AS tried
-      FROM feed_products WHERE updated_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
-      UNION ALL
-      SELECT product_id, region, saved_at, priced_at, price_tried_at
+    SELECT p.product_id, p.region FROM (
+      SELECT product_id, region, GREATEST(saved_at, priced_at) AS read, priced_at AS priced, price_tried_at AS tried
       FROM product_copies WHERE saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
+      UNION ALL
+      SELECT product_id, region, GREATEST(updated_at, priced_at), priced_at, price_tried_at
+      FROM feed_products f WHERE updated_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
+        AND NOT EXISTS (
+          SELECT 1 FROM product_copies c WHERE c.product_id = f.product_id AND c.region = f.region
+            AND c.saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS}))
     ) p
-    GROUP BY product_id, region
-    HAVING CASE WHEN ${before}::timestamptz IS NULL
-      THEN GREATEST(max(saved), max(priced)) < now() - make_interval(hours => ${REPRICE_AFTER_HOURS})
-       AND (max(tried) IS NULL OR max(tried) < now() - make_interval(hours => ${RETRY_AFTER_HOURS}))
-      ELSE COALESCE(GREATEST(max(priced), max(tried)) < ${before}::timestamptz, true) END
-    ORDER BY GREATEST(max(saved), max(priced)), product_id, region
+    LEFT JOIN wanted_prices w ON w.product_id = p.product_id AND w.region = p.region AND w.wanted_at > p.read
+    WHERE CASE WHEN ${before}::timestamptz IS NULL
+      THEN p.read < now() - make_interval(hours => CASE WHEN w.rank = ${WANTED.click} THEN ${CLICKED_AFTER_HOURS}::int ELSE ${REPRICE_AFTER_HOURS}::int END)
+       AND (p.tried IS NULL OR p.tried < now() - make_interval(hours => ${RETRY_AFTER_HOURS}))
+      ELSE COALESCE(GREATEST(p.priced, p.tried) < ${before}::timestamptz, true) END
+    ORDER BY w.rank DESC NULLS LAST, p.read, p.product_id, p.region
     LIMIT ${limit}`;
   return rows.map((r) => ({ id: String(r.product_id), region: r.region }));
 }

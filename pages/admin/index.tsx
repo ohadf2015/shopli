@@ -14,12 +14,17 @@ const NoIndex = () => (
   </Head>
 );
 
-const LINKS = [
+const LINKS: Array<{ href: string; label: string; desc: string; icon?: string }> = [
   {
     href: '/admin/import',
     label: 'Bulk CSV Import',
     desc: 'Upload a CSV of collections to batch-add 5-10 feed products per row.',
     icon: '📥',
+  },
+  {
+    href: '/admin/aliexpress-calls',
+    label: 'AliExpress calls',
+    desc: 'Calls and refusals today and yesterday, and how old the saved prices are.',
   },
 ];
 
@@ -417,7 +422,7 @@ const AdminPage: NextPage = () => {
               className="block bg-white rounded-xl  border border-[#141414] p-5 hover:shadow-md hover:border-blue-300 transition-all"
             >
               <div className="flex items-start gap-4">
-                <span className="text-2xl mt-0.5">{link.icon}</span>
+                {link.icon && <span className="text-2xl mt-0.5">{link.icon}</span>}
                 <div>
                   <div className="text-base font-semibold mb-0.5" style={{ color: '#1e293b' }}>{link.label}</div>
                   <div className="text-sm" style={{ color: '#64748b' }}>{link.desc}</div>
