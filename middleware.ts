@@ -1,6 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 import { stripTrackingParams } from './lib/tracking-params';
 import { stripTrailingStars } from './lib/clean-path';
+import { consentTiming } from './lib/consent';
 
 const GROWTH_RADAR_KEY = 'grw_aad97f8781412c1b33eb0f82b15275cf';
 // Broad on purpose: Growth Radar keeps only known crawlers and agents.
@@ -9,6 +10,12 @@ const ASSISTANT = /chatgpt|openai|perplexity|copilot|gemini|claude|meta\.ai|grok
 const PRODUCT_PAGE = /^\/([a-z]{2})\/product\/(\d{10,20})$/;
 
 export function middleware(req: NextRequest, ev: NextFetchEvent) {
+  const res = route(req, ev);
+  res.headers.append('Server-Timing', consentTiming(req.headers.get('x-vercel-ip-country')));
+  return res;
+}
+
+function route(req: NextRequest, ev: NextFetchEvent): NextResponse {
   const unstarred = stripTrailingStars(req.nextUrl.pathname);
   if (unstarred) {
     const to = req.nextUrl.clone();

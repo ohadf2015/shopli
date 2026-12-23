@@ -11,3 +11,8 @@ declare namespace React {
     fetchpriority?: 'high' | 'low' | 'auto';
   }
 }
+
+/** Set before the trackers load for visitors who have not agreed to storage (lib/consent.ts). */
+interface Window {
+  __shopliNoStore?: boolean;
+}
