@@ -6,6 +6,10 @@ import { ttlMemo } from './memo';
 
 /** Same age limit as the swept catalogue: a listing that left AliExpress stops resolving about then. */
 export const COPY_MAX_AGE_DAYS = 14;
+/** A copy still being visited is read again in full after this long, well before it stops counting. */
+export const COPY_RENEW_DAYS = 7;
+/** A page waits this long for its copy, because the other way to build it is a call to AliExpress. */
+const PAGE_READ_MS = 2500;
 
 function db() {
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
@@ -60,24 +64,45 @@ export async function saveProductCopy(region: string, p: SearchProduct, sql: any
   );
 }
 
-export async function getProductCopy(productId: string, region: string, sql: any = db()): Promise<SearchProduct | null> {
+/** The saved copy and when its content was read. Null when there is none, or when it could not be read, which is logged. */
+export async function readCopy(productId: string, region: string, sql: any = db(), capMs = PAGE_READ_MS): Promise<{ product: SearchProduct; savedAt?: string } | null> {
   if (!sql) return null;
-  const p = await capped<SearchProduct | null>(
-    (async () => {
-      await ensureCopiesTable(sql);
-      const rows = await sql`
-        SELECT body, GREATEST(saved_at, priced_at) AS priced_at FROM product_copies
-        WHERE product_id = ${productId} AND region = ${region}
-          AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
-        LIMIT 1`;
-      const r = rows[0];
-      return r ? { ...r.body, ...(r.priced_at ? { pricedAt: new Date(r.priced_at).toISOString() } : {}) } : null;
-    })(),
-    null,
-  );
-  if (!p) return null;
+  const read = async (): Promise<any[]> => sql`
+    SELECT body, saved_at, GREATEST(saved_at, priced_at) AS priced_at FROM product_copies
+    WHERE product_id = ${productId} AND region = ${region}
+      AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
+    LIMIT 1`;
+  const rows = await capped<any[] | null>(read(), null, capMs);
+  if (!rows) console.warn('product copy not read', region, productId);
+  const r = rows?.[0];
+  if (!r) return null;
+  const iso = (at: string | Date) => new Date(at).toISOString();
+  const p: SearchProduct = { ...r.body, ...(r.priced_at ? { pricedAt: iso(r.priced_at) } : {}) };
   const promoCode = p.promoCode && isLivePromo(p.promoCode.endsAt) ? p.promoCode : null;
-  return { ...toPublicProduct(p, region), promoCode };
+  return { product: { ...toPublicProduct(p, region), promoCode }, ...(r.saved_at ? { savedAt: iso(r.saved_at) } : {}) };
+}
+
+export async function getProductCopy(productId: string, region: string, sql: any = db()): Promise<SearchProduct | null> {
+  return (await readCopy(productId, region, sql, 400))?.product ?? null;
+}
+
+/** Copies people or crawlers opened this week whose content is a week old, visitors' first. Ended listings are left to expire. */
+export async function visitedToRenew(limit: number, sql: any = db()): Promise<Array<{ id: string; region: string }>> {
+  if (!sql) return [];
+  try {
+    const rows = await sql`
+      SELECT c.product_id, c.region FROM wanted_prices w
+      JOIN product_copies c ON c.product_id = w.product_id AND c.region = w.region
+      WHERE w.wanted_at > now() - make_interval(days => ${COPY_RENEW_DAYS})
+        AND c.saved_at < now() - make_interval(days => ${COPY_RENEW_DAYS})
+        AND (c.price_tried_at IS NULL OR c.price_tried_at < GREATEST(c.saved_at, c.priced_at))
+      ORDER BY w.rank DESC, c.saved_at
+      LIMIT ${limit}`;
+    return rows.map((r: any) => ({ id: r.product_id, region: r.region }));
+  } catch (e) {
+    console.warn('visited copies not read', String(e).slice(0, 200));
+    return [];
+  }
 }
 
 /** Watched products whose copy is missing or a week old and that nobody asked about today, for the daily refresh. */

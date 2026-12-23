@@ -11,6 +11,8 @@ ALIEXPRESS_TRACKING_ID=
 NEXT_PUBLIC_ALIEXPRESS_TRACKING_ID=
 # Optional. Calls a day after which background jobs stop, 120000 by default (docs/aliexpress-calls.md).
 ALIEXPRESS_DAILY_CALLS=
+# Optional. 1 makes product pages ask AliExpress on every render again instead of using the saved copy.
+PDP_LIVE_FIRST=
 
 # Neon Postgres (reviews, price history, affiliate clicks and orders)
 DATABASE_URL=

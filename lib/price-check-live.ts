@@ -3,6 +3,7 @@ import { readPriceHistory, watchProduct } from './trend-velocity';
 import { priceCheck, type PriceCheckResult } from './agent';
 import { recordedReadings } from './swept-prices';
 import type { PricePoint } from './verdict';
+import type { SearchProduct } from './aliexpress';
 
 function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([p, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
@@ -22,12 +23,14 @@ interface LiveOptions {
   via?: 'landing' | null;
   /** Also looks for the record under the product's other listing number. */
   eitherNumber?: boolean;
+  /** The saved copy to answer from, in place of asking AliExpress. */
+  stored?: SearchProduct | null;
 }
 
-export function livePriceCheck(input: unknown, region: string, { watch = true, via = null, eitherNumber = false }: LiveOptions = {}): Promise<PriceCheckResult> {
+export function livePriceCheck(input: unknown, region: string, { watch = true, via = null, eitherNumber = false, stored = null }: LiveOptions = {}): Promise<PriceCheckResult> {
   let recordId: string | null = null;
   return priceCheck(input, region, {
-    getProduct: (id, r) => within(getProductsByIds([id], r).then((ps) => ps[0] || null).catch(() => null), 6000, null),
+    getProduct: async (id, r) => stored ?? within(getProductsByIds([id], r).then((ps) => ps[0] || null).catch(() => null), 6000, null),
     getHistory: async (id, r) => {
       const read = (n: string) => within(readPriceHistory(n, r), 2000, null);
       const otherId = eitherNumber ? otherListingId(id) : null;

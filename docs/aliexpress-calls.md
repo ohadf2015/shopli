@@ -20,6 +20,19 @@ Worth knowing when reading it:
 - `cron:affiliate-orders` covers the daily and the hourly order sync.
 - A call that times out gets no answer and is not counted.
 
+The same numbers, with the age of saved prices, are on `/admin/aliexpress-calls` (admin token).
+
+## Product pages
+
+A product page, its `.md` twin and the record of a visit an assistant sent are built from the saved copy in `product_copies` and make no call, for people and crawlers alike (`lib/stored-page.ts`). Only a product with no saved copy is asked for live, and that answer becomes its copy.
+
+- A price read in the last 36 hours (`PRICE_FRESH_MS`) is shown as the price, with the day it was checked. An older one is shown with its date, without a price drop and without an offer in the structured data.
+- A view of a page whose price is over 24 hours old, or whose content is over 7 days old, is kept in `wanted_prices` (one row per product and region, written behind the response). A buy click is always kept.
+- `refresh-prices` reads clicked products first, then the ones visitors opened, then crawlers', then the rest, oldest first.
+- `watched-snapshot` reads visited pages again in full once their content is a week old. Without that, a page people open every day would lose its copy after 14 days.
+
+**To go back to asking AliExpress on every render**, set `PDP_LIVE_FIRST=1` in Vercel and redeploy the current production build; a running deployment keeps the value it was built with. Remove it and redeploy to return.
+
 ## Going back to one row per day
 
 Code from before the labels cannot write to the table with its new key, and then reads the day as 0 calls. Reverting that change needs this right after the deploy:
