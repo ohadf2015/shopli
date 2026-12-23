@@ -15,7 +15,6 @@
     { "path": "/api/cron/prewarm", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/refresh-prices", "schedule": "7,22,37,52 * * * *" },
     { "path": "/api/cron/watched-snapshot", "schedule": "15 4 * * *" },
-    { "path": "/api/cron/watched-snapshot", "schedule": "20 4 * * *" },
     { "path": "/api/cron/watched-snapshot", "schedule": "25 4 * * *" },
     { "path": "/api/cron/watched-snapshot", "schedule": "35 4 * * *" },
     { "path": "/api/cron/hot-products", "schedule": "5 4 * * *" },

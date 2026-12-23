@@ -8,6 +8,7 @@ import { recordVolumes } from '../../../lib/trend-velocity';
 import { recordFeedProducts } from '../../../lib/feed-store';
 import { DEFAULT_GOOGLE_CATEGORY, GmcFeedItem } from '../../../lib/gmc-feed';
 import { ALL_REGIONS } from '../../../lib/regions';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const PAGES = 3;
 
@@ -66,4 +67,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(200).json({ dry, regions: out });
 }
 
-export default sweepRoute('hot-products', handler);
+export default cronRoute('hot-products', sweepRoute('hot-products', handler));

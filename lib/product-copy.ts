@@ -81,7 +81,7 @@ export async function getProductCopy(productId: string, region: string, sql: any
   return { ...toPublicProduct(p, region), promoCode };
 }
 
-/** Watched products whose copy is missing or a week old, for the daily refresh. */
+/** Watched products whose copy is missing or a week old and that nobody asked about today, for the daily refresh. */
 export async function watchedWithoutCopy(limit: number, sql: any = db()): Promise<Array<{ id: string; region: string }>> {
   if (!sql) return [];
   try {
@@ -89,7 +89,7 @@ export async function watchedWithoutCopy(limit: number, sql: any = db()): Promis
     const rows = await sql`
       SELECT w.product_id, w.region FROM watched_products w
       LEFT JOIN product_copies c ON c.product_id = w.product_id AND c.region = w.region
-      WHERE c.saved_at IS NULL OR c.saved_at < now() - interval '7 days'
+      WHERE w.tried_on IS DISTINCT FROM CURRENT_DATE AND (c.saved_at IS NULL OR c.saved_at < now() - interval '7 days')
       ORDER BY random()
       LIMIT ${limit}`;
     return rows.map((r: any) => ({ id: r.product_id, region: r.region }));

@@ -3,9 +3,10 @@ import { authorized } from '../../../lib/admin-auth';
 import { CONTACT_EMAIL } from '../../../lib/mail';
 import { db } from '../../../lib/trend-store';
 import { digestText, readTrendMonitor } from '../../../lib/trend-monitor';
+import { cronRoute } from '../../../lib/cron-lease';
 
 /** Daily email to the owner: what the trend pipeline found and published, and any source that went quiet. `?dry=1` returns the text without sending. */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -31,3 +32,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   res.status(200).json({ sent: true, subject, alerts: m.alerts });
 }
+
+export default cronRoute('trend-digest', handler);

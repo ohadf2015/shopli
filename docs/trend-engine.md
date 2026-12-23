@@ -41,7 +41,7 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 
 **Daily rate**: `medianDailyRate` (`lib/daily-rate.ts`) is never negative. AliExpress's order count falls for many listings, and falls stay in the median: leaving them out would print sales for a listing whose count is going down.
 
-**Daily readings**: `/api/cron/watched-snapshot` reads every watched product once a day, up to 3,000 a run: assistant landings first, then the ones tried longest ago. New products are capped at 300 a day from landings and 300 from everything else. Past 3,000 the rest take turns; a sales rate needs three changes inside a week, so it survives a reading every second day and not every third. Split the run before the list reaches 6,000.
+**Daily readings**: `/api/cron/watched-snapshot` reads every watched product once a day, 20 to a call, up to 6,000 a run: assistant landings first, then the ones tried longest ago. It is scheduled three times, ten minutes apart, and `watched_products.tried_on` is the cursor: a later run takes only what the earlier ones did not reach, and calls nothing when they reached everything. The run's log line `watched-snapshot` says how many are `left`.
 
 **Quality gates** (`gateProblems` in `lib/trend-page.ts`). A page is indexable only when all hold:
 

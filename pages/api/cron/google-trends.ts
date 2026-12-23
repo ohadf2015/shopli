@@ -10,6 +10,7 @@ import { passesFeaturedGate } from '../../../lib/quality';
 import { saveProductCopy } from '../../../lib/product-copy';
 import { watchProduct } from '../../../lib/trend-velocity';
 import { listingsNaming } from '../../../lib/trending-now';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 240_000;
 
@@ -75,4 +76,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(200).json({ dry, geos, read, errors, pages, ms: Date.now() - started });
 }
 
-export default sweepRoute('google-trends', handler);
+export default cronRoute('google-trends', sweepRoute('google-trends', handler));

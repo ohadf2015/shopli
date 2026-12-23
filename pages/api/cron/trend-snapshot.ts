@@ -8,6 +8,7 @@ import { recordFeedProducts, pruneFeedProducts } from '../../../lib/feed-store';
 import { collectionGoogleCategory, DEFAULT_GOOGLE_CATEGORY, GmcFeedItem } from '../../../lib/gmc-feed';
 import { ALL_REGIONS, getRegion } from '../../../lib/regions';
 import { collectionsForSweep } from '../../../lib/collection-rotation';
+import { cronRoute } from '../../../lib/cron-lease';
 
 /** Collections a non-IL region reads per day; the rest follow on later days. */
 const COLLECTIONS_PER_OTHER_REGION = 10;
@@ -139,4 +140,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   return res.status(200).json({ ok: true, recorded: results, feed: feedResults });
 }
 
-export default sweepRoute('trend-snapshot', handler);
+export default cronRoute('trend-snapshot', sweepRoute('trend-snapshot', handler));

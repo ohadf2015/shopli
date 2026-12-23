@@ -221,8 +221,8 @@ export async function watchProduct(
 }
 
 /**
- * Watched products with no reading yet today: pages assistants sent visitors to in the last two weeks
- * first, then the ones tried longest ago, so when the list outgrows a run every product takes its turn.
+ * Watched products not asked about yet today and without a reading from a visit: pages assistants sent
+ * visitors to in the last two weeks first, then the ones tried longest ago, so when the list outgrows a run every product takes its turn.
  */
 export async function watchedDueToday(limit: number): Promise<Array<{ id: string; region: string }>> {
   const sql = db();
@@ -231,7 +231,7 @@ export async function watchedDueToday(limit: number): Promise<Array<{ id: string
     const rows: Array<{ product_id: string; region: string }> = await sql`
       SELECT w.product_id, w.region
       FROM watched_products w
-      WHERE NOT EXISTS (
+      WHERE w.tried_on IS DISTINCT FROM CURRENT_DATE AND NOT EXISTS (
         SELECT 1 FROM product_volume_snapshots s
         WHERE s.product_id = w.product_id AND s.region = w.region AND s.seen_on = CURRENT_DATE AND s.price IS NOT NULL AND s.src = 'id')
       ORDER BY EXISTS (

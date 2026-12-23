@@ -5,6 +5,7 @@ import { getProductsByIds, searchAliExpress, type SearchProduct } from '../../..
 import { chooseGroupSeeds, chooseSeeds, GROUP_REGIONS, HAIR_QUERIES, SEED_GROUPS, SEED_REGIONS, SEED_TOPICS } from '../../../lib/catalogue-seeds';
 import { saveProductCopy } from '../../../lib/product-copy';
 import { watchProduct, type WatchVia } from '../../../lib/trend-velocity';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 240_000;
 
@@ -99,4 +100,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(failed === searches ? 502 : 200).json({ dry, regions: out, ms: Date.now() - started });
 }
 
-export default sweepRoute('catalogue-seeds', handler);
+export default cronRoute('catalogue-seeds', sweepRoute('catalogue-seeds', handler));

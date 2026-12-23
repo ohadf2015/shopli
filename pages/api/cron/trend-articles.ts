@@ -3,6 +3,7 @@ import { sweepRoute } from '../../../lib/ali-limiter';
 import { authorized } from '../../../lib/admin-auth';
 import { runEngine } from '../../../lib/trend-engine';
 import { db } from '../../../lib/trend-store';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 250_000;
 
@@ -30,4 +31,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(200).json({ results, ms: Date.now() - started });
 }
 
-export default sweepRoute('trend-articles', handler);
+export default cronRoute('trend-articles', sweepRoute('trend-articles', handler));
