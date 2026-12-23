@@ -20,6 +20,8 @@ interface ContactCopy {
   topics: string[];
   notTitle: string;
   not: string;
+  helpTitle: string;
+  help: string[];
   emailLabel: string;
 }
 
@@ -39,7 +41,13 @@ const CONTENT: Record<string, ContactCopy> = {
       'A press, partnership or data question.',
     ],
     notTitle: 'Orders and refunds',
-    not: 'You buy on AliExpress, so your order, delivery and refund are handled by AliExpress and the seller. We cannot see or change them. Shopli earns a small commission if you buy through our links, and the price you pay is the same.',
+    not: 'You buy on AliExpress, so your order, delivery and refund are handled by AliExpress and the seller. We cannot see or change them. Shopli earns a small commission if you buy through our links, and the price you pay is the same. If an order goes wrong, open a dispute on AliExpress under its buyer protection.',
+    helpTitle: 'Before you write',
+    help: [
+      'To check a price yourself, paste an AliExpress link into the search box on the home page. You will see how today\'s price compares with the usual price of that product.',
+      'To hear when a price drops, save the product from its page and we will email you. The site is free and needs no account.',
+      'We record prices and order counts every day, and ratings come from AliExpress buyers. We do not test the products.',
+    ],
     emailLabel: 'Email',
   },
   he: {
@@ -55,7 +63,13 @@ const CONTENT: Record<string, ContactCopy> = {
       'שאלה של עיתונות, שיתוף פעולה או נתונים.',
     ],
     notTitle: 'הזמנות והחזרים',
-    not: 'הקנייה מתבצעת באליאקספרס, ולכן ההזמנה, המשלוח וההחזר מטופלים על ידי אליאקספרס והמוכר. אין לנו גישה אליהם ואנחנו לא יכולים לשנות אותם. Shopli מקבל עמלה קטנה אם קונים דרך הקישורים שלנו, והמחיר שלכם זהה.',
+    not: 'הקנייה מתבצעת באליאקספרס, ולכן ההזמנה, המשלוח וההחזר מטופלים על ידי אליאקספרס והמוכר. אין לנו גישה אליהם ואנחנו לא יכולים לשנות אותם. Shopli מקבל עמלה קטנה אם קונים דרך הקישורים שלנו, והמחיר שלכם זהה. אם משהו משתבש בהזמנה, פותחים מחלוקת באליאקספרס במסגרת הגנת הקונה שלה.',
+    helpTitle: 'לפני שכותבים',
+    help: [
+      'רוצים לבדוק מחיר? הדביקו קישור מאליאקספרס בשורת החיפוש שבדף הבית, ותראו איך המחיר של עכשיו נראה מול המחיר הרגיל של אותו מוצר.',
+      'רוצים לדעת כשהמחיר יורד? שמרו את המוצר בדף שלו ונשלח לכם מייל. האתר חינמי ולא צריך לפתוח חשבון.',
+      'את המחירים ואת מספר ההזמנות אנחנו מתעדים בכל יום, והדירוגים הם של הקונים באליאקספרס. את המוצרים עצמם אנחנו לא בודקים. מחיר יכול להשתנות בכל רגע, אז לפני שקונים כדאי לוודא אותו באליאקספרס.',
+    ],
     emailLabel: 'דוא"ל',
   },
   fr: {
@@ -71,7 +85,13 @@ const CONTENT: Record<string, ContactCopy> = {
       'Une question presse, partenariat ou données.',
     ],
     notTitle: 'Commandes et remboursements',
-    not: 'Vous achetez sur AliExpress : la commande, la livraison et le remboursement sont gérés par AliExpress et le vendeur. Nous ne pouvons ni les voir ni les modifier. Shopli touche une petite commission si vous achetez via nos liens, et votre prix reste le même.',
+    not: 'Vous achetez sur AliExpress : la commande, la livraison et le remboursement sont gérés par AliExpress et le vendeur. Nous ne pouvons ni les voir ni les modifier. Shopli touche une petite commission si vous achetez via nos liens, et votre prix reste le même. En cas de problème avec une commande, ouvrez un litige sur AliExpress au titre de sa protection acheteur.',
+    helpTitle: 'Avant d’écrire',
+    help: [
+      'Pour vérifier un prix vous-même, collez un lien AliExpress dans la barre de recherche de la page d’accueil. Vous verrez le prix du jour face au prix habituel du produit.',
+      'Pour être prévenu d’une baisse, enregistrez le produit depuis sa page et nous vous enverrons un e-mail. Le site est gratuit, sans compte.',
+      'Nous relevons chaque jour les prix et le nombre de commandes, et les notes viennent des acheteurs d’AliExpress. Nous ne testons pas les produits.',
+    ],
     emailLabel: 'E-mail',
   },
   de: {
@@ -87,7 +107,13 @@ const CONTENT: Record<string, ContactCopy> = {
       'Einer Presse-, Partner- oder Datenfrage.',
     ],
     notTitle: 'Bestellungen und Erstattungen',
-    not: 'Du kaufst bei AliExpress, daher übernehmen AliExpress und der Verkäufer Bestellung, Lieferung und Erstattung. Wir können sie weder einsehen noch ändern. Shopli erhält eine kleine Provision, wenn du über unsere Links kaufst, und dein Preis bleibt gleich.',
+    not: 'Du kaufst bei AliExpress, daher übernehmen AliExpress und der Verkäufer Bestellung, Lieferung und Erstattung. Wir können sie weder einsehen noch ändern. Shopli erhält eine kleine Provision, wenn du über unsere Links kaufst, und dein Preis bleibt gleich. Läuft bei einer Bestellung etwas schief, eröffne bei AliExpress einen Streitfall im Rahmen des Käuferschutzes.',
+    helpTitle: 'Bevor du schreibst',
+    help: [
+      'Du willst einen Preis selbst prüfen? Füge einen AliExpress-Link in das Suchfeld auf der Startseite ein. Dann siehst du den heutigen Preis neben dem üblichen Preis des Produkts.',
+      'Du willst von Preissenkungen erfahren? Speichere das Produkt auf seiner Seite und wir schicken dir eine E-Mail. Die Seite ist kostenlos und braucht kein Konto.',
+      'Wir erfassen täglich Preise und Bestellzahlen, die Bewertungen stammen von AliExpress-Käufern. Die Produkte selbst testen wir nicht.',
+    ],
     emailLabel: 'E-Mail',
   },
   es: {
@@ -103,7 +129,13 @@ const CONTENT: Record<string, ContactCopy> = {
       'Una consulta de prensa, colaboración o datos.',
     ],
     notTitle: 'Pedidos y reembolsos',
-    not: 'Compras en AliExpress, así que el pedido, el envío y el reembolso los gestionan AliExpress y el vendedor. No podemos verlos ni cambiarlos. Shopli recibe una pequeña comisión si compras con nuestros enlaces, y tu precio no cambia.',
+    not: 'Compras en AliExpress, así que el pedido, el envío y el reembolso los gestionan AliExpress y el vendedor. No podemos verlos ni cambiarlos. Shopli recibe una pequeña comisión si compras con nuestros enlaces, y tu precio no cambia. Si un pedido sale mal, abre una disputa en AliExpress dentro de su protección al comprador.',
+    helpTitle: 'Antes de escribir',
+    help: [
+      'Para comprobar un precio, pega un enlace de AliExpress en el buscador de la página de inicio. Verás el precio de hoy frente al precio habitual del producto.',
+      'Para saber cuándo baja, guarda el producto desde su página y te enviaremos un correo. El sitio es gratis y no necesita cuenta.',
+      'Registramos cada día los precios y el número de pedidos, y las valoraciones son de compradores de AliExpress. No probamos los productos.',
+    ],
     emailLabel: 'Correo electrónico',
   },
   it: {
@@ -119,7 +151,13 @@ const CONTENT: Record<string, ContactCopy> = {
       'Una domanda di stampa, collaborazione o dati.',
     ],
     notTitle: 'Ordini e rimborsi',
-    not: 'Acquisti su AliExpress, quindi ordine, consegna e rimborso sono gestiti da AliExpress e dal venditore. Non possiamo vederli né modificarli. Shopli riceve una piccola commissione se acquisti dai nostri link, e il tuo prezzo resta lo stesso.',
+    not: 'Acquisti su AliExpress, quindi ordine, consegna e rimborso sono gestiti da AliExpress e dal venditore. Non possiamo vederli né modificarli. Shopli riceve una piccola commissione se acquisti dai nostri link, e il tuo prezzo resta lo stesso. Se un ordine ha problemi, apri una controversia su AliExpress nell’ambito della protezione acquirenti.',
+    helpTitle: 'Prima di scrivere',
+    help: [
+      'Per controllare un prezzo, incolla un link AliExpress nella barra di ricerca della home. Vedrai il prezzo di oggi rispetto al prezzo abituale del prodotto.',
+      'Per sapere quando scende, salva il prodotto dalla sua pagina e ti manderemo un’email. Il sito è gratuito e non serve un account.',
+      'Registriamo ogni giorno prezzi e numero di ordini, e le valutazioni sono degli acquirenti di AliExpress. Non testiamo i prodotti.',
+    ],
     emailLabel: 'Email',
   },
   ru: {
@@ -135,7 +173,13 @@ const CONTENT: Record<string, ContactCopy> = {
       'Вопросе прессы, партнёрства или данных.',
     ],
     notTitle: 'Заказы и возвраты',
-    not: 'Вы покупаете на AliExpress, поэтому заказ, доставку и возврат обрабатывают AliExpress и продавец. Мы не видим их и не можем изменить. Shopli получает небольшую комиссию, если вы покупаете по нашим ссылкам, а ваша цена не меняется.',
+    not: 'Вы покупаете на AliExpress, поэтому заказ, доставку и возврат обрабатывают AliExpress и продавец. Мы не видим их и не можем изменить. Shopli получает небольшую комиссию, если вы покупаете по нашим ссылкам, а ваша цена не меняется. Если с заказом что-то не так, откройте спор на AliExpress в рамках защиты покупателя.',
+    helpTitle: 'Прежде чем писать',
+    help: [
+      'Чтобы проверить цену самим, вставьте ссылку AliExpress в строку поиска на главной странице. Вы увидите сегодняшнюю цену рядом с обычной ценой этого товара.',
+      'Чтобы узнать о снижении, сохраните товар на его странице, и мы пришлём письмо. Сайт бесплатный и не требует регистрации.',
+      'Мы каждый день записываем цены и число заказов, а оценки ставят покупатели AliExpress. Сами товары мы не проверяем.',
+    ],
     emailLabel: 'Электронная почта',
   },
 };
@@ -203,6 +247,17 @@ export default function ContactPage({ region, config, rtl }: ContactPageProps) {
           <p className="text-base leading-relaxed m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
             {content.not}
           </p>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-lg font-bold mb-2" style={{ color: 'var(--shopli-navy)' }}>
+            {content.helpTitle}
+          </h2>
+          <div className="flex flex-col gap-3 text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
+            {content.help.map((line) => (
+              <p key={line} className="m-0">{line}</p>
+            ))}
+          </div>
         </section>
       </main>
     </>
