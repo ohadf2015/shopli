@@ -160,7 +160,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
         lastmod: today,
       });
     }
-    // Outside Israel the popcorn hub is noindex until a live pick exists (components/PopcornHubView.tsx).
+    // The other hubs stay unlisted while the Google rules of 19 December are being graded (to mid-March 2027).
     if (region === 'il') urls.push({ loc: `${SITE_URL}${popcornPath(region)}`, changefreq: 'daily', priority: 0.8, images: [`${SITE_URL}/popcorn/hero.webp`] });
     urls.push({ loc: `${SITE_URL}${popcornPath(region, '/ideas')}`, changefreq: 'monthly', priority: 0.6 });
     urls.push({ loc: `${SITE_URL}/${region}/winter`, changefreq: 'daily', priority: 0.8 });

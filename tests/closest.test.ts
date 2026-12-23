@@ -72,6 +72,18 @@ test('parts, boards, accessories and other pens are not offered as the closest p
   ]) assert.ok(!offered('popcorn', title), title);
   assert.ok(nearby('popcorn').same('12 Colors Popcorn Pens Puffy 3D Art Marker Kit for Coloring Books and Scrapbook Cards'));
   assert.ok(offered('companions', 'LOOI Robot L-01 AI Desktop Robot Voice Companion Magnetic Wireless Charging Smart Toy'));
+  for (const title of [
+    'AI Desktop Companion Robot Emotional Pet USB Charger',
+    'For AI Desktop Companion Robot Emotional Pet with Voice Chat Cable',
+    'Charging Station with Cable for AI Desktop Companion Robot Emotional Pet',
+  ]) assert.ok(!offered('companions', title), title);
+  for (const title of [
+    'AI Desktop Companion Robot Emotional Pet with USB Charger',
+    'AI Desktop Companion Robot Emotional Pet, Voice Chat, Cable Included',
+    'AI Desktop Companion Robot Emotional Pet Wearing a Hat and Glasses',
+    'AI Desktop Companion Robot Emotional Pet with Charging Station',
+  ]) assert.ok(offered('companions', title), title);
+  for (const title of ['Popcorn Pens with Coloring Book Puffy Paint Set', '12 Colors Popcorn Pens and Rack Puffy Paint', 'Refillable Popcorn Pens Puffy Paint', 'Acrylic Paint Marker Pens with 12 Refills for Drawing']) assert.ok(offered('popcorn', title), title);
   const dog = 'RC Mechanical Dog Intelligent AI RC Robot Dog Voice Command Programmable Singing Dancing Electronic Stunt Bionic Smart Robot Dog Toy';
   assert.ok(offered('kids', dog) && !offered('voice-chat', dog));
   const silent = 'Eilik – A Cute Robot Pets for Kids and Adults, Your Perfect Interactive Companion at Home or Workspace, Unique Gifts';

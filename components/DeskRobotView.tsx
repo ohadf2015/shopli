@@ -159,13 +159,12 @@ export function DeskRobotHub({ region, kinds, closest }: { region: string; kinds
         path="/ai-desk-robots"
         canonical={url}
         hreflang={false}
-        noindex={!all.length}
         title={t.hub.title}
         description={t.hub.description}
         image={picks[0]?.imageUrl}
         jsonLd={[
           breadcrumbJsonLd([{ name: 'Shopli', url: `${SITE_URL}/${region}` }, { name: t.crumb, url }]),
-          itemListJsonLd(t.hub.h1, url, picks.map((l, i) => ({ name: l.title, url: `${SITE_URL}/${region}/product/${l.id}`, image: l.imageUrl, position: i + 1 }))),
+          ...(picks.length ? [itemListJsonLd(t.hub.h1, url, picks.map((l, i) => ({ name: l.title, url: `${SITE_URL}/${region}/product/${l.id}`, image: l.imageUrl, position: i + 1 })))] : []),
           faqJsonLd(faq)!,
         ]}
       >
@@ -217,7 +216,6 @@ export function DeskRobotKindPage({ region, data, closest }: { region: string; d
         path={`/ai-desk-robots/${data.kind}`}
         canonical={url}
         hreflang={false}
-        noindex={!data.listings.length}
         title={k.title}
         description={k.description}
         image={pick?.imageUrl || data.listings[0]?.imageUrl}
@@ -227,7 +225,7 @@ export function DeskRobotKindPage({ region, data, closest }: { region: string; d
             { name: t.crumb, url: `${SITE_URL}${deskRobotPath(region)}` },
             { name: k.name, url },
           ]),
-          itemListJsonLd(k.h1, url, data.listings.map((l, i) => ({ name: l.title, url: `${SITE_URL}/${region}/product/${l.id}`, image: l.imageUrl, position: i + 1 }))),
+          ...(data.listings.length ? [itemListJsonLd(k.h1, url, data.listings.map((l, i) => ({ name: l.title, url: `${SITE_URL}/${region}/product/${l.id}`, image: l.imageUrl, position: i + 1 })))] : []),
           faqJsonLd(faq)!,
         ]}
       >
