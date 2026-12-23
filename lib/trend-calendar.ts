@@ -41,8 +41,8 @@ const EVERGREEN: TrendCategory[] = [
 
 /**
  * Seasonal windows. Dates are approximate on purpose — shopping demand for a
- * holiday builds for weeks beforehand and dies the day after, so each window
- * opens early and closes on the date.
+ * holiday builds for weeks beforehand, so each window opens early. Christmas
+ * ones close on the last day an order still arrives in time.
  *
  * Jewish-calendar holidays drift against the Gregorian calendar, so their
  * windows are deliberately wide rather than exact.
@@ -71,7 +71,7 @@ const SEASONAL: SeasonalCategory[] = [
     label: { en: 'Black Friday', he: 'בלאק פריידי', fr: 'Black Friday', de: 'Black Friday', es: 'Black Friday', it: 'Black Friday', ru: 'Чёрная пятница' },
   },
   {
-    key: 'gifting', weight: 38, from: [11, 20], to: [12, 31],
+    key: 'gifting', weight: 38, from: [11, 20], to: [12, 10],
     keywords: ['gift set unique', 'stocking stuffer gadgets', 'secret santa gift'],
     label: { en: 'Gift Season', he: 'מתנות', fr: 'Cadeaux', de: 'Geschenke', es: 'Regalos', it: 'Regali', ru: 'Подарки' },
   },
@@ -86,7 +86,7 @@ const SEASONAL: SeasonalCategory[] = [
     label: { en: 'Hanukkah', he: 'חנוכה', fr: 'Hanoukka', de: 'Chanukka', es: 'Janucá', it: 'Hanukkah', ru: 'Ханука' },
   },
   {
-    key: 'christmas', weight: 39, from: [11, 20], to: [12, 24],
+    key: 'christmas', weight: 39, from: [11, 20], to: [12, 10],
     regions: ['eu', 'us', 'uk', 'fr', 'de', 'es', 'it'],
     keywords: ['christmas tree decorations', 'christmas fairy lights', 'stocking stuffer gadgets'],
     label: { en: 'Christmas', he: 'כריסמס', fr: 'Noël', de: 'Weihnachten', es: 'Navidad', it: 'Natale', ru: 'Рождество' },
