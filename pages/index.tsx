@@ -4,12 +4,13 @@ import { loadHomeProps } from '../lib/home-props';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../lib/cache';
 import { wantsMarkdown, homeMarkdown } from '../lib/home-markdown';
 import type { RegionCode } from '../lib/regions';
+import { tagged } from '../lib/call-source';
 
 export default function RootRedirect() {
   return null; // server-side redirects
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ req, res, resolvedUrl }) => {
+export const getServerSideProps: GetServerSideProps = tagged('home', async ({ req, res, resolvedUrl }) => {
   // Simple geo-detection by Accept-Language
   const acceptLang = req.headers['accept-language'] || '';
   let region = 'eu';
@@ -43,4 +44,4 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res, resolve
       permanent: false,
     },
   };
-};
+});

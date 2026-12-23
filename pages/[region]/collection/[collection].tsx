@@ -37,6 +37,7 @@ import {
   SITE_URL,
   isEnglishCopy,
 } from '../../../lib/seo';
+import { tagged } from '../../../lib/call-source';
 
 const SOURCES_HEADING: Record<string, string> = {
   en: 'Sources',
@@ -380,7 +381,7 @@ export default function CollectionPage({ region, config, collection, content, se
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('collection', async ({ params, query, res }) => {
   try {
     const region = (query?.region as string) || (params?.region as string) || 'eu';
     if (!isValidRegion(region)) return { notFound: true };
@@ -476,7 +477,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       },
     };
   }
-};
+});
 /** Guides, comparisons and same-theme collections to link from a collection page. */
 function buildRelated(slug: string, region: string, lang: string) {
   const pick = (obj: any) => guideCopy(obj, lang, region);

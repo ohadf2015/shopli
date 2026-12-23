@@ -19,6 +19,7 @@ import { articleJsonLd, breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_UR
 import { kitUi } from '../../../lib/mood-i18n/ui';
 import { priceNote } from '../../../lib/price-note';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
+import { tagged } from '../../../lib/call-source';
 
 interface Product { id: string; title: string; price: number; originalPrice: number | null; currency: string; imageUrl: string; affiliateLink: string; rating: number; reviewCount: number; volume: number; shopName: string; discount: string; category?: string; }
 interface ItemGroup { caption: string; note: string; products: Product[]; }
@@ -264,7 +265,7 @@ function buildMoodLinks(slug: string, region: string, lang: string): RelatedLink
   return [...collectionLinks(collections, region, lang), ...links].slice(0, 6);
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('mood', async ({ params, query, res }) => {
   try {
     const region = (query?.region as string) || (params?.region as string) || 'eu';
     if (!isValidRegion(region)) return { notFound: true };
@@ -315,4 +316,4 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
   } catch (e: any) {
     return { props: { error: e?.message || String(e), region: 'eu', config: null, board: { slug: 'error', h1: { en: 'Error' }, metaTitle: { en: 'Error' }, metaDesc: { en: '' }, intro: { en: '' }, items: [], tags: [] }, itemGroups: [], related: [], links: [], rtl: false } };
   }
-};
+});

@@ -3,6 +3,7 @@ import { isValidRegion } from '../../lib/regions';
 import { isFeedChip } from '../../lib/feed';
 import { clampBatch, loadFeedPage } from '../../lib/feed-load';
 import { PRICE_PAGE_CACHE } from '../../lib/cache';
+import { tagged } from '../../lib/call-source';
 
 /**
  * One batch of the home deal feed, for the "Load more" button and chip changes.
@@ -14,7 +15,7 @@ import { PRICE_PAGE_CACHE } from '../../lib/cache';
  * chip and offset shares one answer. A batch that could not be priced is kept
  * for seconds only, so a bad moment upstream does not freeze at the CDN.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const region = String(req.query.region || '').toLowerCase();
   const chip = String(req.query.chip || 'all');
   if (!isValidRegion(region) || !isFeedChip(chip)) {
@@ -36,3 +37,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({ success: false, error: 'feed unavailable', cards: [], next: null });
   }
 }
+
+export default tagged('feed', handler);

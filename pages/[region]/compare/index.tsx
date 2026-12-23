@@ -35,6 +35,7 @@ import {
 import { outHref } from '../../../lib/out-link';
 import { PRICE_PAGE_CACHE } from '../../../lib/cache';
 import StarterDeals from '../../../components/StarterDeals';
+import { tagged } from '../../../lib/call-source';
 
 interface ComparePageProps {
   region: RegionCode;
@@ -719,7 +720,7 @@ export default function ProductComparePage({
 // Last-resort IDs for the sample comparison, verified live 2026-08-02.
 const SAMPLE_FALLBACK_IDS = ['1005010287294727', '1005007171202355', '1005007244759019'];
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('compare', async ({ params, query, res }) => {
   const region = ((params?.region as string) || 'eu') as RegionCode;
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
@@ -798,6 +799,6 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       error,
     },
   };
-};
+});
 
 

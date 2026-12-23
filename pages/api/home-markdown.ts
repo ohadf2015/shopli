@@ -4,8 +4,9 @@ import { loadHomeProps } from '../../lib/home-props';
 import { homeMarkdown } from '../../lib/home-markdown';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../lib/cache';
 import { isValidRegion } from '../../lib/regions';
+import { tagged } from '../../lib/call-source';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const region = String(req.query.region || '');
   if (!isValidRegion(region)) return res.status(404).send('# Not found\n');
   const props = await loadHomeProps(region);
@@ -13,3 +14,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
   res.status(200).send(homeMarkdown(props, homeCopy(props.config?.lang)));
 }
+
+export default tagged('home', handler);

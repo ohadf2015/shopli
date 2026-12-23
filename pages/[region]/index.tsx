@@ -35,6 +35,7 @@ import { loadFeedMeta, loadFeedPage } from '../../lib/feed-load';
 import { saleReportPromoVisible } from '../../lib/sale-report';
 import { todayUtc } from '../../lib/weekly';
 import { deckNavLabel, deckPath } from '../../lib/deck-nav';
+import { tagged } from '../../lib/call-source';
 
 /**
  * Home: "Is that AliExpress deal actually good?"
@@ -452,7 +453,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, query, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('home', async ({ params, query, res }) => {
   const region = (query?.region as string) || (params?.region as string) || 'eu';
   // Unknown region slugs must 404, not render the EU homepage as a duplicate.
   if (!isValidRegion(region)) return { notFound: true };
@@ -472,7 +473,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
       coupons: region === 'il' ? liveCoupons('IL').slice(0, 3) : [],
     },
   };
-};
+});
 
 /**
  * The feed's first batch, rendered on the server for the chip in `?feed=`.

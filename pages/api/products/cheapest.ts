@@ -1,10 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { findCheapestListing } from '../../../lib/duplicates-live';
 import { isValidRegion } from '../../../lib/regions';
+import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 20 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { id, region } = req.query;
   if (typeof id !== 'string' || !/^\d{8,20}$/.test(id) || typeof region !== 'string' || !isValidRegion(region)) {
     return res.status(400).json({ ok: false });
@@ -20,3 +21,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(502).json({ ok: false });
   }
 }
+
+export default tagged('card', handler);

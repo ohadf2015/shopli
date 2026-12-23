@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { waitUntil } from '@vercel/functions';
 import { capped } from './api-cache';
+import { callOrigin, cronSource, withOrigin, type CallOrigin } from './call-source';
 
 /** Refusals in a row that pause a sweep. */
 export const REFUSALS_TO_PAUSE = 12;
@@ -47,7 +48,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve
 export async function asSweep<T>(name: string, run: (sweep: Sweep) => Promise<T>, sleep = wait): Promise<T> {
   const sweep: Sweep = { name, calls: 0, refused: 0, inARow: 0, pauses: 0, resumeAt: 0, stopped: false, sleep };
   try {
-    return await context.run(sweep, () => run(sweep));
+    return await withOrigin(cronSource(name), false, () => context.run(sweep, () => run(sweep)));
   } finally {
     if (sweep.calls || sweep.stopped) {
       const { calls, refused, pauses, stopped } = sweep;
@@ -77,11 +78,16 @@ let refusedInARow = 0;
 /** Refused this many times running: retrying is pointless, so page views ask once each until a call gets through. */
 export const refusedForNow = () => refusedInARow >= 20;
 
-export function countCall(refused: boolean): void {
+export function countCall(apiMethod: string, refused: boolean): void {
   refusedInARow = refused ? refusedInARow + 1 : 0;
-  pending.calls++;
-  if (refused) pending.refused++;
-  if (pending.calls >= FLUSH_CALLS || Date.now() - flushedAt > FLUSH_MS) flush();
+  const method = apiMethod.replace(/^aliexpress\.affiliate\./, '');
+  const { source, bot } = callOrigin();
+  const key = `${method} ${source} ${bot}`;
+  const count = pending.get(key) ?? { method, source, bot, calls: 0, refused: 0 };
+  count.calls++;
+  if (refused) count.refused++;
+  pending.set(key, count);
+  if (++pendingCalls >= FLUSH_CALLS || Date.now() - flushedAt > FLUSH_MS) waitUntil(flushCalls());
 
   const sweep = currentSweep();
   if (!sweep) return;
@@ -98,10 +104,13 @@ export function countCall(refused: boolean): void {
   else sweep.resumeAt = Date.now() + PAUSES_MS[sweep.pauses++];
 }
 
-const pending = { calls: 0, refused: 0 };
+export interface CallCount extends CallOrigin { method: string; calls: number; refused: number }
+
+const pending = new Map<string, CallCount>();
+let pendingCalls = 0;
 let flushedAt = 0;
 let seen: { day: string; calls: number; at: number } | null = null;
-let ensured = false;
+let ensured: Promise<void> | null = null;
 const today = () => new Date().toISOString().slice(0, 10);
 
 function db() {
@@ -110,34 +119,73 @@ function db() {
   return require('@neondatabase/serverless').neon(url);
 }
 
-function flush(sql: any = db()): void {
+/** Stores what this instance has counted since the last flush. Never throws: a lost count costs nobody their page. */
+export async function flushCalls(sql: any = db()): Promise<void> {
   flushedAt = Date.now();
   if (!sql) return;
-  const { calls, refused } = pending;
-  pending.calls = pending.refused = 0;
-  waitUntil(addCalls(sql, calls, refused).catch((e) => console.warn('api call count not stored', String(e).slice(0, 200))));
+  const counts = [...pending.values()];
+  const calls = pendingCalls;
+  pending.clear();
+  pendingCalls = 0;
+  await addCalls(sql, counts).catch((e) => console.warn('api call count not stored', JSON.stringify({ calls, error: String(e).slice(0, 200) })));
 }
 
-/** Adds to the day's shared count, which every instance reads, and returns it. */
-export async function addCalls(sql: any, calls: number, refused: number): Promise<number> {
-  if (!ensured) {
-    await sql`CREATE TABLE IF NOT EXISTS ali_api_calls (day DATE PRIMARY KEY, calls INTEGER NOT NULL DEFAULT 0, refused INTEGER NOT NULL DEFAULT 0)`;
-    ensured = true;
-  }
+/** Creates the table, or moves one keyed by day alone to a row per label. Two instances may run it at once. */
+export function ensureCallsTable(sql: any): Promise<void> {
+  ensured ??= Promise.resolve(sql`
+    DO $$
+    BEGIN
+      IF (SELECT cardinality(conkey) FROM pg_constraint WHERE conrelid = to_regclass('ali_api_calls') AND contype = 'p') = 4 THEN
+        RETURN;
+      END IF;
+      PERFORM pg_advisory_xact_lock(hashtext('ali_api_calls'));
+      CREATE TABLE IF NOT EXISTS ali_api_calls (day DATE NOT NULL, calls INTEGER NOT NULL DEFAULT 0, refused INTEGER NOT NULL DEFAULT 0);
+      ALTER TABLE ali_api_calls
+        ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT 'unknown',
+        ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'unknown',
+        ADD COLUMN IF NOT EXISTS bot BOOLEAN NOT NULL DEFAULT false;
+      IF (SELECT cardinality(conkey) FROM pg_constraint WHERE conrelid = 'ali_api_calls'::regclass AND contype = 'p') IS DISTINCT FROM 4 THEN
+        ALTER TABLE ali_api_calls DROP CONSTRAINT IF EXISTS ali_api_calls_pkey, ADD CONSTRAINT ali_api_calls_pkey PRIMARY KEY (day, method, source, bot);
+      END IF;
+    END $$`).then(() => undefined, (e) => {
+    ensured = null;
+    throw e;
+  });
+  return ensured;
+}
+
+/** Adds to the day's shared counts, which every instance reads, and returns the day's calls under all labels. */
+export async function addCalls(sql: any, counts: CallCount[]): Promise<number> {
+  await ensureCallsTable(sql);
   const day = today();
+  const added = counts.reduce((sum, c) => sum + c.calls, 0);
+  // Sorted, so two instances adding to the same labels lock them in the same order.
   const rows = await sql`
-    INSERT INTO ali_api_calls (day, calls, refused) VALUES (${day}::date, ${calls}, ${refused})
-    ON CONFLICT (day) DO UPDATE SET calls = ali_api_calls.calls + EXCLUDED.calls, refused = ali_api_calls.refused + EXCLUDED.refused
-    RETURNING calls`;
+    WITH added AS (
+      INSERT INTO ali_api_calls (day, method, source, bot, calls, refused)
+      SELECT ${day}::date, t.* FROM UNNEST(
+        ${counts.map((c) => c.method)}::text[], ${counts.map((c) => c.source)}::text[], ${counts.map((c) => c.bot)}::boolean[],
+        ${counts.map((c) => c.calls)}::int[], ${counts.map((c) => c.refused)}::int[]
+      ) AS t(method, source, bot, calls, refused)
+      ORDER BY method, source, bot
+      ON CONFLICT (day, method, source, bot) DO UPDATE SET calls = ali_api_calls.calls + EXCLUDED.calls, refused = ali_api_calls.refused + EXCLUDED.refused
+    )
+    SELECT COALESCE(sum(calls), 0) + ${added}::int AS calls FROM ali_api_calls WHERE day = ${day}::date`;
+  return remember(day, rows);
+}
+
+function remember(day: string, rows: any[]): number {
   seen = { day, calls: Number(rows[0]?.calls) || 0, at: Date.now() };
   return seen.calls;
 }
 
-/** The day's calls across all instances, at most a minute old. 0 when the count cannot be read. */
+/** The day's calls across all instances and labels, at most a minute old. 0 when the count cannot be read. */
 export async function callsToday(sql: any = db()): Promise<number> {
-  if (seen?.day === today() && Date.now() - seen.at < 60_000) return seen.calls;
+  const day = today();
+  if (seen?.day === day && Date.now() - seen.at < 60_000) return seen.calls;
   if (!sql) return 0;
-  const calls = await capped(addCalls(sql, 0, 0), null, 1500);
-  if (calls == null) seen = { day: today(), calls: seen?.day === today() ? seen.calls : 0, at: Date.now() };
+  const read = async () => remember(day, await sql`SELECT COALESCE(sum(calls), 0) AS calls FROM ali_api_calls WHERE day = ${day}::date`);
+  const calls = await capped(read(), null, 1500);
+  if (calls == null) seen = { day, calls: seen?.day === day ? seen.calls : 0, at: Date.now() };
   return seen?.calls ?? 0;
 }

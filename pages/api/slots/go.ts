@@ -5,6 +5,7 @@ import { dailyBudget } from '../../../lib/discovery-beacon';
 import { today } from '../../../lib/discovery-learn';
 import { SLOT_COOKIE, SLOT_COOKIE_DAYS, landingPath, parseSlotEvent } from '../../../lib/partner-slots';
 import { recordSlotEvent } from '../../../lib/partner-slots-live';
+import { tagged } from '../../../lib/call-source';
 
 const budget = dailyBudget(50);
 
@@ -13,7 +14,7 @@ const budget = dailyBudget(50);
  * remembers the slot for a week so a purchase can be credited to it, and opens the
  * product page.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   const e = parseSlotEvent(req.query);
@@ -26,3 +27,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Set-Cookie', `${SLOT_COOKIE}=${e.slot.id}; Path=/; Max-Age=${SLOT_COOKIE_DAYS * 86400}; SameSite=Lax; Secure; HttpOnly`);
   return res.redirect(302, landingPath(e.slot, e.topic, e.productId, e.region));
 }
+
+export default tagged('slots', handler);

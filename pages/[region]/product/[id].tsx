@@ -65,6 +65,7 @@ import { recordView } from '../../../lib/recently-viewed';
 import { trackProductViewed } from '../../../lib/analytics';
 import { tileBg } from '../../../lib/tile';
 import { headlineTitle } from '../../../lib/titles';
+import { tagged } from '../../../lib/call-source';
 
 // Worst case of a cold render: two AliExpress attempts, then reviews and history.
 export const config = { maxDuration: 30 };
@@ -660,7 +661,7 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
   };
 }
 
-export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (context) => {
+export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('pdp', async (context) => {
   const region = ((context.params?.region as string) || 'eu') as RegionCode;
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
@@ -830,4 +831,4 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },
   };
-};
+});

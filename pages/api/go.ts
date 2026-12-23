@@ -5,8 +5,9 @@ import { storeOfferLink } from '../../lib/store-offers';
 import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks, localListingId } from '../../lib/aliexpress';
 import { countsAsOffsiteClick, fromOurPage, recordOffsiteClick, requestSignals } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
+import { tagged } from '../../lib/call-source';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   const ua = req.headers['user-agent'];
@@ -74,3 +75,5 @@ async function redirectOut(res: NextApiResponse, id: string | null, target: stri
   res.setHeader('X-Shopli-Exit', 'untracked');
   res.redirect(302, ensureAffiliateTracking(target || '', itemId));
 }
+
+export default tagged('go', handler);

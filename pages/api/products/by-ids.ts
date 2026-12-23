@@ -3,8 +3,9 @@ import { checkOffers, getProductsByIds } from '../../../lib/aliexpress';
 import { parseCompareIds } from '../../../lib/product-compare';
 import { isPricedCountry } from '../../../lib/visitor-region';
 import { REGIONS } from '../../../lib/regions';
+import { tagged } from '../../../lib/call-source';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ success: false, error: 'Method not allowed', products: [] });
   }
@@ -44,3 +45,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
   }
 }
+
+export default tagged('card', handler);

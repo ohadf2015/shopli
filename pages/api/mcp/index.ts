@@ -7,10 +7,11 @@ import { SITE_URL } from '../../../lib/seo';
 import { mcpOriginAllowed } from '../../../lib/mcp-origin';
 import { mcpRequestEvents } from '../../../lib/agent-telemetry';
 import { sendServerEvents } from '../../../lib/offsite-click';
+import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 30 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   // Clients outside a browser send no Origin and pass. A browser page must be on the allowlist
   // (lib/mcp-origin.ts); it is answered with its own origin, never a wildcard.
   const origin = req.headers.origin;
@@ -50,3 +51,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (out === null) return res.status(202).end();
   res.status(200).json(out);
 }
+
+export default tagged('mcp', handler);

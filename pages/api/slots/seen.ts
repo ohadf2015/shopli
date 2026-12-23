@@ -5,12 +5,13 @@ import { dailyBudget } from '../../../lib/discovery-beacon';
 import { today } from '../../../lib/discovery-learn';
 import { parseSlotEvent } from '../../../lib/partner-slots';
 import { recordSlotEvent } from '../../../lib/partner-slots-live';
+import { tagged } from '../../../lib/call-source';
 
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 const budget = dailyBudget(200);
 
 /** GET /api/slots/seen?s=&t=&p=&r=: a 1x1 image a partner app's card loads, counting one view of that card. */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Type', 'image/gif');
@@ -22,3 +23,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   return res.status(200).send(PIXEL);
 }
+
+export default tagged('slots', handler);

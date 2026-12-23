@@ -9,6 +9,8 @@ ALIEXPRESS_APP_KEY=
 ALIEXPRESS_APP_SECRET=
 ALIEXPRESS_TRACKING_ID=
 NEXT_PUBLIC_ALIEXPRESS_TRACKING_ID=
+# Optional. Calls a day after which background jobs stop, 120000 by default (docs/aliexpress-calls.md).
+ALIEXPRESS_DAILY_CALLS=
 
 # Neon Postgres (reviews, price history, affiliate clicks and orders)
 DATABASE_URL=

@@ -23,6 +23,7 @@ import ProductCard, { ProductCardProduct } from '../../../components/ProductCard
 import PriceDropAlert from '../../../components/PriceDropAlert';
 import MoodBoardsRow from '../../../components/MoodBoardsRow';
 import { moodBoardLinks } from '../../../lib/moodboards';
+import { tagged } from '../../../lib/call-source';
 
 interface PickProduct extends ProductCardProduct {
   /** What the card is captioned with, in the page's language. */
@@ -407,7 +408,7 @@ export const getStaticPaths: GetStaticPaths = async () => ({
 });
 
 /** Static, rebuilt in the background: a reader never waits for AliExpress (lib/blog-page.ts). */
-export const getStaticProps: GetStaticProps = async ({ params }) => {
+export const getStaticProps: GetStaticProps = tagged('blog', async ({ params }) => {
   const slug = params?.slug as string;
   const region = params?.region as string;
   if (!isValidRegion(region)) return { notFound: true, revalidate: 3600 };
@@ -441,4 +442,4 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     },
     revalidate,
   };
-};
+});

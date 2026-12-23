@@ -11,6 +11,7 @@ import { outHref } from '../../lib/out-link';
 import { cacheIfNotEmpty } from '../../lib/cache';
 import type { SearchProduct } from '../../lib/aliexpress';
 import { HE_SUGGESTIONS } from '../../lib/alternative';
+import { tagged } from '../../lib/call-source';
 
 const COPY = {
   en: {
@@ -319,7 +320,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
   );
 }
 
-export const getServerSideProps: GetServerSideProps<Props> = async ({ params, query, req, res }) => {
+export const getServerSideProps: GetServerSideProps<Props> = tagged('alternative', async ({ params, query, req, res }) => {
   const region = String(params?.region || '');
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
@@ -365,4 +366,4 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, qu
 
   cacheIfNotEmpty(res, !q || products.length > 0, 'public, s-maxage=900, stale-while-revalidate=21600');
   return { props: { region: region as RegionCode, config, rtl, q, seen, label, products, error, showcase } };
-};
+});

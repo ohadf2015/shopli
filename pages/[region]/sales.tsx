@@ -11,6 +11,7 @@ import { loadSalesPage, type SaleView, type SalesPageData } from '../../lib/camp
 import { salesCopy, saleDate, saleName } from '../../lib/sales-copy';
 import { salesCacheControl, type PoolKind } from '../../lib/campaigns';
 import { cacheIfNotEmpty } from '../../lib/cache';
+import { tagged } from '../../lib/call-source';
 
 interface SalesPageProps extends SalesPageData {
   region: RegionCode;
@@ -195,7 +196,7 @@ export default function SalesPage({ region, config, active, next, nowMs }: Sales
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
+export const getServerSideProps: GetServerSideProps = tagged('deals', async ({ params, res }) => {
   const region = String(params?.region || '');
   if (!isValidRegion(region)) return { notFound: true };
   const config = getRegion(region);
@@ -209,4 +210,4 @@ export const getServerSideProps: GetServerSideProps = async ({ params, res }) =>
   return {
     props: JSON.parse(JSON.stringify({ region, config, nowMs, ...data })),
   };
-};
+});

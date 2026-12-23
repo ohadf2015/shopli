@@ -3,9 +3,10 @@ import { isValidRegion } from '../../../lib/regions';
 import { livePriceCheck } from '../../../lib/price-check-live';
 import { watchProduct } from '../../../lib/trend-velocity';
 import { db, recordLanding } from '../../../lib/trend-store';
+import { tagged } from '../../../lib/call-source';
 
 /** Called by middleware when an assistant sends a visitor to a product page, so that page builds a price record. */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
   const region = String(req.query.region || '');
@@ -19,3 +20,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!result.ok) await watchProduct(region, { id }, 'id', 'landing');
   res.status(200).json({ ok: result.ok });
 }
+
+export default tagged('watch', handler);
