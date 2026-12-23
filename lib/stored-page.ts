@@ -39,7 +39,7 @@ export function priceCheckedLine(pricedAt: string | undefined, lang: string, now
   const copy = buyCopy(lang);
   const read = Date.parse(pricedAt);
   if (day(read) === day(now + PAGE_CACHE_MS)) return copy.checkedToday;
-  if (day(now) === day(now + PAGE_CACHE_MS) && day(read + 24 * HOUR_MS) === day(now)) return copy.checkedYesterday;
+  if (isPriceFresh(pricedAt, now) && day(now) === day(now + PAGE_CACHE_MS) && day(read + 24 * HOUR_MS) === day(now)) return copy.checkedYesterday;
   const date = new Date(pricedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : lang, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return `${copy.lastChecked}${lang === 'he' ? '' : ' '}${date}`;
 }

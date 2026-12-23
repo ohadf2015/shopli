@@ -216,6 +216,7 @@ test('"today" is only said when it stays true while the page is cached, and ever
   assert.equal(priceCheckedLine('2026-12-23T08:00:00Z', 'en', at('2026-12-23T23:30:00Z')), 'Price last checked on Dec 23');
   assert.equal(priceCheckedLine('2026-12-22T23:00:00Z', 'en', at('2026-12-23T12:00:00Z')), 'Price checked yesterday');
   assert.equal(priceCheckedLine('2026-12-22T23:00:00Z', 'en', at('2026-12-23T23:30:00Z')), 'Price last checked on Dec 22');
+  assert.equal(priceCheckedLine('2026-12-22T03:00:00Z', 'en', at('2026-12-23T20:00:00Z')), 'Price last checked on Dec 22', 'too old to call current');
   assert.equal(priceCheckedLine('2026-12-21T08:00:00Z', 'en', at('2026-12-23T12:00:00Z')), 'Price last checked on Dec 21');
   assert.equal(priceCheckedLine(undefined, 'en'), null);
   const lines = ['en', 'he', 'fr', 'de', 'es', 'it', 'ru'].map((l) => priceCheckedLine('2026-12-23T08:00:00Z', l, at('2026-12-23T12:00:00Z')));
