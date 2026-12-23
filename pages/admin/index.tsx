@@ -393,7 +393,7 @@ function PriceAlertsPanel() {
 
 const AdminPage: NextPage = () => {
   return (
-    <div className="min-h-screen bg-[#FFF4E4]" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div className="min-h-screen bg-[#FFF4E4] gr-no-record rr-mask" data-gr-no-capture="" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <NoIndex />
       <header className="sticky top-0 z-10 bg-white/90 backdrop-blur-md border-b border-[#141414] px-6 py-3">
         <div className="max-w-3xl mx-auto flex items-center gap-3">

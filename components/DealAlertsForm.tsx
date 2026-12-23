@@ -70,7 +70,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
         </p>
         <div className="max-w-sm mx-auto">
           {state === 'done' ? (
-            <p className="text-sm font-semibold">{doneText}</p>
+            <p className="text-sm font-semibold rr-mask" data-gr-no-capture="">{doneText}</p>
           ) : (
             <form
               onSubmit={onSubmit}

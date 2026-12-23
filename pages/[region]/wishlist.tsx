@@ -9,7 +9,7 @@ import { plural, shortCount, type PageLang } from '../../lib/page-format';
 import { kitUi } from '../../lib/mood-i18n/ui';
 import { useWishlist, WishlistItem } from '../../lib/useWishlist';
 import { productImage } from '../../lib/img';
-import { posthogDistinctId, trackConversion } from '../../lib/analytics';
+import { offDom, posthogDistinctId, trackConversion } from '../../lib/analytics';
 import { mailCopy, signupMessage } from '../../lib/mail-copy';
 import WishlistBasket, { useBasketOpened } from '../../components/WishlistBasket';
 import { basketCopy, basketHref } from '../../lib/basket';
@@ -212,7 +212,7 @@ function WishlistItemCard({
           </div>
         )}
         {move && (
-          <p className="text-xs font-semibold mb-1.5" style={{ color: move.pct < 0 ? '#047857' : 'var(--shopli-warm-gray)' }} data-price-move={move.pct}>
+          <p className="text-xs font-semibold mb-1.5" style={{ color: move.pct < 0 ? '#047857' : 'var(--shopli-warm-gray)' }}>
             {(move.pct < 0 ? savedCopy(lang).down : savedCopy(lang).up)(Math.abs(move.pct), day(move.since))}
           </p>
         )}
@@ -240,8 +240,7 @@ function WishlistItemCard({
             rel="noopener noreferrer sponsored nofollow"
             data-cta="wishlist_card"
             data-product-id={item.id}
-            data-product-title={item.title}
-            data-price={String(price)}
+            ref={offDom({ 'data-product-title': item.title, 'data-price': String(price) })}
             data-region={region}
             onClick={() => onOpen(item.id)}
             className="relative z-10 mt-2 inline-flex items-center justify-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-opacity hover:opacity-90"
@@ -329,7 +328,7 @@ export default function WishlistPage() {
       />
       <Header currentRegion={region as RegionCode} dir={config.direction} />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 gr-no-record rr-mask" data-gr-no-capture="">
         {/* Page header */}
         <div className="mb-8">
           <h1 className="text-2xl md:text-3xl font-extrabold mb-2" style={{ color: 'var(--shopli-navy)' }}>

@@ -36,6 +36,15 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'Visit recordings',
+        content: [
+          'Growth Radar, an analytics service, records some visits: what is on the page, and how you move, scroll and click. Text shown on the page can appear in the recording. What you type into a form is masked before it leaves your browser, but which boxes or options you choose can show. Words you search for can appear in a recording, in the page address and on the screen.',
+          'We may watch a recording while the visit is still going on, a few seconds behind. It is shown with your country, device, browser, the site you came from and the pages you opened. Your IP address is not part of the recording. We use recordings to find where people get stuck. Growth Radar deletes them after 30 days. If your browser sends Do Not Track or Global Privacy Control, Growth Radar does not record.',
+          'Growth Radar’s recording leaves out the contents of your wishlist page: it holds only an empty box of the same size, though clicks and their position are still recorded. In the recently viewed and suggested lists on the home page, and in the reply after an email signup, words are replaced with stars before Growth Radar’s recording leaves your browser. Layout and clicks are still recorded.',
+          'We don\'t record visits from the EEA, the UK or Switzerland.',
+        ],
+      },
+      {
         title: 'Affiliate Link Tracking',
         content: [
           'When you click on a link to AliExpress, we log:',
@@ -103,6 +112,15 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
           '• מידע על דפדפן וסוג ההתקן שלכם',
           '• הקלטה של הגלילה והלחיצות שלכם בעמוד, כשכל מה שאתם מקלידים מוסתר',
           'PostHog לא אוסף את שמכם, דוא"ל או מספר טלפון. נתונים מאוחסנים בשרתי eu.i.posthog.com.',
+        ],
+      },
+      {
+        title: 'הקלטת ביקורים',
+        content: [
+          'Growth Radar, שירות אנליטיקה, מקליט חלק מהביקורים: מה מופיע בעמוד, ואיך זזים בו, גוללים ולוחצים. טקסט שמוצג בעמוד יכול להופיע בהקלטה. מה שמקלידים בטופס מוסתר עוד לפני שהוא יוצא מהדפדפן, אבל אפשר לראות אילו תיבות או אפשרויות נבחרו. מילים שמחפשים יכולות להופיע בהקלטה, בכתובת העמוד ועל המסך.',
+          'לפעמים אנחנו צופים בהקלטה כשהביקור עוד נמשך, בעיכוב של כמה שניות. לצד ההקלטה מוצגים המדינה, סוג המכשיר, הדפדפן, האתר שממנו הגיעו והעמודים שנפתחו. כתובת ה־IP אינה חלק מההקלטה. כך אנחנו מוצאים איפה נתקעים. Growth Radar מוחק את ההקלטות אחרי 30 יום. כשבדפדפן מופעל Do Not Track או Global Privacy Control, Growth Radar לא מקליט.',
+          'תוכן עמוד המועדפים לא נכלל בהקלטה של Growth Radar: מופיעה בה רק תיבה ריקה באותו גודל, אבל לחיצות והמיקום שלהן עדיין מוקלטים. ברשימות הנצפים לאחרונה וההצעות בעמוד הבית ובהודעה שאחרי הרשמה למייל, המילים מוחלפות בכוכביות עוד לפני שההקלטה של Growth Radar יוצאת מהדפדפן. מבנה העמוד והלחיצות עדיין מוקלטים.',
+          'אנחנו לא מקליטים ביקורים מהאזור הכלכלי האירופי, מבריטניה או משווייץ.',
         ],
       },
       {
@@ -176,6 +194,15 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'Enregistrement des visites',
+        content: [
+          'Growth Radar, un service d’analyse, enregistre certaines visites : ce qui est affiché sur la page et la façon dont vous vous déplacez, faites défiler et cliquez. Le texte affiché sur la page peut apparaître dans l’enregistrement. Ce que vous tapez dans un formulaire est masqué avant de quitter votre navigateur, mais les cases ou options choisies peuvent se voir. Les mots que vous cherchez peuvent apparaître dans un enregistrement, dans l’adresse de la page et à l’écran.',
+          'Il nous arrive de regarder un enregistrement pendant que la visite est encore en cours, avec quelques secondes de décalage. Il est affiché avec votre pays, votre appareil, votre navigateur, le site d’où vous venez et les pages ouvertes. Votre adresse IP ne fait pas partie de l’enregistrement. Ces enregistrements nous servent à repérer où les gens restent bloqués. Growth Radar les supprime au bout de 30 jours. Si votre navigateur envoie Do Not Track ou Global Privacy Control, Growth Radar n’enregistre rien.',
+          'L’enregistrement de Growth Radar ne contient pas le contenu de la page de vos favoris : il n’en garde qu’un cadre vide de même taille, mais les clics et leur position restent enregistrés. Dans les listes de produits récemment consultés et suggérés de la page d’accueil, et dans la réponse après une inscription par e-mail, les mots sont remplacés par des astérisques avant que l’enregistrement de Growth Radar ne quitte votre navigateur. La mise en page et les clics restent enregistrés.',
+          'Nous n’enregistrons pas les visites provenant de l’EEE, du Royaume-Uni ou de la Suisse.',
+        ],
+      },
+      {
         title: 'Suivi des liens d\'affiliation',
         content: [
           'Quand vous cliquez sur un lien vers AliExpress, nous enregistrons:',
@@ -243,6 +270,15 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
           '• Informationen über Ihren Browser und Gerätetyp',
           '• Eine Aufzeichnung, wie Sie auf der Seite scrollen und tippen, ohne das, was Sie eingeben',
           'PostHog erfasst weder Ihren Namen noch Ihre E-Mail oder Telefonnummer. Daten werden auf den Servern von eu.i.posthog.com gespeichert.',
+        ],
+      },
+      {
+        title: 'Aufzeichnung von Besuchen',
+        content: [
+          'Growth Radar, ein Analysedienst, zeichnet einige Besuche auf: was auf der Seite steht und wie Sie sich bewegen, scrollen und klicken. Text, der auf der Seite angezeigt wird, kann in der Aufzeichnung erscheinen. Was Sie in ein Formular tippen, wird unkenntlich gemacht, bevor es Ihren Browser verlässt. Welche Kästchen oder Optionen Sie wählen, kann aber sichtbar sein. Wörter, nach denen Sie suchen, können in einer Aufzeichnung erscheinen, in der Seitenadresse und auf dem Bildschirm.',
+          'Manchmal sehen wir eine Aufzeichnung an, während der Besuch noch läuft, mit einigen Sekunden Verzögerung. Dazu werden Ihr Land, Gerät, Browser, die Website, von der Sie kamen, und die geöffneten Seiten angezeigt. Ihre IP-Adresse ist nicht Teil der Aufzeichnung. Mit den Aufzeichnungen finden wir heraus, wo Besucher hängen bleiben. Growth Radar löscht sie nach 30 Tagen. Sendet Ihr Browser Do Not Track oder Global Privacy Control, zeichnet Growth Radar nichts auf.',
+          'Den Inhalt Ihrer Wunschlistenseite lässt die Aufzeichnung von Growth Radar aus: Sie enthält nur ein leeres Feld gleicher Größe, Klicks und ihre Position werden aber weiterhin aufgezeichnet. In den Listen zuletzt angesehener und vorgeschlagener Produkte auf der Startseite und in der Antwort nach einer E-Mail-Anmeldung werden Wörter durch Sternchen ersetzt, bevor die Aufzeichnung von Growth Radar Ihren Browser verlässt. Layout und Klicks werden weiterhin aufgezeichnet.',
+          'Besuche aus dem EWR, dem Vereinigten Königreich und der Schweiz zeichnen wir nicht auf.',
         ],
       },
       {
@@ -316,6 +352,15 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'Grabación de visitas',
+        content: [
+          'Growth Radar, un servicio de analítica, graba algunas visitas: lo que hay en la página y cómo te mueves, te desplazas y haces clic. El texto que se muestra en la página puede aparecer en la grabación. Lo que escribes en un formulario se oculta antes de salir de tu navegador, pero las casillas u opciones que eliges sí pueden verse. Las palabras que buscas pueden aparecer en una grabación, en la dirección de la página y en la pantalla.',
+          'A veces vemos una grabación mientras la visita sigue en curso, con unos segundos de retraso. Se muestra junto con tu país, dispositivo, navegador, el sitio del que vienes y las páginas que abriste. Tu dirección IP no forma parte de la grabación. Usamos las grabaciones para ver dónde se atasca la gente. Growth Radar las borra a los 30 días. Si tu navegador envía Do Not Track o Global Privacy Control, Growth Radar no graba nada.',
+          'La grabación de Growth Radar no incluye el contenido de tu página de favoritos: solo guarda un recuadro vacío del mismo tamaño, aunque los clics y su posición se siguen grabando. En las listas de vistos recientemente y sugerencias de la página de inicio y en la respuesta tras apuntarte por email, las palabras se sustituyen por asteriscos antes de que la grabación de Growth Radar salga de tu navegador. El diseño y los clics se siguen grabando.',
+          'No grabamos las visitas desde el EEE, el Reino Unido ni Suiza.',
+        ],
+      },
+      {
         title: 'Seguimiento de enlaces de afiliación',
         content: [
           'Cuando haces clic en un enlace a AliExpress, registramos:',
@@ -386,6 +431,15 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
         ],
       },
       {
+        title: 'Registrazione delle visite',
+        content: [
+          'Growth Radar, un servizio di analisi, registra alcune visite: cosa c’è nella pagina e come ti muovi, scorri e clicchi. Il testo mostrato nella pagina può comparire nella registrazione. Quello che scrivi in un modulo viene oscurato prima di lasciare il browser, ma le caselle o le opzioni che scegli possono vedersi. Le parole che cerchi possono comparire in una registrazione, nell’indirizzo della pagina e sullo schermo.',
+          'A volte guardiamo una registrazione mentre la visita è ancora in corso, con qualche secondo di ritardo. È mostrata con il tuo paese, dispositivo, browser, il sito da cui arrivi e le pagine che hai aperto. Il tuo indirizzo IP non fa parte della registrazione. Usiamo le registrazioni per capire dove le persone si bloccano. Growth Radar le elimina dopo 30 giorni. Se il browser invia Do Not Track o Global Privacy Control, Growth Radar non registra.',
+          'La registrazione di Growth Radar lascia fuori il contenuto della pagina dei preferiti: contiene solo un riquadro vuoto della stessa dimensione, ma i clic e la loro posizione vengono comunque registrati. Negli elenchi dei prodotti visti di recente e consigliati in home page e nella risposta dopo l’iscrizione via email, le parole vengono sostituite da asterischi prima che la registrazione di Growth Radar lasci il browser. Impaginazione e clic vengono comunque registrati.',
+          'Non registriamo le visite dallo SEE, dal Regno Unito o dalla Svizzera.',
+        ],
+      },
+      {
         title: 'Tracciamento dei link di affiliazione',
         content: [
           'Quando fai clic su un link ad AliExpress, registriamo:',
@@ -453,6 +507,15 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
           '• Информацию о вашем браузере и типе устройства',
           '• Запись того, как вы прокручиваете и нажимаете на странице, без того, что вы вводите',
           'PostHog не собирает ваше имя, электронную почту или номер телефона. Данные хранятся на серверах eu.i.posthog.com.',
+        ],
+      },
+      {
+        title: 'Запись посещений',
+        content: [
+          'Growth Radar, сервис аналитики, записывает некоторые посещения: что есть на странице и как вы двигаете курсором, прокручиваете и нажимаете. Текст, показанный на странице, может попасть в запись. То, что вы вводите в форму, скрывается до отправки из браузера, но выбранные флажки или варианты могут быть видны. Слова, которые вы ищете, могут попасть в запись: они есть в адресе страницы и на экране.',
+          'Иногда мы смотрим запись, пока посещение ещё идёт, с задержкой в несколько секунд. Вместе с ней показаны ваша страна, устройство, браузер, сайт, с которого вы пришли, и открытые страницы. Ваш IP-адрес не входит в запись. По записям мы находим места, где люди застревают. Growth Radar удаляет их через 30 дней. Если браузер отправляет Do Not Track или Global Privacy Control, Growth Radar не ведёт запись.',
+          'Содержимое страницы избранного не попадает в запись Growth Radar: в ней остаётся только пустой блок того же размера, но нажатия и их место по-прежнему записываются. В списках недавно просмотренных и предложенных товаров на главной и в ответе после подписки по email слова заменяются звёздочками до того, как запись Growth Radar покинет ваш браузер. Расположение элементов и нажатия по-прежнему записываются.',
+          'Мы не записываем посещения из ЕЭЗ, Великобритании и Швейцарии.',
         ],
       },
       {
