@@ -137,6 +137,7 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
       <Script
         src="https://growthradar.app/gr.js"
         data-key="grw_aad97f8781412c1b33eb0f82b15275cf"
+        data-storage={typeof window !== 'undefined' && window.__shopliNoStore ? 'none' : undefined}
         strategy="lazyOnload"
       />
       {/* One footer for every page: FTC affiliate disclosure (legally required

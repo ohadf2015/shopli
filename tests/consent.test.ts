@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONSENT_DEFAULT_SCRIPT } from '../lib/consent';
+import { CONSENT_DEFAULT_SCRIPT, consentTiming, NO_STORE_SCRIPT } from '../lib/consent';
 
 test('Google storage starts denied for the EEA, UK and Switzerland only', () => {
   const calls: unknown[][] = [];
@@ -11,4 +11,26 @@ test('Google storage starts denied for the EEA, UK and Switzerland only', () => 
   assert.equal(new Set(params.region).size, 32);
   assert.ok(params.region.includes('GB') && params.region.includes('CH'));
   assert.ok(!params.region.includes('IL') && !params.region.includes('US'));
+});
+
+test('the middleware mark and the snippet agree: EEA drops stored ids, Israel keeps them', () => {
+  for (const [country, noStore] of [['DE', true], ['GB', true], ['IL', false], [null, false]] as const) {
+    const description = /desc="(\d)"/.exec(consentTiming(country))![1];
+    const window: { __shopliNoStore?: boolean } = {};
+    const stored: Record<string, string> = { gr_did: 'x', ph_a_posthog: 'x', shopli_alert_email: 'a@b.c' };
+    const localStorage = { removeItem: (k: string) => delete stored[k] };
+    const written: string[] = [];
+    const document = { get cookie() { return 'gr_did=x; other=1'; }, set cookie(v: string) { written.push(v.split('=')[0]); } };
+    new Function('window', 'performance', 'document', 'location', 'localStorage', 'Object', NO_STORE_SCRIPT)(
+      window,
+      { getEntriesByType: () => [{ serverTiming: [{ name: 'consent', description }] }] },
+      document,
+      { hostname: 'www.tryshopli.com' },
+      localStorage,
+      { keys: () => Object.keys(stored) },
+    );
+    assert.equal(window.__shopliNoStore, noStore, String(country));
+    assert.deepEqual(Object.keys(stored), noStore ? ['shopli_alert_email'] : ['gr_did', 'ph_a_posthog', 'shopli_alert_email']);
+    assert.deepEqual(written, noStore ? ['gr_did', 'gr_did'] : []);
+  }
 });
