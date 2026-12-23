@@ -6,7 +6,7 @@
  * fit ratings are read in English, where they are counted; quotes are read in
  * the page's language.
  */
-import { getProductsByIds, searchAliExpress, withPromotionLinks, type SearchProduct } from './aliexpress';
+import { getProductsByIds, searchAliExpress, type SearchProduct } from './aliexpress';
 import { fetchProductReviews, type ProductReviews } from './reviews';
 import { reviewDigest } from './trend-page-build';
 import type { TrendReview } from './trend-page';
@@ -22,7 +22,7 @@ export interface WinterListing {
   price: number;
   currency: string;
   imageUrl: string;
-  /** The promotion link, rendered through /api/go. */
+  /** Our /api/go redirect. */
   affiliateLink: string;
   volume: number;
   rating: number;
@@ -91,7 +91,7 @@ export async function winterGearKind(kind: WinterGearKind, region: string): Prom
   });
   if (!kept.length) return empty;
 
-  const listings = await withPromotionLinks(kept.map((k) => k.listing));
+  const listings = kept.map((k) => k.listing);
   const top = pickTop(listings);
   return {
     kind,

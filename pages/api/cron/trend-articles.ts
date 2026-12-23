@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { authorized } from '../../../lib/admin-auth';
 import { runEngine } from '../../../lib/trend-engine';
 import { db } from '../../../lib/trend-store';
@@ -10,7 +11,7 @@ const DEADLINE_MS = 250_000;
  * and refresh the stalest published one. `?dry=1` drafts and checks without
  * saving; `?max=N` changes how many new guides one run may write.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -28,3 +29,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({ results, ms: Date.now() - started });
 }
+
+export default sweepRoute('trend-articles', handler);

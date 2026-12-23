@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { goTarget, goProductId, goOfferId, isBotUserAgent, isTrackedExit, aliexpressItemId, assistantAgent } from '../../lib/out-link';
 import { isStoreId } from '../../lib/stores';
 import { storeOfferLink } from '../../lib/store-offers';
-import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks } from '../../lib/aliexpress';
+import { generatePromotionLinks, ensureAffiliateTracking, canIssuePromotionLinks, localListingId } from '../../lib/aliexpress';
 import { countsAsOffsiteClick, fromOurPage, recordOffsiteClick, requestSignals } from '../../lib/offsite-click';
 import { countryCode, parseClick, recordClick } from '../../lib/click-log';
 
@@ -25,7 +25,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.redirect(302, link);
   }
 
-  const id = goProductId(req.query.id);
+  const asked = goProductId(req.query.id);
+  const id = asked && typeof req.query.region === 'string' ? localListingId(asked, req.query.region) : asked;
   const target = id ? null : goTarget(req.query.u);
   if (!id && !target) return res.status(400).send('Bad link');
   if (!agent && isBotUserAgent(ua)) return res.status(403).send('Not for crawlers');
@@ -44,7 +45,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return redirectOut(res, id, target);
     }
     const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : undefined;
-    const productId = id || goProductId(req.query.pid) || undefined;
+    const productId = asked || goProductId(req.query.pid) || undefined;
     const via = (agent && (!src || src === 'agent') ? agent : src) || refHost || 'direct';
     const stored = parseClick({ product_id: productId, placement: `offsite_${via}` }, ua, req.headers['x-vercel-ip-country'], !!agent);
     await Promise.all([
@@ -60,7 +61,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 async function redirectOut(res: NextApiResponse, id: string | null, target: string | null) {
   if (target && isTrackedExit(target)) return res.redirect(302, target);
   // Anything else is an item without a promotion link (an old shared link, an
-  // agent buy link, a saved item): ask for one now, so the visit is credited.
+  // agent buy link, a saved item): use the one we hold or ask for one now, so the visit is credited.
   // Only when the API gives none does the shopper go to the item page itself.
   const itemId = id || aliexpressItemId(target);
   if (!itemId) return res.redirect(302, target as string);

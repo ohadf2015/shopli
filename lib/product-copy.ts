@@ -1,5 +1,5 @@
-import { isPromotionLink, type SearchProduct } from './aliexpress';
-import { GO_PATH } from './out-link';
+import type { SearchProduct } from './aliexpress';
+import { toPublicProduct } from './public-product';
 import { isCheckedCode } from './coupons';
 import { getRegion } from './regions';
 import { capped } from './api-cache';
@@ -7,9 +7,6 @@ import { ttlMemo } from './memo';
 
 /** Same age limit as the swept catalogue: a listing that left AliExpress stops resolving about then. */
 export const COPY_MAX_AGE_DAYS = 14;
-
-/** A stored product's buy link: the promotion link it was saved with, else one asked for when clicked. */
-export const trackedBuyLink = (id: string, link?: string) => (isPromotionLink(link) ? link! : `${GO_PATH}?id=${id}`);
 
 function db() {
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
@@ -81,7 +78,7 @@ export async function getProductCopy(productId: string, region: string, sql: any
   );
   if (!p) return null;
   const promoCode = p.promoCode && isCheckedCode(p.promoCode.code, getRegion(region).defaultShipTo) ? p.promoCode : null;
-  return { ...p, promoCode, affiliateLink: trackedBuyLink(p.id, p.affiliateLink) };
+  return { ...toPublicProduct(p, region), promoCode };
 }
 
 /** Watched products whose copy is missing or a week old, for the daily refresh. */

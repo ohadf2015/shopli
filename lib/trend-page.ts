@@ -10,7 +10,7 @@
  * lib/trend-page-build.ts and the daily run is /api/cron/trend-pages.
  */
 import { medianDailyRate, type DayVolume } from './daily-rate';
-import { GO_PATH, isTrackedExit, outHref } from './out-link';
+import { GO_PATH } from './out-link';
 import { GEO_REGION, MIN_UNITS_PER_DAY } from './trend-radar';
 
 export type TrendPageStatus = 'live' | 'held' | 'retired';
@@ -35,7 +35,7 @@ export interface TrendListing {
   price: number;
   currency: string;
   imageUrl: string;
-  /** The promotion link from the API, or the plain item URL; rendered through /api/go. */
+  /** Our /api/go redirect. */
   affiliateLink: string;
   /** Lifetime orders AliExpress reports. */
   volume: number;
@@ -133,8 +133,8 @@ export function salesFrom(readings: DayVolume[]): { perDay: number | null; track
 }
 
 /** The href every buy button on a trend page uses. Always our redirect, never the raw AliExpress link. */
-export const trendBuyHref = (l: Pick<TrendListing, 'id' | 'affiliateLink'>) =>
-  isTrackedExit(l.affiliateLink) ? outHref(l.affiliateLink) : `${GO_PATH}?id=${encodeURIComponent(l.id)}`;
+export const trendBuyHref = (l: Pick<TrendListing, 'id'>) =>
+  `${GO_PATH}?id=${encodeURIComponent(l.id)}`;
 
 const HEBREW = /[\u05D0-\u05EA]/;
 const LATIN = /[A-Za-z]/;

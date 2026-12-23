@@ -3,6 +3,7 @@
  * build new ones from the best candidates while the region has room. A page is
  * saved `held` (served noindex, not listed) until it passes every gate.
  */
+import { currentSweep } from './ali-limiter';
 import { getRegion } from './regions';
 import { coverageList, radarFor } from './trend-engine';
 import { coveredBy } from './trend-radar';
@@ -64,6 +65,8 @@ async function settleRegion(
 
   const settle = async (prev: StoredTrendPage | null, slug: string, topic: string, source: StoredTrendPage['body']['source']) => {
     const body = await buildTrendBody(sql, { topic, region, source, gatewayToken: opts.gatewayToken, knownName: prev?.body.name, dry: opts.dry });
+    // No listings because AliExpress stopped answering is no reason to take a live page down.
+    if (currentSweep()?.stopped) throw new Error('AliExpress calls stopped');
     const problems = gateProblems(body, lang, others(slug));
     const base = prev ?? { status: 'held' as const, createdOn: today, liveOn: null, refreshedOn: today };
     const status = nextStatus(base, problems, roomLeft(liveOn, today), today);

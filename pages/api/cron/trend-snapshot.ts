@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { searchCollection } from '../../../lib/aliexpress';
 import { getTrendCategories, getUpcomingCategories } from '../../../lib/trend-calendar';
 import { getAllCollections } from '../../../lib/collections';
@@ -30,7 +31,7 @@ const COLLECTION_SWEEP_BUDGET_MS = 150_000;
  * token; when the variable is unset the endpoint refuses rather than allowing
  * anyone to trigger a few hundred AliExpress searches.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(503).json({ error: 'CRON_SECRET not configured' });
   if (req.headers.authorization !== `Bearer ${secret}`) {
@@ -137,3 +138,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ ok: true, recorded: results, feed: feedResults });
 }
+
+export default sweepRoute('trend-snapshot', handler);

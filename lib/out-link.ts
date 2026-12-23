@@ -22,21 +22,15 @@ export function isTrackedExit(link: string | null | undefined): boolean {
 
 /**
  * Outbound AliExpress links go through our redirect so crawlers never reach the
- * tracked link. A plain item URL (no promotion link was issued for it when the
- * page rendered) goes out as `?id=`, so /api/go asks for a promotion link at
- * click time instead of sending the shopper to an untracked page.
+ * tracked link. A known product goes out as `?id=`, and /api/go finds its
+ * promotion link at click time, so the tracked link itself is never printed.
+ * `?u=` is left for a link saved long ago without its product.
  */
 export function outHref(link: string, productId?: string): string {
   const url = aliexpressUrl(link);
   if (!url) return link;
-  if (!isTrackedExit(link)) {
-    const id = ITEM_ID_RE.exec(url.pathname)?.[1];
-    if (id) return `${GO_PATH}?id=${id}`;
-  }
-  // A tracked link names no product, so the product rides along: a click on a copy
-  // of this link made outside our pages is then still tied to the product.
-  const pid = goProductId(productId);
-  return `${GO_PATH}?u=${encodeURIComponent(link)}${pid ? `&pid=${pid}` : ''}`;
+  const id = isTrackedExit(link) ? goProductId(productId) : ITEM_ID_RE.exec(url.pathname)?.[1];
+  return id ? `${GO_PATH}?id=${id}` : `${GO_PATH}?u=${encodeURIComponent(link)}`;
 }
 
 /** A deal card's direct buy exit: our redirect, which issues a promotion link at click time. */

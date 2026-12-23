@@ -5,7 +5,8 @@
 import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import type { DayVolume } from './daily-rate';
 import { db } from './trend-store';
-import type { TrendPageBody, TrendPageStatus } from './trend-page';
+import type { TrendListing, TrendPageBody, TrendPageStatus } from './trend-page';
+import { toPublicProduct } from './public-product';
 
 export interface StoredTrendPage {
   slug: string;
@@ -39,7 +40,7 @@ function toPage(r: any): StoredTrendPage {
     region: r.region,
     topic: r.topic,
     status: r.status,
-    body: r.body,
+    body: Array.isArray(r.body?.listings) ? { ...r.body, listings: r.body.listings.map((l: TrendListing) => toPublicProduct(l, r.region)) } : r.body,
     problems: Array.isArray(r.problems) ? r.problems : [],
     createdOn: day(r.created_on)!,
     liveOn: day(r.live_on),

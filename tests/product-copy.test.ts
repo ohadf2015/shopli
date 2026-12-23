@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SearchProduct } from '../lib/aliexpress';
-import { getProductCopy, saveProductCopy, trackedBuyLink } from '../lib/product-copy';
+import { getProductCopy, saveProductCopy } from '../lib/product-copy';
 import { resolvePdpProduct } from '../lib/pdp';
 import { buildPdpMetaDescription } from '../lib/pdp-meta';
 import { buildPdpDescription } from '../lib/pdp';
@@ -9,12 +9,13 @@ import { buildPdpDescription } from '../lib/pdp';
 const product: SearchProduct = {
   id: '1005008077411770', sku: '', title: 'DINRGO Magnetic Kitchen Timer Digital Timer Manual Countdown Rotary Timer Mechanical Cooking Timer Cooking Shower Stopwatch',
   price: 2.07, originalPrice: 4.14, currency: 'EUR', imageUrl: 'https://x/i.jpg', images: [], affiliateLink: 'https://s.click.aliexpress.com/e/_abc',
-  rating: 95, reviewCount: 0, volume: 10, category: '', categoryPath: '', shopName: '', shopId: '', discount: '50%', commissionRate: 7, freeShipping: false,
+  rating: 95, reviewCount: 0, volume: 10, category: '', categoryPath: '', shopName: '', shopId: '', discount: '50%', freeShipping: false,
 };
 
-test('a stored copy always has a buy link we are credited for', () => {
-  assert.equal(trackedBuyLink('1', product.affiliateLink), product.affiliateLink);
-  for (const bad of [undefined, '', 'https://www.aliexpress.com/item/1.html?aff_fcid=x']) assert.equal(trackedBuyLink('1', bad), '/api/go?id=1');
+test('a copy saved by an older version comes back without its commission or tracked link', async () => {
+  const got = await getProductCopy(product.id, 'eu', async () => [{ body: { ...product, commissionRate: 9 } }]);
+  assert.equal(got!.affiliateLink, `/api/go?id=${product.id}&region=eu`);
+  assert.equal('commissionRate' in got!, false);
 });
 
 test('a product with a saved copy renders from it when the live lookup comes back empty', async () => {
@@ -25,7 +26,7 @@ test('a product with a saved copy renders from it when the live lookup comes bac
     getDemoProductById: () => null,
   });
   assert.equal(got!.title, product.title);
-  assert.equal(got!.affiliateLink, `/api/go?id=${product.id}`);
+  assert.equal(got!.affiliateLink, `/api/go?id=${product.id}&region=eu`);
 });
 
 test('a failing copy store never throws', async () => {

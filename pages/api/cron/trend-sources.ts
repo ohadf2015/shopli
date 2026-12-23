@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { authorized } from '../../../lib/admin-auth';
 import { searchAliExpress } from '../../../lib/aliexpress';
 import { passesFeaturedGate } from '../../../lib/quality';
@@ -29,7 +30,7 @@ const NAMING = { attemptMs: 20_000, budgetMs: 45_000 };
  *   kept on the same listing rule.
  * When no model answers, the stored keywords stay as they are and the run ends as a failure (502).
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -148,3 +149,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   else console.log('[TREND-SOURCES]', JSON.stringify(out));
   res.status(failures.length ? 502 : 200).json({ ...out, ms: Date.now() - started });
 }
+
+export default sweepRoute('trend-sources', handler);

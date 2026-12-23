@@ -29,7 +29,6 @@ function fakeProduct(id: string): SearchProduct {
     shopName: '',
     shopId: '',
     discount: '',
-    commissionRate: 0,
     freeShipping: false,
   };
 }

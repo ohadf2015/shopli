@@ -40,7 +40,7 @@ export default function TiktokPage({ days }: Props) {
                       {ils(p.price)} במקום {ils(p.usualPrice)} בדרך כלל, {p.dropPct}% פחות.
                     </p>
                   </div>
-                  <a href={buyLink(p.productId)} target="_blank" rel="noopener noreferrer sponsored" data-cta="tiktok_buy"
+                  <a href={buyLink(p.productId)} target="_blank" rel="nofollow sponsored noopener noreferrer" data-cta="tiktok_buy"
                     className="text-sm font-bold px-3 py-2 rounded-lg whitespace-nowrap" style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}>
                     לקנייה
                   </a>

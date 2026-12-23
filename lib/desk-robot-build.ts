@@ -4,7 +4,7 @@
  * Listings are found with English searches and matched on their English
  * titles, then priced, titled and linked for the page's region.
  */
-import { getProductsByIds, searchAliExpress, withPromotionLinks, type SearchProduct } from './aliexpress';
+import { getProductsByIds, searchAliExpress, type SearchProduct } from './aliexpress';
 import { fetchProductReviews, type ProductReviews } from './reviews';
 import { reviewDigest } from './trend-page-build';
 import type { TrendReview } from './trend-page';
@@ -17,7 +17,7 @@ export interface DeskRobotListing {
   price: number;
   currency: string;
   imageUrl: string;
-  /** The promotion link, rendered through /api/go. */
+  /** Our /api/go redirect. */
   affiliateLink: string;
   volume: number;
   rating: number;
@@ -54,7 +54,7 @@ export async function deskRobotKind(kind: DeskRobotKind, region: string): Promis
     Promise.all(chosen.map((p) => fetchProductReviews(p.id, region, { pageSize: 20, timeoutMs: 5000 }).catch(() => null as ProductReviews | null))),
   ]);
 
-  const priced = chosen
+  const listings = chosen
     .map((p, i) => {
       const l = local.get(p.id);
       if (!l || !(l.price > 0) || !l.imageUrl) return null;
@@ -74,7 +74,6 @@ export async function deskRobotKind(kind: DeskRobotKind, region: string): Promis
       };
     })
     .filter((l): l is DeskRobotListing => !!l);
-  const listings = await withPromotionLinks(priced);
 
   // A listing named in a privacy report stays listed, with its note, but is never the pick.
   const top = pickTop(listings.filter((l) => !l.reported));

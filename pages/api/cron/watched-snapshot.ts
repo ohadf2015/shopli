@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getProductsByIds } from '../../../lib/aliexpress';
+import { asSweep } from '../../../lib/ali-limiter';
 import { markSwept, recordVolumes, watchedDueToday } from '../../../lib/trend-velocity';
 import { saveProductCopy, watchedWithoutCopy } from '../../../lib/product-copy';
 
@@ -26,16 +27,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   let recorded = 0;
   let next = 0;
-  await Promise.all(
+  await asSweep('watched-snapshot', (sweep) => Promise.all(
     Array.from({ length: CONCURRENCY }, async () => {
-      while (next < batches.length && Date.now() - started < DEADLINE_MS) {
+      while (next < batches.length && !sweep.stopped && Date.now() - started < DEADLINE_MS) {
         const { region, ids } = batches[next++];
-        const products = await getProductsByIds(ids, region).catch(() => []);
+        const products = await getProductsByIds(ids, region, { throwOnFailure: true }).catch(() => null);
+        // Not answered is not read: the ids stay due for the next run.
+        if (!products) continue;
         await markSwept(region, ids);
         await Promise.all(products.map((p) => saveProductCopy(region, p)));
         recorded += await recordVolumes(region, products.map((p) => ({ id: p.id, volume: p.volume, price: p.price })), 'id');
       }
     })
-  );
+  ));
   res.status(200).json({ due: due.length, batches: batches.length, recorded, ms: Date.now() - started });
 }

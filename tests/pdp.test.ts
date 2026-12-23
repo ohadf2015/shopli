@@ -11,7 +11,7 @@ import {
 import { getDemoProductById } from '../lib/demo-products';
 import { COLLECTIONS } from '../lib/collections';
 
-const product = getDemoProductById('1005007001', 'eu', 'EUR')!;
+const product = { ...getDemoProductById('1005007001', 'eu', 'EUR')!, freeShipping: true };
 const noShipping = getDemoProductById('1005007003', 'eu', 'EUR')!;
 
 test('meta description is richer than the bare title', () => {

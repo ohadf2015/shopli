@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { neon } from '@neondatabase/serverless';
 import { getProductsByIds } from '../../../lib/aliexpress';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { sendMail } from '../../../lib/mail';
 import { sendServerEvents, type ServerEvent } from '../../../lib/offsite-click';
 import { ensureNewsletterTable } from '../../../lib/newsletter';
@@ -108,4 +109,4 @@ export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
   };
 }
 
-export default createPriceDropHandler(defaultPriceDropDeps);
+export default sweepRoute('price-drop', createPriceDropHandler(defaultPriceDropDeps));

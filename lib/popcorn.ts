@@ -1,4 +1,4 @@
-import { searchAliExpress, getProductsByIds, withPromotionLinks, type SearchProduct } from './aliexpress';
+import { searchAliExpress, getProductsByIds, type SearchProduct } from './aliexpress';
 import { fetchProductReviews, type ProductReviews } from './reviews';
 import { pickTop } from './trend-pick';
 
@@ -44,8 +44,7 @@ export async function popcornPick(region: string): Promise<PopcornPick | null> {
   const best = pickSet(candidates);
   if (!best) return null;
   // The by-id lookup is the price the checkout shows.
-  const [priced] = await getProductsByIds([best.id], region).catch(() => [] as SearchProduct[]);
-  if (!priced) return null;
-  const [set] = await withPromotionLinks([priced]);
+  const [set] = await getProductsByIds([best.id], region).catch(() => [] as SearchProduct[]);
+  if (!set) return null;
   return { set, reviews: best.reviews, checkedAt: new Date().toISOString() };
 }

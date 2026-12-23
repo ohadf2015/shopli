@@ -57,6 +57,8 @@ export interface MailCopy {
   /** `{price}` is the price we recorded before the drop. */
   digestWas: string;
   digestCheck: string;
+  /** The affiliate disclosure in every email that shows products. */
+  disclosure: string;
   /** The confirm email for a price alert, when we know the item. `{price}` is the price the alert fires below. */
   confirmAlertTitle: string;
   confirmAlertItem: string;
@@ -121,6 +123,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestLess: (pct) => `${pct}% less`,
     digestWas: 'We recorded {price} before this drop.',
     digestCheck: 'Prices on AliExpress change during the day, so check it before you buy.',
+    disclosure: "Shopli earns a commission when you buy through these links, at no extra cost to you.",
     confirmAlertTitle: 'One tap to start your price alert',
     confirmAlertItem: "We'll email you if it drops below {price}.",
     confirmAlertTarget: "We'll email you when it costs {price} or less.",
@@ -181,6 +184,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestLess: (pct) => `${pct}% פחות`,
     digestWas: 'רשמנו {price} לפני הירידה הזו.',
     digestCheck: 'המחירים ב־AliExpress משתנים במהלך היום, אז כדאי לבדוק לפני הקנייה.',
+    disclosure: "שופלי מרוויחה עמלה כשקונים דרך הקישורים האלה, בלי עלות נוספת לכם.",
     confirmAlertTitle: 'לחיצה אחת כדי להפעיל את התראת המחיר',
     confirmAlertItem: 'נשלח לכם מייל אם המחיר יירד מתחת ל־{price}.',
     confirmAlertTarget: "נשלח לכם מייל כשהמחיר יהיה {price} או פחות.",
@@ -241,6 +245,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestLess: (pct) => `${pct} % weniger`,
     digestWas: 'Vor diesem Rückgang haben wir {price} erfasst.',
     digestCheck: 'Preise auf AliExpress ändern sich im Laufe des Tages. Prüfen Sie den Preis vor dem Kauf.',
+    disclosure: "Shopli erhält eine Provision, wenn Sie über diese Links kaufen. Für Sie entstehen keine Mehrkosten.",
     confirmAlertTitle: 'Ein Klick, und Ihr Preisalarm ist aktiv',
     confirmAlertItem: 'Wir schreiben Ihnen, wenn der Preis unter {price} fällt.',
     confirmAlertTarget: "Wir schreiben Ihnen, wenn der Artikel {price} oder weniger kostet.",
@@ -301,6 +306,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestLess: (pct) => `${pct} % de moins`,
     digestWas: 'Nous avions relevé {price} avant cette baisse.',
     digestCheck: "Les prix sur AliExpress changent dans la journée, vérifiez-le avant d'acheter.",
+    disclosure: "Shopli touche une commission si vous achetez via ces liens, sans surcoût pour vous.",
     confirmAlertTitle: 'Un clic pour activer votre alerte prix',
     confirmAlertItem: 'Nous vous écrirons si le prix passe sous {price}.',
     confirmAlertTarget: "Nous vous écrirons quand l'article coûtera {price} ou moins.",
@@ -361,6 +367,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestLess: (pct) => `${pct}% menos`,
     digestWas: 'Lo registramos a {price} antes de esta bajada.',
     digestCheck: 'Los precios en AliExpress cambian durante el día, así que compruébalo antes de comprar.',
+    disclosure: "Shopli recibe una comisión si compras a través de estos enlaces, sin coste adicional para ti.",
     confirmAlertTitle: 'Un toque para activar tu alerta de precio',
     confirmAlertItem: 'Te escribiremos si baja de {price}.',
     confirmAlertTarget: "Te escribiremos cuando cueste {price} o menos.",
@@ -421,6 +428,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestLess: (pct) => `${pct}% in meno`,
     digestWas: 'Lo avevamo registrato a {price} prima di questo calo.',
     digestCheck: 'I prezzi su AliExpress cambiano durante il giorno, quindi controllalo prima di comprare.',
+    disclosure: "Shopli riceve una commissione se acquisti tramite questi link, senza costi aggiuntivi per te.",
     confirmAlertTitle: 'Un tocco per attivare il tuo avviso di prezzo',
     confirmAlertItem: 'Ti scriveremo se scende sotto {price}.',
     confirmAlertTarget: "Ti scriveremo quando costerà {price} o meno.",
@@ -481,6 +489,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     digestLess: (pct) => `на ${pct}% меньше`,
     digestWas: 'До этого снижения мы записали цену {price}.',
     digestCheck: 'Цены на AliExpress меняются в течение дня, проверьте цену перед покупкой.',
+    disclosure: "Shopli получает комиссию, если вы покупаете по этим ссылкам. Для вас цена не меняется.",
     confirmAlertTitle: 'Одно нажатие, и уведомление о цене включено',
     confirmAlertItem: 'Мы напишем, если цена опустится ниже {price}.',
     confirmAlertTarget: "Мы напишем, когда товар будет стоить {price} или меньше.",

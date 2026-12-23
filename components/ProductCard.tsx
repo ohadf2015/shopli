@@ -163,7 +163,7 @@ export default function ProductCard({
       <a
         href={cardHref}
         target={isExternal ? '_blank' : undefined}
-        rel={isExternal ? 'noopener noreferrer sponsored' : undefined}
+        rel={isExternal ? 'nofollow sponsored noopener noreferrer' : undefined}
         className="absolute inset-0 z-0"
         aria-label={product.title}
         data-rail={rail}
@@ -293,7 +293,7 @@ export default function ProductCard({
           <a
             href={outHref(product.affiliateLink, product.id)}
             target="_blank"
-            rel="noopener noreferrer sponsored"
+            rel="nofollow sponsored noopener noreferrer"
             data-cta="card_button"
             aria-label={buyCopy(locale).cta}
             className="flex items-center justify-center gap-1 w-full h-10 whitespace-nowrap text-sm font-bold px-3 rounded-full transition-opacity duration-150 hover:opacity-90"

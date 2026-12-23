@@ -27,7 +27,7 @@ function fakeProduct(partial: Partial<SearchProduct> & { id: string; price: numb
     shopName: 'Test Shop',
     shopId: '1',
     discount: partial.discount ?? '10%',
-    commissionRate: 5,
+    
     freeShipping: partial.freeShipping ?? true,
     ...partial,
   } as SearchProduct;
