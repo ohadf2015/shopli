@@ -1,7 +1,8 @@
 import './ali-env';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mayReadPrices } from '../lib/price-check-origin';
+import path from 'node:path';
+import { matchHas } from 'next/dist/shared/lib/router/utils/prepare-destination';
 import { OWN_DATA_LIMIT, PRODUCT_LIMIT } from '../lib/rate-limit';
 import priceCheck from '../pages/api/products/price-check';
 import byIds from '../pages/api/products/by-ids';
@@ -28,18 +29,22 @@ async function call(handler: any, headers: Record<string, string> = {}, method =
   return res;
 }
 
-test('only Shopli and AliExpress item pages may read the price check from a browser', async () => {
+test('only Shopli and AliExpress item pages may read the price check from a browser, cached answers included', async () => {
+  const rules: any[] = await require(path.join(process.cwd(), 'next.config.js')).base.headers();
+  const rule = rules.find((r) => r.source === '/api/products/price-check' && r.has);
+  const allowed = (origin: string) => {
+    const params = matchHas({ headers: { origin } } as any, {}, rule.has);
+    return params ? rule.headers[0].value.replace(':origin', params.origin) : null;
+  };
   for (const origin of ['https://www.tryshopli.com', 'https://tryshopli.com', 'https://www.aliexpress.com', 'https://he.aliexpress.com', 'https://www.aliexpress.us']) {
-    const res = await call(priceCheck, { origin });
-    assert.equal(res.headers['access-control-allow-origin'], origin);
-    assert.equal(res.headers.vary, 'Origin');
+    assert.equal(allowed(origin), origin);
   }
   for (const origin of ['https://example.com', 'http://www.tryshopli.com', 'https://eviltryshopli.com', 'https://tryshopli.com.evil.com', 'https://notaliexpress.com', 'https://aliexpress.com.evil.com', 'null']) {
-    assert.equal(mayReadPrices(origin), false, origin);
-    assert.equal((await call(priceCheck, { origin })).headers['access-control-allow-origin'], undefined, origin);
+    assert.equal(allowed(origin), null, origin);
   }
-  assert.equal((await call(priceCheck)).headers['access-control-allow-origin'], undefined);
-  assert.equal((await call(priceCheck, { origin: 'https://www.aliexpress.com' }, 'OPTIONS')).code, 204);
+  const res = await call(priceCheck, { origin: 'https://www.aliexpress.com' }, 'OPTIONS');
+  assert.equal(res.code, 204);
+  assert.equal(res.headers['access-control-allow-origin'], undefined, 'a header set by the route would be cached for everyone');
 });
 
 for (const [name, handler, limit] of [

@@ -1,6 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { agentRegion } from '../../../lib/agent';
-import { allowOwnOrigins } from '../../../lib/price-check-origin';
 import { livePriceCheck } from '../../../lib/price-check-live';
 import { tagged } from '../../../lib/call-source';
 import { PRODUCT_LIMIT, overLimit, rateLimiter } from '../../../lib/rate-limit';
@@ -8,7 +7,6 @@ import { PRODUCT_LIMIT, overLimit, rateLimiter } from '../../../lib/rate-limit';
 const allow = rateLimiter(PRODUCT_LIMIT.burst, PRODUCT_LIMIT.perSecond);
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
-  allowOwnOrigins(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'method_not_allowed' });
   if (overLimit(allow, req, res, { ok: false })) return;

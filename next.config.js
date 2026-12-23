@@ -24,6 +24,10 @@ const { endedProductRedirects } = require('./lib/ended-products');
 const REGIONS = 'il|eu|us|uk|fr|de|it|es|ru';
 // Points agents at the AI Catalog, llms.txt and the OpenAPI contract from every response;
 // _document carries the same three as <link> tags.
+const PRICE_CHECK = '/api/products/price-check';
+// Shopli itself, and the AliExpress item pages the browser extension runs on: its requests carry that page's origin.
+const PRICE_CHECK_ORIGIN = '(?<origin>https://(?:(?:www\\.)?tryshopli\\.com|(?:[a-z0-9-]+\\.)*aliexpress\\.(?:com|us)))';
+
 const AGENT_LINKS = [
   '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"',
   '</llms.txt>; rel="describedby"; type="text/markdown"',
@@ -137,6 +141,13 @@ const config = {
       {
         source: '/:region/product/:id(\\d+)',
         headers: [{ key: 'Link', value: `</:region/product/:id.md>; rel="alternate"; type="text/markdown", ${AGENT_LINKS}` }],
+      },
+      { source: PRICE_CHECK, headers: [{ key: 'Vary', value: 'Origin' }] },
+      {
+        // Set here, not in the route: the CDN keeps one answer for every origin, and these rules run on kept answers too.
+        source: PRICE_CHECK,
+        has: [{ type: 'header', key: 'origin', value: PRICE_CHECK_ORIGIN }],
+        headers: [{ key: 'Access-Control-Allow-Origin', value: ':origin' }],
       },
     ];
   },
