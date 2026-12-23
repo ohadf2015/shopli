@@ -72,7 +72,7 @@ export const AI_INFO_FACTS: AiInfoFact[] = [
     label: 'Price-drop alerts',
     value: 'By email, for products you save',
     quote:
-      'Paste an AliExpress link into the search box to check it, or save a product and get an email when its price drops.',
+      'Paste an AliExpress link into the search box to check it, or leave your email on a product page to hear when its price drops.',
     source: `${SITE}/eu/about`,
     file: 'pages/[region]/about.tsx',
   },
