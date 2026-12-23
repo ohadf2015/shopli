@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from './icons';
 import LandedCostBadge from './LandedCostBadge';
 import { basketCopy, basketHref, basketTotal, buyableItems, nextStep, sameCurrency, type BasketItem } from '../lib/basket';
-import { trackBasketStep } from '../lib/analytics';
+import { offDom, trackBasketStep } from '../lib/analytics';
 
 const OPENED_KEY = 'shopli_basket_opened';
 
@@ -67,7 +67,7 @@ export default function WishlistBasket<T extends BasketItem>({
       <h2 id="basket-heading" className="text-base sm:text-lg font-bold mb-1" style={{ color: 'var(--shopli-navy)' }}>
         {t.heading}
       </h2>
-      <p className="text-sm font-semibold mb-1 tabular-nums" style={{ color: 'var(--shopli-navy)' }} data-basket-total={total.toFixed(2)}>
+      <p className="text-sm font-semibold mb-1 tabular-nums" style={{ color: 'var(--shopli-navy)' }}>
         {t.total(priced.length, `${currencySymbol}${total.toFixed(2)}`)}
       </p>
       {otherCurrency > 0 && (
@@ -91,8 +91,7 @@ export default function WishlistBasket<T extends BasketItem>({
             rel="noopener noreferrer sponsored nofollow"
             data-cta="wishlist_basket"
             data-product-id={current.id}
-            data-product-title={current.title}
-            data-price={String(current.price)}
+            ref={offDom({ 'data-product-title': current.title, 'data-price': String(current.price) })}
             data-currency={current.currency || currency}
             data-region={region}
             onClick={() => {

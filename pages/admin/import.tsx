@@ -82,7 +82,7 @@ const AdminImportPage: NextPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF4E4]" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div className="min-h-screen bg-[#FFF4E4] rr-mask" data-gr-no-capture="" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       {/* robots.txt only asks crawlers not to fetch; this keeps it out of the index. */}
       <Head>
         <meta name="robots" content="noindex, nofollow" />

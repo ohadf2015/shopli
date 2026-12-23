@@ -73,7 +73,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
 
   if (state === 'done') {
     return (
-      <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--shopli-navy)' }}>
+      <p className="mt-1.5 text-xs font-semibold rr-mask" data-gr-no-capture="" style={{ color: 'var(--shopli-navy)' }}>
         {doneText}
       </p>
     );

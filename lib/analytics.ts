@@ -482,6 +482,13 @@ function numericPrice(raw: string | undefined | null): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+type TrackedAnchor = HTMLElement & { shopliTrack?: Record<string, string> };
+
+// Click details for saved items stay off the DOM: recordings keep data-* attributes unmasked.
+export const offDom = (props: Record<string, string>) => (el: TrackedAnchor | null) => {
+  if (el) el.shopliTrack = props;
+};
+
 /**
  * Installs ONE delegated click listener on document that fires:
  *  - affiliate_click for any anchor pointing at AliExpress (incl. s.click short links)
@@ -519,7 +526,7 @@ export function installClickTracking(): () => void {
     if (store || isAffiliateUrl(url)) {
       const card = anchor.closest('[data-product-id], .product-card') as HTMLElement | null;
       const attr = (el: HTMLElement | null, name: string) =>
-        el?.getAttribute(name) || anchor.getAttribute(name) || undefined;
+        el?.getAttribute(name) || anchor.getAttribute(name) || (anchor as TrackedAnchor).shopliTrack?.[name] || undefined;
       const baseProps = {
         product: attr(card, 'data-product-title'),
         product_id: attr(card, 'data-product-id'),

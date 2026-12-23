@@ -85,7 +85,7 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
 
   const rail = (id: string, title: string, items: RailCardItem[], surface: 'recent' | 'because', onPick: (c: RailCardItem, rank: number) => void) =>
     items.length ? (
-      <section aria-labelledby={id} className="flex flex-col gap-3">
+      <section aria-labelledby={id} className="flex flex-col gap-3 rr-mask" data-gr-no-capture="">
         {heading(id, title)}
         <div className={ROW}>
           {items.map((c, i) => (
@@ -111,7 +111,7 @@ export default function PersonalRails({ region, lang, rtl, sym, pool }: { region
         trackRecentlyViewedClick({ region, product_id: c.productId, category: c.category || '', rank })
       )}
       {source && similar === null && (
-        <section aria-labelledby="because-viewed" aria-busy="true" className="flex flex-col gap-3">
+        <section aria-labelledby="because-viewed" aria-busy="true" className="flex flex-col gap-3 rr-mask" data-gr-no-capture="">
           {heading('because-viewed', t.because(short(source.title)))}
           <div className={ROW}>
             {[0, 1, 2, 3].map((n) => (
