@@ -1,6 +1,7 @@
 import './ali-env';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { matchHas } from 'next/dist/shared/lib/router/utils/prepare-destination';
 import { OWN_DATA_LIMIT, PRODUCT_LIMIT } from '../lib/rate-limit';
@@ -29,7 +30,7 @@ async function call(handler: any, headers: Record<string, string> = {}, method =
   return res;
 }
 
-test('only Shopli and AliExpress item pages may read the price check from a browser, cached answers included', async () => {
+test('only Shopli and AliExpress item pages may read the price check from a browser', async () => {
   const rules: any[] = await require(path.join(process.cwd(), 'next.config.js')).base.headers();
   const rule = rules.find((r) => r.source === '/api/products/price-check' && r.has);
   const allowed = (origin: string) => {
@@ -44,7 +45,7 @@ test('only Shopli and AliExpress item pages may read the price check from a brow
   }
   const res = await call(priceCheck, { origin: 'https://www.aliexpress.com' }, 'OPTIONS');
   assert.equal(res.code, 204);
-  assert.equal(res.headers['access-control-allow-origin'], undefined, 'a header set by the route would be cached for everyone');
+  assert.doesNotMatch(readFileSync('pages/api/products/price-check.ts', 'utf8'), /s-maxage|'public/, 'the CDN drops the allow header from answers it may keep');
 });
 
 for (const [name, handler, limit] of [

@@ -12,7 +12,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (overLimit(allow, req, res, { ok: false })) return;
   const region = agentRegion(req.query.region);
   const result = await livePriceCheck(req.query.product ?? req.query.url ?? req.query.id, region, { watch: req.query.watch !== '0', eitherNumber: true });
-  res.setHeader('Cache-Control', result.ok && !result.historyUnavailable ? 's-maxage=1800, stale-while-revalidate=3600' : 'no-store');
+  // Kept by the visitor's browser only: Vercel drops the per-origin allow header from answers its CDN may keep.
+  res.setHeader('Cache-Control', result.ok && !result.historyUnavailable ? 'private, max-age=600' : 'no-store');
   res.status(result.ok ? 200 : 'error' in result && result.error === 'not_found' ? 404 : 400).json({ region, ...result });
 }
 
