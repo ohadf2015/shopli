@@ -25,3 +25,7 @@ test('saved items put no words or amounts into attributes, which recordings keep
   }
   assert.match(readFileSync('lib/analytics.ts', 'utf8'), /shopliTrack\?\.\[name\]/);
 });
+
+test('PostHog recordings star the same screens', () => {
+  assert.match(readFileSync('pages/_document.tsx', 'utf8'), /maskTextSelector:"\[data-ph-mask\],\.rr-mask"/);
+});
