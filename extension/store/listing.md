@@ -46,7 +46,7 @@ Show the prices Shopli recorded over the last 14 days for the AliExpress product
 
 **Site access** (content script matches `https://*.aliexpress.com/item/*` and `https://*.aliexpress.us/item/*`): the panel appears on AliExpress product pages only. The script reads the product number from the page address and the delivery country from the AliExpress settings cookie, so it can show prices for the right country.
 
-**tryshopli.com:** needs no permission. The price check is a public API that allows requests from any site.
+**tryshopli.com:** needs no permission. The price check accepts browser requests from Shopli and from AliExpress item pages, where the panel runs.
 
 **Remote code:** no. All code is in the package. The extension only receives price data as JSON.
 

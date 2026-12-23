@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'http';
+import type { NextApiRequest, NextApiResponse } from 'next';
 
 /**
  * Requests one address may make, per function instance: `burst` at once, then `perSecond`.
@@ -18,3 +19,16 @@ export function rateLimiter(burst: number, perSecond: number, max = 5000) {
 
 export const clientAddress = (req: IncomingMessage): string =>
   String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+
+/** Limits for the open product endpoints: the first group asks AliExpress, the second reads our own tables. */
+export const PRODUCT_LIMIT = { burst: 60, perSecond: 2 };
+export const OWN_DATA_LIMIT = { burst: 120, perSecond: 4 };
+
+/** Answers 429 and returns true when the address has used up its requests. */
+export function overLimit(allow: (key: string) => boolean, req: NextApiRequest, res: NextApiResponse, body: Record<string, unknown> = { success: false }): boolean {
+  if (allow(clientAddress(req))) return false;
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Retry-After', '5');
+  res.status(429).json({ ...body, error: 'slow down' });
+  return true;
+}

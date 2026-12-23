@@ -4,12 +4,16 @@ import { parseCompareIds } from '../../../lib/product-compare';
 import { isPricedCountry } from '../../../lib/visitor-region';
 import { REGIONS } from '../../../lib/regions';
 import { tagged } from '../../../lib/call-source';
+import { PRODUCT_LIMIT, overLimit, rateLimiter } from '../../../lib/rate-limit';
+
+const allow = rateLimiter(PRODUCT_LIMIT.burst, PRODUCT_LIMIT.perSecond);
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ success: false, error: 'Method not allowed', products: [] });
   }
 
+  if (overLimit(allow, req, res, { success: false, products: [] })) return;
   const { ids = '', region = 'eu', country, offer } = req.query;
   // Refused rather than ignored: the answer would be another country's price under this one's name.
   if (country !== undefined && !(isPricedCountry(country) && REGIONS[String(region)]?.currency === 'EUR')) {

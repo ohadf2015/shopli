@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildCouponPost, buildPickPost } from '../lib/telegram';
+import { buildPickPost } from '../lib/telegram';
 import { MAIL_COPY, mailCopy } from '../lib/mail-copy';
 import { buildDigestEmail } from '../lib/price-watch';
 import { buildPicksEmail } from '../lib/picks-mail';
@@ -36,7 +36,6 @@ test('every email and Telegram post with products carries the affiliate disclosu
   const pick: any = { productId: '1005007001234567', title: 'Lamp', category: 'Home', price: 5, currency: 'USD', reason: 'bestseller', perDay: 3, recentPerDay: 3, imageUrl: '' };
   assert.match(buildPickPost('us', pick).caption, /Shopli earns a commission/);
   assert.match(buildPickPost('il', pick).caption, /שופלי מרוויחה עמלה/);
-  assert.match(buildCouponPost(JSON.parse(readFileSync('lib/coupon-checks.json', 'utf8'))[0]).caption, /שופלי מרוויחה עמלה/);
 });
 
 test('AliExpress is reached only by a click: buy links are marked and nothing opens or prefetches them', () => {

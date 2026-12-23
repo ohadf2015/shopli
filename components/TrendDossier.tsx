@@ -226,7 +226,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
                   <dl className="grid grid-cols-3 gap-1 text-sm">
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.price}</dt><dd className="font-bold">{money(l.price)}</dd></div>
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{l.perDay != null && l.trackedDays >= MIN_RATE_DAYS ? num(l.perDay) : <span className="text-xs font-normal">{t.notYet}</span>}</dd></div>
-                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.rating}</dt><dd className="font-bold">{l.reviews ? `${l.reviews.averageStars.toFixed(1)}★` : '–'}</dd></div>
+                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.rating}</dt><dd className="font-bold">{l.reviews ? `${l.reviews.averageStars.toFixed(1)}★` : l.rating > 0 ? `${Math.round(l.rating)}%` : '–'}</dd></div>
                   </dl>
                   {(l.reviews?.praise || l.reviews?.complaint) && (
                     <div className="space-y-2 text-sm">

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { goByIdPath } from '../lib/out-link';
 import assert from 'node:assert/strict';
-import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildCouponPost, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
+import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
 import type { Pick, PickReason } from '../lib/picks';
 
 function pick(over: Partial<Pick> = {}): Pick {
@@ -50,19 +50,6 @@ test('hashtags say why the product is here and what it is', () => {
   assert.equal(hashtag('2026'), null);
 });
 
-test('the coupon post carries the code ready to copy, its terms and the check', () => {
-  const post = buildCouponPost({
-    code: 'INEEDIT30', country: 'IL', productId: '1005012293041719', title: 'סטרטר לרכב', titleEn: 'Jump starter', kind: 'car', imageUrl: 'https://x/y.jpg',
-    price: 330.05, off: 101.88, currency: 'ILS', minSpend: 169.8, stars: 4.9, sold30: 157, endsAt: '2026-12-31 23:59:59', checkedOn: '2026-12-14',
-  });
-  assert.match(post.caption, /<code>INEEDIT30<\/code>/);
-  assert.match(post.caption, /^🎟 <b>קוד קופון לאלי אקספרס: ₪101\.88 הנחה/);
-  assert.match(post.caption, /₪228\.17/);
-  assert.match(post.caption, /בהזמנה מעל ₪169\.80, עד 31\.12/);
-  assert.match(post.caption, /#קופון #קופונים #אלי_אקספרס #לרכב$/);
-  assert.ok(post.caption.length < 1024);
-});
-
 test('Israel posts are in Hebrew, use the Hebrew title and flag duty-free items', () => {
   const post = buildPickPost('il', pick(), { currencySymbol: '₪', title: 'מברשת ניקוי פנים מסיליקון' });
   assert.match(post.caption, /מזנק עכשיו/);
@@ -91,5 +78,6 @@ test('the channel description fits what Telegram allows', () => {
 
 test('only the old channel name and description are replaced', () => {
   assert.deepEqual(staleChannelInfo({ title: 'עלי אקספרס דילים סודיים', description: 'דילים שווים של מציאות בלעדיות' }), { title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT });
+  assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'קופונים שבדקנו בקופה' }), { description: IL_CHANNEL_ABOUT });
   assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'טקסט שלי' }), {});
 });

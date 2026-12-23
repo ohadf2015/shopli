@@ -2,9 +2,6 @@ import type { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import Header from '../../components/Header';
 import SeoHead from '../../components/SeoHead';
-import PageCouponsRow from '../../components/PageCouponsRow';
-import { liveCoupons } from '../../lib/coupons';
-import { withCouponNote, type CheckedCoupon } from '../../lib/coupon-view';
 import { getRegion } from '../../lib/regions';
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd, SITE_URL } from '../../lib/seo';
 import { fmtInt, fmtMoney, formatDay, DROP_MIN_PCT, noDropsNote } from '../../lib/weekly';
@@ -26,12 +23,11 @@ import { loadIlDealsPage } from '../../lib/weekly-store';
 interface Props {
   page: IlDealsPage | null;
   tgChannel: string | null;
-  coupons: CheckedCoupon[];
 }
 
-export default function IlWeeklyDealsPage({ page, tgChannel, coupons }: Props) {
+export default function IlWeeklyDealsPage({ page, tgChannel }: Props) {
   const pageUrl = `${SITE_URL}${IL_DEALS_PATH}`;
-  const title = page ? ilDealsTitle(page, coupons.length > 0) : 'מבצעים עלי אקספרס השבוע | שופלי';
+  const title = page ? ilDealsTitle(page) : 'מבצעים עלי אקספרס השבוע | שופלי';
   const description = page
     ? ilDealsDescription(page)
     : 'מבצעים ודילים עלי אקספרס השבוע: ירידות מחיר מאומתות מול המחיר הרגיל של כל מוצר, והעלות המשוערת עד הבית בישראל.';
@@ -86,14 +82,14 @@ export default function IlWeeklyDealsPage({ page, tgChannel, coupons }: Props) {
 
   return (
     <>
-      <SeoHead region="il" path="/aliexpress-deals" title={title} description={withCouponNote(description, coupons.length)} hreflang={false} noindex={!hasContent} jsonLd={jsonLd}>
+      <SeoHead region="il" path="/aliexpress-deals" title={title} description={description} hreflang={false} noindex={!hasContent} jsonLd={jsonLd}>
         <link rel="alternate" type="text/markdown" href={IL_DEALS_MD_PATH} />
       </SeoHead>
       <Header currentRegion="il" dir="rtl" />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16" dir="rtl" style={{ fontFamily: 'var(--font-assistant), system-ui, sans-serif' }}>
         <header className="mb-6">
           <h1 className="text-3xl md:text-4xl font-extrabold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-            מבצעים עלי אקספרס השבוע{coupons.length > 0 ? ' וקופונים' : ''}
+            מבצעים עלי אקספרס השבוע
           </h1>
           {page && (
             <p className="text-base font-semibold" style={{ color: 'var(--shopli-navy)' }}>
@@ -122,8 +118,6 @@ export default function IlWeeklyDealsPage({ page, tgChannel, coupons }: Props) {
             </Link>
           </p>
         )}
-
-        {coupons.length > 0 && <PageCouponsRow topic="לאלי אקספרס" coupons={coupons} placement="deals" />}
 
         {page && (
           <section aria-labelledby="drops" className="mb-12">
@@ -257,5 +251,5 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, re
   const page = await loadIlDealsPage();
   const hasContent = !!page && page.drops.length + page.risers.length > 0;
   res.setHeader('Cache-Control', hasContent ? 'public, s-maxage=21600, stale-while-revalidate=86400' : 'public, s-maxage=600');
-  return { props: { page, tgChannel: getRegion('il').tgChannel || null, coupons: liveCoupons('IL').slice(0, 3) } };
+  return { props: { page, tgChannel: getRegion('il').tgChannel || null } };
 };

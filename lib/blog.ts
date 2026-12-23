@@ -4,6 +4,7 @@
 import type { BlogPick } from './blog-picks';
 import { REGIONS } from './regions';
 import { regionalPosts } from './blog-posts';
+import { reviewsOn } from './reviews-switch';
 
 export interface BlogPost {
   slug: string;
@@ -70,7 +71,8 @@ export interface ComparedPick {
   price: L;
   /** Values in `Comparison.specLabels` order. */
   specs: L[];
-  reviews: ReviewDigest;
+  /** Absent on guides written without reading reviews. */
+  reviews?: ReviewDigest;
   verdict: L;
 }
 
@@ -332,6 +334,12 @@ export async function getBlogPostLive(slug: string, region: string): Promise<Blo
   if (cached) return cached;
   const { freshTrendPost } = await import('./trend-store');
   return (await freshTrendPost(slug, region)) ?? undefined;
+}
+
+/** A guide as it may be shown: the review digests go when reviews are switched off. */
+export function shownPost(post: BlogPost): BlogPost {
+  if (reviewsOn() || !post.comparison) return post;
+  return { ...post, comparison: { ...post.comparison, picks: post.comparison.picks.map(({ reviews: _hidden, ...pick }) => pick) } };
 }
 
 /** Every published guide, for the indexes assistants read. */

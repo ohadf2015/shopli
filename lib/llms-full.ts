@@ -1,6 +1,6 @@
 import { SITE_URL, SITE_NAME, SITE_TAGLINE } from './seo';
 import { getAllCollections } from './collections';
-import { blogPosts, type BlogPost } from './blog';
+import { blogPosts, shownPost, type BlogPost } from './blog';
 import { comparisonServes, comparisons } from './comparisons';
 
 const en = (obj: any): string => obj?.en || Object.values(obj || {})[0] || '';
@@ -15,12 +15,12 @@ export function buildLlmsFullTxt(extra: BlogPost[] = []): string {
   const out: string[] = [
     `# ${SITE_NAME}`,
     '',
-    `> ${SITE_TAGLINE}. ${SITE_NAME} ranks live AliExpress listings by current price, rating, review count and order volume. This file holds the full text of its buying guides, comparisons and collections. The page index is at ${SITE_URL}/llms.txt.`,
+    `> ${SITE_TAGLINE}. ${SITE_NAME} ranks live AliExpress listings by current price, rating and order volume. This file holds the full text of its buying guides, comparisons and collections. The page index is at ${SITE_URL}/llms.txt.`,
     '',
   ];
 
   out.push('## Buying guides', '');
-  for (const p of [...blogPosts.filter((p) => (p.category as string) !== 'draft'), ...extra]) {
+  for (const p of [...blogPosts.filter((p) => (p.category as string) !== 'draft'), ...extra].map(shownPost)) {
     out.push(`### ${en(p.title)}`, '', `URL: ${SITE_URL}/${p.regions?.[0] || 'eu'}/blog/${p.slug}`, '', en(p.intro), '');
     for (const s of p.sections) out.push(`#### ${en(s.heading)}`, '', en(s.body), '');
     if (p.comparison) {
@@ -28,10 +28,10 @@ export function buildLlmsFullTxt(extra: BlogPost[] = []): string {
       for (const c of p.comparison.picks) {
         const r = c.reviews;
         out.push(
-          `- ${en(c.badge)}: ${SITE_URL}/${p.regions?.[0] || 'eu'}/product/${c.productId}, ${en(c.price)}, ${r.avgStars.toFixed(1)} stars from ${r.ratingCount} ratings${r.histogram ? ` (1-5 stars: ${r.histogram.join('/')})` : ''}; ${r.positive} of ${r.sampled} recent written reviews gave 4-5 stars.`,
+          `- ${en(c.badge)}: ${SITE_URL}/${p.regions?.[0] || 'eu'}/product/${c.productId}, ${en(c.price)}${r ? `, ${r.avgStars.toFixed(1)} stars from ${r.ratingCount} ratings${r.histogram ? ` (1-5 stars: ${r.histogram.join('/')})` : ''}; ${r.positive} of ${r.sampled} recent written reviews gave 4-5 stars.` : ''}`,
           ...c.specs.map((v, i) => `  - ${en(p.comparison!.specLabels[i])}: ${en(v)}`),
-          ...r.praise.map((x) => `  - Liked: ${en(x)}`),
-          ...r.complaints.map((x) => `  - Complaint: ${en(x)}`),
+          ...(r?.praise ?? []).map((x) => `  - Liked: ${en(x)}`),
+          ...(r?.complaints ?? []).map((x) => `  - Complaint: ${en(x)}`),
           `  - Verdict: ${en(c.verdict)}`
         );
       }

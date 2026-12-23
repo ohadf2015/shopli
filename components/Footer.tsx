@@ -23,13 +23,13 @@ const DISCLOSURE: Record<Lang, string> = {
 
 /** How picks are made — an E-E-A-T signal, and the honest answer to "why trust this list?". */
 const METHOD: Record<Lang, string> = {
-  en: 'Every pick starts from live AliExpress data — current price, rating, review count and order volume — not from a paid placement. Prices and stock change on AliExpress; always check the product page before you buy.',
-  he: 'כל בחירה מתחילה מנתונים חיים של אליאקספרס — מחיר עדכני, דירוג, מספר ביקורות וכמות הזמנות — ולא מקידום בתשלום. מחירים ומלאי משתנים באליאקספרס; תמיד בדקו בעמוד המוצר לפני קנייה.',
-  fr: 'Chaque sélection part de données AliExpress en direct — prix actuel, note, nombre d\'avis et volume de commandes — jamais d\'un placement payant. Les prix et stocks changent sur AliExpress : vérifiez la fiche produit avant d\'acheter.',
-  de: 'Jede Empfehlung basiert auf Live-Daten von AliExpress — aktueller Preis, Bewertung, Anzahl der Rezensionen und Bestellvolumen — nicht auf bezahlter Platzierung. Preise und Verfügbarkeit ändern sich; prüfe die Produktseite vor dem Kauf.',
-  es: 'Cada selección parte de datos en vivo de AliExpress — precio actual, valoración, número de reseñas y volumen de pedidos — nunca de una colocación pagada. Los precios y el stock cambian: comprueba la página del producto antes de comprar.',
-  it: 'Ogni scelta parte da dati AliExpress in tempo reale — prezzo attuale, valutazione, numero di recensioni e volume di ordini — mai da un posizionamento a pagamento. Prezzi e disponibilità cambiano: controlla la pagina prodotto prima di acquistare.',
-  ru: 'Каждая подборка строится на актуальных данных AliExpress — текущая цена, рейтинг, число отзывов и количество заказов, — а не на платном размещении. Цены и наличие меняются: проверьте страницу товара перед покупкой.',
+  en: 'Every pick starts from live AliExpress data — current price, rating and order volume — not from a paid placement. Prices and stock change on AliExpress; always check the product page before you buy.',
+  he: 'כל בחירה מתחילה מנתונים חיים של אליאקספרס — מחיר עדכני, דירוג וכמות הזמנות — ולא מקידום בתשלום. מחירים ומלאי משתנים באליאקספרס; תמיד בדקו בעמוד המוצר לפני קנייה.',
+  fr: 'Chaque sélection part de données AliExpress en direct — prix actuel, note et volume de commandes — jamais d\'un placement payant. Les prix et stocks changent sur AliExpress : vérifiez la fiche produit avant d\'acheter.',
+  de: 'Jede Empfehlung basiert auf Live-Daten von AliExpress — aktueller Preis, Bewertung und Bestellvolumen — nicht auf bezahlter Platzierung. Preise und Verfügbarkeit ändern sich; prüfe die Produktseite vor dem Kauf.',
+  es: 'Cada selección parte de datos en vivo de AliExpress — precio actual, valoración y volumen de pedidos — nunca de una colocación pagada. Los precios y el stock cambian: comprueba la página del producto antes de comprar.',
+  it: 'Ogni scelta parte da dati AliExpress in tempo reale — prezzo attuale, valutazione e volume di ordini — mai da un posizionamento a pagamento. Prezzi e disponibilità cambiano: controlla la pagina prodotto prima di acquistare.',
+  ru: 'Каждая подборка строится на актуальных данных AliExpress — текущая цена, рейтинг и количество заказов, — а не на платном размещении. Цены и наличие меняются: проверьте страницу товара перед покупкой.',
 };
 
 const T: Record<Lang, Record<string, string>> = {
@@ -47,7 +47,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Terms of Service',
     contact: 'Contact',
     facts: 'AI info',
-    agents: 'For AI agents: MCP server and API',
+    agents: 'For AI assistants: MCP server',
     tm: "AliExpress is a trademark of Alibaba Group. Shopli is not affiliated with or endorsed by Alibaba Group beyond its public affiliate programme.",
   },
   he: {
@@ -64,7 +64,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'תנאי השימוש',
     contact: 'צור קשר',
     facts: 'עובדות',
-    agents: 'לסוכני בינה מלאכותית: שרת MCP ו-API',
+    agents: 'לעוזרי בינה מלאכותית: שרת MCP',
     tm: "AliExpress היא סימן מסחרי של Alibaba Group. שופלי אינה קשורה ל-Alibaba Group ואינה פועלת מטעמה, מלבד השתתפות בתוכנית השותפים הציבורית שלה.",
   },
   fr: {
@@ -81,7 +81,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Conditions d\'utilisation',
     contact: 'Nous contacter',
     facts: 'Faits',
-    agents: 'Pour les agents IA : serveur MCP et API',
+    agents: 'Pour les assistants IA : serveur MCP',
     tm: "AliExpress est une marque d'Alibaba Group. Shopli n'est ni affilié à Alibaba Group ni approuvé par lui, en dehors de son programme d'affiliation public.",
   },
   de: {
@@ -98,7 +98,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Nutzungsbedingungen',
     contact: 'Kontakt',
     facts: 'Fakten',
-    agents: 'Für KI-Agenten: MCP-Server und API',
+    agents: 'Für KI-Assistenten: MCP-Server',
     tm: "AliExpress ist eine Marke der Alibaba Group. Shopli ist mit der Alibaba Group nicht verbunden und wird von ihr nicht unterstützt, abgesehen von ihrem öffentlichen Partnerprogramm.",
   },
   es: {
@@ -115,7 +115,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Términos de servicio',
     contact: 'Contacto',
     facts: 'Datos',
-    agents: 'Para agentes de IA: servidor MCP y API',
+    agents: 'Para asistentes de IA: servidor MCP',
     tm: "AliExpress es una marca de Alibaba Group. Shopli no está vinculado a Alibaba Group ni cuenta con su respaldo, más allá de su programa público de afiliados.",
   },
   it: {
@@ -132,7 +132,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Termini di servizio',
     contact: 'Contatti',
     facts: 'Fatti',
-    agents: 'Per agenti IA: server MCP e API',
+    agents: 'Per assistenti IA: server MCP',
     tm: "AliExpress è un marchio di Alibaba Group. Shopli non è affiliato ad Alibaba Group né da essa approvato, al di là del suo programma di affiliazione pubblico.",
   },
   ru: {
@@ -149,7 +149,7 @@ const T: Record<Lang, Record<string, string>> = {
     terms: 'Условия обслуживания',
     contact: 'Контакты',
     facts: 'Факты',
-    agents: 'Для ИИ-агентов: MCP-сервер и API',
+    agents: 'Для ИИ-ассистентов: MCP-сервер',
     tm: "AliExpress — товарный знак Alibaba Group. Shopli не связан с Alibaba Group и не одобрен ею, кроме участия в её открытой партнёрской программе.",
   },
 };
@@ -168,7 +168,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
     { href: `${base}/compare`, label: t.compare },
     { href: `${base}/blog`, label: t.guides },
     { href: `/deals?region=${currentRegion}`, label: t.deals },
-    ...(region.code === 'il' ? [{ href: '/il/coupons', label: 'קופונים' }, { href: '/landed', label: 'מחשבון מע״מ ומכס' }] : []),
+    ...(region.code === 'il' ? [{ href: '/landed', label: 'מחשבון מע״מ ומכס' }] : []),
     { href: `${base}/wishlist`, label: t.wishlist },
     { href: popcornPath(region.code), label: NAV_LABELS.popcorn[lang] },
     ...(isDeskRobotRegion(region.code) ? [{ href: deskRobotPath(region.code), label: NAV_LABELS.deskRobots[lang === 'he' ? 'he' : 'en'] }] : []),

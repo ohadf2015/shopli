@@ -19,7 +19,7 @@ export function productMarkdown(
     `- Checked: ${now.toISOString().slice(0, 10)}`,
     `- Price today: ${money(p.price)}${p.sellerListPrice ? ` (seller's crossed-out price: ${money(p.sellerListPrice)})` : ''}`,
   ];
-  if (p.promoCode) lines.push(`- Promo code accepted at checkout: \`${p.promoCode.code}\` (${p.promoCode.terms}, until ${p.promoCode.endsOn})`);
+  if (p.promoCode) lines.push(`- Promo code: \`${p.promoCode.code}\` (${p.promoCode.terms}, until ${p.promoCode.endsOn}). ${p.promoCode.note}`);
   if (v) {
     lines.push(`- Shopli verdict: **${v.label}**. ${v.reason}`);
     if (v.usualPrice != null) lines.push(`- Usual price: ${money(v.usualPrice)}; lowest seen ${money(v.lowestSeen)}, highest ${money(v.highestSeen)} over ${v.daysTracked} days`);
@@ -31,7 +31,7 @@ export function productMarkdown(
   if (p.category) lines.push(`- Category: ${p.category}`);
   lines.push(`- Region: ${region} (prices in ${p.currency}, for buyers in ${new Intl.DisplayNames(['en'], { type: 'region' }).of(p.priceCountry)}; other countries can differ)`, '');
   if (p.buyUrl) lines.push(`[Buy on AliExpress](${p.buyUrl})`, '');
-  lines.push(`[Price chart and buyer reviews on Shopli](${p.url})`, '');
+  lines.push(`[Price chart on Shopli](${p.url})`, '');
   if (history.length) {
     lines.push('## Daily price record', '', '| Day | Price | Total orders |', '| --- | --- | --- |');
     for (const h of [...history].reverse().slice(0, 30)) lines.push(`| ${h.day} | ${money(h.price)} | ${h.volume ?? 'n/a'} |`);

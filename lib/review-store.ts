@@ -1,4 +1,5 @@
 import { fetchProductReviews, type ProductReviews } from './reviews';
+import { reviewsOn } from './reviews-switch';
 
 /**
  * Read-through cache for buyer reviews.
@@ -96,6 +97,7 @@ export async function getProductReviews(
   region: string,
   opts: { timeoutMs?: number } = {}
 ): Promise<ProductReviews | null> {
+  if (!reviewsOn()) return null;
   const cached = await readRow(region, productId);
   if (cached && cached.ageDays < FRESH_DAYS) return cached.reviews;
 
@@ -118,6 +120,7 @@ export async function getReviewsBatch(
   region: string,
   productIds: string[]
 ): Promise<Record<string, ProductReviews>> {
+  if (!reviewsOn()) return {};
   const sql = db();
   if (!sql || !productIds.length) return {};
   if (!(await ensureTable(sql))) return {};
@@ -139,6 +142,7 @@ export async function getReviewCounts(
   region: string,
   productIds: string[]
 ): Promise<Record<string, { ratingCount: number; averageStars: number }>> {
+  if (!reviewsOn()) return {};
   const sql = db();
   if (!sql || !productIds.length) return {};
   if (!(await ensureTable(sql))) return {};

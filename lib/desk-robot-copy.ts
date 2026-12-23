@@ -1,5 +1,4 @@
 import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE } from './landed-cost';
-import { MAX_LOW_SHARE, MIN_WRITTEN } from './trend-pick';
 import { MIN_ORDERS, MIN_RATE, type DeskRobotKind } from './desk-robots';
 import { NAV_LABELS } from './nav-labels';
 
@@ -63,8 +62,8 @@ export interface DeskRobotCopy {
   };
 }
 
-const howEn = `every listing here has at least ${MIN_ORDERS} orders and ${MIN_RATE}% positive feedback. Our pick is the best rated of those with at least ${MIN_WRITTEN} written reviews and no more than ${Math.round(MAX_LOW_SHARE * 100)}% one and two star ratings, priced no higher than twice the middle price.`;
-const howHe = `כל מוצר כאן עם ${MIN_ORDERS} הזמנות לפחות ו-${MIN_RATE}% משוב חיובי. הבחירה שלנו היא המדורג ביותר מביניהם, עם ${MIN_WRITTEN} ביקורות כתובות לפחות, לא יותר מ-${Math.round(MAX_LOW_SHARE * 100)}% דירוגים של כוכב או שניים, ובמחיר של עד פי שניים מהמחיר האמצעי.`;
+const howEn = `every listing here has at least ${MIN_ORDERS} orders and ${MIN_RATE}% positive feedback. Our pick is the best rated of them, giving more weight to listings with many orders, priced no higher than twice the middle price.`;
+const howHe = `כל מוצר כאן עם ${MIN_ORDERS} הזמנות לפחות ו-${MIN_RATE}% משוב חיובי. הבחירה שלנו היא המדורג הגבוה מביניהם, עם משקל גדול יותר למוצרים עם הרבה הזמנות, ובמחיר של עד פי שניים מהמחיר האמצעי.`;
 
 const EN: DeskRobotCopy = {
   crumb: NAV_LABELS.deskRobots.en,

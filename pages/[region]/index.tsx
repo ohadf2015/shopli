@@ -1,7 +1,4 @@
 import { GetServerSideProps } from 'next';
-import CouponTicket from '../../components/CouponTicket';
-import { liveCoupons } from '../../lib/coupons';
-import type { CheckedCoupon } from '../../lib/coupon-view';
 import Header from '../../components/Header';
 import SearchBox from '../../components/SearchBox';
 import SeoHead from '../../components/SeoHead';
@@ -57,7 +54,7 @@ export const COPY = {
     placeholder: 'Paste a link or search',
     check: 'Check it',
     drops: 'Real price drops today',
-    dropsSub: `Cheaper than the product's own usual price over the last ${PICK_WINDOW_DAYS} days, not a list price the seller made up.`,
+    dropsSub: `Cheaper than the product's own usual price over the last ${PICK_WINDOW_DAYS} days, not the seller's list price.`,
     sellers: 'Selling fast, rated well',
     sellersSub: 'What buyers are actually ordering right now, from well-rated sellers.',
     finds: "Today's best finds",
@@ -80,7 +77,7 @@ export const COPY = {
     placeholder: 'הדביקו קישור או חפשו',
     check: 'בדיקה',
     drops: 'ירידות מחיר אמיתיות היום',
-    dropsSub: `זול יותר מהמחיר הרגיל של אותו מוצר ב-${PICK_WINDOW_DAYS} הימים האחרונים, לא ממחיר מחירון שהמוכר המציא.`,
+    dropsSub: `זול יותר מהמחיר הרגיל של אותו מוצר ב-${PICK_WINDOW_DAYS} הימים האחרונים, לא ממחיר המחירון של המוכר.`,
     sellers: 'נמכרים מהר, עם דירוג טוב',
     sellersSub: 'מה שקונים מזמינים עכשיו, ממוכרים עם דירוג גבוה.',
     finds: 'המציאות של היום',
@@ -103,7 +100,7 @@ export const COPY = {
     placeholder: 'Collez un lien ou cherchez',
     check: 'Vérifier',
     drops: 'Vraies baisses de prix du jour',
-    dropsSub: `Moins cher que le prix habituel du produit sur les ${PICK_WINDOW_DAYS} derniers jours, pas qu’un prix barré inventé par le vendeur.`,
+    dropsSub: `Moins cher que le prix habituel du produit sur les ${PICK_WINDOW_DAYS} derniers jours, et pas seulement que le prix barré du vendeur.`,
     sellers: 'Ça part vite, et c’est bien noté',
     sellersSub: 'Ce que les acheteurs commandent en ce moment, chez des vendeurs bien notés.',
     finds: 'Les meilleures trouvailles du jour',
@@ -126,7 +123,7 @@ export const COPY = {
     placeholder: 'Link einfügen oder suchen',
     check: 'Prüfen',
     drops: 'Echte Preissenkungen heute',
-    dropsSub: `Günstiger als der übliche Preis des Produkts in den letzten ${PICK_WINDOW_DAYS} Tagen, nicht nur unter einem erfundenen Listenpreis des Verkäufers.`,
+    dropsSub: `Günstiger als der übliche Preis des Produkts in den letzten ${PICK_WINDOW_DAYS} Tagen, nicht nur günstiger als der Listenpreis des Verkäufers.`,
     sellers: 'Gefragt und gut bewertet',
     sellersSub: 'Was Käufer gerade bestellen, bei gut bewerteten Verkäufern.',
     finds: 'Die besten Funde des Tages',
@@ -149,7 +146,7 @@ export const COPY = {
     placeholder: 'Pega un enlace o busca',
     check: 'Comprobar',
     drops: 'Bajadas de precio reales de hoy',
-    dropsSub: `Más barato que el precio habitual del producto en los últimos ${PICK_WINDOW_DAYS} días, no frente a un precio de lista que inventó el vendedor.`,
+    dropsSub: `Más barato que el precio habitual del producto en los últimos ${PICK_WINDOW_DAYS} días, no frente al precio de lista del vendedor.`,
     sellers: 'Se venden rápido y tienen buena nota',
     sellersSub: 'Lo que los compradores están pidiendo ahora, de vendedores bien valorados.',
     finds: 'Los mejores hallazgos de hoy',
@@ -172,7 +169,7 @@ export const COPY = {
     placeholder: 'Incolla un link o cerca',
     check: 'Verifica',
     drops: 'Veri cali di prezzo di oggi',
-    dropsSub: `Più economico del prezzo abituale del prodotto negli ultimi ${PICK_WINDOW_DAYS} giorni, non di un prezzo di listino inventato dal venditore.`,
+    dropsSub: `Più economico del prezzo abituale del prodotto negli ultimi ${PICK_WINDOW_DAYS} giorni, non del prezzo di listino del venditore.`,
     sellers: 'Vanno a ruba e sono ben recensiti',
     sellersSub: 'Quello che gli acquirenti stanno ordinando adesso, da venditori ben valutati.',
     finds: 'Le migliori scoperte di oggi',
@@ -195,7 +192,7 @@ export const COPY = {
     placeholder: 'Вставьте ссылку или найдите',
     check: 'Проверить',
     drops: 'Настоящие снижения цен сегодня',
-    dropsSub: `Дешевле обычной цены этого товара за последние ${PICK_WINDOW_DAYS} дней, а не «старой цены», которую придумал продавец.`,
+    dropsSub: `Дешевле обычной цены этого товара за последние ${PICK_WINDOW_DAYS} дней, а не «старой цены» продавца.`,
     sellers: 'Быстро раскупают, хорошие оценки',
     sellersSub: 'То, что покупатели заказывают прямо сейчас, у продавцов с высоким рейтингом.',
     finds: 'Лучшие находки дня',
@@ -227,7 +224,7 @@ function recordedOn(isoDay: string, lang: string): string {
   return d.toLocaleDateString(lang === 'he' ? 'he-IL' : lang, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, openGiftThemes, feed, coupons = [] }: HomePageProps & { saleReport?: boolean; openGiftThemes: string[]; feed?: FeedBlock | null; coupons?: CheckedCoupon[] }) {
+export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, openGiftThemes, feed }: HomePageProps & { saleReport?: boolean; openGiftThemes: string[]; feed?: FeedBlock | null }) {
   const t = homeCopy(config.lang);
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
@@ -277,8 +274,8 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
       <SeoHead
         region={region}
         path=""
-        title={coupons.length ? 'שופלי: מוצרים שווים מאליאקספרס וקופונים שעובדים בישראל' : config.meta.title}
-        description={coupons.length ? `${config.meta.description} כולל קודי קופון שנבדקו בקופה.` : config.meta.description}
+        title={config.meta.title}
+        description={config.meta.description}
         jsonLd={structuredData}
         noindex={!!feed && feed.chip !== 'all'}
       >
@@ -363,17 +360,6 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
           <p className="m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
             {t.empty}
           </p>
-        )}
-        {coupons.length > 0 && (
-          <section aria-labelledby="coupons" className="flex flex-col gap-3">
-            <div className="flex items-end justify-between gap-4">
-              <h2 id="coupons" className="text-xl sm:text-2xl font-bold m-0">קופונים שעובדים בישראל</h2>
-              <a href="/il/coupons" className="text-sm font-semibold shrink-0 underline" style={{ color: 'var(--shopli-ink)' }}>לכל הקופונים</a>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {coupons.map((c) => <CouponTicket key={c.code} c={c} placement="home" />)}
-            </div>
-          </section>
         )}
         {feed ? (
           <HomeFeed region={region} lang={config.lang} rtl={rtl} sym={sym} {...feed} />
@@ -470,7 +456,6 @@ export const getServerSideProps: GetServerSideProps = tagged('home', async ({ pa
       saleReport: saleReportPromoVisible(todayUtc(), region),
       openGiftThemes: liveGiftThemes().map((t) => t.slug),
       feed: feed ? feed.block : null,
-      coupons: region === 'il' ? liveCoupons('IL').slice(0, 3) : [],
     },
   };
 });

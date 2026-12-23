@@ -9,7 +9,7 @@ import { AI_CATALOG_PATH, LLMS_PATH, MCP_CARD_PATH, MCP_PATH, OPENAPI_PATH } fro
 
 const TITLE = 'Shopli for AI agents: MCP server and API';
 const DESCRIPTION =
-  'Connect an AI assistant to Shopli: an MCP server and a JSON API that check whether an AliExpress price is a real deal, compare products, prepare an order with buy links and estimate Israel import tax. No key needed.';
+  'Connect an AI assistant to Shopli so it can check whether an AliExpress price is a real deal for a shopper, compare products, prepare an order with buy links and estimate Israel import tax.';
 
 const PUBLISHED = '2026-11-30';
 
@@ -57,7 +57,7 @@ export default function AgentsPage({ tools }: Props) {
           <time dateTime={byline.iso}>{byline.text}</time>
         </p>
         <p className="text-base leading-relaxed mb-6" style={gray}>
-          The MCP server speaks Streamable HTTP at <code>{mcpUrl}</code>. It is read-only and needs no key. In assistants that show MCP Apps, results appear as product cards with a buy button. To add it to Claude Code:
+          The MCP server speaks Streamable HTTP at <code>{mcpUrl}</code>. It is read-only and needs no sign-in. In assistants that show MCP Apps, results appear as product cards with a buy button. To add it to Claude Code:
         </p>
         <pre className="text-sm p-4 mb-8 overflow-x-auto rounded-lg" style={{ background: 'var(--shopli-warm-card)', ...ink }}>
           <code className="language-bash">{`claude mcp add --transport http shopli ${mcpUrl}`}</code>

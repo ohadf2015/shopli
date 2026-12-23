@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // One 15-second clip a day for a trend page that just went live: the rising TikTok video that put its product on
 // the radar gives the structure (frames and cut timing go to /api/admin/video-prompt, which writes the prompt),
-// and Seedance 2.0 on Higgsfield renders it with the listing's own photo as the only product reference.
+// and Seedance 2.0 on Higgsfield renders it from a product photo. AliExpress photos are refused (ai-image-guard.mjs),
+// so a page is filmed only when its listing has a photo from somewhere else.
 // The source video is measured, never reused, and deleted once measured. Output: out/<date>-trend-<region>-<slug>/.
 // usage: node social/trend-video.mjs [--region il] [--slug x] [--prompt-only]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { assertAiImageAllowed } from './ai-image-guard.mjs';
 import { OUT_ROOT } from './paths.mjs';
 
 const SITE = process.env.SHOPLI_URL || 'https://www.tryshopli.com';
@@ -45,6 +47,7 @@ const props = JSON.parse(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.
 const body = props?.body;
 const top = body?.listings?.find((l) => l.id === body.topPickId) || body?.listings?.[0];
 if (!top?.imageUrl) { console.log(JSON.stringify({ status: 'skipped', reason: `no listing photo on ${page.region}/${page.slug}` })); process.exit(0); }
+try { assertAiImageAllowed(top.imageUrl); } catch (e) { console.error(e.message); process.exit(1); }
 
 const day = new Date().toISOString().slice(0, 10);
 const dir = join(outDir, `${day}-trend-${page.region}-${page.slug}`);
@@ -90,6 +93,6 @@ writeFileSync(join(dir, 'video.mp4'), Buffer.from(await (await fetch(url, { sign
 writeFileSync(join(dir, 'ai-generated'), 'Seedance 2.0 via Higgsfield\n');
 const he = page.region === 'il';
 writeFileSync(join(dir, 'caption.txt'), he
-  ? `${body.name}: ההשוואה המלאה, מחירים וביקורות של קונים ב-${link}\nהסרטון נוצר בבינה מלאכותית לפי תמונת המוצר.\n#אליאקספרס #מציאות`
-  : `${body.name}: prices and buyer reviews compared at ${link}\nAI-generated video based on the product photo.\n#aliexpress #tiktokmademebuyit`);
+  ? `${body.name}: ההשוואה המלאה של המחירים ב-${link}\nהסרטון נוצר בבינה מלאכותית לפי תמונת המוצר.\n#אליאקספרס #מציאות`
+  : `${body.name}: prices compared at ${link}\nAI-generated video based on the product photo.\n#aliexpress #tiktokmademebuyit`);
 console.log(JSON.stringify({ status: 'rendered', dir, page: `${page.region}/${page.slug}`, credits }));

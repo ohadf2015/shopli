@@ -1,3 +1,4 @@
+import { promoCaveat } from './promo-code';
 import { SITE_URL } from './seo';
 import { aliexpressIdFromInput } from './ae-link';
 import { GO_PATH, goByIdPath } from './out-link';
@@ -165,7 +166,7 @@ export interface AgentProduct {
   url: string;
   buyUrl: string | null;
   /** A seller code checkout accepted in this region. */
-  promoCode?: { code: string; terms: string; endsOn: string };
+  promoCode?: { code: string; terms: string; endsOn: string; note: string };
   verdict?: AgentVerdict;
 }
 
@@ -184,7 +185,7 @@ export function agentProduct(p: SearchProduct, region: string, verdict?: Verdict
     imageUrl: p.imageUrl,
     url: productPageUrl(region, p.id),
     buyUrl: agentBuyLink(p.affiliateLink, p.id, region),
-    ...(p.promoCode ? { promoCode: { code: p.promoCode.code, terms: p.promoCode.value, endsOn: p.promoCode.endsAt.slice(0, 10) } } : {}),
+    ...(p.promoCode ? { promoCode: { code: p.promoCode.code, terms: p.promoCode.value, endsOn: p.promoCode.endsAt.slice(0, 10), note: promoCaveat('en') } } : {}),
     ...(verdict ? { verdict: agentVerdict(verdict, p.currency) } : {}),
   };
 }

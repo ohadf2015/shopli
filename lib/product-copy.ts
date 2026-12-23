@@ -1,7 +1,6 @@
 import type { SearchProduct } from './aliexpress';
 import { toPublicProduct } from './public-product';
-import { isCheckedCode } from './coupons';
-import { getRegion } from './regions';
+import { isLivePromo } from './promo-code';
 import { capped } from './api-cache';
 import { ttlMemo } from './memo';
 
@@ -77,7 +76,7 @@ export async function getProductCopy(productId: string, region: string, sql: any
     null,
   );
   if (!p) return null;
-  const promoCode = p.promoCode && isCheckedCode(p.promoCode.code, getRegion(region).defaultShipTo) ? p.promoCode : null;
+  const promoCode = p.promoCode && isLivePromo(p.promoCode.endsAt) ? p.promoCode : null;
   return { ...toPublicProduct(p, region), promoCode };
 }
 

@@ -70,14 +70,14 @@ const aliexpress = (answer: (method: string) => unknown) => {
 test('prices by id: a failed lookup is reported and never cached; a listing not sold there is a cached answer', async () => {
   aliexpress(() => ({ resp_result: { resp_code: 500 } }));
   const failed = reply();
-  await byIds({ method: 'GET', query: { ids: '1005006', region: 'us', offer: '1' } } as any, failed.res);
+  await byIds({ method: 'GET', headers: {}, query: { ids: '1005006', region: 'us', offer: '1' } } as any, failed.res);
   assert.equal(failed.out.body.success, false);
   assert.deepEqual(failed.out.body.products, []);
   assert.equal(failed.out.headers['Cache-Control'], 'no-store');
 
   aliexpress(() => ({ resp_result: { resp_code: 200, result: { products: {} } } }));
   const gone = reply();
-  await byIds({ method: 'GET', query: { ids: '1005007', region: 'us', offer: '1' } } as any, gone.res);
+  await byIds({ method: 'GET', headers: {}, query: { ids: '1005007', region: 'us', offer: '1' } } as any, gone.res);
   assert.equal(gone.out.body.success, true);
   assert.match(gone.out.headers['Cache-Control'], /s-maxage=300/);
 });

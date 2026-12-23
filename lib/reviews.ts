@@ -23,6 +23,7 @@
  * be used to claim "we screen out products with bad reviews". The quality gate
  * (lib/quality.ts) is built on the affiliate fields for exactly that reason.
  */
+import { reviewsOn } from './reviews-switch';
 
 export interface BuyerReview {
   id: string;
@@ -183,6 +184,7 @@ export async function fetchProductReviews(
   region: string,
   { pageSize = 20, timeoutMs = 4000 }: { pageSize?: number; timeoutMs?: number } = {}
 ): Promise<ProductReviews | null> {
+  if (!reviewsOn()) return null;
   const loc = LOCALE[region] || LOCALE.us;
   const url = `${FEEDBACK_URL}?${new URLSearchParams({
     productId,

@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Shopli AliExpress price history API",
+    "title": "Shopli price lookup for AliExpress products",
     "version": "1.1.0",
-    "description": "Shopli records the price and order count of thousands of AliExpress products every day. These read-only endpoints need no key. Shopli is an AliExpress affiliate; buyUrl links carry its tracking. An MCP server with the same tools is at https://www.tryshopli.com/mcp (server card: https://www.tryshopli.com/mcp/server-card)."
+    "description": "Shopli records the price and order count of thousands of AliExpress products every day. These read-only endpoints let an assistant look up a product, its price record and today's price drops for the shopper it is helping. They are not meant for bulk collection or republishing. Shopli is an AliExpress affiliate; buyUrl links carry its tracking. An MCP server with the same tools is at https://www.tryshopli.com/mcp (server card: https://www.tryshopli.com/mcp/server-card)."
   },
   "servers": [
     {
