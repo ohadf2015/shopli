@@ -1,15 +1,16 @@
 /**
  * Human hair wigs and bundles: what shoppers from AI assistants look at and
  * buy, and what the collection sweep barely holds. The daily job saves a page
- * for more of them in each region. Listings are chosen on buyer rating and
- * orders alone; what a listing pays Shopli is never read.
+ * for more of them. Listings are chosen on buyer rating and orders alone; what
+ * a listing pays Shopli is never read.
  */
 import { dedupeListings, hasSalesRecord, REPORTED_PRIVACY } from './desk-robots';
 import { titleTokenOverlap, tokenizeTitle } from './similar';
 import type { RegionCode } from './regions';
 import { matchesWinterKind } from './winter-gear';
 
-export const SEED_REGIONS: RegionCode[] = ['us', 'uk', 'eu', 'fr', 'de', 'es', 'it'];
+/** The two regions where assistants open newly stocked pages; hair pages stocked in five others got no visit. */
+export const SEED_REGIONS: RegionCode[] = ['eu', 'us'];
 
 /** Searches, in English, whose results are then matched on the English title. */
 export const HAIR_QUERIES = [
@@ -22,10 +23,21 @@ export const HAIR_QUERIES = [
   'human hair wig with bangs',
   'human hair bundles with closure',
   'human hair extensions',
+  'deep wave human hair wig',
+  'body wave human hair wig',
+  'bone straight human hair wig',
+  'water wave human hair wig',
+  '613 blonde human hair wig',
+  'highlight human hair wig',
+  'chocolate brown human hair wig',
+  'burgundy human hair wig',
+  '40 inch human hair wig',
 ];
 
-/** New listings per region and day, so a region fills up over a week and every page gets its price history from day one. */
-export const SEEDS_PER_REGION = 20;
+/** New hair listings per region and day. */
+export const SEEDS_PER_REGION = 70;
+/** Result pages read per hair search, stopping at the first that fills the day. */
+export const HAIR_SEARCH_PAGES = 3;
 
 const HUMAN_HAIR = /\bhuman[- ]hair\b|\bremy hair\b/i;
 const HAIR_PIECE = /\bwigs?\b|\bbundles?\b|\bclosures?\b|\bfrontals?\b|\bextensions?\b|\bweaves?\b|\bponytail\b|\btoupee\b/i;
@@ -45,12 +57,8 @@ export function chooseSeeds<T extends { id: string; title: string; volume: numbe
     .slice(0, max);
 }
 
-/**
- * Group seeds: more of the product types assistants send people to, beyond hair.
- * Only for the two regions where newly stocked pages were picked up.
- */
+/** Group seeds: more of the product types assistants send people to, beyond hair. */
 export type SeedGroup = 'electronics' | 'computer' | 'heated' | 'grooming' | 'lights' | 'kitchen';
-export const GROUP_REGIONS: RegionCode[] = ['eu', 'us'];
 /** New listings per group, region and day. */
 export const GROUP_SEEDS_PER_REGION = 20;
 
@@ -145,7 +153,7 @@ export function chooseGroupSeeds<T extends { id: string; title: string; volume: 
  * clicks in a region say what its next pages should be. Israel is included:
  * a click there earned the most per click in December.
  */
-export const NEIGHBOUR_REGIONS: RegionCode[] = [...SEED_REGIONS, 'il'];
+export const NEIGHBOUR_REGIONS: RegionCode[] = ['us', 'uk', 'eu', 'fr', 'de', 'es', 'it', 'il'];
 /** Days of page clicks the job reads. */
 export const NEIGHBOUR_WINDOW_DAYS = 14;
 /** Most-clicked products per region that each get a search. */

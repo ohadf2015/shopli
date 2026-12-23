@@ -367,7 +367,7 @@ export interface SearchProduct {
 }
 
 /** `language` overrides the region's title language; prices and shipping stay the region's. */
-export async function searchAliExpress(keywords: string, region: string, pageSize = 10, language?: string, opts: { throwOnFailure?: boolean } = {}): Promise<SearchProduct[]> {
+export async function searchAliExpress(keywords: string, region: string, pageSize = 10, language?: string, opts: { throwOnFailure?: boolean; page?: number } = {}): Promise<SearchProduct[]> {
   const cfg = { ...(REGION_MAP[region] || REGION_MAP.eu), ...(language ? { language } : {}) };
   const data = await callApi({
     app_key: ALIE_KEY,
@@ -381,6 +381,7 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
     target_currency: cfg.currency,
     ship_to_country: cfg.shipToCountry,
     page_size: String(pageSize),
+    ...(opts.page ? { page_no: String(opts.page) } : {}),
     sort: 'LAST_VOLUME_DESC',
   });
   const answer = data?.aliexpress_affiliate_product_query_response?.resp_result;

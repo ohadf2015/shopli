@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chooseGroupSeeds, chooseNeighbours, chooseSeeds, GROUP_REGIONS, GROUP_SEEDS_PER_REGION, SEED_GROUPS, SEED_TOPICS, type SeedGroup, isHumanHair, neighbourQuery, topClickedSources, NEIGHBOUR_SOURCES } from '../lib/catalogue-seeds';
+import { chooseGroupSeeds, chooseNeighbours, chooseSeeds, GROUP_SEEDS_PER_REGION, SEED_GROUPS, SEED_TOPICS, type SeedGroup, isHumanHair, neighbourQuery, topClickedSources, NEIGHBOUR_REGIONS, NEIGHBOUR_SOURCES, SEED_REGIONS, SEEDS_PER_REGION } from '../lib/catalogue-seeds';
 import { listIndexableProductPages } from '../lib/index-pages';
-import { WATCH_GROUP_PER_DAY } from '../lib/trend-velocity';
+import { WATCH_GROUP_PER_DAY, WATCH_SEEDED_PER_DAY } from '../lib/trend-velocity';
 
 // Titles as the live search returned them on 2026-12-19.
 const HAIR = [
@@ -208,6 +208,11 @@ test('topics take turns, so one high-volume type cannot fill the day', () => {
   assert.deepEqual(chooseGroupSeeds('computer', [], new Set()), []);
 });
 
-test('the daily watch cap lets a group fill every region', () => {
-  assert.equal(WATCH_GROUP_PER_DAY, GROUP_SEEDS_PER_REGION * GROUP_REGIONS.length);
+test('the daily watch caps let hair and each group fill every region', () => {
+  assert.equal(WATCH_GROUP_PER_DAY, GROUP_SEEDS_PER_REGION * SEED_REGIONS.length);
+  assert.equal(WATCH_SEEDED_PER_DAY, SEEDS_PER_REGION * SEED_REGIONS.length);
+});
+
+test('neighbour pages still cover the regions hair is no longer stocked in', () => {
+  assert.deepEqual([...NEIGHBOUR_REGIONS].sort(), ['de', 'es', 'eu', 'fr', 'il', 'it', 'uk', 'us']);
 });
