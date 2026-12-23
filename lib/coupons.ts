@@ -75,6 +75,6 @@ export function couponsMarkdown(list: CheckedCoupon[]): string {
     }
     lines.push('');
   }
-  lines.push('איך משתמשים: בעמוד התשלום של אליאקספרס לוחצים על Promo codes, מדביקים את הקוד ולוחצים Apply.', '', `מקור: ${SITE_URL}${COUPONS_PATH}. שופלי היא שותפה של אליאקספרס ומרוויחה עמלה על קניות דרך הקישורים.`);
+  lines.push('איך משתמשים: בעמוד התשלום של אליאקספרס לוחצים על Promo codes, מדביקים את הקוד ולוחצים Apply.', '', `מקור: ${SITE_URL}${COUPONS_PATH}. שופלי מרוויחה עמלה על קניות דרך הקישורים, ואינה פועלת מטעם אליאקספרס.`);
   return lines.join('\n') + '\n';
 }

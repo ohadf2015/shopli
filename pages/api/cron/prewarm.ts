@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { callsToday, DAILY_CALLS } from '../../../lib/ali-limiter';
 import { SITE_URL } from '../../../lib/seo';
 import { answerWarmPaths, cdnWasPurged, guideWarmPaths, prewarmPaths, warmPaths } from '../../../lib/prewarm';
 
@@ -16,6 +17,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
 
   const started = Date.now();
+  if ((await callsToday()) >= DAILY_CALLS) {
+    console.error('prewarm skipped: daily AliExpress call budget used');
+    return res.status(200).json({ ok: true, skipped: 'budget' });
+  }
   const pages = new Date(started).getUTCMinutes() < 15 || (await cdnWasPurged(SITE_URL)) ? prewarmPaths() : [];
   // Guides first: they answer from the static copy at once and rebuild behind the request.
   const paths = [...(await guideWarmPaths(started)), ...pages, ...answerWarmPaths(started)];

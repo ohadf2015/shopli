@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { getPicks } from '../../../lib/picks';
 import { getProductReviews } from '../../../lib/review-store';
 import { buildCouponPost, buildPickPost, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
@@ -25,7 +26,7 @@ const PICK_POOL = 60;
  * does the same locally without needing CRON_SECRET, which is a Vercel
  * Sensitive variable and cannot be read back to trigger this by hand.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(503).json({ error: 'CRON_SECRET not configured' });
   if (req.headers.authorization !== `Bearer ${secret}`) {
@@ -128,3 +129,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .status(failed.length ? 500 : 200)
     .json({ ok: !failed.length, dry, targets: targets.map((t) => t.code), results: out, ...(dry ? { previews } : {}) });
 }
+
+export default sweepRoute('telegram-daily', handler);

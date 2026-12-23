@@ -74,7 +74,7 @@ export default function IlWeeklyDealsPage({ page, tgChannel, coupons }: Props) {
       <a
         href={href}
         target="_blank"
-        rel="noopener noreferrer sponsored"
+        rel="nofollow sponsored noopener noreferrer"
         data-cta="il_weekly_deals_buy"
         className="inline-flex items-center justify-center text-sm font-bold px-3 py-2 rounded-lg whitespace-nowrap"
         style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}

@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sweepRoute } from '../../../lib/ali-limiter';
 import { getProductsByIds } from '../../../lib/aliexpress';
 import { authorized } from '../../../lib/admin-auth';
 import { passesFeaturedGate } from '../../../lib/quality';
@@ -14,7 +15,7 @@ const PER_REGION = 40;
  * which puts each in the sitemap with a tracked buy link and a fresh page.
  * `?dry=1` lists them without saving.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -50,3 +51,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   );
   res.status(200).json({ dry, counts: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), top: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.slice(0, 5)])) });
 }
+
+export default sweepRoute('trending-pages', handler);

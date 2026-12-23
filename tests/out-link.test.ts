@@ -46,9 +46,9 @@ test('assistants buying for a person pass the buy redirect; their crawlers do no
   assert.equal(parseClick({ product_id: '1005007168533726' }, chatgptUser, 'US', true)?.productId, '1005007168533726');
 });
 
-test('a tracked buy link carries the product id, so a copy opened elsewhere still names the product', async () => {
+test('a tracked link goes out by product id, never with the link itself in the page', async () => {
   const link = 'https://s.click.aliexpress.com/e/_oAbCdEf';
-  assert.equal(outHref(link, '1005012308444855'), `/api/go?u=${encodeURIComponent(link)}&pid=1005012308444855`);
+  assert.equal(outHref(link, '1005012308444855'), '/api/go?id=1005012308444855');
   // No id, or a bad one, leaves the link as it was.
   assert.equal(outHref(link), `/api/go?u=${encodeURIComponent(link)}`);
   assert.equal(outHref(link, 'abc'), `/api/go?u=${encodeURIComponent(link)}`);

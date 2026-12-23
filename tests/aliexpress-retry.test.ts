@@ -58,8 +58,8 @@ test('a persistently rate-limited call gives up rather than hanging', async () =
   const { state, restore } = stubFetch([LIMITED]);
   try {
     const products = await getProductsByIds(['123'], 'us');
-    // 2 attempts on productdetail.get, then 2 on the product.query fallback.
-    assert.equal(state.calls, 4);
+    // 2 attempts on productdetail.get, then one on the product.query fallback.
+    assert.equal(state.calls, 3);
     assert.deepEqual(products, []);
   } finally {
     restore();

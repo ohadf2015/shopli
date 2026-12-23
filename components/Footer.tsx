@@ -12,13 +12,13 @@ type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
  * so the disclosure lives in the footer rather than on one buried page.
  */
 const DISCLOSURE: Record<Lang, string> = {
-  en: 'Shopli is an AliExpress affiliate. When you buy through a link on this site we may earn a commission, at no extra cost to you. That commission never changes which products we show or how we rank them.',
-  he: 'שופלי היא שותפה אפיליאט של אליאקספרס. כשאתם קונים דרך קישור באתר אנחנו עשויים להרוויח עמלה, בלי עלות נוספת לכם. העמלה לא משפיעה על המוצרים שאנחנו מציגים ולא על סדר הדירוג.',
-  fr: 'Shopli est un affilié AliExpress. Si vous achetez via un lien de ce site, nous pouvons percevoir une commission, sans surcoût pour vous. Cette commission ne modifie jamais les produits affichés ni leur classement.',
-  de: 'Shopli ist AliExpress-Partner. Wenn du über einen Link auf dieser Seite kaufst, erhalten wir unter Umständen eine Provision — ohne Mehrkosten für dich. Die Provision beeinflusst weder unsere Produktauswahl noch das Ranking.',
-  es: 'Shopli es afiliado de AliExpress. Si compras a través de un enlace de este sitio podemos recibir una comisión, sin coste adicional para ti. Esa comisión nunca cambia qué productos mostramos ni cómo los ordenamos.',
-  it: 'Shopli è affiliato AliExpress. Se acquisti tramite un link di questo sito potremmo ricevere una commissione, senza costi aggiuntivi per te. La commissione non influenza i prodotti mostrati né il loro ordine.',
-  ru: 'Shopli — партнёр AliExpress. Если вы покупаете по ссылке с этого сайта, мы можем получить комиссию без дополнительных затрат для вас. Комиссия не влияет на то, какие товары мы показываем и как их ранжируем.',
+  en: 'Shopli is an AliExpress affiliate. When you buy through a link on this site we may earn a commission, at no extra cost to you. Shopli is not affiliated with AliExpress in any other way or endorsed by it. That commission never changes which products we show or how we rank them.',
+  he: 'שופלי מרוויחה עמלה מאליאקספרס כשאתם קונים דרך קישור באתר, בלי עלות נוספת לכם. חוץ מזה אין לה קשר לאליאקספרס, ואליאקספרס לא ממליצה עליה. העמלה לא משפיעה על המוצרים שאנחנו מציגים ולא על סדר הדירוג.',
+  fr: 'Shopli est un affilié AliExpress. Si vous achetez via un lien de ce site, nous pouvons percevoir une commission, sans surcoût pour vous. Shopli n\'a pas d\'autre lien avec AliExpress, qui ne la recommande pas. Cette commission ne modifie jamais les produits affichés ni leur classement.',
+  de: 'Wenn du über einen Link auf dieser Seite bei AliExpress kaufst, erhalten wir unter Umständen eine Provision, ohne Mehrkosten für dich. Darüber hinaus besteht keine Verbindung zu AliExpress, und AliExpress empfiehlt Shopli nicht. Die Provision beeinflusst weder unsere Produktauswahl noch das Ranking.',
+  es: 'Shopli es afiliado de AliExpress. Si compras a través de un enlace de este sitio podemos recibir una comisión, sin coste adicional para ti. Shopli no tiene otra relación con AliExpress ni cuenta con su respaldo. Esa comisión nunca cambia qué productos mostramos ni cómo los ordenamos.',
+  it: 'Shopli è affiliato AliExpress. Se acquisti tramite un link di questo sito potremmo ricevere una commissione, senza costi aggiuntivi per te. Shopli non ha altri legami con AliExpress e non è approvato da AliExpress. La commissione non influenza i prodotti mostrati né il loro ordine.',
+  ru: 'Если вы покупаете на AliExpress по ссылке с этого сайта, мы можем получить комиссию без дополнительных затрат для вас. В остальном Shopli не связан с AliExpress, и AliExpress его не рекомендует. Комиссия не влияет на то, какие товары мы показываем и как их ранжируем.',
 };
 
 /** How picks are made — an E-E-A-T signal, and the honest answer to "why trust this list?". */

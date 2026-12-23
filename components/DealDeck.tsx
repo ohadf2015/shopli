@@ -443,7 +443,7 @@ export default function DealDeck({
         <a
           href={railBuyHref(card.id, region)}
           target="_blank"
-          rel="sponsored noopener noreferrer"
+          rel="nofollow sponsored noopener noreferrer"
           data-cta="deck"
           className="btn-primary deck-buy"
           onClick={() =>

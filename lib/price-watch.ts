@@ -163,7 +163,8 @@ export function buildDigestEmail(
       mailText(escapeHtml(copy.digestKicker), { size: 13, color: MAIL_MUTED, margin: '0 0 4px' }) +
       `<h1 style="margin:0 0 16px;font-family:${MAIL_FONT};font-size:24px;line-height:1.25;color:#141414">${escapeHtml(heading)}</h1>` +
       cards.join('<div style="height:14px;line-height:14px">&nbsp;</div>') +
-      mailText(escapeHtml(copy.digestCheck), { size: 12, color: MAIL_MUTED, margin: '14px 0 0' }),
+      mailText(escapeHtml(copy.digestCheck), { size: 12, color: MAIL_MUTED, margin: '14px 0 0' }) +
+      mailText(escapeHtml(copy.disclosure), { size: 12, color: MAIL_MUTED, margin: '6px 0 0' }),
   });
   const text = [
     subject,
@@ -172,6 +173,7 @@ export function buildDigestEmail(
       `- ${it.title}: ${copy.digestLine(money(region, it.currency, it.baselinePrice, false), money(region, it.currency, it.lastPrice, false), pcts[i])}\n  ${it.url}`),
     '',
     copy.digestCheck,
+    copy.disclosure,
   ].join('\n');
   return { subject, html, text };
 }

@@ -47,8 +47,8 @@ export const REGIONS: Record<string, RegionConfig> = {
     defaultShipTo: 'FR',
     direction: 'ltr',
     meta: {
-      title: 'Shopli — Save on EU AliExpress Deals (EUR, Free Shipping)',
-      description: 'EUR-priced AliExpress deals that ship to Europe. Free-shipping picks, quality-filtered, updated today. Shop today\'s EU deals — no signup.',
+      title: 'Shopli — Save on EU AliExpress Deals (EUR)',
+      description: 'EUR-priced AliExpress deals that ship to Europe. Quality-filtered picks, updated today. Shop today\'s EU deals — no signup.',
     },
   },
   us: {

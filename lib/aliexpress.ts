@@ -7,6 +7,9 @@ import { cleanTitle } from './titles';
 import { isCheckedCode } from './coupons';
 import { joinLookups, OFFERS_PER_CALL } from './join-lookups';
 import { keepLinkable, keepLinkableWithin } from './linkable';
+import { backoffMs, countCall, currentSweep, isLimitError, refusedForNow, STOPPED, sweepMayCall } from './ali-limiter';
+import { rememberedLinks, rememberLinks } from './buy-links';
+import { toPublicProduct } from './public-product';
 import { dropPriceOutliers, keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
 
 const REGION_MAP: Record<string, { language: string; currency: string; shipToCountry: string }> = {
@@ -108,8 +111,8 @@ function release(): void {
  *
  * One retry, not several: the ban the API actually reports is one second, so a
  * single wait covers the evidence. Deeper retries would multiply against the
- * in-flight cap and put seconds of sleep on a page's worst case to chase a
- * failure mode we have never observed.
+ * in-flight cap and put seconds of sleep on a page's worst case. Background
+ * jobs also pause and stop together when refused (lib/ali-limiter.ts).
  */
 // Background refreshes share the in-flight slots, so they are capped below MAX_IN_FLIGHT to leave room for renders.
 const MAX_BACKGROUND_REFRESHES = 3;
@@ -122,7 +125,10 @@ function refreshBehind(key: string, refresh: () => Promise<unknown>): void {
 }
 
 // A shared call that fails leaves a whole row of cards unpriced, so it gets one more try.
-const lookUpOne = joinLookups((params) => callApiLive(params, params.product_ids.includes(',') ? 3 : 2));
+const joinedLookup = () => joinLookups((params) => callApiLive(params, params.product_ids.includes(',') ? 3 : 2));
+const lookUpOne = joinedLookup();
+// Kept apart, so a page view never shares the call of a sweep that has been told to stop.
+const lookUpOneInSweep = joinedLookup();
 
 async function callApi(params: Record<string, string>, attempts = 2, beforeLive?: (key: string) => Promise<any>, signal?: AbortSignal): Promise<any> {
   // An empty tracking id is not sent at all, rather than signed as "".
@@ -134,7 +140,7 @@ async function callApi(params: Record<string, string>, attempts = 2, beforeLive?
   const stored = key ? await readApiCache(key, params.method) : null;
   const refresh = async () => {
     const oneProduct = params.method === 'aliexpress.affiliate.productdetail.get' && /^\d+$/.test(params.product_ids || '');
-    const data = await (oneProduct && !signal ? lookUpOne(params) : callApiLive(params, attempts, signal));
+    const data = await (oneProduct && !signal ? (currentSweep() ? lookUpOneInSweep : lookUpOne)(params) : callApiLive(params, attempts, signal));
     if (key) await writeApiCache(key, params.method, data);
     return data;
   };
@@ -147,6 +153,7 @@ async function callApi(params: Record<string, string>, attempts = 2, beforeLive?
 }
 
 async function callApiLive(params: Record<string, string>, attempts: number, signal?: AbortSignal): Promise<any> {
+  if (!(await sweepMayCall())) return STOPPED;
   await acquire(signal);
   let holding = true;
   try {
@@ -161,16 +168,19 @@ async function callApiLive(params: Record<string, string>, attempts: number, sig
           signal: signal ?? AbortSignal.timeout(API_TIMEOUT_MS),
         });
         const data = await res.json();
+        countCall(isLimitError(data));
         if (!data?.error_response) return data;
         last = data;
       } catch {
         last = null;
       }
+      if (isLimitError(last) && refusedForNow()) break;
       if (attempt < attempts - 1) {
         signal?.throwIfAborted();
         release();
         holding = false;
-        await sleep(1200 * (attempt + 1), signal);
+        await sleep(backoffMs(attempt, last), signal);
+        if (!(await sweepMayCall())) return STOPPED;
         await acquire(signal);
         holding = true;
       }
@@ -193,9 +203,8 @@ export function callAffiliateApi(method: string, params: Record<string, string>)
  * Only an `s.click.aliexpress.com` promotion link, issued by the API for our
  * tracking id, is attributed to us. Writing `aff_fcid` onto a bare item URL by
  * hand credits nobody, so this no longer pretends to: a product without a
- * promotion link keeps its plain item URL, which every page renders through
- * outHref() as `/api/go?id=`, and /api/go asks for a promotion link at click
- * time. withPromotionLinks below converts real products before render.
+ * promotion link keeps its plain item URL. Neither leaves this file: publish()
+ * keeps the link on our side and hands out `/api/go?id=`.
  */
 export function ensureAffiliateTracking(url: string, productId?: string | number): string {
   const id = String(productId ?? '').trim();
@@ -253,8 +262,10 @@ const LINK_BATCH = 50;
  * breaking the page.
  */
 export async function generatePromotionLinks(ids: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  const unique = [...new Set(ids.filter((id) => /^\d+$/.test(id)))];
+  const asked = [...new Set(ids.filter((id) => /^\d+$/.test(id)))];
+  if (asked.length === 0) return new Map();
+  const out = await rememberedLinks(asked);
+  const unique = asked.filter((id) => !out.has(id));
   if (unique.length === 0) return out;
   if (!canIssuePromotionLinks()) {
     console.error('promotion links not issued: ALIEXPRESS_APP_KEY, ALIEXPRESS_APP_SECRET or ALIEXPRESS_TRACKING_ID is missing');
@@ -273,7 +284,9 @@ export async function generatePromotionLinks(ids: string[]): Promise<Map<string,
         promotion_link_type: '0',
         source_values: batch.map((id) => `https://www.aliexpress.com/item/${id}.html`).join(','),
       });
-      for (const [id, link] of parsePromotionLinks(data)) out.set(id, link);
+      const issued = parsePromotionLinks(data);
+      rememberLinks(issued);
+      for (const [id, link] of issued) out.set(id, link);
     } catch { /* keep the fallback links */ }
   }
   return out;
@@ -338,6 +351,7 @@ export interface SearchProduct {
   currency: string;
   imageUrl: string;
   images: string[];
+  /** Our own redirect (`/api/go?id=`); the tracked link stays on the server (lib/buy-links.ts). */
   affiliateLink: string;
   rating: number;           // 0-100 (evaluate_rate %)
   /**
@@ -358,7 +372,6 @@ export interface SearchProduct {
   shopName: string;
   shopId: string;
   discount: string;
-  commissionRate: number;    // 0-100%
   freeShipping: boolean;
   /** Seller's product video (mp4), when the listing has one. */
   videoUrl?: string;
@@ -387,7 +400,7 @@ export async function searchAliExpress(keywords: string, region: string, pageSiz
   const answer = data?.aliexpress_affiliate_product_query_response?.resp_result;
   // 405 is how the API says "no products"; anything else without products is a failed call.
   if (opts.throwOnFailure && ![200, 405].includes(Number(answer?.resp_code))) throw new Error('product search failed');
-  return mapApiProducts(answer?.result?.products?.product || [], cfg);
+  return mapApiProducts(answer?.result?.products?.product || [], region, cfg);
 }
 
 /**
@@ -408,10 +421,16 @@ export async function hotProducts(region: string, pageNo = 1, pageSize = 50, cat
     sort: 'LAST_VOLUME_DESC',
   });
   const result = data?.aliexpress_affiliate_hotproduct_query_response?.resp_result?.result;
-  return mapApiProducts(result?.products?.product || [], cfg);
+  return mapApiProducts(result?.products?.product || [], region, cfg);
 }
 
-async function mapApiProducts(products: any[], cfg: { language: string; currency: string; shipToCountry: string }): Promise<SearchProduct[]> {
+/** Keeps each tracked link for /api/go and returns the products as anyone outside may see them. */
+function publish<T extends SearchProduct>(products: T[], region: string): T[] {
+  rememberLinks(products.filter((p) => isPromotionLink(p.affiliateLink)).map((p) => [p.id, p.affiliateLink]));
+  return products.map((p) => toPublicProduct(p, region));
+}
+
+async function mapApiProducts(products: any[], region: string, cfg: { language: string; currency: string; shipToCountry: string }): Promise<SearchProduct[]> {
   const mapped = products.map((p: any) => {
     const rawTitle: string = p.product_title || 'Product';
     return {
@@ -432,13 +451,12 @@ async function mapApiProducts(products: any[], cfg: { language: string; currency
     shopName: p.shop_name || '',
     shopId: String(p.shop_id || ''),
     discount: p.discount && !p.discount.startsWith('0') ? p.discount : '',
-    commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
     promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
     };
   });
-  const tracked = await withPromotionLinks(mapped as SearchProduct[]);
+  const tracked = publish(await withPromotionLinks(mapped as SearchProduct[]), region);
   return cfg.language === 'HE' ? applyHebrewOverrides(tracked) : tracked;
 }
 
@@ -587,7 +605,6 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
     shopName: p.shop_name || '',
     shopId: String(p.shop_id || ''),
     discount: p.discount && !String(p.discount).startsWith('0') ? String(p.discount) : '',
-    commissionRate: parseFloat(String(p.commission_rate || '0').replace('%', '')),
     freeShipping: false,
     ...(productVideoUrl(p.product_video_url) ? { videoUrl: productVideoUrl(p.product_video_url) } : {}),
     promoCode: checkedPromo(p.promo_code_info, cfg.shipToCountry),
@@ -631,6 +648,13 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   const remembersMiss = Boolean(opts.offerOnly) && askedAs.size === 1;
   let askedKey = '';
   let detailEmpty = false;
+  let refused = false;
+  // A price check reads only the offer; links and titles cost an API call and a DB trip.
+  const answered = async (list: any[]) => {
+    const raw = list.map((p) => mapRawProduct(p, cfg));
+    const own = opts.offerOnly ? raw.map((p) => toPublicProduct(p, region)) : publish(await withPromotionLinks(raw), region);
+    return own.map((p) => asAsked(p, askedAs));
+  };
 
   // Prefer productdetail.get for accurate multi-product fetch
   try {
@@ -653,21 +677,25 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
     } : undefined, opts.signal);
     if (data === KNOWN_MISS) return [];
     detailEmpty = answeredWithout(data, productIds);
+    refused = isLimitError(data);
     const result = data?.aliexpress_affiliate_productdetail_get_response?.resp_result?.result;
     const products = result?.products?.product || result?.ae_item_list || [];
     const list = Array.isArray(products) ? products : products ? [products] : [];
     if (list.length > 0) {
-      const mapped = list.map((p: any) => asAsked(mapRawProduct(p, cfg), askedAs));
+      const mapped = await answered(list);
       // Preserve requested order
       const ordered = cleanIds
         .map(id => mapped.find((p: SearchProduct) => p.id === id))
         .filter(Boolean) as SearchProduct[];
-      // A price check reads only the offer; links and titles cost an API call and a DB trip.
-      if (opts.offerOnly) return ordered;
-      const tracked = await withPromotionLinks(ordered);
-      return cfg.language === 'HE' ? applyHebrewOverrides(tracked) : tracked;
+      return cfg.language === 'HE' && !opts.offerOnly ? applyHebrewOverrides(ordered) : ordered;
     }
   } catch { /* fall through */ }
+
+  // Being refused is no reason to call twice as much: a job does not ask again, a page view asks once.
+  if (refused && (currentSweep() || refusedForNow())) {
+    if (opts.throwOnFailure) throw new Error('product lookup refused');
+    return [];
+  }
 
   // Fallback: product.query with product_ids
   try {
@@ -683,20 +711,17 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       target_currency: cfg.currency,
       ship_to_country: cfg.shipToCountry,
       page_size: String(cleanIds.length),
-    }, 2, undefined, opts.signal);
+    }, refused ? 1 : 2, undefined, opts.signal);
     if (askedKey && detailEmpty && answeredWithout(data, productIds)) await writeApiMiss(askedKey);
     const result = data?.aliexpress_affiliate_product_query_response?.resp_result?.result;
     const products = result?.products?.product || [];
     const list = Array.isArray(products) ? products : [];
     if (list.length > 0) {
-      const mapped = list.map((p: any) => asAsked(mapRawProduct(p, cfg), askedAs));
+      const mapped = await answered(list);
       const ordered = cleanIds
         .map(id => mapped.find((p: SearchProduct) => p.id === id))
         .filter(Boolean) as SearchProduct[];
-      // A price check reads only the offer; links and titles cost an API call and a DB trip.
-      if (opts.offerOnly) return ordered;
-      const tracked = await withPromotionLinks(ordered);
-      return cfg.language === 'HE' ? applyHebrewOverrides(tracked) : tracked;
+      return cfg.language === 'HE' && !opts.offerOnly ? applyHebrewOverrides(ordered) : ordered;
     }
   } catch { /* ignore */ }
 
@@ -744,7 +769,7 @@ export async function getOffers(ids: string[], region: string): Promise<SearchPr
   const answer = data?.aliexpress_affiliate_productdetail_get_response?.resp_result;
   if (![200, 405].includes(Number(answer?.resp_code))) return null;
   const list = [answer.result?.products?.product ?? []].flat();
-  return list.map((p: any) => asAsked(mapRawProduct(p, cfg), askedAs)).filter((p: SearchProduct) => ids.includes(p.id));
+  return list.map((p: any) => asAsked(toPublicProduct(mapRawProduct(p, cfg), region), askedAs)).filter((p: SearchProduct) => ids.includes(p.id));
 }
 
 export interface PromoProduct extends SearchProduct {
@@ -796,8 +821,9 @@ export async function getPromoProducts(promotionName: string, region: string, pa
   });
   const raw = data?.aliexpress_affiliate_featuredpromo_products_get_response?.resp_result?.result?.products?.product;
   const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  const tracked = (await withPromotionLinks(list.map((p: any) => mapPromoProduct(p, region))))
+  const linked = (await withPromotionLinks(list.map((p: any) => mapPromoProduct(p, region))))
     .filter((p) => isPromotionLink(p.affiliateLink));
+  const tracked = publish(linked, region);
   return cfg.language === 'HE' ? (applyHebrewOverrides(tracked) as Promise<PromoProduct[]>) : tracked;
 }
 

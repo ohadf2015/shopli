@@ -186,6 +186,7 @@ export function buildPicksEmail(region: string, plan: PicksPlan): { subject: str
         '</td></tr></table></div>'
       );
     }),
+    `<p style="margin:16px 0 0;font-size:12px;line-height:18px;color:#555">${escapeHtml(copy.disclosure)}</p>`,
     '</div>',
   ].join('');
   const text = [
@@ -193,6 +194,8 @@ export function buildPicksEmail(region: string, plan: PicksPlan): { subject: str
     ...(because ? [because] : []),
     '',
     ...plan.items.map((i) => `- ${oneLine(i.title)}${price(i) ? `, ${price(i)}` : ''}\n  ${picksUrl(region, i.productId)}`),
+    '',
+    copy.disclosure,
   ].join('\n');
   return { subject, html, text };
 }

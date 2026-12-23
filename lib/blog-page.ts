@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { getProductsByIds, searchAliExpress, withProductPageOffers } from './aliexpress';
 import { readSnapshots, writeSnapshot } from './api-cache';
+import { toPublicProduct } from './public-product';
 import { getBlogPostLive, type BlogPost } from './blog';
 import { cheapestSeller, pickCandidates, pickPageSize, type BlogPick } from './blog-picks';
 import { offersChecked } from './cache';
@@ -126,12 +127,14 @@ export async function guidesWithSnapshot(): Promise<Array<{ region: string; slug
   return out;
 }
 
+const publicListings = <T extends GuideListings>(saved: T, region: string): T => ({ ...saved, pickProducts: saved.pickProducts.map((p) => toPublicProduct(p, region)) });
+
 /** Listings for a guide and how long the page built from them may stand, in seconds. */
 export async function guideListings(post: BlogPost, region: string, lang: string): Promise<GuideListings & { revalidate: number }> {
   const key = snapshotKey(region, post.slug);
   if (isBuild()) {
     const saved = (await savedListings()).get(key);
-    return fitsPicks(saved, post) ? { ...saved, revalidate: 60 } : { pickProducts: [], cheapest: {}, revalidate: 1 };
+    return fitsPicks(saved, post) ? { ...publicListings(saved, region), revalidate: 60 } : { pickProducts: [], cheapest: {}, revalidate: 1 };
   }
   const { complete, ...live } = await liveListings(post, region, lang);
   if (complete) {
@@ -139,7 +142,7 @@ export async function guideListings(post: BlogPost, region: string, lang: string
     return { ...live, revalidate: 3600 };
   }
   const saved = (await readSnapshots(key)).get(key);
-  return { ...(fitsPicks(saved, post) ? saved : live), revalidate: 60 };
+  return { ...(fitsPicks(saved, post) ? publicListings(saved, region) : live), revalidate: 60 };
 }
 
 const LANGS = new Set(['en', 'he', 'fr', 'de', 'es', 'it', 'ru']);

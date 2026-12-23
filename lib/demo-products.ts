@@ -25,7 +25,6 @@ interface DemoDef {
   shopName: string;
   shopId: string;
   discount: string;
-  commissionRate: number;
   freeShipping: boolean;
 }
 
@@ -43,8 +42,7 @@ const DEMO_DEFS: DemoDef[] = [
     shopName: 'TechHome Store',
     shopId: '1',
     discount: '33%',
-    commissionRate: 8,
-    freeShipping: true,
+    freeShipping: false,
   },
   {
     id: '1005007002',
@@ -59,8 +57,7 @@ const DEMO_DEFS: DemoDef[] = [
     shopName: 'AudioMax',
     shopId: '2',
     discount: '30%',
-    commissionRate: 8,
-    freeShipping: true,
+    freeShipping: false,
   },
   {
     id: '1005007003',
@@ -75,7 +72,6 @@ const DEMO_DEFS: DemoDef[] = [
     shopName: 'ProTools',
     shopId: '3',
     discount: '31%',
-    commissionRate: 6,
     freeShipping: false,
   },
   {
@@ -91,8 +87,7 @@ const DEMO_DEFS: DemoDef[] = [
     shopName: 'FitGear',
     shopId: '5',
     discount: '40%',
-    commissionRate: 10,
-    freeShipping: true,
+    freeShipping: false,
   },
 ];
 
@@ -116,7 +111,6 @@ function toSearchProduct(def: DemoDef, region: string, currency: string): Search
     shopName: def.shopName,
     shopId: def.shopId,
     discount: def.discount,
-    commissionRate: def.commissionRate,
     freeShipping: def.freeShipping,
   };
 }

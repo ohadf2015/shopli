@@ -19,13 +19,12 @@ export interface BasketItem {
 const PROMOTION_LINK_RE = /^https:\/\/s\.click\.aliexpress\.com\//i;
 const PRODUCT_ID_RE = /^\d{10,20}$/;
 
-/** Outbound href for one saved item. A saved promotion link is used as is;
- *  anything else (no link, or a plain item page that earns nothing) goes
- *  through /api/go?id=, which asks AliExpress for a fresh promotion link. */
+/** Outbound href for one saved item: /api/go?id=, which finds its promotion
+ *  link when clicked. A list saved without a product id uses its saved link. */
 export function basketHref(item: Pick<BasketItem, 'id' | 'affiliateLink'>): string | null {
+  if (PRODUCT_ID_RE.test(item.id)) return `${GO_PATH}?id=${item.id}`;
   const link = (item.affiliateLink || '').trim();
   if (PROMOTION_LINK_RE.test(link)) return outHref(link);
-  if (PRODUCT_ID_RE.test(item.id)) return `${GO_PATH}?id=${item.id}`;
   return null;
 }
 

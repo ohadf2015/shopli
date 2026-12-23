@@ -2,7 +2,7 @@ import type { Pick } from './picks';
 import { SITE_URL } from './seo';
 import { estimateLandedCost } from './landed-cost';
 import { isPromotionLink } from './aliexpress';
-import { GO_PATH, goByIdPath } from './out-link';
+import { goByIdPath } from './out-link';
 import { afterCode, dayMonth, ils, type CheckedCoupon, type CouponKind } from './coupon-view';
 
 /**
@@ -27,6 +27,7 @@ const COPY: Record<string, {
   dutyFree: string;
   buy: string;
   see: string;
+  disclosure: string;
 }> = {
   he: {
     reason: { surging: 'מזנק עכשיו', price_drop: 'ירידת מחיר אמיתית', bestseller: 'רב מכר' },
@@ -40,6 +41,7 @@ const COPY: Record<string, {
     dutyFree: 'עד $75, בלי מע״מ ומכס',
     buy: '🛒 לקנייה באליאקספרס',
     see: '📊 מחיר וביקורות בשופלי',
+    disclosure: 'שופלי מרוויחה עמלה כשקונים דרך הקישורים.',
   },
   en: {
     reason: { surging: 'Selling fast', price_drop: 'Real price drop', bestseller: 'Best seller' },
@@ -53,6 +55,7 @@ const COPY: Record<string, {
     dutyFree: '',
     buy: '🛒 Buy on AliExpress',
     see: '📊 Price and reviews on Shopli',
+    disclosure: 'Shopli earns a commission when you buy through these links.',
   },
 };
 
@@ -151,10 +154,11 @@ export function buildPickPost(
     lines.push('', `🎟 קוד קופון: <code>${escapeHtml(coupon.code)}</code>, ${escapeHtml(ils(coupon.off))} הנחה בקופה`);
   }
   const tags = [`#${c.tags[p.reason]}`, hashtag(p.category), region === 'il' ? '#אלי_אקספרס' : '#AliExpress'].filter(Boolean);
-  lines.push('', tags.join(' '));
+  lines.push('', escapeHtml(c.disclosure), '', tags.join(' '));
 
   const buttons: PickPost['buttons'] = [];
-  if (buyLink && isPromotionLink(buyLink)) buttons.push({ text: c.buy, url: `${SITE_URL}${GO_PATH}?u=${encodeURIComponent(buyLink)}&src=telegram&pid=${p.productId}&region=${region}` });
+  const buyPath = isPromotionLink(buyLink) && goByIdPath(p.productId, 'telegram', region);
+  if (buyPath) buttons.push({ text: c.buy, url: `${SITE_URL}${buyPath}` });
   buttons.push({ text: c.see, url: shopliUrl(region, p.productId, 'channel') });
   buttons.push({ text: c.share, url: shareUrl(region, p.productId, shortTitle(title || p.title, 75)) });
 
@@ -178,6 +182,8 @@ export function buildCouponPost(c: CheckedCoupon): PickPost {
     '',
     `${terms}. מדביקים בקופה תחת Promo codes.`,
     `✅ הזנו אותו בקופה ב-${dayMonth(c.checkedOn)} עם כתובת בישראל, והמחיר ירד.`,
+    '',
+    COPY.he.disclosure,
     '',
     `#קופון #קופונים #אלי_אקספרס #${COUPON_TAG[c.kind]}`,
   ].join('\n');

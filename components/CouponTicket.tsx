@@ -50,7 +50,7 @@ export default function CouponTicket({ c, placement, onCopied }: { c: CheckedCou
               ref={buyRef}
               href={goByIdPath(c.productId, 'coupons', 'il') || undefined}
               target="_blank"
-              rel="noopener noreferrer sponsored"
+              rel="nofollow sponsored noopener noreferrer"
               data-cta={`coupon_${placement}`}
               data-product-id={c.productId}
               data-product-title={c.titleEn}

@@ -66,7 +66,7 @@ export default function DealsPage({ region, config, lang, groups, updatedIso, up
     pageUrl,
     allProducts.slice(0, 20).map((p: any) => ({
       name: p.title,
-      url: p.affiliateLink || pageUrl,
+      url: `${SITE_URL}/${region}/product/${p.id}`,
       image: p.imageUrl,
     }))
   );

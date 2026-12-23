@@ -1,7 +1,7 @@
 import { searchAliExpress, withProductPageOffers, type SearchProduct } from './aliexpress';
 import { capped } from './api-cache';
 import { offersChecked } from './cache';
-import { trackedBuyLink } from './product-copy';
+import { railBuyHref } from './out-link';
 import { filterQuality } from './quality';
 import { searchProducts } from './search-catalogue';
 import type { LiveResults, ProductHit } from './search-results';
@@ -17,13 +17,13 @@ const SEARCH_CAP_MS = 8000;
 
 export type SearchCard = Pick<SearchProduct, 'id' | 'title' | 'price' | 'currency' | 'imageUrl' | 'affiliateLink' | 'rating' | 'volume'> & Partial<SearchProduct>;
 
-const toCard = (h: ProductHit): SearchCard => ({
+const toCard = (h: ProductHit, region: string): SearchCard => ({
   id: h.id,
   title: h.title,
   price: h.price ?? 0,
   currency: h.currency,
   imageUrl: h.imageUrl,
-  affiliateLink: trackedBuyLink(h.id),
+  affiliateLink: railBuyHref(h.id, region),
   rating: h.rating,
   volume: h.volume,
 });
@@ -31,7 +31,7 @@ const toCard = (h: ProductHit): SearchCard => ({
 /** What we can show at once: recorded products with a price recent enough to print. */
 export async function recordedCards(region: string, q: string): Promise<SearchCard[]> {
   const hits = await searchProducts(region, q, { limit: RECORDED_LIMIT * 2, capMs: 1200 });
-  return (hits || []).filter((h) => h.price != null).slice(0, RECORDED_LIMIT).map(toCard);
+  return (hits || []).filter((h) => h.price != null).slice(0, RECORDED_LIMIT).map((h) => toCard(h, region));
 }
 
 /** AliExpress's own answer for the search, with every price, ours included, checked against the product page's. */
