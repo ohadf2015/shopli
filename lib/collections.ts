@@ -1,4 +1,5 @@
 import { withLocalNames } from './collection-names';
+import { inWindow } from './trend-calendar';
 export interface CollectionDef {
   slug: string;
   keywords?: string[];
@@ -687,7 +688,7 @@ const BASE_COLLECTIONS: CollectionDef[] = [
     slug: 'advent-and-stocking-stuffers',
     keywords: ['advent calendar 24 days', 'stocking stuffers small gifts', 'mini gift set', 'secret santa gift', 'squishy fidget toy'],
     name: { en: 'Advent Calendars & Stocking Stuffers', he: 'לוחות שנה לאדוונט ומתנות קטנות', fr: 'Calendriers de l\'Avent et Petits Cadeaux', de: 'Adventskalender & Kleine Geschenke', es: 'Calendarios de Adviento y Detalles', it: 'Calendari dell\'Avvento e Regalini' },
-    desc: { en: 'Small gifts and 24-day calendars, searched far more than a month ago', he: 'מתנות קטנות ולוחות 24 יום, חיפושים גבוהים בהרבה מלפני חודש', fr: 'Petits cadeaux et calendriers de 24 jours, bien plus recherchés qu\'il y a un mois', de: 'Kleine Geschenke und 24-Tage-Kalender, viel gefragter als vor einem Monat', es: 'Detalles y calendarios de 24 días, mucho más buscados que hace un mes', it: 'Regalini e calendari da 24 giorni, molto più cercati di un mese fa' },
+    desc: { en: 'Small gifts and 24-day calendars', he: 'מתנות קטנות ולוחות 24 יום', fr: 'Petits cadeaux et calendriers de 24 jours', de: 'Kleine Geschenke und 24-Tage-Kalender', es: 'Detalles y calendarios de 24 días', it: 'Regalini e calendari da 24 giorni', ru: 'Маленькие подарки и календари на 24 дня' },
     icon: 'mask',
   },
   {
@@ -714,7 +715,31 @@ export const COLLECTIONS: CollectionDef[] = BASE_COLLECTIONS.map(withLocalNames)
  * highest-CTR real estate on the page. Anything not listed for the month
  * falls back to declaration order after the prioritized slugs.
  */
-const SEASONAL = new Set(['halloween', 'back-to-school', 'summer-essentials']);
+const SEASONAL = new Set(['halloween', 'back-to-school', 'summer-essentials', 'advent-and-stocking-stuffers']);
+
+type MonthDay = [number, number];
+
+/** Dates (both ends included) when an order placed that day is too late, or too early, to feature. */
+const NOT_FEATURED: Record<string, { from: MonthDay; to: MonthDay; exceptRegion?: string }> = {
+  'advent-and-stocking-stuffers': { from: [12, 11], to: [8, 31] },
+  // In Israel this collection is for Purim, not 31 October.
+  'halloween': { from: [10, 18], to: [10, 31], exceptRegion: 'il' },
+};
+
+/** A 24-day calendar has to arrive by 1 December, so it is only offered while there is time to ship it. */
+const ADVENT_ORDERS: { from: MonthDay; to: MonthDay } = { from: [9, 1], to: [11, 16] };
+
+const STOCKING_ONLY = {
+  name: { en: 'Stocking Stuffers & Small Gifts', he: 'מתנות קטנות', fr: 'Petits Cadeaux de Noël', de: 'Kleine Geschenke & Wichteln', es: 'Detalles y Regalos Pequeños', it: 'Regalini e Pensierini', ru: 'Маленькие подарки' },
+  desc: { en: 'Small gifts for stockings and Secret Santa', he: 'מתנות קטנות לחברים, למשפחה ולצוות', fr: 'Petits cadeaux à glisser sous le sapin', de: 'Kleine Geschenke zum Wichteln und für den Strumpf', es: 'Detalles para el amigo invisible y el calcetín', it: 'Pensierini per il Secret Santa e la calza', ru: 'Небольшие подарки близким и коллегам' },
+};
+
+/** The collection as it should read on `now`: seasonal picks drop out once they cannot be used in time. */
+export function inSeason(coll: CollectionDef, now: Date = new Date()): CollectionDef {
+  if (coll.slug !== 'advent-and-stocking-stuffers' || inWindow(now, ADVENT_ORDERS.from, ADVENT_ORDERS.to)) return coll;
+  return { ...coll, ...STOCKING_ONLY, keywords: coll.keywords?.filter((k) => !k.includes('advent')) };
+}
+
 
 const FEATURED_ORDER_GLOBAL: Record<number, string[]> = {
   0: ['home-gym', 'home-office', 'coffee-ritual', 'sleep-sanctuary', 'wireless-audio', 'gadgets-under-10'], // Jan: New Year fitness / resets
@@ -727,7 +752,7 @@ const FEATURED_ORDER_GLOBAL: Record<number, string[]> = {
   7: ['back-to-school', 'summer-essentials', 'home-office', 'wireless-audio', 'phone-accessories', 'lighting'], // Aug: BTS ramps
   8: ['back-to-school', 'halloween', 'home-office', 'coffee-ritual', 'lighting', 'kitchen'], // Sep: BTS + Halloween ramp
   9: ['halloween', 'lighting', 'coffee-ritual', 'kitchen', 'sleep-sanctuary', 'gadgets-under-10'], // Oct: Halloween peak
-  10: ['gadgets-under-10', 'wireless-audio', 'phone-accessories', 'smart-home', 'kitchen', 'home-office'], // Nov: Black Friday gifting
+  10: ['gadgets-under-10', 'advent-and-stocking-stuffers', 'wireless-audio', 'phone-accessories', 'smart-home', 'kitchen', 'home-office'], // Nov: Black Friday gifting
   11: ['advent-and-stocking-stuffers', 'cozy-winter-wear', 'heated-gear', 'instant-camera-gifts', 'clean-air-and-humidity', 'gadgets-under-10'], // Dec: holiday gifts
 };
 
@@ -742,6 +767,7 @@ const FEATURED_ORDER_IL: Record<number, string[]> = {
   7: ['back-to-school', 'summer-essentials', 'home-office', 'wireless-audio', 'phone-accessories', 'lighting'], // Aug: Israeli school year starts Sep 1
   8: ['back-to-school', 'home-office', 'coffee-ritual', 'lighting', 'kitchen', 'wireless-audio'], // Sep: no Halloween push in IL
   9: ['lighting', 'coffee-ritual', 'kitchen', 'sleep-sanctuary', 'gadgets-under-10', 'smart-home'], // Oct: no Halloween push in IL
+  10: ['gadgets-under-10', 'wireless-audio', 'phone-accessories', 'smart-home', 'kitchen', 'home-office'], // Nov: no advent push in IL
 };
 
 /**
@@ -752,7 +778,11 @@ const FEATURED_ORDER_IL: Record<number, string[]> = {
 export function getFeaturedCollections(region = 'eu', count = 6, now: Date = new Date()): CollectionDef[] {
   const month = now.getMonth();
   const priority = (region === 'il' && FEATURED_ORDER_IL[month]) || FEATURED_ORDER_GLOBAL[month] || [];
-  const seen = new Set<string>();
+  const seen = new Set<string>(
+    Object.entries(NOT_FEATURED)
+      .filter(([, off]) => off.exceptRegion !== region && inWindow(now, off.from, off.to))
+      .map(([slug]) => slug)
+  );
   const out: CollectionDef[] = [];
   for (const slug of priority) {
     const c = COLLECTIONS.find((x) => x.slug === slug);
@@ -762,7 +792,7 @@ export function getFeaturedCollections(region = 'eu', count = 6, now: Date = new
     if (out.length >= count) break;
     if (c.name && !seen.has(c.slug) && !SEASONAL.has(c.slug)) { out.push(c); seen.add(c.slug); }
   }
-  return out.slice(0, count);
+  return out.slice(0, count).map((c) => inSeason(c, now));
 }
 
 export function getAllCollections() {

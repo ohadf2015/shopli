@@ -23,7 +23,7 @@ import { couponsForPage } from '../../../lib/coupon-topics';
 import { withCouponNote } from '../../../lib/coupon-view';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode, type RegionConfig } from '../../../lib/regions';
-import { getCollection } from '../../../lib/collections';
+import { getCollection, inSeason } from '../../../lib/collections';
 import { dedupePageSections } from '../../../lib/trending';
 import { winterCopy } from '../../../lib/winter';
 import { COLLECTION_CONTENT, collectionByline, guideCopy, promisedBudget } from '../../../lib/collection-content';
@@ -388,8 +388,9 @@ export const getServerSideProps: GetServerSideProps = async ({ params, query, re
     const config = getRegion(region);
     const lang = config?.lang || 'en';
     const get = (obj: any) => guideCopy(obj, lang, region);
-    const coll = getCollection(slug);
-    if (!coll) return { notFound: true };
+    const found = getCollection(slug);
+    if (!found) return { notFound: true };
+    const coll = inSeason(found);
 
     const content = COLLECTION_CONTENT[slug] || null;
     const resolvedCollection = {
