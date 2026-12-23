@@ -127,7 +127,8 @@ export async function guidesWithSnapshot(): Promise<Array<{ region: string; slug
   return out;
 }
 
-const publicListings = <T extends GuideListings>(saved: T, region: string): T => ({ ...saved, pickProducts: saved.pickProducts.map((p) => toPublicProduct(p, region)) });
+/** A saved guide as anyone may see it; older versions stored tracked links. */
+export const publicListings = <T extends GuideListings>(saved: T, region: string): T => ({ ...saved, pickProducts: saved.pickProducts.map((p) => toPublicProduct(p, region)) });
 
 /** Listings for a guide and how long the page built from them may stand, in seconds. */
 export async function guideListings(post: BlogPost, region: string, lang: string): Promise<GuideListings & { revalidate: number }> {

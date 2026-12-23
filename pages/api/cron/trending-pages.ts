@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { sweepRoute } from '../../../lib/ali-limiter';
+import { currentSweep, sweepRoute } from '../../../lib/ali-limiter';
 import { getProductsByIds } from '../../../lib/aliexpress';
 import { authorized } from '../../../lib/admin-auth';
 import { passesFeaturedGate } from '../../../lib/quality';
@@ -45,7 +45,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           kept.push({ id: p.id, title: p.title.slice(0, 70), perDay: Math.round(r.perDay * 10) / 10, rating: p.rating, price: p.price });
         }
       }
-      if (!dry) await saveRisers(sql, code, shown).catch((e) => console.warn('saveRisers', code, String(e).slice(0, 200)));
+      if (!dry && !currentSweep()?.stopped) await saveRisers(sql, code, shown).catch((e) => console.warn('saveRisers', code, String(e).slice(0, 200)));
       out[code] = kept;
     })
   );
