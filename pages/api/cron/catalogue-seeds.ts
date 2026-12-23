@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { sweepRoute } from '../../../lib/ali-limiter';
 import { authorized } from '../../../lib/admin-auth';
 import { getProductsByIds, searchAliExpress, type SearchProduct } from '../../../lib/aliexpress';
-import { chooseGroupSeeds, chooseSeeds, GROUP_REGIONS, HAIR_QUERIES, SEED_GROUPS, SEED_REGIONS, SEED_TOPICS } from '../../../lib/catalogue-seeds';
+import { chooseGroupSeeds, chooseSeeds, HAIR_QUERIES, HAIR_SEARCH_PAGES, SEED_GROUPS, SEED_REGIONS, SEED_TOPICS, SEEDS_PER_REGION } from '../../../lib/catalogue-seeds';
 import { saveProductCopy } from '../../../lib/product-copy';
 import { watchProduct, type WatchVia } from '../../../lib/trend-velocity';
 import { cronRoute } from '../../../lib/cron-lease';
@@ -19,11 +19,11 @@ interface RunRow {
 }
 
 /** One result per query, in order; a failed search is an empty one and is counted. */
-async function searchAll(queries: string[], region: string) {
+async function searchAll(queries: string[], region: string, page: number) {
   let failed = 0;
   const found = await Promise.all(
     queries.map((q) =>
-      searchAliExpress(q, region, 50, 'EN', { throwOnFailure: true }).catch(() => {
+      searchAliExpress(q, region, 50, 'EN', { throwOnFailure: true, page }).catch(() => {
         failed++;
         return [] as SearchProduct[];
       })
@@ -49,8 +49,8 @@ async function stock(region: string, chosen: SearchProduct[], via: WatchVia): Pr
 }
 
 /**
- * Adds listings to the catalogue (lib/catalogue-seeds.ts): human hair in each
- * region, tagged 'seed', then the seed groups, tagged 'seed-<group>'. Each gets
+ * Adds listings to the catalogue (lib/catalogue-seeds.ts): human hair,
+ * tagged 'seed', then the seed groups, tagged 'seed-<group>'. Each gets
  * a saved page copy and a daily price reading. `?dry=1` lists them without saving.
  */
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -65,12 +65,23 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const out: Record<string, RunRow> = {};
   const late = () => Date.now() - started > DEADLINE_MS;
 
-  const run = async (key: string, region: string, queries: string[], via: WatchVia, choose: (found: SearchProduct[][], held: Set<string>) => SearchProduct[]) => {
-    const { found, failed } = await searchAll(queries, region);
+  const run = async (key: string, region: string, queries: string[], via: WatchVia, choose: (found: SearchProduct[][], held: Set<string>) => SearchProduct[], pages = 1, enough = 0) => {
     const held: Array<{ product_id: string }> = await sql`SELECT product_id FROM watched_products WHERE region = ${region}`;
-    const chosen = choose(found, new Set(held.map((r) => r.product_id)));
+    const heldIds = new Set(held.map((r) => r.product_id));
+    const found: SearchProduct[][] = [];
+    let failed = 0;
+    let searches = 0;
+    let chosen: SearchProduct[] = [];
+    for (let page = 1; page <= pages && !late(); page++) {
+      const read = await searchAll(queries, region, page);
+      found.push(...read.found);
+      failed += read.failed;
+      searches += queries.length;
+      chosen = choose(found, heldIds);
+      if (chosen.length >= enough) break;
+    }
     out[key] = {
-      searches: queries.length,
+      searches,
       found: found.flat().length,
       failed,
       chosen: chosen.length,
@@ -81,11 +92,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   for (const region of SEED_REGIONS) {
     if (late()) break;
-    await run(region, region, HAIR_QUERIES, 'seed', (found, held) => chooseSeeds(found.flat(), held));
+    await run(region, region, HAIR_QUERIES, 'seed', (found, held) => chooseSeeds(found.flat(), held), HAIR_SEARCH_PAGES, SEEDS_PER_REGION);
   }
   // Group by group, so a run cut short by the deadline loses the newest group, not a region of every one.
   for (const group of SEED_GROUPS) {
-    for (const region of GROUP_REGIONS) {
+    for (const region of SEED_REGIONS) {
       if (late()) break;
       await run(`${region}/${group}`, region, SEED_TOPICS[group].map((t) => t.query), `seed-${group}`, (found, held) => chooseGroupSeeds(group, found, held));
     }
