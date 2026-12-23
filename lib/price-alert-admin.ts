@@ -1,0 +1,100 @@
+// The admin's view of price alert sign-ups: who asked, for which products, and
+// where each alert stands. Holds shoppers' addresses, so only the admin API reads it.
+
+export interface AlertItem {
+  productId: string;
+  /** The price the alert started from, or null before the first check. */
+  baseline: number | null;
+  lastPrice: number | null;
+  lastCheckedAt: string | null;
+  alertedAt: string | null;
+  /** The price the shopper picked, when they picked one. */
+  target: number | null;
+}
+
+export interface AlertSubscriber {
+  email: string;
+  region: string;
+  source: string;
+  country: string | null;
+  subscribedAt: string | null;
+  status: 'active' | 'waiting_confirm' | 'unsubscribed';
+  items: AlertItem[];
+}
+
+type When = string | Date | null | undefined;
+const iso = (w: When) => (w ? new Date(w).toISOString() : null);
+const num = (v: unknown) => (v == null ? null : Number(v));
+
+export interface SubscriberRow {
+  email: string;
+  region: string;
+  source: string;
+  country: string | null;
+  subscribed_at: When;
+  confirmed_at: When;
+  unsubscribed_at: When;
+  wishlist_ids: unknown;
+}
+
+export interface WatchRowLite {
+  email: string;
+  region: string;
+  product_id: string;
+  baseline_price: unknown;
+  last_price: unknown;
+  last_checked_at: When;
+  alerted_at: When;
+  target_price: unknown;
+}
+
+/** Joins sign-ups to their watch rows. Newest sign-up first; active ones before the rest. */
+export function buildAlertList(subs: SubscriberRow[], watch: WatchRowLite[]): AlertSubscriber[] {
+  const byKey = new Map<string, WatchRowLite>();
+  for (const w of watch) byKey.set(`${w.email.toLowerCase()}|${w.region}|${w.product_id}`, w);
+  const rank = { active: 0, waiting_confirm: 1, unsubscribed: 2 } as const;
+  return subs
+    .map((s): AlertSubscriber => {
+      const ids = Array.isArray(s.wishlist_ids) ? s.wishlist_ids.map(String) : [];
+      const status = s.unsubscribed_at ? 'unsubscribed' : s.confirmed_at ? 'active' : 'waiting_confirm';
+      return {
+        email: s.email,
+        region: s.region,
+        source: s.source,
+        country: s.country ?? null,
+        subscribedAt: iso(s.subscribed_at),
+        status,
+        items: ids.map((id) => {
+          const w = byKey.get(`${s.email.toLowerCase()}|${s.region}|${id}`);
+          return {
+            productId: id,
+            baseline: num(w?.baseline_price),
+            lastPrice: num(w?.last_price),
+            lastCheckedAt: iso(w?.last_checked_at),
+            alertedAt: iso(w?.alerted_at),
+            target: num(w?.target_price),
+          };
+        }),
+      };
+    })
+    .sort((a, b) => rank[a.status] - rank[b.status] || String(b.subscribedAt).localeCompare(String(a.subscribedAt)));
+}
+
+/** Every sign-up that asked to watch a product, with its watch rows. */
+export async function loadAlertList(sql: any): Promise<AlertSubscriber[]> {
+  const subs = (await sql`
+    SELECT email, region, source, country, subscribed_at, confirmed_at, unsubscribed_at, wishlist_ids
+    FROM shopli_newsletter
+    WHERE wishlist_ids IS NOT NULL OR source IN ('shopli_price_alert', 'shopli_wishlist')
+    ORDER BY subscribed_at DESC
+    LIMIT 500`) as SubscriberRow[];
+  let watch: WatchRowLite[] = [];
+  try {
+    watch = (await sql`
+      SELECT email, region, product_id, baseline_price, last_price, last_checked_at, alerted_at, target_price
+      FROM shopli_price_watch`) as WatchRowLite[];
+  } catch {
+    // No watch table yet: no check has run, so every item shows as not checked.
+  }
+  return buildAlertList(subs, watch);
+}

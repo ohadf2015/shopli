@@ -377,3 +377,29 @@ test('choosing a price again clears the cooldown; signing up without one drops t
   await seedBaselines(store, 'a@x.com', 'us', item, { overwrite: true });
   assert.equal(store.get('a@x.com', 'us', '1000001')!.target_price, null);
 });
+
+test('an item the live lookup misses is checked against our own recent record, or listed as unpriced', async () => {
+  const prices = freshPrices();
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'es', wishlistIds: ['1000001', '1000002', '1000003'] }]);
+  const { deps } = makeDeps(prices, {
+    fetchPrices: async (ids: string[]) => ids.filter((id) => id === '1000001').map((id) => ({ id, title: 'A', price: 100, currency: 'EUR' })),
+    storedPrice: async (id: string) => (id === '1000002' ? { id, title: 'B', price: 200, currency: 'EUR' } : null),
+  });
+  const r = await runPriceDropAlerts(store, deps);
+  assert.equal(r.productsChecked, 2);
+  assert.equal(r.pricedFromRecord, 1);
+  assert.deepEqual(r.unpriced, ['es:1000003']);
+  const run = priceDropEvents(r)[0];
+  assert.equal(run.props.unpriced, 1);
+  assert.deepEqual(run.props.unpriced_items, ['es:1000003']);
+  assert.equal(run.props.priced_from_record, 1);
+});
+
+test('a subscriber whose items all go unpriced is still counted and listed', async () => {
+  const store = new MemStore([{ id: 1, email: 'a@x.com', region: 'es', wishlistIds: ['1000009'] }]);
+  const { deps } = makeDeps(freshPrices());
+  const r = await runPriceDropAlerts(store, deps);
+  assert.equal(r.subscribers, 1);
+  assert.equal(r.productsChecked, 0);
+  assert.deepEqual(r.unpriced, ['es:1000009']);
+});

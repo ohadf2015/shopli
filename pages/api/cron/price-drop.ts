@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { neon } from '@neondatabase/serverless';
 import { getProductsByIds } from '../../../lib/aliexpress';
+import { getProductCopy } from '../../../lib/product-copy';
 import { sendMail } from '../../../lib/mail';
 import { sendServerEvents, type ServerEvent } from '../../../lib/offsite-click';
 import { ensureNewsletterTable } from '../../../lib/newsletter';
@@ -39,10 +40,12 @@ import {
  */
 
 const DEADLINE_MS = 240_000;
+const RECORD_MAX_AGE_MS = 36 * 60 * 60 * 1000;
 
 export interface PriceDropHandlerDeps {
   openStore: (dbUrl: string) => Promise<WatchStore>;
   fetchPrices: (ids: string[], region: string) => Promise<FetchedPrice[]>;
+  storedPrice?: (id: string, region: string) => Promise<FetchedPrice | null>;
   /** Required, so the live handler cannot be built without it again. */
   report: (events: ServerEvent[]) => Promise<boolean>;
 }
@@ -63,7 +66,14 @@ export const defaultPriceDropDeps: PriceDropHandlerDeps = {
   fetchPrices: async (ids, region) => {
     const products = await getProductsByIds(ids, region);
     return products.map((p) => ({ id: p.id, title: p.title, price: p.price, currency: p.currency, imageUrl: p.imageUrl }));
-  },  report: (events) => sendServerEvents(events),
+  },  storedPrice: async (id, region) => {
+    const p = await getProductCopy(id, region);
+    const at = p?.pricedAt ? Date.parse(p.pricedAt) : NaN;
+    // Only a price we recorded in the last day and a half stands in for today's.
+    if (!p || !(p.price > 0) || !(Date.now() - at <= RECORD_MAX_AGE_MS)) return null;
+    return { id, title: p.title, price: p.price, currency: p.currency, imageUrl: p.imageUrl };
+  },
+  report: (events) => sendServerEvents(events),
 };
 
 export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
@@ -90,6 +100,7 @@ export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
     try {
       result = await runPriceDropAlerts(await deps.openStore(dbUrl), {
         fetchPrices: deps.fetchPrices,
+        storedPrice: deps.storedPrice,
         sendEmail: (to, subject, html, text) => sendMail({ to, kind: 'alert', subject, html, text }),
         dryRun: dry,
         limit,
