@@ -83,7 +83,6 @@ export const COLLECTION_NAMES: Record<string, Partial<Record<'fr' | 'de' | 'es' 
   "fragrance-oils": {"fr": "Huiles parfumées pour le corps", "de": "Duftende Körperöle", "es": "Aceites corporales perfumados", "it": "Oli profumati per il corpo", "ru": "Ароматные масла для тела"},
   "cozy-winter-wear": {"ru": "Тёплая зимняя одежда"},
   "heated-gear": {"ru": "Снаряжение с подогревом"},
-  "advent-and-stocking-stuffers": {"ru": "Адвент-календари и подарки в носок"},
   "clean-air-and-humidity": {"ru": "Чистый воздух и уют дома"},
   "instant-camera-gifts": {"ru": "Камеры моментальной печати и фотоподарки"},
 };

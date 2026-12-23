@@ -11,6 +11,8 @@ export type DealsLang = 'he' | 'en';
 
 export const DEALS_COLLECTIONS_COUNT = 8;
 export const DEALS_PRODUCTS_PER_COLLECTION = 4;
+/** A group with fewer picks than this is not shown. */
+export const DEALS_MIN_PRODUCTS = 3;
 
 export function detectDealsLang(acceptLanguage: string | undefined | null): DealsLang {
   if (!acceptLanguage) return 'en';

@@ -11,7 +11,7 @@ import type { RegionConfig } from '../lib/regions';
 import type { Product } from '../lib/types';
 import {
   DEALS_COLLECTIONS_COUNT,
-  DEALS_PRODUCTS_PER_COLLECTION,
+  DEALS_MIN_PRODUCTS, DEALS_PRODUCTS_PER_COLLECTION,
   DealsLang,
   getDealsCopy,
 } from '../lib/deals';
@@ -196,7 +196,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res, query }) => 
   );
 
   const groups: DealsGroup[] = fetched
-    .filter(({ products }) => products.length > 0)
+    .filter(({ products }) => products.length >= DEALS_MIN_PRODUCTS)
     .map(({ coll, products }) => ({
       slug: coll.slug,
       name: t(coll.name),
