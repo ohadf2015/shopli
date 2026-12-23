@@ -122,7 +122,7 @@ test('a page with a saved copy asks AliExpress nothing and is the same for a per
   const [person, crawler, assistant] = [await open('1005000000000011', CHROME), await open('1005000000000011', GOOGLEBOT), await open('1005000000000011', CHATGPT)];
   assert.deepEqual(aliCalls, []);
   assert.match(person.page, /12\.50/);
-  assert.match(person.page, /Price (checked today|last checked on)/);
+  assert.match(person.page, /Price (checked (today|yesterday)|last checked on)/);
   assert.match(person.page, /&quot;12\.50&quot;|\\"price\\":\\"12\.50\\"/);
   assert.equal(crawler.page, person.page);
   assert.equal(assistant.page, person.page);
@@ -145,7 +145,7 @@ test('a product nobody saved, or a database that is down, goes the live way as b
   assert.ok(aliCalls.includes('aliexpress.affiliate.productdetail.get'));
   assert.match(fresh.page, /Live garlic press/);
   assert.match(fresh.page, /9\.90/);
-  assert.doesNotMatch(fresh.page, /Price checked today|last checked on/);
+  assert.doesNotMatch(fresh.page, /Price checked|last checked on/);
   assert.ok(queries.some((q) => q.includes('INSERT INTO product_copies')), 'the answer becomes its copy');
   dbDown = true;
   assert.match((await open('1005000000000022', CHROME)).page, /Live garlic press/);
@@ -171,7 +171,7 @@ test('a price between a day and 36 hours old is current, cached as a price page,
   save('1005000000000041', 30);
   const seen = await open('1005000000000041', GOOGLEBOT);
   assert.match(seen.page, /priceValidUntil/);
-  assert.match(seen.page, /Price last checked on/);
+  assert.match(seen.page, /Price (checked yesterday|last checked on)/);
   assert.equal(seen.cache, PRICE_PAGE_CACHE);
   assert.deepEqual(wantedWrites.map((w) => w.rank), [WANTED.crawler]);
   await open('1005000000000041', CHROME);
@@ -214,6 +214,9 @@ test('"today" is only said when it stays true while the page is cached, and ever
   const at = (iso: string) => Date.parse(iso);
   assert.equal(priceCheckedLine('2026-12-23T08:00:00Z', 'en', at('2026-12-23T12:00:00Z')), 'Price checked today');
   assert.equal(priceCheckedLine('2026-12-23T08:00:00Z', 'en', at('2026-12-23T23:30:00Z')), 'Price last checked on Dec 23');
+  assert.equal(priceCheckedLine('2026-12-22T23:00:00Z', 'en', at('2026-12-23T12:00:00Z')), 'Price checked yesterday');
+  assert.equal(priceCheckedLine('2026-12-22T23:00:00Z', 'en', at('2026-12-23T23:30:00Z')), 'Price last checked on Dec 22');
+  assert.equal(priceCheckedLine('2026-12-21T08:00:00Z', 'en', at('2026-12-23T12:00:00Z')), 'Price last checked on Dec 21');
   assert.equal(priceCheckedLine(undefined, 'en'), null);
   const lines = ['en', 'he', 'fr', 'de', 'es', 'it', 'ru'].map((l) => priceCheckedLine('2026-12-23T08:00:00Z', l, at('2026-12-23T12:00:00Z')));
   assert.equal(new Set(lines).size, 7);
