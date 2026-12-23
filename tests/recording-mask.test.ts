@@ -26,6 +26,12 @@ test('saved items put no words or amounts into attributes, which recordings keep
   assert.match(readFileSync('lib/analytics.ts', 'utf8'), /shopliTrack\?\.\[name\]/);
 });
 
+test('money screens are left out of Growth Radar recordings, first render included', () => {
+  for (const file of ['pages/[region]/wishlist.tsx', 'pages/admin/index.tsx', 'pages/admin/import.tsx']) {
+    assert.match(readFileSync(file, 'utf8'), / gr-no-record rr-mask" data-gr-no-capture=""/, file);
+  }
+});
+
 test('PostHog recordings star the same screens', () => {
   assert.match(readFileSync('pages/_document.tsx', 'utf8'), /maskTextSelector:"\[data-ph-mask\],\.rr-mask"/);
 });
