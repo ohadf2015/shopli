@@ -18,7 +18,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'What is Shopli?',
-        text: 'Shopli is an independent deal-curation website. It records AliExpress prices every day and shows whether a discount is genuine, by comparing the price now with what the same product usually costs. Prices are in euros for Europe, pounds for the UK, dollars for the US and shekels for Israel. Paste an AliExpress link into the search box to check it, or save a product and get an email when its price drops. It is free to use and there is no account to open.',
+        text: 'Shopli is an independent deal-curation website. It records AliExpress prices every day and shows whether a discount is genuine, by comparing the price now with what the same product usually costs. Prices are in euros for Europe, pounds for the UK, dollars for the US and shekels for Israel. Paste an AliExpress link into the search box to check it, or leave your email on a product page to hear when its price drops. It is free to use and there is no account to open.',
       },
       {
         title: 'We are not AliExpress',
@@ -40,7 +40,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'מה זה שופלי?',
-        text: 'שופלי היא אתר עצמאי שמתעד כל יום מחירים באליאקספרס ומראה אם ההנחה אמיתית: אנחנו משווים את המחיר עכשיו למחיר הרגיל של אותו מוצר. המחירים בישראל מוצגים בשקלים. אפשר להדביק קישור מאליאקספרס בשורת החיפוש ולבדוק אותו, או לשמור מוצר ולקבל מייל כשהמחיר יורד. האתר חינמי ולא צריך לפתוח חשבון.',
+        text: 'שופלי היא אתר עצמאי שמתעד כל יום מחירים באליאקספרס ומראה אם ההנחה אמיתית: אנחנו משווים את המחיר עכשיו למחיר הרגיל של אותו מוצר. המחירים בישראל מוצגים בשקלים. אפשר להדביק קישור מאליאקספרס בשורת החיפוש ולבדוק אותו, או להשאיר מייל בדף המוצר ולקבל הודעה כשהמחיר יורד. האתר חינמי ולא צריך לפתוח חשבון.',
       },
       {
         title: 'אנחנו לא אליאקספרס',
@@ -62,7 +62,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Qu\'est-ce que Shopli ?',
-        text: 'Shopli est un site indépendant de curation d\'offres. Il relève chaque jour les prix d\'AliExpress et montre si une remise est réelle, en comparant le prix du moment au prix habituel du même produit. Pour la France, les prix sont en euros. Collez un lien AliExpress dans la recherche pour le vérifier, ou enregistrez un produit et recevez un e-mail quand son prix baisse. Le site est gratuit et il n\'y a pas de compte à créer.',
+        text: 'Shopli est un site indépendant de curation d\'offres. Il relève chaque jour les prix d\'AliExpress et montre si une remise est réelle, en comparant le prix du moment au prix habituel du même produit. Pour la France, les prix sont en euros. Collez un lien AliExpress dans la recherche pour le vérifier, ou laissez votre e-mail sur la page d’un produit pour être prévenu quand son prix baisse. Le site est gratuit et il n\'y a pas de compte à créer.',
       },
       {
         title: 'Nous ne sommes pas AliExpress',
@@ -84,7 +84,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Was ist Shopli?',
-        text: 'Shopli ist eine unabhängige Deal-Kuratierungswebsite. Wir erfassen täglich Preise auf AliExpress und zeigen, ob ein Rabatt echt ist: Wir vergleichen den aktuellen Preis mit dem, was dasselbe Produkt sonst kostet. Für Deutschland stehen die Preise in Euro. Fügen Sie einen AliExpress-Link in die Suche ein, um ihn zu prüfen, oder merken Sie sich ein Produkt und erhalten Sie eine E-Mail, wenn der Preis sinkt. Die Seite ist kostenlos, ein Konto brauchen Sie nicht.',
+        text: 'Shopli ist eine unabhängige Deal-Kuratierungswebsite. Wir erfassen täglich Preise auf AliExpress und zeigen, ob ein Rabatt echt ist: Wir vergleichen den aktuellen Preis mit dem, was dasselbe Produkt sonst kostet. Für Deutschland stehen die Preise in Euro. Fügen Sie einen AliExpress-Link in die Suche ein, um ihn zu prüfen, oder hinterlassen Sie auf einer Produktseite Ihre E-Mail-Adresse und erfahren Sie, wenn der Preis sinkt. Die Seite ist kostenlos, ein Konto brauchen Sie nicht.',
       },
       {
         title: 'Wir sind nicht AliExpress',
@@ -106,7 +106,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: '¿Qué es Shopli?',
-        text: 'Shopli es un sitio independiente de curación de ofertas. Registra cada día los precios de AliExpress y muestra si un descuento es real, comparando el precio actual con lo que suele costar el mismo producto. Para España, los precios están en euros. Pega un enlace de AliExpress en el buscador para comprobarlo, o guarda un producto y recibe un correo cuando baje de precio. Es gratis y no hay que crear una cuenta.',
+        text: 'Shopli es un sitio independiente de curación de ofertas. Registra cada día los precios de AliExpress y muestra si un descuento es real, comparando el precio actual con lo que suele costar el mismo producto. Para España, los precios están en euros. Pega un enlace de AliExpress en el buscador para comprobarlo, o deja tu correo en la página de un producto para saber cuándo baja de precio. Es gratis y no hay que crear una cuenta.',
       },
       {
         title: 'No somos AliExpress',
@@ -128,7 +128,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Cos\'è Shopli?',
-        text: 'Shopli è un sito indipendente di cura delle offerte. Registra ogni giorno i prezzi di AliExpress e mostra se uno sconto è reale, confrontando il prezzo di adesso con quanto costa di solito lo stesso prodotto. Per l\'Italia i prezzi sono in euro. Incolla un link di AliExpress nella ricerca per controllarlo, oppure salva un prodotto e ricevi un\'e-mail quando il prezzo scende. È gratis e non serve creare un account.',
+        text: 'Shopli è un sito indipendente di cura delle offerte. Registra ogni giorno i prezzi di AliExpress e mostra se uno sconto è reale, confrontando il prezzo di adesso con quanto costa di solito lo stesso prodotto. Per l\'Italia i prezzi sono in euro. Incolla un link di AliExpress nella ricerca per controllarlo, oppure lascia la tua email nella pagina di un prodotto per sapere quando il prezzo scende. È gratis e non serve creare un account.',
       },
       {
         title: 'Non siamo AliExpress',
@@ -150,7 +150,7 @@ const CONTENT: Record<string, { title: string; heading: string; sections: Array<
     sections: [
       {
         title: 'Что такое Shopli?',
-        text: 'Shopli — это независимый сайт по кураторству предложений. Мы каждый день записываем цены на AliExpress и показываем, настоящая ли скидка: сравниваем цену сейчас с обычной ценой того же товара. Цены указаны в шекелях. Вставьте ссылку с AliExpress в строку поиска, чтобы проверить товар, или сохраните его и получите письмо, когда цена упадёт. Сайт бесплатный, аккаунт не нужен.',
+        text: 'Shopli — это независимый сайт по кураторству предложений. Мы каждый день записываем цены на AliExpress и показываем, настоящая ли скидка: сравниваем цену сейчас с обычной ценой того же товара. Цены указаны в шекелях. Вставьте ссылку с AliExpress в строку поиска, чтобы проверить товар, или оставьте почту на странице товара, чтобы узнать, когда цена упадёт. Сайт бесплатный, аккаунт не нужен.',
       },
       {
         title: 'Мы не AliExpress',

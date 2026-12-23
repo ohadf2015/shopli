@@ -44,8 +44,8 @@ const CONTENT: Record<string, ContactCopy> = {
     not: 'You buy on AliExpress, so your order, delivery and refund are handled by AliExpress and the seller. We cannot see or change them. Shopli earns a small commission if you buy through our links, and the price you pay is the same. If an order goes wrong, open a dispute on AliExpress under its buyer protection.',
     helpTitle: 'Before you write',
     help: [
-      'To check a price yourself, paste an AliExpress link into the search box on the home page. You will see how today\'s price compares with the usual price of that product.',
-      'To hear when a price drops, save the product from its page and we will email you. The site is free and needs no account.',
+      'To check a price yourself, paste an AliExpress link into the search box on the home page. It opens the product page, and once we have enough price history you will see today\'s price against the usual one.',
+      'To hear when a price drops, leave your email in the price alert box on the product page. The site is free and needs no account.',
       'We record prices and order counts every day, and ratings come from AliExpress buyers. We do not test the products.',
     ],
     emailLabel: 'Email',
@@ -63,11 +63,11 @@ const CONTENT: Record<string, ContactCopy> = {
       'שאלה של עיתונות, שיתוף פעולה או נתונים.',
     ],
     notTitle: 'הזמנות והחזרים',
-    not: 'הקנייה מתבצעת באליאקספרס, ולכן ההזמנה, המשלוח וההחזר מטופלים על ידי אליאקספרס והמוכר. אין לנו גישה אליהם ואנחנו לא יכולים לשנות אותם. Shopli מקבל עמלה קטנה אם קונים דרך הקישורים שלנו, והמחיר שלכם זהה. אם משהו משתבש בהזמנה, פותחים מחלוקת באליאקספרס במסגרת הגנת הקונה שלה.',
+    not: 'הקנייה מתבצעת באליאקספרס, ולכן ההזמנה, המשלוח וההחזר מטופלים על ידי אליאקספרס והמוכר. אין לנו גישה אליהם ואנחנו לא יכולים לשנות אותם. Shopli מקבל עמלה קטנה אם קונים דרך הקישורים שלנו, והמחיר שלכם זהה. אם משהו משתבש בהזמנה, פותחים מחלוקת באליאקספרס לפי הגנת הקונה שלה.',
     helpTitle: 'לפני שכותבים',
     help: [
-      'רוצים לבדוק מחיר? הדביקו קישור מאליאקספרס בשורת החיפוש שבדף הבית, ותראו איך המחיר של עכשיו נראה מול המחיר הרגיל של אותו מוצר.',
-      'רוצים לדעת כשהמחיר יורד? שמרו את המוצר בדף שלו ונשלח לכם מייל. האתר חינמי ולא צריך לפתוח חשבון.',
+      'רוצים לבדוק מחיר? הדביקו קישור מאליאקספרס בשורת החיפוש שבדף הבית, ייפתח דף המוצר, וכשיש לנו מספיק היסטוריית מחירים תראו שם את המחיר של עכשיו מול המחיר הרגיל.',
+      'רוצים לדעת כשהמחיר יורד? השאירו מייל בתיבת ההתראה שבדף המוצר. האתר חינמי ולא צריך לפתוח חשבון.',
       'את המחירים ואת מספר ההזמנות אנחנו מתעדים בכל יום, והדירוגים הם של הקונים באליאקספרס. את המוצרים עצמם אנחנו לא בודקים. מחיר יכול להשתנות בכל רגע, אז לפני שקונים כדאי לוודא אותו באליאקספרס.',
     ],
     emailLabel: 'דוא"ל',
@@ -88,8 +88,8 @@ const CONTENT: Record<string, ContactCopy> = {
     not: 'Vous achetez sur AliExpress : la commande, la livraison et le remboursement sont gérés par AliExpress et le vendeur. Nous ne pouvons ni les voir ni les modifier. Shopli touche une petite commission si vous achetez via nos liens, et votre prix reste le même. En cas de problème avec une commande, ouvrez un litige sur AliExpress au titre de sa protection acheteur.',
     helpTitle: 'Avant d’écrire',
     help: [
-      'Pour vérifier un prix vous-même, collez un lien AliExpress dans la barre de recherche de la page d’accueil. Vous verrez le prix du jour face au prix habituel du produit.',
-      'Pour être prévenu d’une baisse, enregistrez le produit depuis sa page et nous vous enverrons un e-mail. Le site est gratuit, sans compte.',
+      'Pour vérifier un prix vous-même, collez un lien AliExpress dans la barre de recherche de la page d’accueil. La fiche du produit s’ouvre et, quand nous avons assez d’historique, vous y voyez le prix du jour face au prix habituel.',
+      'Pour être prévenu d’une baisse, laissez votre e-mail dans l’encadré d’alerte de la page produit. Le site est gratuit, sans compte.',
       'Nous relevons chaque jour les prix et le nombre de commandes, et les notes viennent des acheteurs d’AliExpress. Nous ne testons pas les produits.',
     ],
     emailLabel: 'E-mail',
@@ -110,8 +110,8 @@ const CONTENT: Record<string, ContactCopy> = {
     not: 'Du kaufst bei AliExpress, daher übernehmen AliExpress und der Verkäufer Bestellung, Lieferung und Erstattung. Wir können sie weder einsehen noch ändern. Shopli erhält eine kleine Provision, wenn du über unsere Links kaufst, und dein Preis bleibt gleich. Läuft bei einer Bestellung etwas schief, eröffne bei AliExpress einen Streitfall im Rahmen des Käuferschutzes.',
     helpTitle: 'Bevor du schreibst',
     help: [
-      'Du willst einen Preis selbst prüfen? Füge einen AliExpress-Link in das Suchfeld auf der Startseite ein. Dann siehst du den heutigen Preis neben dem üblichen Preis des Produkts.',
-      'Du willst von Preissenkungen erfahren? Speichere das Produkt auf seiner Seite und wir schicken dir eine E-Mail. Die Seite ist kostenlos und braucht kein Konto.',
+      'Du willst einen Preis selbst prüfen? Füge einen AliExpress-Link in das Suchfeld auf der Startseite ein. Die Produktseite öffnet sich, und sobald wir genug Preisverlauf haben, siehst du dort den heutigen Preis neben dem üblichen.',
+      'Du willst von Preissenkungen erfahren? Trag deine E-Mail-Adresse in den Preisalarm auf der Produktseite ein. Die Seite ist kostenlos und braucht kein Konto.',
       'Wir erfassen täglich Preise und Bestellzahlen, die Bewertungen stammen von AliExpress-Käufern. Die Produkte selbst testen wir nicht.',
     ],
     emailLabel: 'E-Mail',
@@ -132,8 +132,8 @@ const CONTENT: Record<string, ContactCopy> = {
     not: 'Compras en AliExpress, así que el pedido, el envío y el reembolso los gestionan AliExpress y el vendedor. No podemos verlos ni cambiarlos. Shopli recibe una pequeña comisión si compras con nuestros enlaces, y tu precio no cambia. Si un pedido sale mal, abre una disputa en AliExpress dentro de su protección al comprador.',
     helpTitle: 'Antes de escribir',
     help: [
-      'Para comprobar un precio, pega un enlace de AliExpress en el buscador de la página de inicio. Verás el precio de hoy frente al precio habitual del producto.',
-      'Para saber cuándo baja, guarda el producto desde su página y te enviaremos un correo. El sitio es gratis y no necesita cuenta.',
+      'Para comprobar un precio, pega un enlace de AliExpress en el buscador de la página de inicio. Se abre la página del producto y, cuando tenemos suficiente historial, verás el precio de hoy frente al habitual.',
+      'Para saber cuándo baja, deja tu correo en el aviso de precio de la página del producto. El sitio es gratis y no necesita cuenta.',
       'Registramos cada día los precios y el número de pedidos, y las valoraciones son de compradores de AliExpress. No probamos los productos.',
     ],
     emailLabel: 'Correo electrónico',
@@ -154,8 +154,8 @@ const CONTENT: Record<string, ContactCopy> = {
     not: 'Acquisti su AliExpress, quindi ordine, consegna e rimborso sono gestiti da AliExpress e dal venditore. Non possiamo vederli né modificarli. Shopli riceve una piccola commissione se acquisti dai nostri link, e il tuo prezzo resta lo stesso. Se un ordine ha problemi, apri una controversia su AliExpress nell’ambito della protezione acquirenti.',
     helpTitle: 'Prima di scrivere',
     help: [
-      'Per controllare un prezzo, incolla un link AliExpress nella barra di ricerca della home. Vedrai il prezzo di oggi rispetto al prezzo abituale del prodotto.',
-      'Per sapere quando scende, salva il prodotto dalla sua pagina e ti manderemo un’email. Il sito è gratuito e non serve un account.',
+      'Per controllare un prezzo, incolla un link AliExpress nella barra di ricerca della home. Si apre la pagina del prodotto e, quando abbiamo abbastanza storico, vedi il prezzo di oggi rispetto a quello abituale.',
+      'Per sapere quando scende, lascia la tua email nell’avviso di prezzo sulla pagina del prodotto. Il sito è gratuito e non serve un account.',
       'Registriamo ogni giorno prezzi e numero di ordini, e le valutazioni sono degli acquirenti di AliExpress. Non testiamo i prodotti.',
     ],
     emailLabel: 'Email',
@@ -176,8 +176,8 @@ const CONTENT: Record<string, ContactCopy> = {
     not: 'Вы покупаете на AliExpress, поэтому заказ, доставку и возврат обрабатывают AliExpress и продавец. Мы не видим их и не можем изменить. Shopli получает небольшую комиссию, если вы покупаете по нашим ссылкам, а ваша цена не меняется. Если с заказом что-то не так, откройте спор на AliExpress в рамках защиты покупателя.',
     helpTitle: 'Прежде чем писать',
     help: [
-      'Чтобы проверить цену самим, вставьте ссылку AliExpress в строку поиска на главной странице. Вы увидите сегодняшнюю цену рядом с обычной ценой этого товара.',
-      'Чтобы узнать о снижении, сохраните товар на его странице, и мы пришлём письмо. Сайт бесплатный и не требует регистрации.',
+      'Чтобы проверить цену самим, вставьте ссылку AliExpress в строку поиска на главной странице. Откроется страница товара, и когда истории цен достаточно, вы увидите сегодняшнюю цену рядом с обычной.',
+      'Чтобы узнать о снижении, оставьте почту в блоке уведомления о цене на странице товара. Сайт бесплатный и не требует регистрации.',
       'Мы каждый день записываем цены и число заказов, а оценки ставят покупатели AliExpress. Сами товары мы не проверяем.',
     ],
     emailLabel: 'Электронная почта',
@@ -226,6 +226,17 @@ export default function ContactPage({ region, config, rtl }: ContactPageProps) {
           </ul>
         </section>
 
+        <section className="mb-8">
+          <h2 className="text-lg font-bold mb-2" style={{ color: 'var(--shopli-navy)' }}>
+            {content.helpTitle}
+          </h2>
+          <div className="flex flex-col gap-3 text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
+            {content.help.map((line) => (
+              <p key={line} className="m-0">{line}</p>
+            ))}
+          </div>
+        </section>
+
         <section className="p-6 rounded-lg border border-[#141414] mb-8" style={{ backgroundColor: 'var(--shopli-warm-card)' }}>
           <h2 className="text-lg font-bold mb-2" style={{ color: 'var(--shopli-navy)' }}>
             {content.emailLabel}
@@ -249,16 +260,6 @@ export default function ContactPage({ region, config, rtl }: ContactPageProps) {
           </p>
         </section>
 
-        <section className="mt-8">
-          <h2 className="text-lg font-bold mb-2" style={{ color: 'var(--shopli-navy)' }}>
-            {content.helpTitle}
-          </h2>
-          <div className="flex flex-col gap-3 text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {content.help.map((line) => (
-              <p key={line} className="m-0">{line}</p>
-            ))}
-          </div>
-        </section>
       </main>
     </>
   );
