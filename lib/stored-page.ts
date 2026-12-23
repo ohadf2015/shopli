@@ -33,11 +33,13 @@ const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const oldPriceDay = (pricedAt: string | undefined, now = Date.now()): string | null =>
   pricedAt && !isPriceFresh(pricedAt, now) ? pricedAt.slice(0, 10) : null;
 
-/** Says when a stored price was read. "Today" only if that stays true for as long as the page is cached. */
+/** Says when a stored price was read. "Today" and "yesterday" only if they stay true for as long as the page is cached. */
 export function priceCheckedLine(pricedAt: string | undefined, lang: string, now = Date.now()): string | null {
   if (!pricedAt) return null;
   const copy = buyCopy(lang);
-  if (day(Date.parse(pricedAt)) === day(now + PAGE_CACHE_MS)) return copy.checkedToday;
+  const read = Date.parse(pricedAt);
+  if (day(read) === day(now + PAGE_CACHE_MS)) return copy.checkedToday;
+  if (day(now) === day(now + PAGE_CACHE_MS) && day(read + 24 * HOUR_MS) === day(now)) return copy.checkedYesterday;
   const date = new Date(pricedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : lang, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return `${copy.lastChecked}${lang === 'he' ? '' : ' '}${date}`;
 }
