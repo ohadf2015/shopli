@@ -64,7 +64,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Cookies',
         content: [
-          'Shopli sets one cookie of its own: a random visitor id, kept for a year, so our analytics count a returning visit once. It holds no name, email or payment details. PostHog and AliExpress may set their own cookies for analytics and tracking purposes. See their privacy policies for details. If you visit from the EU, Iceland, Liechtenstein, Norway, the UK or Switzerland, neither Shopli nor PostHog keeps an analytics id on your device: it lasts only while the page is open.',
+          'Shopli sets one cookie of its own: a random visitor id, kept for a year, so our analytics count a returning visit once. It holds no name, email or payment details. PostHog and AliExpress may set their own cookies for analytics and tracking purposes. See their privacy policies for details. If you visit from the EU, Iceland, Liechtenstein, Norway, the UK or Switzerland, neither Shopli nor PostHog keeps an analytics id on your device: it lasts only while the page is open. We also make no recording of your visit.',
         ],
       },
       {
@@ -134,7 +134,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: ' cookies',
         content: [
-          'שופלי מציב cookie אחד משלו: מזהה מבקר אקראי שנשמר לשנה, כדי שהסטטיסטיקה שלנו תספור ביקור חוזר פעם אחת. אין בו שם, אימייל או פרטי תשלום. גם PostHog ואליאקספרס עשויים להגדיר cookies משלהם לצורכי ניתוח וניהול. ראו את מדיניות הפרטיות שלהם לפרטים. למי שגולש מהאיחוד האירופי, איסלנד, ליכטנשטיין, נורווגיה, בריטניה או שווייץ, שופלי ו-PostHog לא שומרים במכשיר מזהה לסטטיסטיקה: הוא קיים רק כל עוד הדף פתוח.',
+          'שופלי מציב cookie אחד משלו: מזהה מבקר אקראי שנשמר לשנה, כדי שהסטטיסטיקה שלנו תספור ביקור חוזר פעם אחת. אין בו שם, אימייל או פרטי תשלום. גם PostHog ואליאקספרס עשויים להגדיר cookies משלהם לצורכי ניתוח וניהול. ראו את מדיניות הפרטיות שלהם לפרטים. למי שגולש מהאיחוד האירופי, איסלנד, ליכטנשטיין, נורווגיה, בריטניה או שווייץ, שופלי ו-PostHog לא שומרים במכשיר מזהה לסטטיסטיקה: הוא קיים רק כל עוד הדף פתוח. אנחנו גם לא מקליטים את הביקור שלכם.',
         ],
       },
       {
@@ -204,7 +204,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Cookies',
         content: [
-          'Shopli dépose un seul cookie : un identifiant de visiteur aléatoire, conservé un an, pour que nos statistiques comptent une visite répétée une seule fois. Il ne contient ni nom, ni e-mail, ni données de paiement. PostHog et AliExpress peuvent définir leurs propres cookies à des fins d\'analyse et de suivi. Consultez leurs politiques de confidentialité pour plus de détails. Si vous visitez le site depuis l’UE, l’Islande, le Liechtenstein, la Norvège, le Royaume-Uni ou la Suisse, ni Shopli ni PostHog ne conservent d’identifiant de mesure sur votre appareil : il ne dure que le temps de la page.',
+          'Shopli dépose un seul cookie : un identifiant de visiteur aléatoire, conservé un an, pour que nos statistiques comptent une visite répétée une seule fois. Il ne contient ni nom, ni e-mail, ni données de paiement. PostHog et AliExpress peuvent définir leurs propres cookies à des fins d\'analyse et de suivi. Consultez leurs politiques de confidentialité pour plus de détails. Si vous visitez le site depuis l’UE, l’Islande, le Liechtenstein, la Norvège, le Royaume-Uni ou la Suisse, ni Shopli ni PostHog ne conservent d’identifiant de mesure sur votre appareil : il ne dure que le temps de la page. Nous n’enregistrons pas non plus votre visite.',
         ],
       },
       {
@@ -274,7 +274,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Cookies',
         content: [
-          'Shopli setzt ein eigenes Cookie: eine zufällige Besucherkennung, ein Jahr gespeichert, damit unsere Statistik einen wiederholten Besuch nur einmal zählt. Es enthält keinen Namen, keine E-Mail und keine Zahlungsdaten. PostHog und AliExpress können ihre eigenen Cookies zu Analyse- und Tracking-Zwecken setzen. Weitere Details finden Sie in deren Datenschutzrichtlinien. Bei Besuchen aus der EU, Island, Liechtenstein, Norwegen, Großbritannien oder der Schweiz speichern weder Shopli noch PostHog eine Statistik-Kennung auf Ihrem Gerät: Sie gilt nur, solange die Seite offen ist.',
+          'Shopli setzt ein eigenes Cookie: eine zufällige Besucherkennung, ein Jahr gespeichert, damit unsere Statistik einen wiederholten Besuch nur einmal zählt. Es enthält keinen Namen, keine E-Mail und keine Zahlungsdaten. PostHog und AliExpress können ihre eigenen Cookies zu Analyse- und Tracking-Zwecken setzen. Weitere Details finden Sie in deren Datenschutzrichtlinien. Bei Besuchen aus der EU, Island, Liechtenstein, Norwegen, Großbritannien oder der Schweiz speichern weder Shopli noch PostHog eine Statistik-Kennung auf Ihrem Gerät: Sie gilt nur, solange die Seite offen ist. Wir zeichnen Ihren Besuch auch nicht auf.',
         ],
       },
       {
@@ -344,7 +344,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Cookies',
         content: [
-          'Shopli guarda una sola cookie propia: un identificador de visitante aleatorio, durante un año, para que nuestras estadísticas cuenten una visita repetida una sola vez. No contiene nombre, correo ni datos de pago. PostHog y AliExpress pueden establecer sus propias cookies para fines de análisis y seguimiento. Consulta sus políticas de privacidad para más detalles. Si visitas desde la UE, Islandia, Liechtenstein, Noruega, el Reino Unido o Suiza, ni Shopli ni PostHog guardan un identificador de estadísticas en tu dispositivo: solo dura mientras la página está abierta.',
+          'Shopli guarda una sola cookie propia: un identificador de visitante aleatorio, durante un año, para que nuestras estadísticas cuenten una visita repetida una sola vez. No contiene nombre, correo ni datos de pago. PostHog y AliExpress pueden establecer sus propias cookies para fines de análisis y seguimiento. Consulta sus políticas de privacidad para más detalles. Si visitas desde la UE, Islandia, Liechtenstein, Noruega, el Reino Unido o Suiza, ni Shopli ni PostHog guardan un identificador de estadísticas en tu dispositivo: solo dura mientras la página está abierta. Tampoco grabamos tu visita.',
         ],
       },
       {
@@ -414,7 +414,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Cookie',
         content: [
-          'Shopli imposta un solo cookie proprio: un identificativo casuale del visitatore, conservato per un anno, così le nostre statistiche contano una sola volta una visita ripetuta. Non contiene nome, email o dati di pagamento. PostHog e AliExpress possono impostare i propri cookie a scopo di analisi e tracciamento. Consulta le loro politiche sulla privacy per ulteriori dettagli. Se visiti dall’UE, Islanda, Liechtenstein, Norvegia, Regno Unito o Svizzera, né Shopli né PostHog conservano un identificativo statistico sul tuo dispositivo: dura solo finché la pagina è aperta.',
+          'Shopli imposta un solo cookie proprio: un identificativo casuale del visitatore, conservato per un anno, così le nostre statistiche contano una sola volta una visita ripetuta. Non contiene nome, email o dati di pagamento. PostHog e AliExpress possono impostare i propri cookie a scopo di analisi e tracciamento. Consulta le loro politiche sulla privacy per ulteriori dettagli. Se visiti dall’UE, Islanda, Liechtenstein, Norvegia, Regno Unito o Svizzera, né Shopli né PostHog conservano un identificativo statistico sul tuo dispositivo: dura solo finché la pagina è aperta. Inoltre non registriamo la tua visita.',
         ],
       },
       {
@@ -484,7 +484,7 @@ const CONTENT: Record<string, { title: string; description: string; heading: str
       {
         title: 'Файлы cookie',
         content: [
-          'Shopli сохраняет один собственный файл cookie: случайный идентификатор посетителя на год, чтобы наша статистика считала повторный визит один раз. В нём нет имени, почты или платёжных данных. PostHog и AliExpress могут устанавливать свои собственные файлы cookie в целях аналитики и отслеживания. Подробности см. в их политиках конфиденциальности. Если вы заходите из ЕС, Исландии, Лихтенштейна, Норвегии, Великобритании или Швейцарии, ни Shopli, ни PostHog не хранят на устройстве идентификатор для статистики: он действует, только пока открыта страница.',
+          'Shopli сохраняет один собственный файл cookie: случайный идентификатор посетителя на год, чтобы наша статистика считала повторный визит один раз. В нём нет имени, почты или платёжных данных. PostHog и AliExpress могут устанавливать свои собственные файлы cookie в целях аналитики и отслеживания. Подробности см. в их политиках конфиденциальности. Если вы заходите из ЕС, Исландии, Лихтенштейна, Норвегии, Великобритании или Швейцарии, ни Shopli, ни PostHog не хранят на устройстве идентификатор для статистики: он действует, только пока открыта страница. Запись вашего визита мы тоже не ведём.',
         ],
       },
       {
