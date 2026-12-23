@@ -3,6 +3,9 @@ import type { NextPage } from 'next';
 import { useState } from 'react';
 import type { EarningsSummary } from '../../lib/affiliate-orders';
 import type { TrendMonitor } from '../../lib/trend-monitor';
+import type { AlertSubscriber } from '../../lib/price-alert-admin';
+import { getRegion } from '../../lib/regions';
+import { alertBelow } from '../../lib/price-drop-rule';
 
 /** robots.txt only asks crawlers not to fetch; this is what keeps it out of the index. */
 const NoIndex = () => (
@@ -309,6 +312,85 @@ function TrendsPanel() {
   );
 }
 
+
+const STATUS_LABEL: Record<AlertSubscriber['status'], string> = {
+  active: 'Active',
+  waiting_confirm: 'Not confirmed yet',
+  unsubscribed: 'Unsubscribed',
+};
+
+function day(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+}
+
+function PriceAlertsPanel() {
+  const [token, setToken] = useState('');
+  const [data, setData] = useState<AlertSubscriber[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const load = async (t: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/price-alerts', { headers: { 'x-admin-token': t } });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) throw new Error('Token rejected.');
+      if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
+      setData(body.subscribers);
+    } catch (e: any) {
+      setData(null);
+      setError(e?.message || 'Could not load price alerts.');
+    } finally {
+      setLoading(false);
+    }
+  };
+  const active = data?.filter((s) => s.status === 'active').length ?? 0;
+  return (
+    <section className="mt-10 bg-white rounded-xl border border-[#141414] p-5">
+      <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>Price alerts</h2>
+      {!data && (
+        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); load(token); }}>
+          <input type="password" autoComplete="current-password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Admin token" aria-label="Admin token" className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <button type="submit" disabled={!token || loading} className="px-4 py-2 rounded-lg bg-[#141414] text-white text-sm disabled:opacity-50">{loading ? 'Loading' : 'Show'}</button>
+        </form>
+      )}
+      {error && <p className="mt-3 text-sm text-red-700">{error} {token && <button className="underline" onClick={() => load(token)}>Retry</button>}</p>}
+      {data && (
+        <div className="mt-3 text-sm">
+          <p className="text-gray-600">{active} active of {data.length} sign-ups. Only active ones get the daily check.</p>
+          {data.length === 0 && <p className="mt-2 text-gray-500">Nobody has signed up yet.</p>}
+          <ul className="mt-2">
+            {data.map((s) => {
+              const sym = getRegion(s.region).currencySymbol;
+              return (
+                <li key={s.email + s.region} className="border-t border-gray-100 py-2">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="font-medium [overflow-wrap:anywhere]">{s.email}</span>
+                    <span className={s.status === 'active' ? 'text-green-700' : 'text-gray-500'}>{STATUS_LABEL[s.status]}</span>
+                  </div>
+                  <div className="text-xs text-gray-500">{s.region.toUpperCase()}{s.country ? `, from ${s.country}` : ''}, signed up {day(s.subscribedAt)}</div>
+                  <ul className="mt-1">
+                    {s.items.map((it) => (
+                      <li key={it.productId} className="flex flex-wrap justify-between gap-2">
+                        <a className="underline" href={`/${s.region}/product/${it.productId}`} target="_blank" rel="noreferrer">{it.productId}</a>
+                        <span className="text-gray-600">
+                          {it.target != null ? `alert at ${sym}${it.target.toFixed(2)}` : it.baseline != null ? `alert under ${sym}${alertBelow(it.baseline).toFixed(2)}` : 'no price recorded yet'}
+                          {it.lastPrice != null && `, last ${sym}${it.lastPrice.toFixed(2)} on ${day(it.lastCheckedAt)}`}
+                          {it.alertedAt && `, emailed ${day(it.alertedAt)}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 const AdminPage: NextPage = () => {
   return (
     <div className="min-h-screen bg-[#FFF4E4]" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
@@ -346,6 +428,7 @@ const AdminPage: NextPage = () => {
         </div>
 
         <TrendsPanel />
+        <PriceAlertsPanel />
         <EarningsPanel />
         <LearningPanel />
       </main>

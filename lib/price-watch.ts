@@ -188,6 +188,8 @@ export interface WatchStore {
 
 export interface PriceDropDeps {
   fetchPrices: (ids: string[], region: string) => Promise<FetchedPrice[]>;
+  /** Our own recent record of a price, for an item the live lookup did not answer. */
+  storedPrice?: (id: string, region: string) => Promise<FetchedPrice | null>;
   sendEmail: (to: Subscriber, subject: string, html: string, text: string) => Promise<MailResult>;
   /** Dry run: detect and count, but never send and never touch alerted_at. */
   dryRun?: boolean;
@@ -213,6 +215,10 @@ export interface PriceDropResult {
   skippedDeadline: boolean;
   ms: number;
   alerts: SentAlert[];
+  /** Items checked with our own recorded price because the live lookup gave none. */
+  pricedFromRecord: number;
+  /** Items with no price from either source, as "region:product_id". */
+  unpriced: string[];
 }
 
 export async function runPriceDropAlerts(
@@ -238,6 +244,8 @@ export async function runPriceDropAlerts(
     skippedDeadline: false,
     ms: 0,
     alerts: [],
+    pricedFromRecord: 0,
+    unpriced: [],
   };
 
   const subscribers = await store.loadSubscribers(limit);
@@ -256,6 +264,16 @@ export async function runPriceDropAlerts(
       const list = await deps.fetchPrices(chunk, region).catch(() => [] as FetchedPrice[]);
       for (const p of list) {
         if (p && p.id && p.price > 0) fetched.set(p.id, p);
+      }
+    }
+    for (const id of ids) {
+      if (fetched.has(id)) continue;
+      const kept = deps.storedPrice ? await deps.storedPrice(id, region).catch(() => null) : null;
+      if (kept && kept.price > 0) {
+        fetched.set(id, { ...kept, id });
+        result.pricedFromRecord++;
+      } else {
+        result.unpriced.push(`${region}:${id}`);
       }
     }
     if (!fetched.size) continue;
@@ -406,6 +424,9 @@ export function priceDropEvents(result: PriceDropResult, now: Date = new Date())
       refused: result.refused,
       skipped_deadline: result.skippedDeadline,
       ms: result.ms,
+      priced_from_record: result.pricedFromRecord,
+      unpriced: result.unpriced.length,
+      unpriced_items: result.unpriced.slice(0, 20),
     },
   };
   const alerts = result.alerts.map((a, i): ServerEvent => ({

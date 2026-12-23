@@ -28,6 +28,7 @@ test('the live price-drop handler is built with its PostHog reporter connected',
   assert.equal(typeof defaultPriceDropDeps.report, 'function', 'without it no run ever shows in PostHog');
   assert.equal(typeof defaultPriceDropDeps.fetchPrices, 'function');
   assert.equal(typeof defaultPriceDropDeps.openStore, 'function');
+  assert.equal(typeof defaultPriceDropDeps.storedPrice, 'function', 'an item the live lookup misses falls back to our record');
 });
 
 test('a run that stops before checking prices still reports why', async () => {
