@@ -1,5 +1,6 @@
 import Document, { Html, Head, Main, NextScript, DocumentContext, DocumentInitialProps } from 'next/document';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
+import { CONSENT_DEFAULT_SCRIPT } from '../lib/consent';
 
 interface ShopliDocumentProps extends DocumentInitialProps {
   lang: string;
@@ -94,6 +95,7 @@ posthog.init("phc_m3X2YeaZ89r7m8yQYXfc6afyrygXmJG7TegJco5H9skD",{api_host:"/inge
                   __html: `
                     window.dataLayer = window.dataLayer || [];
                     function gtag(){dataLayer.push(arguments);}
+                    ${CONSENT_DEFAULT_SCRIPT}
                     gtag('js', new Date());
                     gtag('config', '${gaId}', {
                       page_path: window.location.pathname,
