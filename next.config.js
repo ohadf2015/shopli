@@ -144,7 +144,6 @@ const config = {
       },
       { source: PRICE_CHECK, headers: [{ key: 'Vary', value: 'Origin' }] },
       {
-        // Set here, not in the route: the CDN keeps one answer for every origin, and these rules run on kept answers too.
         source: PRICE_CHECK,
         has: [{ type: 'header', key: 'origin', value: PRICE_CHECK_ORIGIN }],
         headers: [{ key: 'Access-Control-Allow-Origin', value: ':origin' }],
