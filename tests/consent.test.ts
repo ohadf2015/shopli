@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CONSENT_DEFAULT_SCRIPT, consentTiming, NO_STORE_SCRIPT } from '../lib/consent';
 
 test('Google storage starts denied for the EEA, UK and Switzerland only', () => {
@@ -33,4 +34,9 @@ test('the middleware mark and the snippet agree: EEA drops stored ids, Israel ke
     assert.deepEqual(Object.keys(stored), noStore ? ['shopli_alert_email'] : ['gr_did', 'ph_a_posthog', 'shopli_alert_email']);
     assert.deepEqual(written, noStore ? ['gr_did', 'gr_did'] : []);
   }
+});
+
+test('the visitors who get no stored ids are not session recorded by PostHog or Growth Radar', () => {
+  assert.match(readFileSync('pages/_document.tsx', 'utf8'), /disable_session_recording:!!window\.__shopliNoStore,/);
+  assert.match(readFileSync('pages/_app.tsx', 'utf8'), /data-replay=\{[^}]*__shopliNoStore \? 'off'/);
 });
