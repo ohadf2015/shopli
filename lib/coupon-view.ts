@@ -50,3 +50,10 @@ export const withCouponNote = (description: string, n: number) => {
   return `${clampDescription(description, 158 - note.length)} ${note}`;
 };
 export const lastCheck = (list: CheckedCoupon[]) => list.map((c) => c.checkedOn).sort().pop() || '';
+
+/** A checked code in the shape the product page chip shows, with the terms a buyer needs before copying it. */
+export function pdpPromo(c: CheckedCoupon | null) {
+  if (!c) return null;
+  const min = c.minSpend > c.off + 1 ? ` בהזמנה מעל ${ils(c.minSpend)}` : '';
+  return { code: c.code, value: `${ils(c.off)} הנחה${min}`, minSpend: c.minSpend, endsAt: c.endsAt };
+}
