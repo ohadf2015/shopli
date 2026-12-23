@@ -12,6 +12,9 @@ import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import SaveButton from '../../../components/SaveButton';
 import PriceDropAlert from '../../../components/PriceDropAlert';
+import CouponChip from '../../../components/CouponChip';
+import { couponFor } from '../../../lib/coupons';
+import { pdpPromo } from '../../../lib/coupon-view';
 import LandedCostBadge from '../../../components/LandedCostBadge';
 import RegionHint from '../../../components/RegionHint';
 import VerdictCard from '../../../components/VerdictCard';
@@ -82,6 +85,7 @@ interface ProductPageProps {
   picks: PdpPickSets | null;
   reviews: ProductReviews | null;
   otherStore: OtherStoreOffer | null;
+  coupon: ReturnType<typeof pdpPromo>;
   verdict: Verdict;
   drop: DropProof | null;
   sparkline: { solid: string[]; gaps: string[] };
@@ -118,6 +122,7 @@ export default function ProductPage({
   picks,
   reviews,
   otherStore,
+  coupon,
   verdict,
   drop,
   priceDay,
@@ -353,6 +358,7 @@ export default function ProductPage({
                 {copy.cta}
                 <Icon name="external" size={16} rtl={rtl} />
               </a>
+              {coupon && <CouponChip promo={coupon} productId={product.id} locale={lang} placement="pdp_main" large />}
               {otherStore && (
                 <OtherStoreLine
                   offer={otherStore}
@@ -808,6 +814,8 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = async (c
       picks: rail?.picks ?? null,
       reviews,
       otherStore,
+      // Only a code Israeli checkout accepted; the API's own codes are refused in many countries.
+      coupon: region === 'il' ? pdpPromo(couponFor(productId, 'IL')) : null,
       verdict,
       drop: priceDay ? null : drop,
       priceDay,

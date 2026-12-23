@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { agentCoupon, couponsMarkdown, isCheckedCode, isLiveCoupon, liveCoupons, orderCoupons } from '../lib/coupons';
-import { COUPON_KINDS, withCouponNote, type CheckedCoupon } from '../lib/coupon-view';
+import { COUPON_KINDS, pdpPromo, withCouponNote, type CheckedCoupon } from '../lib/coupon-view';
 import { couponsForPage } from '../lib/coupon-topics';
 import { checkedPromo } from '../lib/aliexpress';
 import checks from '../lib/coupon-checks.json';
@@ -62,4 +62,11 @@ test('the coupon sentence survives the search result cut', () => {
   const d = withCouponNote('מילה '.repeat(60), 3);
   assert.ok(d.length <= 160 && d.endsWith('כולל 3 קודי קופון שנבדקו בישראל.'));
   assert.equal(withCouponNote('קצר', 0), 'קצר');
+});
+
+test('the product page chip says the saving and the order it needs', () => {
+  const c = { code: 'X1', off: 40.75, minSpend: 169.8, endsAt: '2026-12-31 23:59:59' } as CheckedCoupon;
+  assert.equal(pdpPromo(c)!.value, '₪40.75 הנחה בהזמנה מעל ₪169.80');
+  assert.equal(pdpPromo({ ...c, minSpend: 0 })!.value, '₪40.75 הנחה');
+  assert.equal(pdpPromo(null), null);
 });
