@@ -687,8 +687,8 @@ const BASE_COLLECTIONS: CollectionDef[] = [
   {
     slug: 'advent-and-stocking-stuffers',
     keywords: ['advent calendar 24 days', 'stocking stuffers small gifts', 'mini gift set', 'secret santa gift', 'squishy fidget toy'],
-    name: { en: 'Advent Calendars & Stocking Stuffers', he: 'לוחות שנה לאדוונט ומתנות קטנות', fr: 'Calendriers de l\'Avent et Petits Cadeaux', de: 'Adventskalender & Kleine Geschenke', es: 'Calendarios de Adviento y Detalles', it: 'Calendari dell\'Avvento e Regalini' },
-    desc: { en: 'Small gifts and 24-day calendars', he: 'מתנות קטנות ולוחות 24 יום', fr: 'Petits cadeaux et calendriers de 24 jours', de: 'Kleine Geschenke und 24-Tage-Kalender', es: 'Detalles y calendarios de 24 días', it: 'Regalini e calendari da 24 giorni', ru: 'Маленькие подарки и календари на 24 дня' },
+    name: { en: 'Stocking Stuffers & Small Gifts', he: 'מתנות קטנות', fr: 'Petits Cadeaux', de: 'Kleine Geschenke & Mitbringsel', es: 'Detalles y Regalos Pequeños', it: 'Regalini e Pensierini', ru: 'Маленькие подарки' },
+    desc: { en: 'Small gifts for stockings and Secret Santa', he: 'מתנות קטנות לחברים, למשפחה ולצוות', fr: 'Petits cadeaux à glisser dans une chaussette ou à offrir au bureau', de: 'Kleine Geschenke zum Wichteln und für den Strumpf', es: 'Detalles para el amigo invisible y el calcetín', it: 'Pensierini per il Secret Santa e la calza', ru: 'Небольшие подарки близким и коллегам' },
     icon: 'mask',
   },
   {
@@ -729,15 +729,10 @@ const NOT_FEATURED: Record<string, { from: MonthDay; to: MonthDay; exceptRegion?
 /** A 24-day calendar has to arrive by 1 December, so it is only offered while there is time to ship it. */
 const ADVENT_ORDERS: { from: MonthDay; to: MonthDay } = { from: [9, 1], to: [11, 16] };
 
-const STOCKING_ONLY = {
-  name: { en: 'Stocking Stuffers & Small Gifts', he: 'מתנות קטנות', fr: 'Petits Cadeaux de Noël', de: 'Kleine Geschenke & Wichteln', es: 'Detalles y Regalos Pequeños', it: 'Regalini e Pensierini', ru: 'Маленькие подарки' },
-  desc: { en: 'Small gifts for stockings and Secret Santa', he: 'מתנות קטנות לחברים, למשפחה ולצוות', fr: 'Petits cadeaux à glisser sous le sapin', de: 'Kleine Geschenke zum Wichteln und für den Strumpf', es: 'Detalles para el amigo invisible y el calcetín', it: 'Pensierini per il Secret Santa e la calza', ru: 'Небольшие подарки близким и коллегам' },
-};
-
-/** The collection as it should read on `now`: seasonal picks drop out once they cannot be used in time. */
+/** The collection as searched on `now`: seasonal picks drop out once they cannot be used in time. */
 export function inSeason(coll: CollectionDef, now: Date = new Date()): CollectionDef {
   if (coll.slug !== 'advent-and-stocking-stuffers' || inWindow(now, ADVENT_ORDERS.from, ADVENT_ORDERS.to)) return coll;
-  return { ...coll, ...STOCKING_ONLY, keywords: coll.keywords?.filter((k) => !k.includes('advent')) };
+  return { ...coll, keywords: coll.keywords?.filter((k) => !k.includes('advent')) };
 }
 
 
