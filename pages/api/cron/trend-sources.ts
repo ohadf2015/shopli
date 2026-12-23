@@ -12,6 +12,7 @@ import { landingTypes, listingsNaming, listingTypeContent, looksLikeProduct, MIN
 import { askProductTypes } from '../../../lib/name-types';
 import { fetchTrendingNow } from '../../../lib/google-trends';
 import { mostPopularTitles, videoPhrases, youtubeEnabled } from '../../../lib/youtube-trends';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 200_000;
 const SEARCHES_PER_GEO = 6;
@@ -150,4 +151,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(failures.length ? 502 : 200).json({ ...out, ms: Date.now() - started });
 }
 
-export default sweepRoute('trend-sources', handler);
+export default cronRoute('trend-sources', sweepRoute('trend-sources', handler));

@@ -20,6 +20,7 @@ import {
 } from '../../../lib/picks-mail';
 import { getProductCopy } from '../../../lib/product-copy';
 import type { CatalogueRow, Seed } from '../../../lib/recommend';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const BATCH = 200;
 const DEADLINE_MS = 240_000;
@@ -209,7 +210,7 @@ export async function openPicksStore(): Promise<PicksStore | null> {
   };
 }
 
-export default createPicksHandler({
+export default cronRoute('personal-picks', createPicksHandler({
   openStore: openPicksStore,
   catalogue: (region) => getRecommendationCatalogue(region, { capMs: 20_000 }),
   copy: async (id, region) => {
@@ -218,4 +219,4 @@ export default createPicksHandler({
   },
   hebrewTitles: (region, items, idOf) => withHebrewTitles(region, items, idOf),
   send: (m) => sendMail(m),
-});
+}));

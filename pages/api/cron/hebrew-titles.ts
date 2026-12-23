@@ -7,6 +7,7 @@ import {
   parseGeneratedTitles,
   saveHebrewTitles,
 } from '../../../lib/hebrew-titles';
+import { cronRoute } from '../../../lib/cron-lease';
 
 /**
  * Batch writer behind lib/hebrew-titles.ts: rewrites the AliExpress API's
@@ -91,7 +92,7 @@ ${JSON.stringify(items.map((i) => ({ id: i.id, title: i.title, category: i.produ
   return { answered: rows.length > 0, titles: out };
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(503).json({ error: 'CRON_SECRET not configured' });
   const dry = req.query.dry === '1';
@@ -138,3 +139,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const ok = queue.length === 0 || examined > 0;
   return res.status(ok ? 200 : 502).json({ ok, batches, examined, saved, ms: Date.now() - started });
 }
+
+export default cronRoute('hebrew-titles', handler);

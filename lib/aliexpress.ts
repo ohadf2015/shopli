@@ -631,14 +631,17 @@ export function otherListingId(id: string): string | null {
 
 const asAsked = (p: SearchProduct, askedAs: Map<string, string>): SearchProduct => ({ ...p, id: askedAs.get(p.id) ?? p.id });
 
+/** Ids one call takes when it may fall back to product.query, which is only known to answer for this many. */
+export const QUERY_IDS_PER_CALL = 4;
+
 /**
  * Fetch products by AliExpress product IDs (for comparison pages).
  * Uses affiliate productdetail.get, falls back to product.query with product_ids.
  * productdetail.get takes the destination as `country`, the search calls as `ship_to_country`. A wrong name is
  * ignored without an error, and the answer is then a price no buyer in that country is shown.
  */
-export async function getProductsByIds(ids: string[], region: string, opts: { offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string; signal?: AbortSignal } = {}): Promise<SearchProduct[]> {
-  const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, 4);
+export async function getProductsByIds(ids: string[], region: string, opts: { atMost?: number; offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string; signal?: AbortSignal } = {}): Promise<SearchProduct[]> {
+  const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, opts.atMost ?? QUERY_IDS_PER_CALL);
   if (cleanIds.length === 0) return [];
 
   const regionCfg = REGION_MAP[region] || REGION_MAP.eu;
@@ -649,6 +652,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   let askedKey = '';
   let detailEmpty = false;
   let refused = false;
+  let queryRefused = false;
   // A price check reads only the offer; links and titles cost an API call and a DB trip.
   const answered = async (list: any[]) => {
     const raw = list.map((p) => mapRawProduct(p, cfg));
@@ -669,7 +673,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       target_language: cfg.language,
       target_currency: cfg.currency,
       country: cfg.shipToCountry,
-    }, 2, remembersMiss ? async (key) => {
+    }, cleanIds.length > QUERY_IDS_PER_CALL ? 3 : 2, remembersMiss ? async (key) => {
       askedKey = key;
       const miss = opts.recheck ? null : await readApiCache(missKey(key), 'aliexpress.affiliate.productdetail.get');
       if (miss && !miss.fresh) refreshBehind(missKey(key), () => getProductsByIds(cleanIds, region, { offerOnly: true, recheck: true, country: opts.country }));
@@ -698,7 +702,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
   }
 
   // Fallback: product.query with product_ids
-  try {
+  if (cleanIds.length <= QUERY_IDS_PER_CALL) try {
     const data = await callApi({
       app_key: ALIE_KEY,
       format: 'json',
@@ -712,6 +716,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
       ship_to_country: cfg.shipToCountry,
       page_size: String(cleanIds.length),
     }, refused ? 1 : 2, undefined, opts.signal);
+    queryRefused = isLimitError(data);
     if (askedKey && detailEmpty && answeredWithout(data, productIds)) await writeApiMiss(askedKey);
     const result = data?.aliexpress_affiliate_product_query_response?.resp_result?.result;
     const products = result?.products?.product || [];
@@ -725,7 +730,8 @@ export async function getProductsByIds(ids: string[], region: string, opts: { of
     }
   } catch { /* ignore */ }
 
-  if (!detailEmpty && opts.throwOnFailure) throw new Error('product lookup failed');
+  // A job marks what is missing as asked about, so it must know when the second lookup was refused.
+  if ((!detailEmpty || (currentSweep() && queryRefused)) && opts.throwOnFailure) throw new Error('product lookup failed');
   return [];
 }
 

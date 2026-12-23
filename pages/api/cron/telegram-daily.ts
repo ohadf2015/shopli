@@ -8,6 +8,7 @@ import { markSent, sentLately } from '../../../lib/telegram-log';
 import { generatePromotionLinks } from '../../../lib/aliexpress';
 import { getHebrewTitles } from '../../../lib/hebrew-titles';
 import { getRegion, ALL_REGIONS } from '../../../lib/regions';
+import { cronRoute } from '../../../lib/cron-lease';
 
 /** A product or code waits this long before the channel sees it again. */
 const REPEAT_AFTER_DAYS = 14;
@@ -130,4 +131,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     .json({ ok: !failed.length, dry, targets: targets.map((t) => t.code), results: out, ...(dry ? { previews } : {}) });
 }
 
-export default sweepRoute('telegram-daily', handler);
+export default cronRoute('telegram-daily', sweepRoute('telegram-daily', handler));

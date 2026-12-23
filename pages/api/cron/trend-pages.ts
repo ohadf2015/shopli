@@ -4,6 +4,7 @@ import { authorized } from '../../../lib/admin-auth';
 import { ENGINE_REGIONS } from '../../../lib/trend-engine';
 import { db, landingKeywords } from '../../../lib/trend-store';
 import { runTrendPages, type RunOutcome } from '../../../lib/trend-page-run';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 270_000;
 
@@ -46,4 +47,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(200).json({ landed, results, ms: Date.now() - started });
 }
 
-export default sweepRoute('trend-pages', handler);
+export default cronRoute('trend-pages', sweepRoute('trend-pages', handler));

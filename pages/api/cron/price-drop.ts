@@ -14,6 +14,7 @@ import {
   runPriceDropAlerts,
   WatchStore,
 } from '../../../lib/price-watch';
+import { cronRoute } from '../../../lib/cron-lease';
 
 /**
  * Daily price-drop alert cron — fulfills the wishlist page's "get notified
@@ -121,4 +122,4 @@ export function createPriceDropHandler(deps: PriceDropHandlerDeps) {
   };
 }
 
-export default sweepRoute('price-drop', createPriceDropHandler(defaultPriceDropDeps));
+export default cronRoute('price-drop', sweepRoute('price-drop', createPriceDropHandler(defaultPriceDropDeps)));

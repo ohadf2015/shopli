@@ -5,6 +5,7 @@ import { sweepPrices } from '../../../lib/price-sweep';
 import { authorized } from '../../../lib/admin-auth';
 import { batchByRegion, markNotSold, pricesDue, savePrices } from '../../../lib/price-refresh';
 import { pruneSwept, recordSwept } from '../../../lib/swept-prices';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 240_000;
 const PER_RUN = 20_000;
@@ -14,7 +15,7 @@ const PER_RUN = 20_000;
  * `?dry=1` asks AliExpress without saving; `limit` caps the products in a run; `before=<ISO time>` re-reads
  * everything not asked about since then, for when stored prices turn out to be wrong rather than old.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -45,3 +46,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'no-store');
   res.status(run.stopped && run.stopped !== 'budget' ? 502 : 200).json(summary);
 }
+
+export default cronRoute('refresh-prices', handler);

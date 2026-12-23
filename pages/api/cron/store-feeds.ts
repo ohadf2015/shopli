@@ -3,6 +3,7 @@ import { configuredFeeds } from '../../../lib/stores';
 import { createFeedReader, type FeedOffer } from '../../../lib/store-feed';
 import { pruneOffers, saveOffers } from '../../../lib/store-offers';
 import { ensureStoreSearch } from '../../../lib/store-search';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 270_000;
 const BATCH = 500;
@@ -34,7 +35,7 @@ async function textStream(body: ReadableStream<Uint8Array>): Promise<ReadableStr
 }
 
 /** Nightly import of every configured store feed into store_offers. Does nothing until a feed is set. */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(503).json({ error: 'CRON_SECRET not configured' });
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
@@ -88,3 +89,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   res.status(200).json({ feeds: feeds.length, results, ms: Date.now() - started });
 }
+
+export default cronRoute('store-feeds', handler);

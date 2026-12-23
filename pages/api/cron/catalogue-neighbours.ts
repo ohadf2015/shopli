@@ -6,6 +6,7 @@ import { chooseNeighbours, neighbourQuery, NEIGHBOUR_WINDOW_DAYS, topClickedSour
 import { ensureClicksTable } from '../../../lib/click-log';
 import { ensureCopiesTable, saveProductCopy } from '../../../lib/product-copy';
 import { watchProduct } from '../../../lib/trend-velocity';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 240_000;
 
@@ -86,4 +87,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(searched > 0 && failed === searched ? 502 : 200).json({ dry, regions: out, ms: Date.now() - started });
 }
 
-export default sweepRoute('catalogue-neighbours', handler);
+export default cronRoute('catalogue-neighbours', sweepRoute('catalogue-neighbours', handler));

@@ -7,6 +7,7 @@ import { saveProductCopy } from '../../../lib/product-copy';
 import { watchProduct } from '../../../lib/trend-velocity';
 import { fastestRisers, saveRisers, ShownRiser } from '../../../lib/trending-pages';
 import { ALL_REGIONS } from '../../../lib/regions';
+import { cronRoute } from '../../../lib/cron-lease';
 
 const PER_REGION = 40;
 
@@ -52,4 +53,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.status(200).json({ dry, counts: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), top: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.slice(0, 5)])) });
 }
 
-export default sweepRoute('trending-pages', handler);
+export default cronRoute('trending-pages', sweepRoute('trending-pages', handler));

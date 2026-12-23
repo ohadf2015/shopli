@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
 import { SITE_URL } from '../../../lib/seo';
 import { pickUrls, sitemapLocs, submitIndexNow } from '../../../lib/indexnow';
+import { cronRoute } from '../../../lib/cron-lease';
 
 /** Known pages re-announced per day, on top of every new page. */
 const REFRESH_PER_DAY = 1000;
@@ -11,7 +12,7 @@ const REFRESH_PER_DAY = 1000;
  * the sitemap. ChatGPT search reads Bing's index, and Bing had crawled 386 of
  * 7,702 sitemap URLs when this started. `?dry=1` reports without sending.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
   if (!cron && !authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -40,3 +41,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   console.warn('indexnow', { sitemap: urls.length, sent: picked.length, fresh, status });
   res.status(200).json({ status, sitemap: urls.length, sent: picked.length, fresh });
 }
+
+export default cronRoute('indexnow', handler);

@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { callsToday, DAILY_CALLS } from '../../../lib/ali-limiter';
 import { SITE_URL } from '../../../lib/seo';
 import { answerWarmPaths, cdnWasPurged, guideWarmPaths, prewarmPaths, warmPaths } from '../../../lib/prewarm';
+import { cronRoute } from '../../../lib/cron-lease';
 
 /**
  * Keeps the slow price pages (mood, winter, trending, collection, compare)
@@ -11,7 +12,7 @@ import { answerWarmPaths, cdnWasPurged, guideWarmPaths, prewarmPaths, warmPaths 
  * and in between only when a deploy has emptied the CDN. Every run also rebuilds a few buying guides. The US and UK answers have their own rhythm
  * and go last, so they never hold up the pages above them.
  */
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(503).json({ error: 'CRON_SECRET not configured' });
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
@@ -30,3 +31,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ ok: true, ...result });
 }
+
+export default cronRoute('prewarm', handler);
