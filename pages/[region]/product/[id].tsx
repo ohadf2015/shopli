@@ -12,6 +12,7 @@ import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import SaveButton from '../../../components/SaveButton';
 import PriceDropAlert from '../../../components/PriceDropAlert';
+import { euDutyNote, EU_DUTY_SOURCE } from '../../../lib/eu-duty';
 import CouponChip from '../../../components/CouponChip';
 import { couponFor } from '../../../lib/coupons';
 import { pdpPromo } from '../../../lib/coupon-view';
@@ -173,6 +174,7 @@ export default function ProductPage({
   });
   const stars = ratingStars(product.rating);
   const copy = buyCopy(lang);
+  const duty = euDutyNote(region, lang, product.price);
   const words = PDP_COPY[lang];
   // Hebrew titles come from their own pipeline and are already short.
   const headline = rtl ? product.title : headlineTitle(product.title);
@@ -382,6 +384,12 @@ export default function ProductPage({
               <p className="mt-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
                 {copy.note}
               </p>
+              {duty && (
+                <p className="mt-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
+                  {duty.note}{' '}
+                  <a href={EU_DUTY_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{duty.source}</a>
+                </p>
+              )}
               <PriceDropAlert key={product.id} productId={product.id} region={region} rtl={rtl} placement="pdp_main" price={product.price} currencySymbol={config.currencySymbol} />
             </div>
 
