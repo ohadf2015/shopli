@@ -1,12 +1,17 @@
-import { getProductsByIds } from './aliexpress';
+import { getProductsByIds, otherListingId } from './aliexpress';
 import { capped } from './api-cache';
 import { getBlogPostLive } from './blog';
+import { getFeaturedCollections } from './collections';
 import { comparisonServes, getComparison } from './comparisons';
 import { getFeedProduct } from './feed-store';
 import { popcornPath } from './popcorn-path';
-import { getProductCopy } from './product-copy';
+import { getHebrewTitles } from './hebrew-titles';
+import { relatedCollections } from './pdp';
+import { getProductCopy, storedListings } from './product-copy';
+import { ALL_REGIONS, getRegion } from './regions';
 import { regionHref } from './region-switch';
 import { collectionsForBlog, collectionsForComparison } from './related-content';
+import { liveResults, recordedCards } from './search-live';
 import { headlineTitle } from './titles';
 import { isTrendRegion } from './trend-page';
 import { getTrendPage } from './trend-page-store';
@@ -14,13 +19,27 @@ import { isWeeklyRegion } from './weekly';
 import { isWinterGearRegion } from './winter-gear';
 import { isDeskRobotRegion } from './desk-robots';
 
+/** A product as one of our regions lists it, in that region's language. */
+export interface Listing {
+  lang: string;
+  title: string;
+  category: string;
+}
+
 export interface MatchLookups {
   /** True or false when somebody could say, null when the check failed. */
   sold: (id: string, region: string) => Promise<boolean | null>;
-  title: (id: string, region: string) => Promise<string | null>;
+  /** The listings we have stored, from any region. */
+  listings: (id: string) => Promise<Listing[]>;
+  /** The English listing as AliExpress gives it now, from a region other than `not`. */
+  english: (id: string, not: string) => Promise<Listing | null>;
+  /** Whether the search page for `q` would have anything on it. */
+  finds: (q: string, region: string) => Promise<boolean>;
   hasGuide: (slug: string, region: string) => Promise<boolean>;
   hasTrend: (slug: string, region: string) => Promise<boolean>;
 }
+
+const langOf = (region: string) => getRegion(region)?.lang ?? 'en';
 
 const LOOKUPS: MatchLookups = {
   sold: async (id, region) => {
@@ -29,13 +48,29 @@ const LOOKUPS: MatchLookups = {
     const found = await capped(getProductsByIds([id], region, { throwOnFailure: true }).catch(() => null), null, 3000);
     return found && found.length > 0;
   },
-  title: async (id, region) => {
-    const p = (await getProductCopy(id, region)) ?? (await getFeedProduct(id, region));
-    return p ? (p as { originalTitle?: string | null }).originalTitle || p.title : null;
+  listings: async (id) => {
+    const ids = [id, otherListingId(id)].filter((n): n is string => !!n);
+    const [stored, hebrew] = await Promise.all([capped(storedListings(ids), [], 800), capped(getHebrewTitles(ids), new Map<string, string>(), 800)]);
+    return [...[...hebrew.values()].map((title) => ({ lang: 'he', title, category: '' })), ...stored.map(({ region, ...l }) => ({ ...l, lang: langOf(region) }))];
   },
+  english: async (id, not) => {
+    const region = ALL_REGIONS.find((r) => r.lang === 'en' && r.code !== not)!.code;
+    const [p] = await capped(getProductsByIds([id], region), [], 2500);
+    return p ? { lang: 'en', title: p.originalTitle || p.title, category: p.categoryPath } : null;
+  },
+  finds: async (q, region) =>
+    (await recordedCards(region, q)).length > 0 || (await capped(liveResults(region, q).then((r) => r.products.length > 0), false, 4000)),
   hasGuide: async (slug, region) => !!(await getBlogPostLive(slug, region)),
   hasTrend: async (slug, region) => (await getTrendPage(slug, region))?.status === 'live',
 };
+
+/** Related collections whose own name the product shares: one keyword in common sends a dog's ball to the home gym, and so does a wide category like "Home & Garden" to the garden. */
+function closestCollections(p: Listing): string[] {
+  const words = new Set(`${p.title} ${p.category.split('>').pop()}`.toLowerCase().split(/[^a-z0-9]+/));
+  return relatedCollections({ title: p.title, category: '', categoryPath: p.category }, Infinity)
+    .map((c) => c.slug)
+    .filter((slug) => slug.split('-').some((w) => w !== 'home' && words.has(w)));
+}
 
 /** The page in region `to` that matches `path`: the same one when that region has it, else the closest. */
 export async function matchInRegion(path: string, to: string, look: MatchLookups = LOOKUPS): Promise<string> {
@@ -45,21 +80,35 @@ export async function matchInRegion(path: string, to: string, look: MatchLookups
   const [, from, kind, slug] = /^\/([a-z]{2})\/([a-z-]+)(?:\/([\w-]+))?$/.exec(path) ?? [];
   if (!from) return home;
   const same = slug ? `${home}/${kind}/${slug}` : `${home}/${kind}`;
-  const collection = (slugs: string[], hub: string) => (slugs[0] ? `${home}/collection/${slugs[0]}` : `${home}/${hub}`);
+  const collection = (slugs: string[], otherwise: string) => {
+    const live = new Set(getFeaturedCollections(to, Infinity).map((c) => c.slug));
+    const hit = slugs.find((s) => live.has(s));
+    return hit ? `${home}/collection/${hit}` : otherwise;
+  };
 
   switch (kind) {
     case 'product': {
       if (!slug || !/^\d{10,20}$/.test(slug)) return home;
       // An unanswered check is not a no: the product page asks again itself.
       if ((await look.sold(slug, to)) !== false) return same;
-      const title = await look.title(slug, from);
-      return title ? `${home}/search?q=${encodeURIComponent(headlineTitle(title))}` : home;
+      const listings = await look.listings(slug);
+      let english = listings.find((l) => l.lang === 'en');
+      if (!english) {
+        english = (await look.english(slug, to)) ?? undefined;
+        if (english) listings.push(english);
+      }
+      // AliExpress answers a title in another language with nothing, or with unrelated products.
+      const title = listings.find((l) => l.lang === langOf(to))?.title;
+      const q = title && headlineTitle(title);
+      if (q && (await look.finds(q, to))) return `${home}/search?q=${encodeURIComponent(q)}`;
+      // Collections are matched on English words.
+      return english ? collection(closestCollections(english), home) : home;
     }
     case 'blog':
-      return slug && (await look.hasGuide(slug, to)) ? same : collection(collectionsForBlog(slug ?? ''), 'blog');
+      return slug && (await look.hasGuide(slug, to)) ? same : collection(collectionsForBlog(slug ?? ''), `${home}/blog`);
     case 'compare': {
       const c = slug ? getComparison(slug) : undefined;
-      return c && comparisonServes(c, to) ? same : collection(collectionsForComparison(slug ?? ''), 'compare');
+      return c && comparisonServes(c, to) ? same : collection(collectionsForComparison(slug ?? ''), `${home}/compare`);
     }
     case 'trend':
       return slug && isTrendRegion(to) && (await look.hasTrend(slug, to)) ? same : `${home}/trend`;

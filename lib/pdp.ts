@@ -131,7 +131,7 @@ export function buildPdpFaq(p: SearchProduct, lang: PageLang): FaqItem[] {
 }
 
 /** Rank collections by keyword overlap with product title/category. */
-export function relatedCollections(p: SearchProduct, limit = 4): CollectionDef[] {
+export function relatedCollections(p: Pick<SearchProduct, 'title' | 'category' | 'categoryPath'>, limit = 4): CollectionDef[] {
   const words = new Set(`${p.title} ${p.category} ${p.categoryPath}`.toLowerCase().split(/[^\p{L}\p{N}]+/u));
   return COLLECTIONS.map((c) => {
     let score = 0;

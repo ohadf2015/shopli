@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import { shownListPrice } from '../../../lib/verdict';
 import { sniffImageType } from '../../../lib/image-sniff';
 
 export const config = {
@@ -88,7 +89,7 @@ export default async function handler(req: NextRequest) {
   const imageParam = searchParams.get('image');
 
   const truncatedTitle = title.length > 70 ? title.slice(0, 67) + '…' : title;
-  const hasDiscount = originalPrice != null && Number(originalPrice) > Number(price || 0);
+  const hasDiscount = shownListPrice({ price: Number(price || 0), originalPrice: originalPrice == null ? null : Number(originalPrice) }) != null;
 
   // Satori fetches <img> URLs during render; if that fetch fails/returns
   // non-image, the whole ImageResponse stream errors and Vercel emits a
