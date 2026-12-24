@@ -9,6 +9,7 @@ import '../styles/polish.css';
 import { organizationJsonLd } from '../lib/seo';
 import { installClickTracking, landingContext, pageType } from '../lib/analytics';
 import { revealCards } from '../lib/reveal-cards';
+import { installSamePageLinks } from '../lib/same-page';
 import { warmProductLinks } from '../lib/warm-links';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
 import Footer from '../components/Footer';
@@ -67,6 +68,8 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
     landingContext(window);
     return installClickTracking();
   }, []);
+
+  useEffect(() => installSamePageLinks(), []);
 
   // Every PostHog event (pageviews and recordings included) carries the page type and
   // where the visit came from, so funnels and replays can be split by both.

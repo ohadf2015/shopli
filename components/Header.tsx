@@ -7,6 +7,7 @@ import { ALL_REGIONS, getRegion, RegionCode } from '../lib/regions';
 import { getThemeGroups } from '../lib/collection-themes';
 import { getWishlistSnapshot } from '../lib/useWishlist';
 import { isWeeklyRegion } from '../lib/weekly';
+import { regionHref } from '../lib/region-switch';
 import { deckNavLabel, deckPath } from '../lib/deck-nav';
 
 const HEADER_COPY: Record<string, Record<string, string>> = {
@@ -173,12 +174,18 @@ const HEADER_COPY: Record<string, Record<string, string>> = {
   },
 };
 
+/** One at a time: a panel opened over another covers it. */
+type Panel = 'menu' | 'region' | 'cat' | 'search';
+
 export default function Header({ currentRegion, dir, hideSearch = false }: { currentRegion: RegionCode; dir?: string; hideSearch?: boolean }) {
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [regionOpen, setRegionOpen] = useState(false);
-  const [catOpen, setCatOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [open, setOpen] = useState<Panel | null>(null);
+  const menuOpen = open === 'menu';
+  const regionOpen = open === 'region';
+  const catOpen = open === 'cat';
+  const searchOpen = open === 'search';
+  const toggle = (panel: Panel) => setOpen((now) => (now === panel ? null : panel));
+  const close = () => setOpen(null);
   const [wishlistCount, setWishlistCount] = useState(0);
   const regionRef = useRef<HTMLDivElement>(null);
   const catRef = useRef<HTMLDivElement>(null);
@@ -205,18 +212,20 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
     };
   }, []);
 
+  // The two dropdowns lie over the page, so a tap elsewhere or a scroll puts them away.
   useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (regionRef.current && !regionRef.current.contains(e.target as Node)) {
-        setRegionOpen(false);
-      }
-      if (catRef.current && !catRef.current.contains(e.target as Node)) {
-        setCatOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
+    if (!regionOpen && !catOpen) return;
+    const box = regionOpen ? regionRef : catRef;
+    const from = window.scrollY;
+    const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(null); };
+    const onScroll = () => { if (Math.abs(window.scrollY - from) > 24) setOpen(null); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [regionOpen, catOpen]);
 
   useEffect(() => {
     if (searchOpen) {
@@ -226,9 +235,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
 
   // Close menus on route change
   useEffect(() => {
-    setMenuOpen(false);
-    setSearchOpen(false);
-    setCatOpen(false);
+    setOpen(null);
   }, [router.asPath]);
 
   return (
@@ -260,7 +267,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           <div className="relative" ref={catRef}>
             <button
               type="button"
-              onClick={() => setCatOpen(!catOpen)}
+              onClick={() => toggle('cat')}
               className="hdr-link inline-flex items-center gap-1"
               aria-expanded={catOpen}
               aria-haspopup="true"
@@ -274,7 +281,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                   <Link
                     key={th.key}
                     href={`/${currentRegion}/collections#${th.key}`}
-                    onClick={() => setCatOpen(false)}
+                    onClick={close}
                     className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[#FBF7F0] transition-colors"
                     style={{ color: 'var(--shopli-ink)' }}
                   >
@@ -286,7 +293,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                 ))}
                 <Link
                   href={`/${currentRegion}/collections`}
-                  onClick={() => setCatOpen(false)}
+                  onClick={close}
                   className="block px-4 py-2.5 text-sm font-semibold border-t border-[#E6DAC6] hover:bg-[#FBF7F0]"
                   style={{ color: 'var(--shopli-orange-text)' }}
                 >
@@ -364,7 +371,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           <button
             type="button"
             className="lg:hidden hdr-icon"
-            onClick={() => setSearchOpen(!searchOpen)}
+            onClick={() => toggle('search')}
             aria-label={c.search}
             aria-expanded={searchOpen}
           >
@@ -374,9 +381,10 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           <div className="relative" ref={regionRef}>
             <button
               type="button"
-              onClick={() => setRegionOpen(!regionOpen)}
+              onClick={() => toggle('region')}
               className="hdr-link flex items-center gap-1.5 min-h-[44px]"
               aria-label={c.selectRegion}
+              aria-expanded={regionOpen}
             >
               <Icon name={region.flag as any} size={18} />
               <span className="hidden xl:inline">{region.label}</span>
@@ -389,14 +397,15 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                  readable would also flip the anchor. Direction applies to the
                  contents; the anchoring stays with the page. */
               <div
-                className="absolute top-full mt-2 end-0 bg-white border border-[#E6DAC6] rounded-lg shadow-md overflow-hidden min-w-[200px] z-50"
+                className="absolute top-full mt-2 end-0 bg-white border border-[#E6DAC6] rounded-lg shadow-md overflow-x-hidden overflow-y-auto overscroll-contain max-h-[80vh] min-w-[200px] z-50"
               >
                 <div style={{ direction: 'ltr' }}>
                 {ALL_REGIONS.map((r) => (
-                  <Link
+                  // A full load: one page component serves every region, and its state belongs to the region it opened in.
+                  <a
                     key={r.code}
-                    href={`/${r.code}`}
-                    onClick={() => setRegionOpen(false)}
+                    href={regionHref(router.asPath, r.code)}
+                    onClick={close}
                     className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
                       r.code === currentRegion
                         ? 'bg-orange-50 font-semibold'
@@ -415,7 +424,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                     {r.code === currentRegion && (
                       <Icon name="check" size={14} className="text-shopli-orange-text" />
                     )}
-                  </Link>
+                  </a>
                 ))}
                 </div>
               </div>
@@ -425,7 +434,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           <button
             type="button"
             className="hdr-icon"
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={() => toggle('menu')}
             aria-label={menuOpen ? (c.closeMenu) : (c.menu)}
             aria-expanded={menuOpen}
           >
@@ -447,7 +456,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             inputRef={searchInputRef}
             inputClassName="w-full px-3 py-2.5 text-base rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
             inputStyle={{ color: 'var(--shopli-navy)' }}
-            onLeave={() => setSearchOpen(false)}
+            onLeave={close}
             button={
               <button
                 type="submit"
@@ -467,21 +476,21 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           <Link
             href={`/${currentRegion}`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             {c.home}
           </Link>
           <Link
             href={`/${currentRegion}/trending`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             {c.trending}
           </Link>
           <Link
             href={`/${currentRegion}/alternative`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             {c.cheaperLong}
           </Link>
@@ -489,7 +498,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <Link
               href={`/${currentRegion}/weekly`}
               className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-              onClick={() => setMenuOpen(false)}
+              onClick={close}
             >
               {c.weeklyLong}
             </Link>
@@ -499,7 +508,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             <Link
               href="/il/aliexpress-deals"
               className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-              onClick={() => setMenuOpen(false)}
+              onClick={close}
             >
               מבצעים עלי אקספרס השבוע
             </Link>
@@ -507,21 +516,21 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
           <Link
             href={deckPath(currentRegion)}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             {deckNavLabel(lang)}
           </Link>
           <Link
             href={`/${currentRegion}/game`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             {c.game}
           </Link>
           <Link
             href={`/${currentRegion}/compare`}
             className="block px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             {c.compare}
           </Link>
@@ -529,7 +538,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             href={`/${currentRegion}/wishlist`}
             className="flex items-center gap-2 px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
             style={{ color: 'var(--shopli-navy)' }}
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
@@ -549,7 +558,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               target="_blank"
               rel="noopener"
               className="flex items-center gap-2 px-3 py-3 rounded-lg font-medium text-sm hover:bg-[#FFF4E4] min-h-[44px]"
-              onClick={() => setMenuOpen(false)}
+              onClick={close}
             >
               <Icon name="telegram" size={16} />
               {c.telegram}
@@ -569,7 +578,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
                 href={`/${currentRegion}/collections#${th.key}`}
                 className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm hover:bg-[#FFF4E4] min-h-[44px]"
                 style={{ color: 'var(--shopli-navy)' }}
-                onClick={() => setMenuOpen(false)}
+                onClick={close}
               >
                 <span>{th.name[lang] || th.name.en}</span>
                 <span className="text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
@@ -581,7 +590,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
               href={`/${currentRegion}/collections`}
               className="block px-3 py-2.5 rounded-lg text-sm font-semibold"
               style={{ color: 'var(--shopli-orange-text)' }}
-              onClick={() => setMenuOpen(false)}
+              onClick={close}
             >
               {c.viewAll}
             </Link>

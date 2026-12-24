@@ -82,6 +82,16 @@ export async function readCopy(productId: string, region: string, sql: any = db(
   return { product: { ...toPublicProduct(p, region), promoCode }, ...(r.saved_at ? { savedAt: iso(r.saved_at) } : {}) };
 }
 
+/** What a product is called in every region that has a saved copy or a feed row of it. */
+export async function storedListings(ids: string[], sql: any = db()): Promise<Array<{ region: string; title: string; category: string }>> {
+  if (!sql) return [];
+  return sql`
+    SELECT region, COALESCE(body->>'originalTitle', body->>'title') AS title, COALESCE(body->>'categoryPath', '') AS category
+    FROM product_copies WHERE product_id = ANY(${ids}::text[])
+    UNION ALL
+    SELECT region, title, product_type FROM feed_products WHERE product_id = ANY(${ids}::text[])`;
+}
+
 export async function getProductCopy(productId: string, region: string, sql: any = db()): Promise<SearchProduct | null> {
   return (await readCopy(productId, region, sql, 400))?.product ?? null;
 }

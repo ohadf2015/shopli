@@ -3,7 +3,7 @@ import { SITE_URL } from './seo';
 import { aliexpressIdFromInput } from './ae-link';
 import { GO_PATH, goByIdPath } from './out-link';
 import { getRegion, isValidRegion } from './regions';
-import { computeVerdict, verdictLabel, verdictReason, type PricePoint, type Verdict } from './verdict';
+import { computeVerdict, shownListPrice, verdictLabel, verdictReason, type PricePoint, type Verdict } from './verdict';
 import type { SearchProduct } from './aliexpress';
 
 const AE_HOST_RE = /(^|\.)aliexpress\.(com|us|ru)$/i;
@@ -177,7 +177,7 @@ export function agentProduct(p: SearchProduct, region: string, verdict?: Verdict
     price: p.price,
     currency: p.currency,
     priceCountry: getRegion(region).defaultShipTo,
-    sellerListPrice: p.originalPrice && p.originalPrice > p.price ? p.originalPrice : null,
+    sellerListPrice: shownListPrice(p),
     rating: p.rating > 0 ? p.rating : null,
     totalOrders: p.volume,
     shop: p.shopName,

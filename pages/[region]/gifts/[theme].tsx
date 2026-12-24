@@ -91,7 +91,7 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
           {all.length === 0 && (
-            <p className="text-sm pt-8">{t.empty} <a href={`/${region}/gifts/${slug}`} className="underline font-semibold">{t.retry}</a></p>
+            <p className="text-sm pt-8">{t.empty} <a href={`/${region}/gifts/${slug}`} data-reload className="underline font-semibold">{t.retry}</a></p>
           )}
           {sections.filter((s: any) => s.products.length > 0).map((s: any) => (
             <section key={s.key} id={s.key} className="gift-section gift-reveal" aria-labelledby={`${s.key}-h`}>

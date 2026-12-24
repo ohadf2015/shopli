@@ -16,17 +16,18 @@ export function productMarkdown(
 ): string {
   const money = (n: number | null | undefined) => (n == null ? 'n/a' : `${n.toFixed(2)} ${p.currency}`);
   const v = p.verdict;
+  const old = !!pricedAt && !!oldPriceDay(pricedAt, now.getTime());
   const lines = [
     `# ${p.title}`,
     '',
     pricedAt
-      ? `- Price last checked on ${pricedAt.slice(0, 10)}${oldPriceDay(pricedAt, now.getTime()) ? ', so it may have changed since' : ''}`
+      ? `- Price last checked on ${pricedAt.slice(0, 10)}${old ? ', so it may have changed since' : ''}`
       : `- Checked: ${now.toISOString().slice(0, 10)}`,
     `- ${pricedAt ? 'Price' : 'Price today'}: ${money(p.price)}${p.sellerListPrice ? ` (seller's crossed-out price: ${money(p.sellerListPrice)})` : ''}`,
   ];
   if (p.promoCode) lines.push(`- Promo code: \`${p.promoCode.code}\` (${p.promoCode.terms}, until ${p.promoCode.endsOn}). ${p.promoCode.note}`);
   if (v) {
-    lines.push(`- Shopli verdict: **${v.label}**. ${v.reason}`);
+    if (!old || v.kind === 'mixed' || v.kind === 'new') lines.push(`- Shopli verdict: **${v.label}**. ${v.reason}`);
     if (v.usualPrice != null) lines.push(`- Usual price: ${money(v.usualPrice)}; lowest seen ${money(v.lowestSeen)}, highest ${money(v.highestSeen)} over ${v.daysTracked} days`);
     if (v.ordersPerDay != null) lines.push(`- Orders per day lately: ${v.ordersPerDay}`);
   }

@@ -28,6 +28,7 @@ export default function VerdictCard({
   lang,
   drop,
   priceNow,
+  priceDay,
 }: {
   verdict: Verdict;
   /** Precomputed sparkline for a 320×72 box; empty when there is too little history. */
@@ -42,6 +43,8 @@ export default function VerdictCard({
   /** Set only when our own daily readings back a drop. */
   drop?: DropProof | null;
   priceNow?: number;
+  /** The day the price was read, when that was too long ago to judge it by. */
+  priceDay?: string | null;
 }) {
   const c = PDP_COPY[lang].check;
   const fmt = (n: number) => signedPrice(n, currency, currencySymbol, lang);
@@ -50,8 +53,9 @@ export default function VerdictCard({
     new Date(`${d}T00:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : numberLocale(lang), { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const stars = rating > 0 ? oneDecimal(rating / 20, lang, 1) : null;
 
+  const oldPrice = priceDay && verdict.median != null && verdict.kind !== 'mixed' ? priceDay : null;
   const cells: Array<{ label: string; value: string }> = [];
-  if (verdict.vsMedianPct != null) {
+  if (verdict.vsMedianPct != null && !priceDay) {
     cells.push({
       label: c.vsUsual,
       value:
@@ -79,13 +83,13 @@ export default function VerdictCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="price-mono m-0 text-xs tracking-[0.12em] uppercase flex-[1_1_5.6rem]" style={{ color: '#5C554C' }}>
           {c.heading}
-          {verdict.spanDays ? ` · ${c.days(verdict.spanDays)}` : ''}
+          {verdict.spanDays && verdict.kind !== 'new' ? ` · ${c.days(verdict.spanDays)}` : ''}
         </p>
-        <span className={`price-stamp price-stamp--${STAMP[verdict.kind]} shrink-0 text-center`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem', maxWidth: '13rem', whiteSpace: 'normal' }}>
-          {verdictLabel(verdict.kind, lang)}
+        <span className={`price-stamp price-stamp--${oldPrice ? 'plain' : STAMP[verdict.kind]} shrink-0 text-center`} style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem', maxWidth: '13rem', whiteSpace: 'normal' }}>
+          {oldPrice ? c.old : verdictLabel(verdict.kind, lang)}
         </span>
       </div>
-      <p className="text-sm sm:text-base leading-snug m-0">{verdictReason(verdict, lang, fmt)}</p>
+      <p className="text-sm sm:text-base leading-snug m-0">{oldPrice ? c.oldWhy(day(oldPrice), fmt(verdict.median!)) : verdictReason(verdict, lang, fmt)}</p>
 
       {drop && priceNow != null && (
         <div
@@ -155,11 +159,11 @@ export default function VerdictCard({
             ))}
           </svg>
           <figcaption className="text-xs flex justify-between" style={{ color: '#5C554C' }}>
-            <span>{c.daysAgo(verdict.spanDays)}</span>
+            <span>{priceDay ? c.days(verdict.spanDays) : c.daysAgo(verdict.spanDays)}</span>
             <span>
               {spark.gaps.length > 0 ? c.dashed : c.daily}
             </span>
-            <span>{c.today}</span>
+            <span>{priceDay ? day(priceDay) : c.today}</span>
           </figcaption>
         </figure>
       )}

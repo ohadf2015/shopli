@@ -14,6 +14,9 @@ export interface PdpCopy {
     label: string;
     heading: string;
     days: (n: number) => string;
+    /** The stamp and the sentence when the price on the page is too old to judge. */
+    old: string;
+    oldWhy: (day: string, usual: string) => string;
     vsUsual: string;
     same: string;
     buyers: string;
@@ -33,7 +36,7 @@ export interface PdpCopy {
 export const PDP_COPY: Record<PageLang, PdpCopy> = {
   en: {
     home: 'Home',
-    ratings: (n) => `${n} buyer ratings`,
+    ratings: (n, count) => plural('en', count, `${n} buyer rating`, `${n} buyer ratings`),
     freeShipping: 'Free shipping',
     specs: 'Specifications',
     faq: 'Frequently asked questions',
@@ -42,7 +45,9 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
     check: {
       label: 'Is it a good buy',
       heading: 'Shopli price check',
-      days: (n) => `${n} days`,
+      days: (n) => plural('en', n, `${n} day`, `${n} days`),
+      old: 'Price not current',
+      oldWhy: (day, usual) => `We last read this price on ${day}, so we can’t say if it’s a good one today. It usually costs around ${usual}.`,
       vsUsual: 'vs its usual',
       same: 'Same',
       buyers: 'Buyers',
@@ -52,7 +57,7 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
       dropLine: (was, seen, day, now) => `Was ${was} (${seen} daily readings, last on ${day}). Now ${now}.`,
       dropNote: 'Prices we recorded ourselves, not the seller’s list price.',
       chart: (days, low, high) => `Price over the last ${days} days, between ${low} and ${high}`,
-      daysAgo: (n) => `${n} days ago`,
+      daysAgo: (n) => plural('en', n, `${n} day ago`, `${n} days ago`),
       dashed: 'Dashed: days we have no reading',
       daily: 'Price we record daily',
       today: 'Today',
@@ -60,7 +65,7 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
   },
   he: {
     home: 'דף הבית',
-    ratings: (n) => `${n} דירוגים מקונים`,
+    ratings: (n, count) => plural('he', count, 'דירוג אחד מקונה', `${n} דירוגים מקונים`),
     freeShipping: 'משלוח חינם',
     specs: 'מפרט',
     faq: 'שאלות נפוצות',
@@ -69,7 +74,9 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
     check: {
       label: 'האם כדאי לקנות',
       heading: 'בדיקת מחיר של שופלי',
-      days: (n) => `${n} ימים`,
+      days: (n) => plural('he', n, 'יום אחד', `${n} ימים`),
+      old: 'המחיר לא עדכני',
+      oldWhy: (day, usual) => `קראנו את המחיר הזה לאחרונה ב־${day}, ולכן אי אפשר לומר אם הוא טוב היום. בדרך כלל הוא סביב ${usual}.`,
       vsUsual: 'מול הרגיל',
       same: 'כרגיל',
       buyers: 'קונים',
@@ -79,7 +86,7 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
       dropLine: (was, seen, day, now) => `היה ${was} (${seen} ימים, עד ${day}). עכשיו ${now}.`,
       dropNote: 'מחירים שתיעדנו בעצמנו, לא מחיר מחירון של המוכר.',
       chart: (days, low, high) => `מחיר ב-${days} הימים האחרונים, בין ${low} ל-${high}`,
-      daysAgo: (n) => `לפני ${n} ימים`,
+      daysAgo: (n) => plural('he', n, 'לפני יום אחד', `לפני ${n} ימים`),
       dashed: 'מקווקו: ימים בלי נתונים',
       daily: 'מחיר שתיעדנו כל יום',
       today: 'היום',
@@ -97,6 +104,8 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
       label: 'Est-ce le bon moment pour acheter',
       heading: 'Le prix suivi par Shopli',
       days: (n) => plural('fr', n, `${n} jour`, `${n} jours`),
+      old: 'Prix à revérifier',
+      oldWhy: (day, usual) => `Nous avons relevé ce prix pour la dernière fois le ${day} : impossible de dire s’il est intéressant aujourd’hui. D’habitude, il tourne autour de ${usual}.`,
       vsUsual: 'Par rapport à d’habitude',
       same: 'Identique',
       buyers: 'Acheteurs',
@@ -124,6 +133,8 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
       label: 'Lohnt sich der Kauf',
       heading: 'Shopli-Preischeck',
       days: (n) => plural('de', n, `${n} Tag`, `${n} Tage`),
+      old: 'Preis nicht aktuell',
+      oldWhy: (day, usual) => `Wir haben diesen Preis zuletzt am ${day} erfasst und können nicht sagen, ob er heute gut ist. Üblich sind rund ${usual}.`,
       vsUsual: 'Verglichen mit sonst',
       same: 'Gleich',
       buyers: 'Käufer',
@@ -151,6 +162,8 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
       label: '¿Es buen momento para comprar?',
       heading: 'El precio, según Shopli',
       days: (n) => plural('es', n, `${n} día`, `${n} días`),
+      old: 'Precio sin actualizar',
+      oldWhy: (day, usual) => `Vimos este precio por última vez el ${day}, así que no podemos decir si hoy es bueno. Lo habitual son unos ${usual}.`,
       vsUsual: 'Frente a lo habitual',
       same: 'Igual',
       buyers: 'Compradores',
@@ -178,6 +191,8 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
       label: 'Conviene comprarlo adesso?',
       heading: 'Il prezzo secondo Shopli',
       days: (n) => plural('it', n, `${n} giorno`, `${n} giorni`),
+      old: 'Prezzo non aggiornato',
+      oldWhy: (day, usual) => `Abbiamo visto questo prezzo l’ultima volta il ${day}, quindi non possiamo dire se oggi conviene. Di solito costa circa ${usual}.`,
       vsUsual: 'Rispetto al solito',
       same: 'Uguale',
       buyers: 'Acquirenti',
@@ -205,6 +220,8 @@ export const PDP_COPY: Record<PageLang, PdpCopy> = {
       label: 'Стоит ли покупать сейчас',
       heading: 'Проверка цены от Shopli',
       days: (n) => `${n} дн.`,
+      old: 'Цена устарела',
+      oldWhy: (day, usual) => `Последний раз мы видели эту цену ${day}, поэтому не можем сказать, выгодна ли она сегодня. Обычно около ${usual}.`,
       vsUsual: 'По сравнению с обычной',
       same: 'Как обычно',
       buyers: 'Покупатели',

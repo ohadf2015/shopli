@@ -2,6 +2,7 @@ import type { SearchProduct } from './aliexpress';
 import { COLLECTIONS, type CollectionDef } from './collections';
 import { PDP_BODY_COPY } from './pdp-body-copy';
 import { numberLocale, priceText, type PageLang } from './page-format';
+import { shownListPrice } from './verdict';
 
 /**
  * PDP content builders — generate unique, structured content per product so
@@ -82,10 +83,11 @@ export function pdpAboutText(p: SearchProduct, lang: PageLang): string {
 export function buildPdpSpecs(p: SearchProduct, lang: PageLang): SpecRow[] {
   const c = PDP_BODY_COPY[lang];
   const rows: SpecRow[] = [{ label: c.price, value: priceText(p.price, p.currency, lang) }];
-  if (p.originalPrice && p.originalPrice > p.price) {
-    rows.push({ label: c.listPrice, value: priceText(p.originalPrice, p.currency, lang) });
+  const listPrice = shownListPrice(p);
+  if (listPrice != null) {
+    rows.push({ label: c.listPrice, value: priceText(listPrice, p.currency, lang) });
   }
-  if (p.discount) rows.push({ label: c.sellerDiscount, value: p.discount });
+  if (p.discount && (listPrice != null || p.originalPrice == null)) rows.push({ label: c.sellerDiscount, value: p.discount });
   if (p.categoryPath) rows.push({ label: c.category, value: p.categoryPath });
   if (p.shopName) rows.push({ label: c.seller, value: p.shopName });
   rows.push({ label: c.shipping, value: p.freeShipping ? c.free : c.atCheckout });
@@ -129,7 +131,7 @@ export function buildPdpFaq(p: SearchProduct, lang: PageLang): FaqItem[] {
 }
 
 /** Rank collections by keyword overlap with product title/category. */
-export function relatedCollections(p: SearchProduct, limit = 4): CollectionDef[] {
+export function relatedCollections(p: Pick<SearchProduct, 'title' | 'category' | 'categoryPath'>, limit = 4): CollectionDef[] {
   const words = new Set(`${p.title} ${p.category} ${p.categoryPath}`.toLowerCase().split(/[^\p{L}\p{N}]+/u));
   return COLLECTIONS.map((c) => {
     let score = 0;
