@@ -259,3 +259,27 @@ test('the line under the buy button counts one order as one', () => {
     assert.match(line(region, 2), new RegExp(`(?<!\\d)2\\+ ${many}(?!\\p{L})`, 'u'), region);
   }
 });
+
+test('an old price is not judged: the card says when it was read, in every language', () => {
+  const verdict = { kind: 'fair', isLowest: false, readings: 12, spanDays: 51, median: 2.64, low: 2.5, high: 2.9, vsMedianPct: 2, perDay: null } as unknown as Verdict;
+  const card = (lang: PageLang, over: object = {}) =>
+    plain(renderToStaticMarkup(createElement(VerdictCard, { verdict, spark: { solid: ['0,0 1,1'], gaps: [] }, rating: 0, ratingCount: null, currency: 'USD', currencySymbol: '$', rtl: lang === 'he', lang, priceNow: 2.7, ...over })));
+  for (const lang of LANGS as PageLang[]) {
+    const { old, daysAgo, days, vsUsual, today } = PDP_COPY[lang].check;
+    const stale = card(lang, { priceDay: '2026-12-11' });
+    assert.ok(stale.includes(old) && stale.includes('11'), lang);
+    for (const gone of [verdictLabel('fair', lang), vsUsual, daysAgo(51), `>${today}<`]) assert.ok(!stale.includes(gone), `${lang}: ${gone}`);
+    assert.ok(card(lang).includes(verdictLabel('fair', lang)), lang);
+    const fresh = card(lang, { verdict: { ...verdict, kind: 'new', median: null, vsMedianPct: null }, spark: { solid: [], gaps: [] } });
+    assert.ok(!fresh.includes(days(51)), `${lang}: a product new to us does not count days`);
+  }
+  assert.equal(PDP_COPY.en.check.days(1), '1 day');
+  assert.equal(PDP_COPY.he.check.days(1), 'יום אחד');
+});
+
+test('a list price a cent above the price is not shown as a saving', () => {
+  const rows = (originalPrice: number) => buildPdpSpecs({ title: 'X', price: 1.69, originalPrice, currency: 'USD', discount: '1%', volume: 0 } as unknown as SearchProduct, 'en').map((r) => r.label);
+  const { listPrice, sellerDiscount } = PDP_BODY_COPY.en;
+  assert.ok(!rows(1.7).includes(listPrice) && !rows(1.7).includes(sellerDiscount));
+  assert.ok(rows(3).includes(listPrice) && rows(3).includes(sellerDiscount));
+});

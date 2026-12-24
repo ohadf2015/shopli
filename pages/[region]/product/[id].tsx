@@ -23,7 +23,7 @@ import { storesIn } from '../../../lib/stores';
 import { buyCopy } from '../../../lib/buy-copy';
 import { PDP_COPY } from '../../../lib/pdp-copy';
 import { numberLocale, oneDecimal, plural, type PageLang } from '../../../lib/page-format';
-import { computeVerdict, priceDropProof, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
+import { computeVerdict, priceDropProof, shownListPrice, sparklineSegments, type DropProof, type Verdict } from '../../../lib/verdict';
 import { getPriceHistory, recordVisitPrice } from '../../../lib/trend-velocity';
 import { PRICE_FOR } from '../../../lib/visitor-region';
 import { recordedReadings } from '../../../lib/swept-prices';
@@ -184,11 +184,11 @@ export default function ProductPage({
     product.rating > 0 ? `${Math.round(product.rating)}${copy.positive}` : '',
     product.volume > 0 ? `${product.volume.toLocaleString(locale)}${plural(lang, product.volume, copy.oneOrder ?? copy.orders, copy.orders)}` : '',
     copy.protection,
-    verdict.kind !== 'new' && verdict.spanDays > 0 ? copy.tracked(verdict.spanDays) : '',
+    !priceDay && verdict.kind !== 'new' && verdict.spanDays > 0 ? copy.tracked(verdict.spanDays) : '',
   ].filter(Boolean);
   // A struck-through price is claimed only when our own readings back it; the
   // seller's list price is shown, but labelled as the seller's.
-  const listPrice = product.originalPrice != null && product.originalPrice > product.price ? product.originalPrice : null;
+  const listPrice = shownListPrice(product);
   const dateFmt = (d: string) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -414,6 +414,7 @@ export default function ProductPage({
               lang={lang}
               drop={drop}
               priceNow={product.price}
+              priceDay={priceDay}
             />
 
             <CheaperListing

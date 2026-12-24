@@ -147,7 +147,7 @@ export default function WinterPage({ region, config, sections }: any) {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm self-center">{t.empty} <a href={`/${region}/winter`} className="underline font-semibold">{t.retry}</a></p>
+                    <p className="text-sm self-center">{t.empty} <a href={`/${region}/winter`} data-reload className="underline font-semibold">{t.retry}</a></p>
                   )}
                 </section>
                 {i === 2 && <PowerMeter t={t} />}

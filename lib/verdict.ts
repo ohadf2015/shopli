@@ -126,6 +126,10 @@ export const DROP_MIN_PCT = 8;
 /** Prices this close count as the same price: exchange-rate jitter, not a change. */
 export const SAME_PRICE_BAND = 0.02;
 
+/** The seller's list price when it is really above the price: a cent or two more is not a saving. */
+export const shownListPrice = (p: { price: number; originalPrice?: number | null }): number | null =>
+  p.originalPrice != null && p.originalPrice > p.price * (1 + SAME_PRICE_BAND) ? p.originalPrice : null;
+
 /**
  * Proof of a real price drop: today's price is at least DROP_MIN_PCT under a
  * price we recorded on two or more separate days (a single odd reading proves
