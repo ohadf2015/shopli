@@ -69,8 +69,13 @@ export function personFollowedLink(headers: FetchHeaders): boolean {
  * a person and a link we shared with a `src` (Telegram, the agent API) count as
  * they are; anything else has to look like a person's click (personFollowedLink).
  */
-export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: string | null; src: string | null }): boolean {
-  return !!opts.agent || !!opts.src || personFollowedLink(headers);
+export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: string | null; src: string | null; pageOnlyLink?: boolean }): boolean {
+  if (opts.agent || opts.src) return true;
+  // A `u=` link with no product id is only ever printed inside our own pages, and a
+  // click on our page is recorded by the page script. Opened from outside with no
+  // page behind it, it is a copy someone scraped, so the click flag alone is not enough.
+  if (opts.pageOnlyLink && !headers.referer) return false;
+  return personFollowedLink(headers);
 }
 
 /** A buy link followed from outside our pages: no page script runs, so the redirect itself records the affiliate_click. */
