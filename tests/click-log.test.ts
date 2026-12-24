@@ -34,6 +34,17 @@ test('assistants and links we shared with a src are counted as before', () => {
   assert.equal(countsAsOffsiteClick({}, { agent: null, src: null }), false);
 });
 
+test('a pid-less page link opened from outside with no page behind it is not counted, even with a click flag', () => {
+  const click = { 'sec-fetch-mode': 'navigate', 'sec-fetch-user': '?1' };
+  assert.equal(countsAsOffsiteClick(click, { agent: null, src: null, pageOnlyLink: true }), false);
+  // The same link with a page behind it, or one we shared, or an assistant, still counts.
+  assert.equal(countsAsOffsiteClick({ ...click, referer: 'https://www.reddit.com/' }, { agent: null, src: null, pageOnlyLink: true }), true);
+  assert.equal(countsAsOffsiteClick(click, { agent: null, src: 'telegram', pageOnlyLink: true }), true);
+  assert.equal(countsAsOffsiteClick({}, { agent: 'claude', src: null, pageOnlyLink: true }), true);
+  // Links that carry a product id keep the person's-click rule.
+  assert.equal(countsAsOffsiteClick(click, { agent: null, src: null, pageOnlyLink: false }), true);
+});
+
 test('parseClick keeps a plausible click and drops bots and junk', () => {
   const body = JSON.stringify({ product_id: '1005010155060255', path: '/il/product/1005010155060255', placement: 'pdp_sticky' });
   assert.deepEqual(parseClick(body, UA, 'IL'), { productId: '1005010155060255', path: '/il/product/1005010155060255', placement: 'pdp_sticky', country: 'IL' });
