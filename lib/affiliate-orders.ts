@@ -1,3 +1,4 @@
+import { readMark } from './click-id';
 import { callAffiliateApi } from './aliexpress';
 import { ensureClicksTable, type Click } from './click-log';
 import { sendServerEvents, type ServerEvent } from './offsite-click';
@@ -197,6 +198,17 @@ export async function fetchOrders(
   return { orders: mergeOrders(all), fetched, errors };
 }
 
+/** The click named by the mark the order came back with, which holds even when the buyer took another product. */
+export function markedClick(o: Pick<AffiliateOrder, 'createdAt' | 'raw'>, clicks: Click[]): Click | null {
+  const mark = readMark(o.raw?.custom_parameters);
+  if (!mark) return null;
+  const t = Date.parse(mark.at);
+  if (t > Date.parse(o.createdAt) + 60000) return null;
+  const gap = (c: Click) => Math.abs(Date.parse(c.at) - t);
+  const logged = clicks.filter((c) => c.productId === mark.productId && gap(c) <= 120000).sort((a, b) => gap(a) - gap(b))[0];
+  return logged ?? { productId: mark.productId, at: mark.at, path: mark.region ? `/${mark.region}/product/${mark.productId}` : '', placement: 'click_id' };
+}
+
 /** Last Shopli click on the same product in the days before the order. */
 export function attributeClick(o: Pick<AffiliateOrder, 'productId' | 'createdAt'>, clicks: Click[]): Click | null {
   const t = Date.parse(o.createdAt);
@@ -220,7 +232,7 @@ export function attributeOrders(orders: AffiliateOrder[], clicks: Click[]): Map<
   const byCheckout = new Map<string, Click>();
   const key = (o: AffiliateOrder) => `${o.createdAt}|${o.shipToCountry}|${o.orderId.slice(-4)}`;
   for (const o of orders) {
-    const c = attributeClick(o, clicks);
+    const c = markedClick(o, clicks) ?? attributeClick(o, clicks);
     if (!c) continue;
     out.set(o.subOrderId, c);
     const prev = byCheckout.get(key(o));
