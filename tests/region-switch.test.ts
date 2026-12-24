@@ -68,6 +68,36 @@ test('a page the other region does not have leads to the closest one', async () 
   ]) assert.equal(await matchInRegion(from, to, look()), dest, `${from} to ${to}`);
 });
 
+test('nobody waits past the limit, and the best answer known by then is a real page', async () => {
+  const never = () => new Promise<never>(() => {});
+  const late = () => new Promise<never>((_, no) => setTimeout(() => no(new Error('late')), 80));
+  const stray: unknown[] = [];
+  const onStray = (e: unknown) => stray.push(e);
+  process.on('unhandledRejection', onStray);
+  const product = '/il/product/1005001234567890';
+  for (const slow of [never, late]) {
+    const all = { sold: slow, listings: slow, english: slow, finds: slow, hasGuide: slow, hasTrend: slow };
+    const no = { ...all, sold: async () => false };
+    for (const [from, more, dest] of [
+      [product, all, '/us/product/1005001234567890'],
+      [product, { ...no, listings: async () => [EN] }, '/us/collection/phone-accessories'],
+      [product, { ...no, listings: async () => [], english: async () => EN }, '/us/collection/phone-accessories'],
+      [product, no, '/us'],
+      ['/il/blog/smart-home-beginners-guide', all, '/us/collection/smart-home'],
+      ['/il/blog/unknown-guide', all, '/us/blog'],
+      ['/il/trend/some-trend', all, '/us/trend'],
+    ] as Array<[string, MatchLookups, string]>) {
+      assert.equal(await matchInRegion(from, 'us', more, 40), dest, from);
+    }
+  }
+  const t = Date.now();
+  await matchInRegion(product, 'us', { sold: async () => false, listings: never, english: never, finds: never, hasGuide: never, hasTrend: never }, 500);
+  assert.ok(Date.now() - t < 950, 'one wait for the whole switch, not one per lookup');
+  await new Promise((r) => setTimeout(r, 150));
+  process.off('unhandledRejection', onStray);
+  assert.deepEqual(stray, []);
+});
+
 test('the region link only ever leads to one of our own regions', async () => {
   const call = async (query: Record<string, string>) => {
     const out: { status?: number; to?: string } = {};
@@ -75,6 +105,12 @@ test('the region link only ever leads to one of our own regions', async () => {
     await regionApi({ query, headers: {}, method: 'GET' } as any, res);
     return out;
   };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => new Promise<never>(() => {});
+  const t = Date.now();
+  assert.deepEqual(await call({ to: 'uk', from: '/us/product/1005001234567890' }), { status: 307, to: '/uk/product/1005001234567890' });
+  assert.ok(Date.now() - t < 3500, 'AliExpress never answers');
+  globalThis.fetch = realFetch;
   assert.deepEqual(await call({ to: 'evil.example', from: '/us' }), { status: 400 });
   assert.deepEqual(await call({ to: 'uk', from: 'https://evil.example/us/product/1' }), { status: 307, to: '/uk' });
 });

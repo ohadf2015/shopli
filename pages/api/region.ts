@@ -4,8 +4,6 @@ import { PRODUCT_LIMIT, overLimit, rateLimiter } from '../../lib/rate-limit';
 import { matchInRegion } from '../../lib/region-match';
 import { isValidRegion } from '../../lib/regions';
 
-export const config = { maxDuration: 20 };
-
 const allow = rateLimiter(PRODUCT_LIMIT.burst, PRODUCT_LIMIT.perSecond);
 
 /** The region menu's link for a page the chosen region may not have: goes to that page or the closest one. */

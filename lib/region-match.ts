@@ -45,8 +45,7 @@ const LOOKUPS: MatchLookups = {
   sold: async (id, region) => {
     const [copy, row] = await Promise.all([getProductCopy(id, region), getFeedProduct(id, region)]);
     if (copy || (row && row.price > 0)) return true;
-    const found = await capped(getProductsByIds([id], region, { throwOnFailure: true }).catch(() => null), null, 3000);
-    return found && found.length > 0;
+    return (await getProductsByIds([id], region, { throwOnFailure: true })).length > 0;
   },
   listings: async (id) => {
     const ids = [id, otherListingId(id)].filter((n): n is string => !!n);
@@ -55,11 +54,11 @@ const LOOKUPS: MatchLookups = {
   },
   english: async (id, not) => {
     const region = ALL_REGIONS.find((r) => r.lang === 'en' && r.code !== not)!.code;
-    const [p] = await capped(getProductsByIds([id], region), [], 2500);
+    const [p] = await getProductsByIds([id], region);
     return p ? { lang: 'en', title: p.originalTitle || p.title, category: p.categoryPath } : null;
   },
   finds: async (q, region) =>
-    (await recordedCards(region, q)).length > 0 || (await capped(liveResults(region, q).then((r) => r.products.length > 0), false, 4000)),
+    (await recordedCards(region, q)).length > 0 || (await liveResults(region, q)).products.length > 0,
   hasGuide: async (slug, region) => !!(await getBlogPostLive(slug, region)),
   hasTrend: async (slug, region) => (await getTrendPage(slug, region))?.status === 'live',
 };
@@ -72,8 +71,14 @@ function closestCollections(p: Listing): string[] {
     .filter((slug) => slug.split('-').some((w) => w !== 'home' && words.has(w)));
 }
 
+/** The longest anyone waits for the next page to start loading. */
+const SWITCH_LIMIT_MS = 2500;
+
 /** The page in region `to` that matches `path`: the same one when that region has it, else the closest. */
-export async function matchInRegion(path: string, to: string, look: MatchLookups = LOOKUPS): Promise<string> {
+export async function matchInRegion(path: string, to: string, look: MatchLookups = LOOKUPS, limitMs = SWITCH_LIMIT_MS): Promise<string> {
+  const end = Date.now() + limitMs;
+  /** The lookup's answer, or `unknown` once it fails or the time for the whole switch is up. */
+  const ask = <T>(work: Promise<T>, unknown: T) => capped(work, unknown, Math.max(0, end - Date.now()));
   const home = `/${to}`;
   const popcorn = /^(?:\/[a-z]{2})?\/popcorn-pens(\/ideas)?$/.exec(path);
   if (popcorn) return popcornPath(to, popcorn[1] ? '/ideas' : '');
@@ -90,28 +95,29 @@ export async function matchInRegion(path: string, to: string, look: MatchLookups
     case 'product': {
       if (!slug || !/^\d{10,20}$/.test(slug)) return home;
       // An unanswered check is not a no: the product page asks again itself.
-      if ((await look.sold(slug, to)) !== false) return same;
-      const listings = await look.listings(slug);
+      const stored = ask(look.listings(slug), []);
+      if ((await ask(look.sold(slug, to), null)) !== false) return same;
+      const listings = [...(await stored)];
       let english = listings.find((l) => l.lang === 'en');
       if (!english) {
-        english = (await look.english(slug, to)) ?? undefined;
+        english = (await ask(look.english(slug, to), null)) ?? undefined;
         if (english) listings.push(english);
       }
       // AliExpress answers a title in another language with nothing, or with unrelated products.
       const title = listings.find((l) => l.lang === langOf(to))?.title;
       const q = title && headlineTitle(title);
-      if (q && (await look.finds(q, to))) return `${home}/search?q=${encodeURIComponent(q)}`;
+      if (q && (await ask(look.finds(q, to), false))) return `${home}/search?q=${encodeURIComponent(q)}`;
       // Collections are matched on English words.
       return english ? collection(closestCollections(english), home) : home;
     }
     case 'blog':
-      return slug && (await look.hasGuide(slug, to)) ? same : collection(collectionsForBlog(slug ?? ''), `${home}/blog`);
+      return slug && (await ask(look.hasGuide(slug, to), false)) ? same : collection(collectionsForBlog(slug ?? ''), `${home}/blog`);
     case 'compare': {
       const c = slug ? getComparison(slug) : undefined;
       return c && comparisonServes(c, to) ? same : collection(collectionsForComparison(slug ?? ''), `${home}/compare`);
     }
     case 'trend':
-      return slug && isTrendRegion(to) && (await look.hasTrend(slug, to)) ? same : `${home}/trend`;
+      return slug && isTrendRegion(to) && (await ask(look.hasTrend(slug, to), false)) ? same : `${home}/trend`;
     case 'early':
       return isTrendRegion(to) ? same : `${home}/trend`;
     case 'winter':
