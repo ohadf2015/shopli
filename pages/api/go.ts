@@ -46,7 +46,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     // redirect, but they are not shoppers, so they are not counted as clicks.
     if (!countsAsOffsiteClick(req.headers, { agent, src, pageOnlyLink: !!target && !goProductId(req.query.pid) })) {
       console.info('[go] not counted', JSON.stringify({ link: target ? 'u' : 'id', mode: req.headers['sec-fetch-mode'] ?? null, user: req.headers['sec-fetch-user'] ?? null, country: req.headers['x-vercel-ip-country'] ?? null, ua: String(ua ?? '').slice(0, 160) }));
-      return redirectOut(res, id, target, req.query);
+      return redirectOut(res, id, target, req.query, asked);
     }
     const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : undefined;
     const productId = asked || goProductId(req.query.pid) || undefined;
@@ -59,11 +59,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (asked && isValidRegion(String(req.query.region))) markWanted(String(req.query.region), asked, 'click');
-  return redirectOut(res, id, target, req.query);
+  return redirectOut(res, id, target, req.query, asked);
 }
 
 /** Sends the visitor on to AliExpress through a tracked link. */
-async function redirectOut(res: NextApiResponse, id: string | null, target: string | null, query: NextApiRequest['query']) {
+async function redirectOut(res: NextApiResponse, id: string | null, target: string | null, query: NextApiRequest['query'], asked: string | null) {
   if (target && isTrackedExit(target)) return res.redirect(302, markLink(target, goProductId(query.pid), query.region));
   // Anything else is an item without a promotion link (an old shared link, an
   // agent buy link, a saved item): use the one we hold or ask for one now, so the visit is credited.
@@ -72,7 +72,7 @@ async function redirectOut(res: NextApiResponse, id: string | null, target: stri
   if (!itemId) return res.redirect(302, target as string);
   const links = await generatePromotionLinks([itemId]).catch(() => new Map<string, string>());
   const link = links.get(itemId);
-  if (link) return res.redirect(302, markLink(link, itemId, query.region));
+  if (link) return res.redirect(302, markLink(link, asked || itemId, query.region));
   // The shopper still gets the product, but this visit earns nothing: say so
   // loudly instead of dressing the item URL up as a tracked one.
   console.error('untracked exit', JSON.stringify({ itemId, configured: canIssuePromotionLinks() }));
