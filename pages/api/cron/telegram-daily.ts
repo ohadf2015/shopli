@@ -6,6 +6,7 @@ import { buildPickPost, fallbackChat, refreshChannelInfo, sendPickPost } from '.
 import { markSent, sentLately } from '../../../lib/telegram-log';
 import { generatePromotionLinks } from '../../../lib/aliexpress';
 import { getHebrewTitles } from '../../../lib/hebrew-titles';
+import { getCleanTitles } from '../../../lib/clean-titles';
 import { getRegion, ALL_REGIONS } from '../../../lib/regions';
 import { cronRoute } from '../../../lib/cron-lease';
 
@@ -68,7 +69,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       const ids = picks.map((p) => p.productId);
       const [links, titles] = await Promise.all([
         generatePromotionLinks(ids).catch(() => new Map<string, string>()),
-        getRegion(code).lang === 'he' ? getHebrewTitles(ids).catch(() => new Map<string, string>()) : new Map<string, string>(),
+        getRegion(code).lang === 'he' ? getHebrewTitles(ids).catch(() => new Map<string, string>()) : getCleanTitles(getRegion(code).lang, picks),
       ]);
       const reviews = await Promise.all(
         ids.map((id) => getProductReviews(id, code, { timeoutMs: 3000 }).catch(() => null))
