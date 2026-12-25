@@ -8,6 +8,7 @@ export const PINTEREST_VERIFY: string = '86d2b48cfbfa2ccfe25f0ced2034157d';
 export const BRAND_PROFILES = [
   { name: 'X', url: 'https://x.com/tryshopli' },
   { name: 'Pinterest', url: 'https://www.pinterest.com/tryshopli/' },
+  { name: 'Bluesky', url: 'https://bsky.app/profile/tryshopli.bsky.social' },
 ];
 export const SITE_TAGLINE = 'AI-curated AliExpress deals';
 export const defaultShareImage = (lang: RegionConfig['lang'] = 'en'): string => `${SITE_URL}/${shareImageFile(lang)}`;
