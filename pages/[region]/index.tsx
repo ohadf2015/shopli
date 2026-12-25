@@ -378,11 +378,28 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         <SeasonalGuides guides={guides} region={region} lang={config.lang} />
 
         {region === 'il' && (
-          <p className="m-0 text-sm sm:text-base">
-            <a href="/il/aliexpress-deals" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
-              מבצעים עלי אקספרס השבוע: ירידות מחיר מאומתות והעלות עד הבית בישראל
-            </a>
-          </p>
+          <div className="flex flex-col gap-2 text-sm sm:text-base">
+            <p className="m-0">
+              <a href="/il/aliexpress-deals" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
+                מבצעים עלי אקספרס השבוע: ירידות מחיר מאומתות והעלות עד הבית בישראל
+              </a>
+            </p>
+            {config.tgChannel && (
+              <p className="m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
+                כל בוקר אנחנו מעלים לטלגרם כמה מוצרים מאלי אקספרס עם המחיר בשקלים: ירידות מחיר, רבי מכר ומוצרים שהתחילו להימכר מהר.{' '}
+                <a
+                  href={`https://t.me/${config.tgChannel}`}
+                  target="_blank"
+                  rel="noopener"
+                  data-cta="home_telegram_invite"
+                  className="font-semibold underline"
+                  style={{ color: 'var(--shopli-ink)' }}
+                >
+                  הצטרפו לערוץ
+                </a>
+              </p>
+            )}
+          </div>
         )}
 
         <GiftEditsRow region={region} lang={config.lang} rtl={rtl} openThemes={openGiftThemes} />
