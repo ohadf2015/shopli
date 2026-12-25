@@ -27,6 +27,11 @@ ADMIN_TOKEN=
 # Telegram channel posts and email
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHANNEL_ID=
+# Daily posts on Bluesky. The handle (tryshopli.bsky.social) and an app password made
+# in Bluesky under Settings, Privacy and security, App passwords. While either is
+# unset the job skips and says so.
+BLUESKY_HANDLE=
+BLUESKY_APP_PASSWORD=
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
 # Optional. Postal address printed in marketing email footers. While it is unset,

@@ -121,3 +121,12 @@ export function headlineTitle(title: string, max = 60): string {
   out = out.charAt(0).toLocaleUpperCase() + out.slice(1);
   return out.length >= 8 ? out : original;
 }
+
+/** AliExpress titles are keyword soup; cut at a word so the post stays readable. */
+export function shortTitle(title: string, max = 70): string {
+  const t = String(title).trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return (space > max * 0.6 ? cut.slice(0, space) : cut).trim() + '…';
+}
