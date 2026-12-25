@@ -30,7 +30,7 @@ import { recordedReadings } from '../../../lib/swept-prices';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
 import { galleryPhotos } from '../../../lib/img';
-import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
+import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
 import { pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
@@ -385,6 +385,14 @@ export default function ProductPage({
                 </p>
               )}
               <PriceDropAlert key={product.id} productId={product.id} region={region} rtl={rtl} placement="pdp_main" price={product.price} currencySymbol={config.currencySymbol} />
+              {region === 'il' && config.tgChannel && (
+                <p className="mt-3 mb-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
+                  כל בוקר אנחנו מעלים לטלגרם כמה מוצרים מאלי אקספרס עם המחיר בשקלים.{' '}
+                  <a href={`https://t.me/${config.tgChannel}`} target="_blank" rel="noopener noreferrer" data-cta="pdp_telegram_invite" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
+                    הצטרפו לערוץ
+                  </a>
+                </p>
+              )}
             </div>
 
             {picks && (
@@ -654,10 +662,13 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
 }
 
 export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('pdp', async (context) => {
-  const region = ((context.params?.region as string) || 'eu') as RegionCode;
+  const region = context.params?.region as RegionCode;
+  const productId = String(context.params?.id || '');
+  if (!isValidRegion(region)) {
+    return /^\d+$/.test(productId) ? { redirect: { destination: `/eu/product/${productId}`, permanent: true } } : { notFound: true };
+  }
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
-  const productId = String(context.params?.id || '');
 
   if (!productId) {
     return { notFound: true };

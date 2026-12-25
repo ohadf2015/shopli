@@ -87,3 +87,16 @@ test('a tap on a channel invitation records telegram_click with its placement', 
   assert.equal(click?.props?.placement, 'home_telegram_invite');
   assert.equal(click?.props?.region, 'il');
 });
+
+test('the product page turns away an unknown region before it builds a link from it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('pages/[region]/product/[id].tsx', 'utf8');
+  const body = src.slice(src.indexOf('export const getServerSideProps'));
+  const guard = body.indexOf('!isValidRegion(region)');
+  assert.ok(guard > 0 && guard < body.indexOf('getRegion(region)'));
+});
+
+test('the Israeli product page invites to the channel with its own placement', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync('pages/[region]/product/[id].tsx', 'utf8'), /region === 'il' && config\.tgChannel[\s\S]{0,400}data-cta="pdp_telegram_invite"/);
+});
