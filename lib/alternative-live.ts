@@ -57,7 +57,7 @@ async function toEnglish(text: string, gatewayToken?: string): Promise<string | 
 async function asProductPages(products: SearchProduct[], region: string, capMs: number): Promise<SearchProduct[]> {
   const lookups = Promise.all(
     products.map((p) =>
-      getProductsByIds([p.id], region)
+      getProductsByIds([p.id], region, { asOnPage: true })
         .then((r) => r.find((f) => f.id === p.id) || null)
         .catch(() => null)
     )

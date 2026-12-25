@@ -32,7 +32,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     const products = country !== undefined || offer === '1'
       ? await checkOffers(productIds, region as string, country as string | undefined)
-      : await getProductsByIds(productIds, region as string, { throwOnFailure: true });
+      : await getProductsByIds(productIds, region as string, { throwOnFailure: true, asOnPage: true });
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     res.status(200).json({
       success: true,

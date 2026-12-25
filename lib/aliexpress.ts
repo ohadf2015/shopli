@@ -10,6 +10,8 @@ import { keepLinkable, keepLinkableWithin } from './linkable';
 import { backoffMs, countCall, currentSweep, isLimitError, refusedForNow, STOPPED, sweepMayCall } from './ali-limiter';
 import { rememberedLinks, rememberLinks } from './buy-links';
 import { toPublicProduct } from './public-product';
+import { currentCopies } from './product-copy';
+import { storedFirst } from './wanted-prices';
 import { dropPriceOutliers, keepFitting, pickDistinct, slotMatches, type SlotRule } from './slot-match';
 
 const REGION_MAP: Record<string, { language: string; currency: string; shipToCountry: string }> = {
@@ -521,7 +523,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
       if (!list.length) return list;
       const local = new Map<string, SearchProduct>();
       const kept = await keepLinkable(list, async (ids) => {
-        const found = await getProductsByIds(ids, region, { throwOnFailure: true });
+        const found = await getProductsByIds(ids, region, { throwOnFailure: true, asOnPage: true });
         for (const f of found) local.set(f.id, f);
         return found;
       });
@@ -535,7 +537,7 @@ export async function searchMoodSlots(region: string, slots: (SlotRule & { keywo
 }
 
 export function withProductPageOffers<T extends SearchProduct>(products: T[], region: string, capMs?: number): Promise<T[]> {
-  const lookup = (ids: string[]) => getProductsByIds(ids, region, { offerOnly: true, throwOnFailure: true });
+  const lookup = (ids: string[]) => getProductsByIds(ids, region, { offerOnly: true, throwOnFailure: true, asOnPage: true });
   return capMs ? keepLinkableWithin(products, lookup, capMs) : keepLinkable(products, lookup);
 }
 
@@ -626,10 +628,24 @@ export const QUERY_IDS_PER_CALL = 4;
  * Uses affiliate productdetail.get, falls back to product.query with product_ids.
  * productdetail.get takes the destination as `country`, the search calls as `ship_to_country`. A wrong name is
  * ignored without an error, and the answer is then a price no buyer in that country is shown.
+ * `asOnPage` answers from the saved copy a product page is built from, and asks AliExpress only for the rest.
+ * A job never gets a saved answer: it would record an old price as today's.
  */
-export async function getProductsByIds(ids: string[], region: string, opts: { atMost?: number; offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string; signal?: AbortSignal } = {}): Promise<SearchProduct[]> {
+export async function getProductsByIds(ids: string[], region: string, opts: { atMost?: number; offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string; signal?: AbortSignal; asOnPage?: boolean } = {}): Promise<SearchProduct[]> {
   const cleanIds = [...new Set(ids.map(id => String(id).trim()).filter(Boolean))].slice(0, opts.atMost ?? QUERY_IDS_PER_CALL);
   if (cleanIds.length === 0) return [];
+
+  if (opts.asOnPage && storedFirst() && !currentSweep()) {
+    const saved = await currentCopies(cleanIds, region);
+    if (saved.size) {
+      const rest = cleanIds.filter((id) => !saved.has(id));
+      const live = rest.length ? await getProductsByIds(rest, region, { ...opts, asOnPage: false }) : [];
+      const own = [...saved.values()];
+      const titled = region === 'il' && !opts.offerOnly ? await applyHebrewOverrides(own) : own;
+      const all = new Map([...titled, ...live].map((p) => [p.id, p]));
+      return cleanIds.flatMap((id) => all.get(id) ?? []);
+    }
+  }
 
   const regionCfg = REGION_MAP[region] || REGION_MAP.eu;
   const cfg = opts.country ? { ...regionCfg, shipToCountry: opts.country } : regionCfg;
@@ -717,8 +733,8 @@ export async function getProductsByIds(ids: string[], region: string, opts: { at
     }
   } catch { /* ignore */ }
 
-  // A job marks what is missing as asked about, so it must know when the second lookup was refused.
-  if ((!detailEmpty || (currentSweep() && queryRefused)) && opts.throwOnFailure) throw new Error('product lookup failed');
+  // A refused second lookup is no answer: a job would mark the product as asked about, a page would drop its card.
+  if ((!detailEmpty || queryRefused) && opts.throwOnFailure) throw new Error('product lookup failed');
   return [];
 }
 

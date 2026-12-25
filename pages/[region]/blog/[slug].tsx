@@ -30,12 +30,12 @@ interface PickProduct extends ProductCardProduct {
 }
 
 const PICKS: Record<RegionConfig['lang'], { title: string; note: string; related: string }> = {
-  en: { title: 'The picks from this guide', note: 'Live AliExpress prices, quality-filtered.', related: 'Related buying guides' },
-  he: { title: 'הפריטים מהמדריך', note: 'מחירים חיים מאליאקספרס, אחרי סינון איכות.', related: 'מדריכים קשורים' },
-  fr: { title: 'Les produits de ce guide', note: 'Prix AliExpress en direct, produits triés selon leur qualité.', related: 'Guides d’achat à lire aussi' },
+  en: { title: 'The picks from this guide', note: 'AliExpress prices, checked daily and quality-filtered.', related: 'Related buying guides' },
+  he: { title: 'הפריטים מהמדריך', note: 'מחירי אליאקספרס שנבדקים מדי יום, אחרי סינון איכות.', related: 'מדריכים קשורים' },
+  fr: { title: 'Les produits de ce guide', note: 'Prix AliExpress vérifiés chaque jour, produits triés selon leur qualité.', related: 'Guides d’achat à lire aussi' },
   de: { title: 'Die Produkte aus diesem Ratgeber', note: 'Aktuelle AliExpress-Preise, nach Qualität gefiltert.', related: 'Weitere Kaufratgeber' },
-  es: { title: 'Los productos de esta guía', note: 'Precios de AliExpress en directo, con filtro de calidad.', related: 'Otras guías de compra' },
-  it: { title: 'I prodotti di questa guida', note: 'Prezzi AliExpress in tempo reale, filtrati per qualità.', related: 'Altre guide all’acquisto' },
+  es: { title: 'Los productos de esta guía', note: 'Precios de AliExpress revisados a diario, con filtro de calidad.', related: 'Otras guías de compra' },
+  it: { title: 'I prodotti di questa guida', note: 'Prezzi AliExpress controllati ogni giorno, filtrati per qualità.', related: 'Altre guide all’acquisto' },
   ru: { title: 'Товары из этого гида', note: 'Актуальные цены AliExpress, товары отобраны по качеству.', related: 'Другие гиды по покупкам' },
 };
 

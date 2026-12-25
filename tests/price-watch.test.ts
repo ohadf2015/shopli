@@ -15,6 +15,7 @@ import {
   seedBaselines,
   safeRegion,
   shouldAlert,
+  todaysTurn,
   WatchRow,
   WatchStore,
   Subscriber,
@@ -402,4 +403,13 @@ test('a subscriber whose items all go unpriced is still counted and listed', asy
   assert.equal(r.subscribers, 1);
   assert.equal(r.productsChecked, 0);
   assert.deepEqual(r.unpriced, ['es:1000009']);
+});
+
+test('a list longer than one run moves on each day, so every subscriber is checked', () => {
+  const all = Array.from({ length: 450 }, (_, i) => i);
+  const day = Date.UTC(2026, 11, 25, 7);
+  const seen = new Set([0, 1, 2].flatMap((n) => todaysTurn(all, 200, day + n * 86_400_000)));
+  assert.equal(seen.size, 450);
+  assert.equal(todaysTurn(all, 200, day).length, 200);
+  assert.deepEqual(todaysTurn([1, 2], 200, day), [1, 2]);
 });

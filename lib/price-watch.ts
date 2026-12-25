@@ -465,6 +465,13 @@ export async function ensureWatchTable(sql: Sql): Promise<void> {
   watchTableReady = true;
 }
 
+/** The subscribers one daily run takes. A list longer than `limit` moves on by that many each day, so everyone's turn comes. */
+export function todaysTurn<T>(all: T[], limit: number, now = Date.now()): T[] {
+  if (all.length <= limit) return all;
+  const start = (Math.floor(now / 86_400_000) * limit) % all.length;
+  return [...all.slice(start), ...all.slice(0, start)].slice(0, limit);
+}
+
 export function createNeonWatchStore(sql: Sql): WatchStore {
   return {
     async loadSubscribers(limit: number): Promise<Subscriber[]> {
@@ -473,7 +480,6 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
         FROM shopli_newsletter
         WHERE wishlist_ids IS NOT NULL AND unsubscribed_at IS NULL AND confirmed_at IS NOT NULL
         ORDER BY id
-        LIMIT ${limit}
       `;
       const out: Subscriber[] = [];
       for (const r of rows as any[]) {
@@ -489,7 +495,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
           });
         }
       }
-      return out;
+      return todaysTurn(out, limit);
     },
     async loadWatch(email: string, region: string): Promise<Map<string, WatchRow>> {
       const rows = await sql`
