@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authorized } from '../../../lib/admin-auth';
-import { CLEAN_LANGS, readCleanTitles, saveCleanTitles, titleProblem, titlePrompt, type CleanLang } from '../../../lib/clean-titles';
+import { CLEAN_LANGS, namedAlready, saveCleanTitles, titleProblem, titlePrompt, type CleanLang } from '../../../lib/clean-titles';
 import { cronRoute } from '../../../lib/cron-lease';
 import { parseGeneratedTitles } from '../../../lib/hebrew-titles';
 import { channelPicks, readPickCandidates, type Pick } from '../../../lib/picks';
@@ -34,7 +34,7 @@ async function nameBatch(lang: CleanLang, routes: ModelRoute[], items: Pick[]) {
     for (const row of rows) {
       const item = items.find((p) => p.productId === String(row.id));
       if (!item || titles.some((t) => t.id === item.productId)) continue;
-      const why = titleProblem(lang, row.title, (row as { type?: unknown }).type, item.title);
+      const why = titleProblem(lang, row, item.title);
       if (why) rejected.push({ id: item.productId, title: row.title, why });
       else titles.push({ id: item.productId, title: row.title as string, sourceTitle: item.title });
     }
@@ -58,7 +58,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   for (const lang of CLEAN_LANGS) {
     try {
       const picks = await todaysPicks(lang);
-      const have = await readCleanTitles(lang, picks);
+      const have = await namedAlready(lang, picks);
       const queue = picks.filter((p) => !have.has(p.productId));
       const names: Array<{ id: string; title: string; sourceTitle: string }> = [];
       const rejected: Array<{ id: string; title: unknown; why: string }> = [];
