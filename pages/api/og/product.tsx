@@ -1,6 +1,5 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
-import { shownListPrice } from '../../../lib/verdict';
 import { sniffImageType } from '../../../lib/image-sniff';
 import { ogFooter } from '../../../lib/og-footer';
 import { OgBrand, OgMark, OgPrice, OgText } from '../../../components/OgBrand';
@@ -76,7 +75,8 @@ async function fetchImageAsDataUri(url: string | null): Promise<string | null> {
 
 /**
  * Per-product Open Graph image (1200×630).
- * Usage: /api/og/product?title=...&price=...&currencySymbol=...&originalPrice=...&discount=...&lang=...
+ * Usage: /api/og/product?title=...&price=...&currencySymbol=...&was=...&drop=...&lang=...
+ * `was` and `drop` carry a verified price drop. Older addresses use `originalPrice` and `discount`, which are ignored: nothing says who set that price.
  * `page=alternative` when the link opens the alternative finder instead of the product page.
  * Shows the product image (right) + title + price (left) + Shopli branding.
  */
@@ -85,14 +85,14 @@ export default async function handler(req: NextRequest) {
   const title = searchParams.get('title') || 'Product';
   const price = searchParams.get('price');
   const currencySymbol = searchParams.get('currencySymbol') || '₪';
-  const originalPrice = searchParams.get('originalPrice');
-  const discount = searchParams.get('discount');
+  const was = Number(searchParams.get('was'));
+  const dropPct = Number(searchParams.get('drop'));
   const lang = searchParams.get('lang') || 'en';
   const rtl = lang === 'he';
   const imageParam = searchParams.get('image');
 
   const truncatedTitle = title.length > 70 ? title.slice(0, 67) + '…' : title;
-  const hasDiscount = shownListPrice({ price: Number(price || 0), originalPrice: originalPrice == null ? null : Number(originalPrice) }) != null;
+  const hasDrop = was > Number(price) && Number.isInteger(dropPct) && dropPct > 0 && dropPct < 100;
 
   // Satori fetches <img> URLs during render; if that fetch fails/returns
   // non-image, the whole ImageResponse stream errors and Vercel emits a
@@ -184,7 +184,7 @@ export default async function handler(req: NextRequest) {
                   <OgPrice symbol={currencySymbol} amount={Number(price).toFixed(2)} size={42} color={PALETTE.teal} />
                 </div>
               )}
-              {hasDiscount && (
+              {hasDrop && (
                 <div
                   style={{
                     fontSize: 26,
@@ -194,10 +194,10 @@ export default async function handler(req: NextRequest) {
                     display: 'flex',
                   }}
                 >
-                  <OgPrice symbol={currencySymbol} amount={Number(originalPrice).toFixed(2)} size={26} color={PALETTE.muted} struck />
+                  <OgPrice symbol={currencySymbol} amount={was.toFixed(2)} size={26} color={PALETTE.muted} struck />
                 </div>
               )}
-              {discount && (
+              {hasDrop && (
                 <div
                   style={{
                     fontSize: 20,
@@ -209,7 +209,7 @@ export default async function handler(req: NextRequest) {
                     display: 'flex',
                   }}
                 >
-                  -{discount}
+                  -{dropPct}%
                 </div>
               )}
             </div>

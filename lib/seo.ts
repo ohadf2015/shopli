@@ -234,16 +234,15 @@ export function getProductOgImage({
   title,
   price,
   currencySymbol,
-  originalPrice,
-  discount,
+  drop,
   image,
   lang,
 }: {
   title: string;
   price?: number;
   currencySymbol?: string;
-  originalPrice?: number;
-  discount?: string;
+  /** A drop proven by our own readings. The seller's list price never goes on the card. */
+  drop?: { wasPrice: number; pct: number } | null;
   image?: string;
   lang?: string;
 }): string {
@@ -251,8 +250,10 @@ export function getProductOgImage({
   params.set('title', title);
   if (price != null) params.set('price', String(price));
   if (currencySymbol) params.set('currencySymbol', currencySymbol);
-  if (originalPrice != null) params.set('originalPrice', String(originalPrice));
-  if (discount) params.set('discount', discount);
+  if (drop) {
+    params.set('was', drop.wasPrice.toFixed(2));
+    params.set('drop', String(drop.pct));
+  }
   if (image) params.set('image', image);
   if (lang) params.set('lang', lang);
   return `${SITE_URL}/api/og/product?${params.toString()}`;

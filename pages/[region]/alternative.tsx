@@ -140,7 +140,6 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
         title: label,
         price: top.price.toFixed(2),
         currencySymbol: sym,
-        ...(seen && seen > top.price ? { originalPrice: seen.toFixed(2) } : {}),
         image: top.imageUrl,
         lang: rtl ? 'he' : 'en',
         page: 'alternative',

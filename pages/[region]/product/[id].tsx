@@ -168,8 +168,7 @@ export default function ProductPage({
     title: product.title,
     price: product.price,
     currencySymbol: config.currencySymbol,
-    originalPrice: drop ? drop.wasPrice : undefined,
-    discount: drop ? `${drop.pct}%` : undefined,
+    drop,
     image: product.imageUrl || undefined,
     lang,
   });
