@@ -2,6 +2,8 @@ import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
 import { shownListPrice } from '../../../lib/verdict';
 import { sniffImageType } from '../../../lib/image-sniff';
+import { ogFooter } from '../../../lib/og-footer';
+import { OgBrand, OgMark, OgPrice, OgText } from '../../../components/OgBrand';
 
 export const config = {
   runtime: 'edge',
@@ -75,6 +77,7 @@ async function fetchImageAsDataUri(url: string | null): Promise<string | null> {
 /**
  * Per-product Open Graph image (1200×630).
  * Usage: /api/og/product?title=...&price=...&currencySymbol=...&originalPrice=...&discount=...&lang=...
+ * `page=alternative` when the link opens the alternative finder instead of the product page.
  * Shows the product image (right) + title + price (left) + Shopli branding.
  */
 export default async function handler(req: NextRequest) {
@@ -126,39 +129,13 @@ export default async function handler(req: NextRequest) {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
+            alignItems: rtl ? 'flex-end' : 'stretch',
             flex: 1,
             padding: '48px 40px 40px 48px',
           }}
         >
           {/* Brand top bar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                background: PALETTE.orange,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: PALETTE.white,
-                fontSize: 20,
-                fontWeight: 800,
-              }}
-            >
-              S
-            </div>
-            <div
-              style={{
-                fontSize: 22,
-                fontWeight: 800,
-                color: PALETTE.navy,
-                letterSpacing: -0.3,
-              }}
-            >
-              shopli
-            </div>
-          </div>
+          <OgBrand size={40} fontSize={22} gap={12} rtl={rtl} />
 
           {/* Title and price */}
           <div
@@ -166,6 +143,7 @@ export default async function handler(req: NextRequest) {
               display: 'flex',
               flexDirection: 'column',
               gap: 16,
+              alignItems: rtl ? 'flex-end' : 'stretch',
               maxWidth: 520,
             }}
           >
@@ -188,11 +166,11 @@ export default async function handler(req: NextRequest) {
                 display: 'flex',
               }}
             >
-              {truncatedTitle}
+              <OgText text={truncatedTitle} rtl={rtl} maxChars={truncatedTitle.length > 50 ? 28 : 23} />
             </div>
 
             {/* Price row */}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: rtl || currencySymbol === '₪' ? 'center' : 'baseline', gap: 12, flexWrap: rtl ? 'nowrap' : 'wrap' }}>
               {price && (
                 <div
                   style={{
@@ -203,7 +181,7 @@ export default async function handler(req: NextRequest) {
                     display: 'flex',
                   }}
                 >
-                  {currencySymbol}{Number(price).toFixed(2)}
+                  <OgPrice symbol={currencySymbol} amount={Number(price).toFixed(2)} size={42} color={PALETTE.teal} />
                 </div>
               )}
               {hasDiscount && (
@@ -216,7 +194,7 @@ export default async function handler(req: NextRequest) {
                     display: 'flex',
                   }}
                 >
-                  {currencySymbol}{Number(originalPrice).toFixed(2)}
+                  <OgPrice symbol={currencySymbol} amount={Number(originalPrice).toFixed(2)} size={26} color={PALETTE.muted} struck />
                 </div>
               )}
               {discount && (
@@ -248,8 +226,7 @@ export default async function handler(req: NextRequest) {
               color: PALETTE.orange,
             }}
           >
-            <span>{rtl ? 'גלה באליאקספרס' : 'See on AliExpress'}</span>
-            <span style={{ fontSize: 18 }}>→</span>
+            <OgText text={ogFooter(searchParams.get('page') === 'alternative' ? 'alternative' : 'product', lang)} rtl={rtl} />
           </div>
         </div>
 
@@ -290,23 +267,7 @@ export default async function handler(req: NextRequest) {
               borderLeft: `1px solid ${PALETTE['gray-200']}`,
             }}
           >
-            <div
-              style={{
-                width: 128,
-                height: 128,
-                borderRadius: 32,
-                background: PALETTE.orange,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: PALETTE.white,
-                fontSize: 56,
-                fontWeight: 800,
-                opacity: 0.4,
-              }}
-            >
-              S
-            </div>
+            <OgMark size={128} opacity={0.4} />
           </div>
         )}
       </div>
