@@ -25,6 +25,9 @@ require.cache[neonPath] = { id: neonPath, filename: neonPath, loaded: true, expo
 import { getProductsByIds, withProductPageOffers, type SearchProduct } from '../lib/aliexpress';
 import { asSweep } from '../lib/ali-limiter';
 import { offersChecked } from '../lib/cache';
+import byIds from '../pages/api/products/by-ids';
+import { getServerSideProps as comparePage } from '../pages/[region]/compare/[slug]';
+import { comparisons } from '../lib/comparisons';
 
 const REFUSED = { error_response: { code: 'ApiCallLimit', msg: 'this ban will last 0 seconds' } };
 const EMPTY = {
@@ -109,4 +112,41 @@ test('a page of twenty cards reads the database once and asks AliExpress once', 
   const cards = await withProductPageOffers(ids.map((id) => card(id, 9)), 'eu');
   assert.deepEqual(cards.map((c) => c.price), ids.map((_, i) => (i < 10 ? 5 : LIVE)));
   assert.deepEqual({ reads, calls: asked.length }, { reads: 1, calls: 1 });
+});
+
+async function askByIds(ids: string[]) {
+  const headers: Record<string, string> = {};
+  let body: any;
+  const res = { setHeader(k: string, v: string) { headers[k] = v; }, status() { return this; }, json(b: unknown) { body = b; } };
+  await byIds({ method: 'GET', headers: { 'x-real-ip': ids.join() }, query: { ids: ids.join(','), region: 'eu' } } as any, res as any);
+  return { body, cache: headers['Cache-Control'] };
+}
+
+test('a saved list keeps its saved prices when AliExpress refuses the rest, and that answer is not cached', async () => {
+  const ids = ['1005000001601', '1005000001602', '1005000001603', '1005000001604'];
+  for (const id of ids.slice(0, 3)) copies[id] = { price: 5, hoursOld: 1 };
+  answer = () => REFUSED;
+  const mixed = await askByIds(ids);
+  assert.equal(mixed.body.success, true);
+  assert.deepEqual(shown(mixed.body.products), ids.slice(0, 3).map((id) => [id, 5]));
+  assert.equal(mixed.cache, 'no-store');
+  copies = {};
+  assert.equal((await askByIds(['1005000001605', '1005000001606'])).body.success, false, 'nothing saved and nothing answered is a failure');
+});
+
+test('a saved list whose products all have a saved price asks AliExpress nothing', async () => {
+  const ids = ['1005000001701', '1005000001702'];
+  for (const id of ids) copies[id] = { price: 5, hoursOld: 1 };
+  const { body, cache } = await askByIds(ids);
+  assert.deepEqual(shown(body.products), ids.map((id) => [id, 5]));
+  assert.match(cache, /s-maxage/);
+  assert.deepEqual(asked, []);
+});
+
+test('a comparison of two listings shows their saved prices and asks AliExpress nothing', async () => {
+  const { slug, listings } = comparisons.find((c) => c.listings?.eu)!;
+  for (const id of listings!.eu!) copies[id] = { price: 5, hoursOld: 1 };
+  const { props } = (await comparePage({ params: { region: 'eu', slug }, query: {}, req: { headers: {} }, res: { setHeader() {} } } as any)) as any;
+  assert.deepEqual(shown([...(await props).prod1Items, ...(await props).prod2Items]), listings!.eu!.map((id) => [id, 5]));
+  assert.deepEqual(asked, []);
 });

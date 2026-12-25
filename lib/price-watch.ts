@@ -465,10 +465,17 @@ export async function ensureWatchTable(sql: Sql): Promise<void> {
   watchTableReady = true;
 }
 
-/** The subscribers one daily run takes. The start moves on each day, so neither the limit nor a run cut short skips the same people twice in a row. */
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+
+/**
+ * The subscribers one daily run takes. Steps of about 0.618 of the list spread the daily starts evenly over it,
+ * so a run that its deadline cuts short still reaches everyone within days.
+ */
 export function todaysTurn<T>(all: T[], limit: number, now = Date.now()): T[] {
-  const step = all.length > limit ? limit : 1;
-  const start = (Math.floor(now / 86_400_000) * step) % (all.length || 1);
+  if (!all.length) return [];
+  let step = Math.max(1, Math.round(all.length * 0.618));
+  while (gcd(step, all.length) > 1) step--;
+  const start = (Math.floor(now / 86_400_000) * step) % all.length;
   return [...all.slice(start), ...all.slice(0, start)].slice(0, limit);
 }
 

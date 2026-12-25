@@ -629,6 +629,7 @@ export const QUERY_IDS_PER_CALL = 4;
  * productdetail.get takes the destination as `country`, the search calls as `ship_to_country`. A wrong name is
  * ignored without an error, and the answer is then a price no buyer in that country is shown.
  * `asOnPage` answers from the saved copy a product page is built from, and asks AliExpress only for the rest.
+ * A failed lookup throws only when nothing was saved; otherwise the saved ones are the answer.
  * A job never gets a saved answer: it would record an old price as today's.
  */
 export async function getProductsByIds(ids: string[], region: string, opts: { atMost?: number; offerOnly?: boolean; recheck?: boolean; throwOnFailure?: boolean; country?: string; signal?: AbortSignal; asOnPage?: boolean } = {}): Promise<SearchProduct[]> {
@@ -639,7 +640,7 @@ export async function getProductsByIds(ids: string[], region: string, opts: { at
     const saved = await currentCopies(cleanIds, region);
     if (saved.size) {
       const rest = cleanIds.filter((id) => !saved.has(id));
-      const live = rest.length ? await getProductsByIds(rest, region, { ...opts, asOnPage: false }) : [];
+      const live = rest.length ? await getProductsByIds(rest, region, { ...opts, asOnPage: false }).catch(() => []) : [];
       const own = [...saved.values()];
       const titled = region === 'il' && !opts.offerOnly ? await applyHebrewOverrides(own) : own;
       const all = new Map([...titled, ...live].map((p) => [p.id, p]));
