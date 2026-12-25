@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { KINDS, ORDER } from './scene/flora';
 import { STOCK, SYM, money } from './scene/stock';
 import type { Kit } from './Scene';
+import { SEEDS_FOR_FLOWER } from './scene/way';
 import css from './mall.module.css';
 import { useMall, type MallProduct, type SheetName } from './store';
 import { label, verdict } from './words';
@@ -419,40 +420,34 @@ function Belt({
   );
 }
 
-/** Walks and turns under the left thumb. */
+/** Shows where the left thumb walks. The scene moves it: the whole lower left corner is the stick. */
 function Stick({ kit }: { kit: Kit }) {
-  const knob = useRef<HTMLElement>(null);
-  const { joy } = kit.play;
-  const at = (e: React.PointerEvent) => {
-    const b = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - b.left - b.width / 2) / 44;
-    const y = (e.clientY - b.top - b.height / 2) / 44;
-    const l = Math.max(1, Math.hypot(x, y));
-    joy.x = Math.abs(x / l) < 0.14 ? 0 : x / l;
-    joy.y = y / l;
-    if (knob.current) knob.current.style.transform = `translate(${(x / l) * 34}px, ${(y / l) * 34}px)`;
-  };
-  const off = () => {
-    Object.assign(joy, { on: false, x: 0, y: 0 });
-    if (knob.current) knob.current.style.transform = '';
-  };
-  useEffect(() => off, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div
       className={css.stick}
       aria-hidden="true"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        joy.on = true;
-        at(e);
-        kit.play.hush();
+      ref={(el) => {
+        kit.stick = el;
       }}
-      onPointerMove={(e) => joy.on && at(e)}
-      onPointerUp={off}
-      onPointerCancel={off}
-      onLostPointerCapture={off}
     >
-      <i ref={knob as any} />
+      <i />
+    </div>
+  );
+}
+
+/** The name of the next stop and how far it is. The scene puts it where the stop is. */
+function Marker({ kit }: { kit: Kit }) {
+  const next = useMall((s) => s.next);
+  return (
+    <div
+      className={css.marker}
+      aria-hidden="true"
+      ref={(el) => {
+        kit.marker = el;
+      }}
+    >
+      <span>{next?.name}</span>
+      <b />
     </div>
   );
 }
@@ -465,27 +460,62 @@ function Next({ kit }: { kit: Kit }) {
   return (
     <button type="button" className={css.next} onClick={kit.play.goNext}>
       <svg width="38" height="38" viewBox="0 0 38 38" role="img" aria-label={`${seen} of ${all} stops lit`}>
-        <circle cx="19" cy="19" r="15" fill="none" stroke="#3a4541" strokeWidth="4" />
+        <circle cx="19" cy="19" r="15" fill="none" stroke="#1c140838" strokeWidth="4" />
         <circle
           cx="19"
           cy="19"
           r="15"
           fill="none"
-          stroke="#f4b45f"
+          stroke="#1c1408"
           strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={`${(seen / all) * turn} ${turn}`}
           transform="rotate(-90 19 19)"
         />
-        <text x="19" y="24" textAnchor="middle" fontSize="14" fontWeight="700" fill="#f3f1ea">
+        <text x="19" y="24" textAnchor="middle" fontSize="14" fontWeight="700" fill="#1c1408">
           {seen}
         </text>
       </svg>
       <span>
-        <small>{next ? 'Next stop' : 'All lit'}</small>
+        <small>{next ? 'Take me to' : 'All lit'}</small>
         {next ? next.name : 'Find a flower'}
       </span>
     </button>
+  );
+}
+
+const Arrow = ({ back = false }: { back?: boolean }) => (
+  <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <path
+      d={back ? 'M14 4 7 11l7 7' : 'M8 4l7 7-7 7'}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/** The product in front at the table you stand at, with the next one a tap or a swipe away. */
+function Shelf({ kit, id }: { kit: Kit; id: string }) {
+  const d = find(id);
+  const easy = useMall((s) => s.easy);
+  return (
+    <div className={easy ? `${css.shelf} ${css.low}` : css.shelf}>
+      <button type="button" onClick={() => kit.play.nextItem(-1)} aria-label="Previous product">
+        <Arrow back />
+      </button>
+      <button type="button" className={css.what} onClick={kit.play.pickFront}>
+        <span>{d.name}</span>
+        <small>
+          <b>{money(d.price)}</b> {label(d)}
+        </small>
+      </button>
+      <button type="button" onClick={() => kit.play.nextItem(1)} aria-label="Next product">
+        <Arrow />
+      </button>
+    </div>
   );
 }
 
@@ -504,7 +534,7 @@ export default function Hud({
     quit: () => void;
   };
 }) {
-  const { mode, sheet, note, cart, garden, sound } = useMall();
+  const { mode, sheet, note, cart, garden, seeds, sound, easy, front } = useMall();
   const { play } = kit;
   const show = (s: SheetName | null) => useMall.setState({ sheet: s });
   const close = () => show(null);
@@ -517,8 +547,9 @@ export default function Hud({
           <button type="button" onClick={() => show('places')}>
             Places
           </button>
-          <button type="button" onClick={() => show('flowers')}>
+          <button type="button" className={css.grow} onClick={() => show('flowers')}>
             Flowers {Object.keys(garden).length}/{ORDER.length}
+            <i style={{ width: `${(seeds / SEEDS_FOR_FLOWER) * 100}%` }} />
           </button>
           <button type="button" aria-pressed={sound} onClick={play.toggleSound}>
             {sound ? 'Sound off' : 'Sound on'}
@@ -542,9 +573,16 @@ export default function Hud({
           )}
         </div>
       )}
-      {free && mode === 'walk' && <Stick kit={kit} />}
+      {free && mode === 'walk' && <Marker kit={kit} />}
+      {free && mode === 'walk' && !easy && <Stick kit={kit} />}
+      {free && mode === 'walk' && front && <Shelf kit={kit} id={front} />}
+      {free && mode === 'walk' && (
+        <button type="button" className={easy ? css.how : `${css.how} ${css.over}`} onClick={() => play.setEasy(!easy)}>
+          {easy ? 'Walk freely' : 'Guide me'}
+        </button>
+      )}
       {free && (
-        <div className={css.dock}>
+        <div className={easy ? `${css.dock} ${css.easy}` : css.dock}>
           {mode === 'sky' && (
             <button type="button" className={css.go} onClick={play.glideDown}>
               Glide down
@@ -556,11 +594,7 @@ export default function Hud({
             </button>
           )}
           <Next kit={kit} />
-          <button
-            type="button"
-            className={cart.length ? `${css.pay} ${css.go}` : css.pay}
-            onClick={() => show('basket')}
-          >
+          <button type="button" className={css.pay} onClick={() => show('basket')}>
             <span>{cart.length ? `${cart.length} item${cart.length > 1 ? 's' : ''}` : 'Basket'}</span>
             <b>{money(sum)}</b>
           </button>

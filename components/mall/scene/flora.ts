@@ -568,6 +568,19 @@ export function buildFlora(scene, info, visit, plants) {
       }
       return b;
     },
+    /** A new closed flower near you, of a kind that can open right away. */
+    sprout(near) {
+      const kinds = ['sunfall', 'fernstar', 'snowcap'].filter((k) => by(k).some((d) => !used.has(d.id))),
+        k = kinds[Math.floor(Math.random() * kinds.length)] ?? 'snowcap',
+        spot = free
+          .filter((s) => s.pos.distanceTo(near) > 2.5)
+          .sort((a, b) => a.pos.distanceTo(near) - b.pos.distanceTo(near))[0];
+      if (!spot) return null;
+      free.splice(free.indexOf(spot), 1);
+      const b = add(k, take(by(k)), spot);
+      if (b) b.grow = 0;
+      return b;
+    },
     why(b) {
       const K = KINDS[b.kind];
       return K.when === 'night' && U.night.value < 0.5

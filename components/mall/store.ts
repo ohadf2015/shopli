@@ -34,6 +34,8 @@ export interface MallState {
   sheet: SheetName | null;
   /** The product in your hand, and the kind of flower it came out of. */
   held: { id: string; flower?: string } | null;
+  /** The product in front at the table you stand at. */
+  front: string | null;
   note: Note | null;
   /** Real price drops you have picked up so far. */
   found: string[];
@@ -42,9 +44,13 @@ export interface MallState {
   next: { key: string; name: string } | null;
   /** Kinds of flower in your garden, with how many of each. */
   garden: Record<string, number>;
+  /** Seeds of light gathered towards the next flower. */
+  seeds: number;
   night: boolean;
   rain: boolean;
   sound: boolean;
+  /** Guided: a tap or the big button takes you there. Otherwise you walk with the stick. */
+  easy: boolean;
 }
 
 export const FRESH: MallState = {
@@ -54,14 +60,17 @@ export const FRESH: MallState = {
   budget: 50,
   sheet: null,
   held: null,
+  front: null,
   note: null,
   found: [],
   seen: [],
   next: null,
   garden: {},
+  seeds: 0,
   night: false,
   rain: false,
   sound: false,
+  easy: true,
 };
 
 export const useMall = create<MallState>(() => FRESH);

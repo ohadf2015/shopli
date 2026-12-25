@@ -26,12 +26,13 @@ import { U } from './scene/world';
 import { route, BENCH } from './scene/crowd';
 import { STOCK, BUDGET, goodsOf, money } from './scene/stock';
 import { KINDS, ORDER } from './scene/flora';
+import { SEEDS_FOR_FLOWER } from './scene/way';
 import { useMall } from './store';
 import { low } from './words';
 import { makeSound } from './sound';
+import { createWalk, heading } from './walk';
 
 const EYE = 1.62;
-const heading = (dx, dy) => Math.atan2(dx, -dy);
 const curve = (l) => new THREE.CatmullRomCurve3(l, false, 'centripetal');
 const START = {
   x: -0.6,
@@ -54,6 +55,17 @@ const CAVE = {
 /** Close enough to the cave's lamp to pick up what stands there. */
 const CAVE_ITEM = { ...CAVE, x: Math.cos(FALL) * 13.45, y: Math.sin(FALL) * 13.45, z: -0.42, pitch: -0.12 };
 const TOP = { x: 3.2, y: -4.4, z: 30.2, u: 0.5, zone: 'sky', face: heading(-1.6, 4), pitch: -1.02, mode: 'sky' };
+/** The big leaf at the top of the walkway. Step on it and it takes you up to the skylight. */
+const PAD_U = WALK_TOP - 0.045,
+  PAD = {
+    x: Math.cos(th(PAD_U)) * 11.9,
+    y: Math.sin(th(PAD_U)) * 11.9,
+    z: h(PAD_U),
+    u: PAD_U,
+    zone: 'ramp',
+    face: 0,
+    pitch: 0.3,
+  };
 const INTRO = 8.5;
 
 /** What is kept on this device between visits. */
@@ -74,7 +86,7 @@ const keep = (k, v) => {
 export const lastVisit = () => ({ n: 0, garden: [], gifts: 0, ...kept('shopli-mall-visit', {}) });
 
 export function createPlay(kit: any) {
-  const { info, solid, shop, flora, living, trail, air, visit, weather, calm } = kit;
+  const { info, solid, shop, flora, living, trail, way, wheels, fronts, air, plants, visit, weather, calm } = kit;
   const get = useMall.getState,
     set = useMall.setState,
     byId = new Map(STOCK.map((d) => [d.id, d])),
@@ -91,6 +103,10 @@ export function createPlay(kit: any) {
     path: [],
     then: null,
     v: 0,
+    vx: 0,
+    vy: 0,
+    w: 0,
+    fast: 0,
     eye: EYE,
     bob: 0,
     peek: 0,
@@ -100,20 +116,18 @@ export function createPlay(kit: any) {
     near: false,
     seat: null,
   };
-  const joy = { x: 0, y: 0, on: false },
-    keys = new Set();
   let cam = null,
     crowd = null,
     held = null,
     fly = null,
     bloom = null,
     lastFound = null,
-    looking = null,
     shopIn = -1,
     follow = false,
     noteTimer: ReturnType<typeof setTimeout> | undefined,
     toldShop = false,
     toldLamp = false,
+    toldSeeds = false,
     twin = false,
     rising = false,
     wasWet = false,
@@ -127,11 +141,151 @@ export function createPlay(kit: any) {
     upv = new THREE.Vector3(),
     right = new THREE.Vector3(),
     box = new THREE.Vector3(),
-    ray = new THREE.Raycaster();
+    ray = new THREE.Raycaster(),
+    mk = { x: 200, y: 200 };
+
+  const walk = createWalk({
+      me,
+      beds: info.beds,
+      people: () => crowd?.list ?? [],
+      inShop: () => shopIn >= 0,
+      // the table you stand at, or the place you were taken to
+      facing: () => {
+        if (shelf < 0) return null;
+        const p = spotFor(shelf);
+        const s = info.shops[shelf],
+          c = Math.cos(s.a) * (RO + 1.9),
+          q = Math.sin(s.a) * (RO + 1.9);
+        return { y: heading(c - me.x, q - me.y), p: p.pitch };
+      },
+    }),
+    { joy, keys, clear } = walk;
 
   const mode = (m) => set({ mode: m });
   const is = (m) => get().mode === m;
   const later = (ms, f) => setTimeout(f, ms);
+
+  // ---- standing at a shop's table
+  /** The shop whose products you can move on with a finger, or -1. */
+  let shelf = -1;
+  function shelfStep() {
+    const here = is('walk') && !held && !me.path.length && me.v < 0.6 && (shopIn >= 0 || me.near) ? me.at : -1;
+    if (here !== shelf) {
+      wheels.leave(shelf);
+      wheels.stand(here);
+      shelf = here;
+    }
+    const it = shelf >= 0 ? wheels.front(shelf) : null,
+      was = get().front;
+    if ((it?.d.id ?? null) !== was) set({ front: it?.d.id ?? null });
+  }
+  const onWheel = (x, y, W, H) => {
+    if (shelf < 0) return false;
+    ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam);
+    ray.far = 9;
+    return ray.intersectObject(wheels.boxes[shelf], false).length > 0;
+  };
+
+  /** Guided or walking by yourself. What you choose is kept for the next visit. */
+  function setEasy(on: boolean, quiet = false) {
+    set({ easy: on });
+    walk.guide(on);
+    keep('shopli-mall-easy', on);
+    if (quiet) return;
+    say(
+      on
+        ? 'Tap a shop, a product or the big button, and you are taken there.'
+        : 'Put your left thumb down and push to walk. Swipe with the other to look around.',
+    );
+  }
+  /** Walking alone for a while without getting anywhere new: offer a hand, twice at most. */
+  let alone = 0,
+    offers = 0;
+  function helpStep(dt) {
+    if (get().easy || offers > 1 || !is('walk') || me.path.length || get().sheet) return;
+    alone += dt * (me.v > 0.3 ? 1 : 0.4);
+    if (alone < 40 || !nextStop()) return;
+    alone = 0;
+    offers++;
+    say(`The lit path leads to ${nextStop().name}.`, 'Take me there', goNext);
+  }
+
+  // ---- the path of light to the next stop
+  let planIn = 0,
+    planned = null,
+    seeds = 0;
+  function wayStep(dt) {
+    const m = get().mode,
+      on = m === 'walk' && !held;
+    if (on && (planIn -= dt) < 0) {
+      planIn = 0.3;
+      // while you are being walked somewhere it shows that way, otherwise the way to the next stop
+      const to = me.path.length ? null : (nextStop()?.at() ?? nextBud()?.stand);
+      planned = me.path.length ? me.path : to ? wayTo(to) : null;
+      way.plan(me, planned);
+    }
+    if (!on && planned) way.plan(me, (planned = null));
+    way.step(dt);
+    if (m === 'walk' || m === 'fly') gather();
+    if (
+      on &&
+      !me.path.length &&
+      me.zone === 'ramp' &&
+      Math.hypot(me.x - PAD.x, me.y - PAD.y) < 0.75 &&
+      me.z > PAD.z - 1
+    )
+      flyUp();
+    marker(on && !get().sheet && way.shown() && !me.path.length && shelf < 0);
+  }
+  /** Seeds of light you walk through add up to a new closed flower, with something real inside. */
+  function gather() {
+    const c = way.gather(cam.position);
+    if (c) catchSeeds(c);
+  }
+  function catchSeeds(c, from?: string) {
+    seeds += c;
+    navigator.vibrate?.(6);
+    sound.seed(seeds);
+    if (seeds >= SEEDS_FOR_FLOWER) {
+      seeds -= SEEDS_FOR_FLOWER;
+      const b = flora.sprout(cam.position);
+      if (b) {
+        living.burst(b.pos);
+        say('Your seeds grew a closed flower nearby.', 'Go to it', () => toBud(b));
+      }
+    } else if (!toldSeeds || from) {
+      say(from ?? `You caught a seed of light. ${SEEDS_FOR_FLOWER} of them grow a new flower.`);
+      toldSeeds = true;
+    }
+    set({ seeds });
+  }
+  /** The label for the next stop: over it when you can see it, at the edge of the screen when you can't. */
+  function marker(on) {
+    const el: HTMLElement | null = kit.marker;
+    if (!el) return;
+    const s = nextStop();
+    if (!on || !s) return void (el.style.opacity = '0');
+    const W = kit.view.w,
+      H = kit.view.h,
+      half = el.offsetWidth / 2 || 60;
+    v1.copy(way.label()).applyMatrix4(cam.matrixWorldInverse);
+    const tan = Math.tan((cam.fov * Math.PI) / 360),
+      deep = -v1.z,
+      fx = v1.x / (Math.max(0.2, Math.abs(deep)) * tan * cam.aspect),
+      fy = v1.y / (Math.max(0.2, Math.abs(deep)) * tan),
+      off = deep < 0.2 || Math.abs(fx) > 0.96;
+    const x = off ? (v1.x < 0 ? half + 12 : W - half - 12) : clamp((fx * 0.5 + 0.5) * W, half + 12, W - half - 12),
+      y = off ? H * 0.4 : clamp((0.5 - fy * 0.5) * H, 150, H * 0.62);
+    mk.x += (x - mk.x) * (Math.abs(x - mk.x) > W * 0.5 ? 1 : 0.35);
+    mk.y += (y - mk.y) * 0.35;
+    el.style.opacity = '1';
+    el.style.transform = `translate(${(mk.x - half).toFixed(1)}px, ${mk.y.toFixed(1)}px)`;
+    const side = off ? (v1.x < 0 ? 'left' : 'right') : 'on',
+      far = `${Math.max(1, Math.round(way.left()))} m`;
+    if (el.dataset.side !== side) el.dataset.side = side;
+    const b = el.lastElementChild as HTMLElement;
+    if (b.textContent !== far) b.textContent = far;
+  }
 
   // ---- talking to you
   function hush() {
@@ -148,20 +302,21 @@ export function createPlay(kit: any) {
   const shopStop = (i) => ({
     key: `shop${i}`,
     name: info.shops[i].info.name,
+    at: () => spotFor(i),
     go: (how) => goTo(spotFor(i), null, how),
   });
   const STOPS = [
-    { key: 'flower', name: 'A closed flower', go: () => findBud() },
+    { key: 'flower', name: 'A closed flower', at: () => nextBud()?.stand, go: () => findBud() },
     shopStop(6),
     shopStop(0),
     shopStop(1),
     shopStop(2),
     shopStop(3),
-    { key: 'bridge', name: 'Glass bridge', go: (how) => goTo(bridgeSpot(), null, how) },
+    { key: 'bridge', name: 'Glass bridge', at: bridgeSpot, go: (how) => goTo(bridgeSpot(), null, how) },
     shopStop(4),
     shopStop(5),
-    { key: 'sky', name: 'Skylight', go: () => flyUp() },
-    { key: 'cave', name: 'Cave behind the water', go: (how) => goTo(CAVE, null, how) },
+    { key: 'sky', name: 'Skylight', at: () => PAD, go: () => flyUp() },
+    { key: 'cave', name: 'Cave behind the water', at: () => CAVE, go: (how) => goTo(CAVE, null, how) },
   ];
   const nextStop = () => STOPS.find((s) => !get().seen.includes(s.key)) ?? null;
   function pointOn() {
@@ -169,14 +324,14 @@ export function createPlay(kit: any) {
     set({ next: s && { key: s.key, name: s.name } });
   }
   function reach(key) {
+    alone = 0;
     if (get().seen.includes(key)) return;
     const seen = [...get().seen, key];
     set({ seen });
     if (key.startsWith('shop')) {
-      const i = +key.slice(4),
-        star = info.shops[i].items.find((it) => it.star);
+      const i = +key.slice(4);
       trail.light(i);
-      if (star) star.lift = 1;
+      wheels.greet(i);
       kit.rooms.poke(i);
     }
     if (key === 'cave') flare(PLINTH[0], PLINTH[1], 1.2);
@@ -258,150 +413,12 @@ export function createPlay(kit: any) {
   }
 
   // ---- walking
-  const clear = (s) => {
-    // keep out of flower beds and benches
-    if (s.zone !== 'ground') return;
-    const out = (x, y, R) => {
-      const dx = s.x - x,
-        dy = s.y - y,
-        l = Math.hypot(dx, dy);
-      if (l < R && l > 0) {
-        s.x = x + (dx / l) * R;
-        s.y = y + (dy / l) * R;
-      }
-    };
-    for (const [x, y, r] of info.beds) out(x, y, r * 0.7 + 0.2);
-    for (const [x, y] of BENCH) out(x, y, 0.95);
-  };
-  const restPitch = () => (me.zone === 'ground' && shopIn < 0 ? 0.12 : -0.02);
-  function pathStep(dt) {
-    const n = me.path[0],
-      dx = n.x - me.x,
-      dy = n.y - me.y,
-      l = Math.hypot(dx, dy),
-      last = me.path.length === 1,
-      left = l + Math.min(7, me.path.length - 1) * 1.3;
-    me.v += (Math.min(4, 0.8 + left * 1.5) - me.v) * Math.min(1, dt * 4);
-    const s = Math.min(l, me.v * dt);
-    if (l > 1e-4) {
-      me.x += (dx / l) * s;
-      me.y += (dy / l) * s;
-    }
-    me.zone = n.zone;
-    if (n.zone === 'ground') {
-      me.z += ((n.z ?? 0) - me.z) * Math.min(1, dt * 5);
-      me.u = n.u;
-    } else if (n.zone === 'bridge') {
-      me.z += (n.z - me.z) * Math.min(1, dt * 6);
-      me.u = n.u;
-    } else {
-      me.u = uAt(me.x, me.y, n.u);
-      me.z = h(clamp(Math.hypot(me.x, me.y) > RO - 0.2 ? n.u : me.u, 0, WALK_TOP));
-    }
-    const a = me.path[Math.min(2, me.path.length - 1)],
-      arriving = last && l < 1.6,
-      want = arriving && n.face !== undefined ? n.face : heading(a.x - me.x, a.y - me.y);
-    if (l > 0.3 || n.face !== undefined) me.yaw += angTo(me.yaw, want) * (1 - Math.exp(-dt * 3.2));
-    me.pitch += ((arriving ? (n.pitch ?? -0.05) : 0.02) - me.pitch) * (1 - Math.exp(-dt * 2));
-    if (l >= (last ? 0.06 : 0.45)) return;
-    me.path.shift();
-    if (me.path.length) return;
+  const arrived = (n) => {
     const go = me.then;
     me.then = null;
-    me.v = 0;
-    if (n.face !== undefined) me.settle = { y: n.face, p: n.pitch ?? -0.05, t: 0.9 };
     if (n.mode) mode(n.mode);
     go?.();
-  }
-  /** Pushing into a wall turns you along it, so holding the stick forward always gets you somewhere. */
-  function slideAlong(dt, wanted, moved) {
-    if (Math.abs(wanted) < 0.004 || moved > Math.abs(wanted) * 0.45) {
-      me.stuck = Math.max(0, me.stuck - dt * 2);
-      return;
-    }
-    me.stuck += dt;
-    if (me.stuck < 0.12) return;
-    let best = 0,
-      far = 0;
-    for (const a of [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2]) {
-      const s = { zone: me.zone, x: me.x, y: me.y, u: me.u, z: me.z };
-      for (let i = 0; i < 4; i++) {
-        step(s, Math.sin(me.yaw + a) * 0.25, -Math.cos(me.yaw + a) * 0.25);
-        clear(s);
-      }
-      const d = Math.hypot(s.x - me.x, s.y - me.y) - Math.abs(a) * 0.12;
-      if (d > far) {
-        far = d;
-        best = a;
-      }
-    }
-    me.yaw += best * (1 - Math.exp(-dt * 3.4));
-  }
-  function walkStep(dt) {
-    let f = joy.on ? -joy.y : 0,
-      t = joy.on ? joy.x : 0;
-    f += (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0);
-    t += (keys.has('d') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('a') || keys.has('ArrowLeft') ? 1 : 0);
-    f = clamp(f, -0.6, 1);
-    t = clamp(t, -1, 1);
-    if (f || t) {
-      me.path = [];
-      me.then = null;
-    }
-    // looking aside while you are being walked eases back once you let go
-    if (!looking) {
-      const k = Math.exp(-dt * (me.path.length ? 1.1 : 30));
-      if (!me.path.length && me.peek) {
-        me.yaw += me.peek;
-        me.pitch = clamp(me.pitch + me.peekUp, -1.25, 1.35);
-        me.peek = me.peekUp = 0;
-      }
-      me.peek *= k;
-      me.peekUp *= k;
-    }
-    if (me.path.length) pathStep(dt);
-    else {
-      if (me.settle) {
-        const q = me.settle;
-        me.yaw += angTo(me.yaw, q.y) * (1 - Math.exp(-dt * 5));
-        me.pitch += (q.p - me.pitch) * (1 - Math.exp(-dt * 5));
-        if ((q.t -= dt) < 0 || f || t) me.settle = null;
-      }
-      me.v += (f * 3.3 - me.v) * (1 - Math.exp(-dt * 7));
-      me.yaw -= t * Math.abs(t) * 1.9 * dt;
-      const s = me.v * dt,
-        x0 = me.x,
-        y0 = me.y,
-        u0 = me.u,
-        z0 = me.zone;
-      step(me, Math.sin(me.yaw) * s, -Math.cos(me.yaw) * s);
-      clear(me);
-      if (f > 0.35 && !t) slideAlong(dt, s, Math.hypot(me.x - x0, me.y - y0));
-      if (me.zone === 'ramp' && z0 === 'ramp' && Math.hypot(me.x, me.y) < RO - 0.3) {
-        // the ramp bends, so you bend with it
-        const along = Math.abs(
-          Math.sin(angTo(Math.atan2(me.y, me.x), Math.atan2(-Math.cos(me.yaw), Math.sin(me.yaw)))),
-        );
-        me.yaw += (me.u - u0) * TAU * along;
-      }
-      if (Math.abs(me.v) > 0.6 && !looking) me.pitch += (restPitch() - me.pitch) * (1 - Math.exp(-dt * 0.7));
-      for (const w of crowd?.list ?? []) {
-        if (Math.abs(w.z - me.z) > 0.8) continue;
-        const dx = me.x - w.x,
-          dy = me.y - w.y,
-          l = Math.hypot(dx, dy);
-        if (l > 0.62 || !l) continue;
-        const k = (0.62 - l) / l;
-        if (Math.abs(me.v) > 0.15) step(me, dx * k, dy * k);
-        else if (w.state === 'walk') {
-          w.x -= dx * k;
-          w.y -= dy * k;
-        }
-      }
-    }
-    me.bob += me.v * dt;
-    whereAmI();
-  }
+  };
   function whereAmI() {
     const r = Math.hypot(me.x, me.y),
       at = info.shops.findIndex(
@@ -411,7 +428,7 @@ export function createPlay(kit: any) {
       shopIn = at;
       if (at >= 0 && !me.path.length && !toldShop) {
         toldShop = true;
-        say('Tap anything to pick it up.');
+        say('Swipe the table to turn it, and tap a product to pick it up.');
       }
     }
     const front = info.shops.findIndex(
@@ -456,7 +473,7 @@ export function createPlay(kit: any) {
       u: s.u,
       zone: i === 6 ? 'ground' : 'ramp',
       face: heading(c * (RO + 1.9) - x, q * (RO + 1.9) - y),
-      pitch: cam.aspect < 0.8 ? -0.09 : -0.02,
+      pitch: cam.aspect < 0.8 ? -0.2 : -0.06,
       shop: true,
     };
   };
@@ -526,7 +543,6 @@ export function createPlay(kit: any) {
         me.path = p;
         me.then = then || null;
         me.settle = null;
-        me.v = Math.max(0, me.v);
         return;
       }
     }
@@ -562,7 +578,7 @@ export function createPlay(kit: any) {
     }
     l.push(b);
     me.path = [];
-    me.v = 0;
+    walk.halt();
     const c = curve(l);
     if (calm) return land(s, then);
     fly = { c, t: 0, T: seconds ?? clamp(c.getLength() / 7.5, 2.2, via ? 8 : 5.5), s, then };
@@ -579,12 +595,12 @@ export function createPlay(kit: any) {
       u: s.u,
       zone: s.zone,
       path: [],
-      v: 0,
       yaw: s.face,
       pitch: s.pitch ?? 0,
       peek: 0,
       peekUp: 0,
     });
+    walk.halt();
     fly = null;
     kit.lure.visible = false;
     trail.leaf.visible = false;
@@ -698,7 +714,12 @@ export function createPlay(kit: any) {
     pointOn();
     const cheaper = flora.garden.find((g) => g.cheaper);
     if (cheaper) return toGarden(cheaper);
-    if (visit.n === 0) return say('Follow the button below from stop to stop, or walk wherever you like.');
+    if (visit.n === 0)
+      return say(
+        get().easy
+          ? 'Tap anything you like, or the big button, and you are taken there.'
+          : 'Follow the lit path, or walk wherever you like.',
+      );
     const news = {
       rain: 'It is raining in the jungle today.',
       mist: 'The mist is low today.',
@@ -712,8 +733,9 @@ export function createPlay(kit: any) {
   const near = (it) => cam.position.distanceTo(it.pos) < 4.6;
   function toItem(it) {
     const go = () => pickUp(it);
+    wheels.show(it);
     if (near(it) && is('walk')) return go();
-    goTo(it.cave ? CAVE_ITEM : spotFor(it.shop), go);
+    goTo(it.cave ? CAVE_ITEM : (it.spot ?? spotFor(it.shop)), go);
   }
   const itemOf = (id) => shop.items.find((t) => t.d.id === id && t.shop >= 0) ?? shop.items.find((t) => t.d.id === id);
   function pickUp(it) {
@@ -817,7 +839,7 @@ export function createPlay(kit: any) {
     else if (q.out === 'shelf') v1.copy(it.pos);
     else v1.addScaledVector(upv, tan * (tall ? 0.46 : 0.28));
     q.g.position.lerpVectors(q.out ? q.from : it.pos, v1, e);
-    q.g.scale.setScalar(q.out ? lerp(q.s0, q.out === 'shelf' ? 1 : 0.12, e) : lerp(1, s, e));
+    q.g.scale.setScalar(q.out ? lerp(q.s0, q.out === 'shelf' ? (it.size ?? 1) : 0.12, e) : lerp(it.size ?? 1, s, e));
     q.turn *= Math.exp(-dt * 1.4);
     q.g.rotation.order = 'YXZ';
     q.g.rotation.set(
@@ -949,10 +971,15 @@ export function createPlay(kit: any) {
       () => showInside({ ...g, d }),
     );
   }
-  const nextBud = () =>
-    flora.buds
-      .filter((b) => !b.open && !flora.why(b))
-      .sort((a, b) => a.pos.distanceTo(cam.position) - b.pos.distanceTo(cam.position))[0];
+  let aim = null;
+  /** The closed flower to go to: the nearest one, a floor up or down counting as a long way. It stays the same one. */
+  function nextBud() {
+    const far = (b) => Math.hypot(b.pos.x - me.x, b.pos.z + me.y) + Math.abs(b.stand.z - me.z) * 6,
+      can = (b) => !b.open && !flora.why(b),
+      best = flora.buds.filter(can).sort((a, b) => far(a) - far(b))[0];
+    if (!aim || !can(aim) || far(aim) > far(best) * 2 + 4) aim = best;
+    return aim;
+  }
   function findBud() {
     const b = nextBud();
     if (!b) reach('flower');
@@ -1085,6 +1112,9 @@ export function createPlay(kit: any) {
     if (is('intro')) return endIntro();
     if (is('held')) return putBack();
     if (!is('walk')) return;
+    // the label of the next stop
+    if (kit.marker?.style.opacity === '1' && Math.abs(x - mk.x) < 100 && y > mk.y - 14 && y < mk.y + 50)
+      return goNext();
     ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam);
     ray.far = 60;
     const wall = ray.intersectObjects(solid, false)[0],
@@ -1118,6 +1148,8 @@ export function createPlay(kit: any) {
       }
     }
     if (who) return meet(who);
+    const ringed = ray.intersectObjects(fronts.hits, false)[0];
+    if (ringed && ringed.distance < Math.min(D + 0.5, 16)) return toItem(fronts.showing(ringed.object.userData.shop));
     const hang = ray.intersectObjects(kit.rooms.hits, false)[0];
     if (hang && hang.distance < 7) {
       kit.rooms.poke(hang.object.userData.shop);
@@ -1128,8 +1160,49 @@ export function createPlay(kit: any) {
       flare(wall.point.x, -wall.point.z, wall.point.y);
       return sound.flower(Math.floor(Math.random() * 8));
     }
+    if (touch(D)) return;
+    const seat =
+      wall && BENCH.some(([a, b]) => Math.hypot(wall.point.x - a, -wall.point.z - b) < 0.9 && wall.point.y < 0.7);
+    if (seat && wall.distance < 14) return sitDown();
     if (wall) toPlace(wall.point);
   }
+  /** Things that answer a touch where they are: lanterns, leaves, the water, and the vines in the wall. */
+  function touch(D) {
+    const answer = (p, n) => {
+      U.touch.value.set(p.x, p.y, p.z, 0);
+      navigator.vibrate?.(8);
+      sound.chime(n);
+      return true;
+    };
+    const lamp = trail.lanterns.findIndex((p) => {
+      const t = ray.ray.direction.dot(box.copy(p).sub(ray.ray.origin));
+      return t > 0 && t < Math.min(D + 0.5, 12) && ray.ray.distanceSqToPoint(p) < 0.05 + t * 0.004;
+    });
+    if (lamp >= 0) {
+      trail.ring(lamp);
+      return answer(trail.lanterns[lamp], lamp);
+    }
+    ray.far = Math.min(D, 9);
+    const leaf = ray.intersectObjects(plants, false)[0];
+    if (leaf) {
+      living.burst(leaf.point);
+      // now and then something falls out of the leaves
+      if (shaken.every((p) => p.distanceTo(leaf.point) > 1.6)) {
+        shaken.push(leaf.point.clone());
+        if (shaken.length % 2) catchSeeds(3, 'Three seeds of light fell out of the leaves.');
+      }
+      return answer(leaf.point, shaken.length);
+    }
+    const water = ray.intersectObject(air.pool, false)[0];
+    if (water) return answer(water.point, 3);
+    const p = ray.intersectObjects(solid, false)[0]?.point,
+      r = p && Math.hypot(p.x, p.z);
+    if (!p || Math.abs(r - RO) > 0.12 || p.y < 0.4) return false;
+    const at = Math.atan2(-p.z, p.x);
+    if (info.shops.some((s) => Math.abs(p.y - s.z - 1.4) < 1.7 && Math.abs(angTo(at, s.a)) < 0.25)) return false;
+    return answer(p, Math.floor(Math.random() * 7));
+  }
+  const shaken = [];
   function toPlace(p) {
     const x = p.x,
       y = -p.z,
@@ -1160,21 +1233,13 @@ export function createPlay(kit: any) {
     }
     if (z > h(WALK_TOP)) say('You can fly up there from Places.', 'Fly up', flyUp);
   }
-  function drag(dx, dy, H) {
+  function drag(dx, dy, W) {
     if (is('held')) {
       if (held) held.turn += dx * 0.012;
       return;
     }
     if (is('fly') || is('intro')) return;
-    const k = ((cam.fov * Math.PI) / 180 / H) * 1.25;
-    me.settle = null;
-    if (me.path.length) {
-      me.peek = clamp(me.peek + dx * k, -2.2, 2.2);
-      me.peekUp = clamp(me.peekUp + dy * k, -1, 1.1);
-    } else {
-      me.yaw += dx * k;
-      me.pitch = clamp(me.pitch + dy * k, -1.25, 1.35);
-    }
+    walk.drag(dx, dy, W, (cam.fov / 80) ** 0.6);
   }
 
   // ---- the ghost orchid's fireflies stay with you until you leave
@@ -1209,12 +1274,15 @@ export function createPlay(kit: any) {
     else if (m === 'fly') flyStep(dt);
     else if (m !== 'load') {
       if (m === 'walk') {
-        walkStep(dt);
+        walk.walkStep(dt, arrived);
+        whereAmI();
         if (!held && !get().sheet && !me.path.length && (nextAt -= dt) < 0) moment();
       }
-      const bob = calm ? 0 : Math.sin(me.bob * 4.6) * 0.018 * Math.min(1, Math.abs(me.v) / 2);
+      if (m === 'sky' || m === 'sit') walk.lookStep(dt);
+      const bob = calm ? 0 : Math.sin(me.bob * 4.2) * 0.012 * Math.min(1, me.v / 2),
+        e = walk.eyes(dt);
       me.eye += ((m === 'sit' ? 1.18 : EYE) - me.eye) * Math.min(1, dt * 5);
-      cam.position.copy(V(me.x, me.y, me.z + (m === 'sky' ? 0 : me.eye) + bob));
+      cam.position.copy(V(e.x, e.y, e.z + (m === 'sky' ? 0 : me.eye) + bob));
       if (m === 'sky' && !calm) {
         cam.position.x += Math.sin(U.time.value * 0.25) * 0.5;
         cam.position.z += Math.cos(U.time.value * 0.21) * 0.5;
@@ -1222,8 +1290,12 @@ export function createPlay(kit: any) {
       cam.rotation.set(clamp(me.pitch + me.peekUp, -1.25, 1.35), me.yaw + me.peek + Math.PI, 0);
       if (m === 'bloom') bloomStep(dt);
     }
+    shelfStep();
+    helpStep(dt);
+    wayStep(dt);
     if (follow) fliesStep();
     U.flare.value.w += dt;
+    U.touch.value.w += dt;
     if (rising && U.rise.value < 40) U.rise.value += dt * 6.2;
     // through the falling water, in the air or on the way into the cave
     const out2 = cam.position.x * Math.cos(FALL) - cam.position.z * Math.sin(FALL),
@@ -1238,19 +1310,22 @@ export function createPlay(kit: any) {
     }
     wasWet = wetNow;
     const tall = cam.aspect < 0.8,
-      wide = tall ? 86 : cam.aspect < 1.3 ? 70 : 60,
+      wide = tall ? 82 : cam.aspect < 1.3 ? 70 : 60,
       close = tall ? 64 : wide - 10,
       inFlower = m === 'bloom' || m === 'gift' || held?.it.bud,
-      atShop = m === 'fly' ? fly?.s.shop : shopIn >= 0 || me.near,
+      // closer once you stop at a shop, not every time you walk past one
+      atShop = m === 'fly' ? fly?.s.shop : (shopIn >= 0 || me.near) && me.v < (me.path.length ? 2.2 : 0.5),
       fov = inFlower ? close - 6 : atShop ? close : wide;
     if (Math.abs(cam.fov - fov) > 0.05) {
-      cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * (m === 'fly' ? 1.6 : 4)));
+      cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * (m === 'fly' ? 1.6 : m === 'walk' ? 2.2 : 4)));
       cam.updateProjectionMatrix();
     }
     cam.updateMatrixWorld();
     U.eye.value.copy(cam.position);
     sound.at(cam.position);
   }
+
+  setEasy(kept('shopli-mall-easy', true), true);
 
   // ---- the basket of an earlier visit, as far as it is in the mall today
   {
@@ -1287,6 +1362,11 @@ export function createPlay(kit: any) {
     heldStep,
     tap,
     drag,
+    onWheel,
+    spin: (dx, W) => shelf >= 0 && wheels.drag(shelf, dx / (W * 0.3)),
+    spun: () => shelf >= 0 && wheels.drop(shelf),
+    nextItem: (by) => shelf >= 0 && wheels.turn(shelf, by),
+    pickFront: () => shelf >= 0 && toItem(wheels.front(shelf)),
     moment,
     reach,
     spotFor,
@@ -1297,6 +1377,7 @@ export function createPlay(kit: any) {
     setRain,
     goTo,
     goNext,
+    setEasy,
     findBud,
     glideDown,
     leaveSpot,
@@ -1314,9 +1395,7 @@ export function createPlay(kit: any) {
     CAVE_ITEM,
     holdsFlower: () => !!held?.it.bud,
     glowNear: () => (follow ? 2.4 : 1),
-    look: (on) => {
-      looking = on;
-    },
+    look: walk.look,
     goShop: (i) => {
       leaveSpot();
       goTo(spotFor(i), null, 'fly');

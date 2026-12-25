@@ -8,7 +8,11 @@ import { buildFlora, rng } from './scene/flora';
 import { buildLiving } from './scene/living';
 import { buildCave, makeDrops } from './scene/cave';
 import { buildTrail } from './scene/trail';
+import { buildWay } from './scene/way';
 import { buildRooms, setRooms } from './scene/rooms';
+import { buildFronts } from './scene/fronts';
+import { buildWheels } from './scene/wheel';
+import { buildWindows } from './scene/windows';
 import { loadPeople } from './scene/people';
 import { Crowd, setGround } from './scene/crowd';
 import { setStock, REGION } from './scene/stock';
@@ -56,7 +60,11 @@ export async function loadMall(day, { base, font, small, calm, onProgress }) {
   tick();
   const rooms = buildRooms(groups.shops, info.shops, font);
   rooms.front(FRONT[0], FRONT[1]);
-  const trail = buildTrail(groups.trail, info.shops, shop.rising);
+  const wheels = buildWheels(groups.shops, info.shops),
+    windows = buildWindows(groups.shops, shop, font),
+    fronts = buildFronts(groups.shops, info.shops, windows.list, shop, font);
+  const trail = buildTrail(groups.trail, info.shops, shop.rising),
+    way = buildWay(groups.trail);
 
   const visit = lastVisit(),
     seed = Math.floor(Math.random() * 1e9),
@@ -79,11 +87,16 @@ export async function loadMall(day, { base, font, small, calm, onProgress }) {
     hand: groups.hand,
     info,
     solid,
+    plants,
     shop,
     air,
     living,
     cave,
     trail,
+    way,
+    wheels,
+    fronts,
+    windows,
     rooms,
     flora,
     lure,
@@ -92,6 +105,10 @@ export async function loadMall(day, { base, font, small, calm, onProgress }) {
     calm,
     small,
     region: REGION,
+    /** The size of the view in CSS pixels, and the two controls the scene moves by itself. */
+    view: { w: 1, h: 1 },
+    stick: null,
+    marker: null,
   };
   kit.play = createPlay(kit);
   kit.loadCrowd = async () => {

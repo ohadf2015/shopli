@@ -62,28 +62,8 @@ export async function buildShops(scene, info, FONT) {
     s.sold = list.reduce((n, d) => n + d.day, 0);
     s.items = [];
     s.a = th(s.u);
-    // The product to notice first stands in the middle of the table.
-    const order = [1, 0, 2, 4, 5, 3, 6];
-    list.forEach((d, n) => {
-      let [x, y, z] = s.slots[order[n]];
-      if (order[n] < 3) {
-        const f = 0.76,
-          mx = s.slots[1][0],
-          my = s.slots[1][1];
-        x = mx + (x - mx) * f;
-        y = my + (y - my) * f;
-      }
-      place.push({
-        d,
-        x,
-        y,
-        z,
-        shop: i,
-        face: Math.atan2(-Math.cos(s.a), Math.sin(s.a)),
-        table: order[n] < 3,
-        star: n === 0,
-      });
-    });
+    const [x, y, z] = s.slots[1];
+    for (const d of list) place.push({ d, x, y, z, shop: i, face: Math.atan2(-Math.cos(s.a), Math.sin(s.a)) });
   });
   place.push({
     d: hero,
@@ -182,12 +162,8 @@ export async function buildShops(scene, info, FONT) {
             w = ar > 1 ? S : S * ar,
             hh = ar > 1 ? S / ar : S,
             k = Math.min(3, Math.floor(1.14 / (w + 0.13)));
-          const taken = place
-            .filter((p) => p.shop === i && !p.table && Math.abs(p.z - s.z - z) < 0.1)
-            .map((p) => (p.x - c0 * RO) * s0 - (p.y - s0 * RO) * c0);
           for (let j = 0; j < k; j++) {
             const x = bay * 1.72 + half * 0.6 + (j - (k - 1) / 2) * (w + 0.115);
-            if (taken.some((t) => Math.abs(t - x) < 0.36 + w / 2)) continue;
             const y = B - 0.2;
             put(c0 * y + s0 * x, s0 * y - c0 * x, s.z + z, face, w, hh, c, i, n + j);
           }
@@ -242,7 +218,7 @@ export async function buildShops(scene, info, FONT) {
   place.forEach((p, i) => {
     const c = cells[p.d.kind],
       ar = c[4],
-      S = 0.4 * (p.table ? 1.12 : 1) * (p.cave ? 1.25 : 1),
+      S = p.cave ? 0.5 : 0.44,
       w = ar > 1 ? S : S * ar,
       hh = ar > 1 ? S / ar : S,
       g = new THREE.Group(),
@@ -278,7 +254,7 @@ export async function buildShops(scene, info, FONT) {
         ]),
         tagMat,
       );
-    t.position.set(0, 0.004, p.table ? 0.2 : 0.14);
+    t.position.set(0, -0.012, 0.15);
     t.rotation.x = -0.35;
     t.renderOrder = 5;
     if (!p.cave) g.add(t);
@@ -304,9 +280,8 @@ export async function buildShops(scene, info, FONT) {
       pos: pos.clone().setY(pos.y + hh / 2),
       cell: c,
       lure: 0,
-      lift: 0,
-      star: p.star,
-      plan: p,
+      size: 1,
+      first: 0,
     };
     hit.userData.item = it;
     items.push(it);
