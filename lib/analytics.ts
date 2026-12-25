@@ -10,7 +10,7 @@
 //   compare_next_action / share_click / wishlist_add / basket_step_open (see their helpers)
 //   affiliate_click { product, product_id, category, price, currency, region, placement, position, link_host }
 //   affiliate_order_placed (server, from the AliExpress order sync; lib/affiliate-orders.ts)
-//   telegram_click / whatsapp_click { link_host, region }
+//   telegram_click { link_host, region, placement } / whatsapp_click { link_host, region }
 //   deal_alerts_signup_completed { form, source }
 //   wishlist_alerts_signup_completed { form, region, items_count }
 // Every one also carries page, page_type, page_title, referrer_host, utm_*, the visit's
@@ -565,7 +565,7 @@ export function installClickTracking(): () => void {
     }
 
     if (url.hostname === 't.me' || url.hostname === 'telegram.me') {
-      trackConversion('telegram_click', { link_host: url.hostname, region: regionFromPath(page) });
+      trackConversion('telegram_click', { link_host: url.hostname, region: regionFromPath(page), placement: anchor.getAttribute('data-cta') || undefined });
     } else if (url.hostname === 'wa.me' || url.hostname.endsWith('.whatsapp.com')) {
       trackConversion('whatsapp_click', { link_host: url.hostname, region: regionFromPath(page) });
     }
