@@ -320,7 +320,7 @@ test('the home and product pages invite to the Telegram channel in Hebrew, Spani
       assert.match(html, new RegExp(`<a href="https://t\\.me/test_channel"[^>]*data-cta="${place}_telegram_invite"[^>]*>${join}</a>`), `${region} ${place}`);
     }
   }
-  for (const region of ['ru', 'eu', 'us', 'uk', 'fr', 'de', 'es', 'it']) {
+  for (const region of ['ru', 'eu', 'us', 'uk', 'fr', 'de']) {
     for (const [place, html] of Object.entries(pages(region))) assert.doesNotMatch(html, /telegram_invite/, `${region} ${place}`);
   }
 });

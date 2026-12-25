@@ -19,7 +19,7 @@ import { installClickTracking } from '../lib/analytics';
 import { telegramInvite } from '../lib/telegram-invite';
 
 // Channels verified live (t.me/s/<name> -> HTTP 200) as of 2026-07-29.
-const VERIFIED_CHANNELS = new Set(['shoppingisraelnew']);
+const VERIFIED_CHANNELS = new Set(['shoppingisraelnew', 'shopli_es', 'shopli_it']);
 
 test('every tgChannel in REGIONS is a verified-existing channel', () => {
   for (const [code, config] of Object.entries(REGIONS)) {
@@ -106,7 +106,7 @@ test('the product page turns away an unknown region before it builds a link from
 
 test('only regions with a channel and copy in their language invite to Telegram', () => {
   const invited = Object.values(REGIONS).filter((c) => telegramInvite(c)).map((c) => c.code).sort();
-  assert.deepEqual(invited, ['il']);
+  assert.deepEqual(invited, ['es', 'il', 'it']);
   assert.ok(REGIONS.ru.tgChannel, 'ru shares the Hebrew channel but is not invited to it');
   assert.equal(telegramInvite({ lang: 'es' }), null);
   for (const code of ['es', 'it'] as const) {

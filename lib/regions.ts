@@ -117,6 +117,7 @@ export const REGIONS: Record<string, RegionConfig> = {
   },
   it: {
     code: 'it',
+    tgChannel: 'shopli_it',
     label: 'Italia',
     locale: 'it-IT',
     hreflang: 'it',
@@ -133,6 +134,7 @@ export const REGIONS: Record<string, RegionConfig> = {
   },
   es: {
     code: 'es',
+    tgChannel: 'shopli_es',
     label: 'España',
     locale: 'es-ES',
     hreflang: 'es',
