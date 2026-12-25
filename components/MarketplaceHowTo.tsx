@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Header from './Header';
 import SeoHead from './SeoHead';
-import { SITE_URL, faqJsonLd } from '../lib/seo';
+import { SITE_URL, defaultShareImage, faqJsonLd } from '../lib/seo';
 import {
   IL_VAT_RATE,
   DUTY_FREE_THRESHOLD_USD,
@@ -57,6 +57,7 @@ export default function MarketplaceHowTo({ marketplace }: { marketplace: Marketp
       <SeoHead
         region="il"
         path={spec.path}
+        image={defaultShareImage('en')}
         canonical={`${SITE_URL}${spec.path}`}
         hreflang={false}
         hideFromGoogle={spec.id !== GOOGLE_HOW_TO}
