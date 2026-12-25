@@ -27,6 +27,7 @@ import HomeExploreTiles from '../../components/HomeExploreTiles';
 import HomeFeed, { type HomeFeedProps } from '../../components/HomeFeed';
 import DealStrip from '../../components/DealStrip';
 import { headlineTitle } from '../../lib/titles';
+import { telegramInvite } from '../../lib/telegram-invite';
 import { FEED_BATCH_MAX, FEED_BATCH_MIN, FEED_FIRST, FEED_NUMBERS, isFeedChip } from '../../lib/feed';
 import { loadFeedMeta, loadFeedPage } from '../../lib/feed-load';
 import { saleReportPromoVisible } from '../../lib/sale-report';
@@ -226,6 +227,7 @@ function recordedOn(isoDay: string, lang: string): string {
 
 export default function HomePage({ region, config, rtl, drops, sellers, chips, moodLinks, guides, asOf, saleReport, openGiftThemes, feed }: HomePageProps & { saleReport?: boolean; openGiftThemes: string[]; feed?: FeedBlock | null }) {
   const t = homeCopy(config.lang);
+  const invite = telegramInvite(config);
   const pageUrl = `${SITE_URL}/${region}`;
   const structuredData = [
     breadcrumbJsonLd([{ name: rtl ? 'דף הבית' : 'Home', url: pageUrl }]),
@@ -377,25 +379,27 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
 
         <SeasonalGuides guides={guides} region={region} lang={config.lang} />
 
-        {region === 'il' && (
+        {(region === 'il' || invite) && (
           <div className="flex flex-col gap-2 text-sm sm:text-base">
-            <p className="m-0">
-              <a href="/il/aliexpress-deals" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
-                מבצעים עלי אקספרס השבוע: ירידות מחיר מאומתות והעלות עד הבית בישראל
-              </a>
-            </p>
-            {config.tgChannel && (
+            {region === 'il' && (
+              <p className="m-0">
+                <a href="/il/aliexpress-deals" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
+                  מבצעים עלי אקספרס השבוע: ירידות מחיר מאומתות והעלות עד הבית בישראל
+                </a>
+              </p>
+            )}
+            {invite && (
               <p className="m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
-                כל בוקר אנחנו מעלים לטלגרם כמה מוצרים מאלי אקספרס עם המחיר בשקלים: ירידות מחיר, רבי מכר ומוצרים שהתחילו להימכר מהר.{' '}
+                {invite.home}{' '}
                 <a
-                  href={`https://t.me/${config.tgChannel}`}
+                  href={invite.url}
                   target="_blank"
                   rel="noopener"
                   data-cta="home_telegram_invite"
                   className="font-semibold underline"
                   style={{ color: 'var(--shopli-ink)' }}
                 >
-                  הצטרפו לערוץ
+                  {invite.join}
                 </a>
               </p>
             )}

@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import { goByIdPath } from '../lib/out-link';
 import assert from 'node:assert/strict';
-import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildPickPost, escapeHtml, hashtag, shortTitle } from '../lib/telegram';
-import type { Pick, PickReason } from '../lib/picks';
+import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildPickPost, escapeHtml, fallbackChat, sendPickPost, hashtag, shortTitle } from '../lib/telegram';
+import { channelPicks, type Pick, type PickReason } from '../lib/picks';
+import { REGIONS } from '../lib/regions';
+import { rankPicks } from '../lib/ranking';
 
 function pick(over: Partial<Pick> = {}): Pick {
   return {
@@ -80,4 +82,170 @@ test('only the old channel name and description are replaced', () => {
   assert.deepEqual(staleChannelInfo({ title: 'עלי אקספרס דילים סודיים', description: 'דילים שווים של מציאות בלעדיות' }), { title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT });
   assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'קופונים שבדקנו בקופה' }), { description: IL_CHANNEL_ABOUT });
   assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'טקסט שלי' }), {});
+});
+
+const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
+
+test('Spanish and Italian posts are in their language, in euros, without the Israeli import line', () => {
+  const eur = { price: 16.19, priceMedian: 21.5, currency: 'EUR', dropPct: 25, spanDays: 14, category: 'Audio' };
+  const cases = [
+    ['es', 'Guantes calentados por USB, guantes térmicos eléctricos de esquí', /Un 25 % por debajo de su precio habitual/, /Shopli recibe una comisión/, /4,8 de 5/, 'Comprar en AliExpress'],
+    ['it', 'Guanti riscaldati USB, guanti termici elettrici da sci', /25% in meno rispetto al prezzo abituale/, /Shopli riceve una commissione/, /4,8 su 5/, 'Acquista su AliExpress'],
+  ] as const;
+  for (const [region, title, drop, disclosure, stars, buy] of cases) {
+    for (const reason of ['price_drop', 'surging', 'bestseller'] as const) {
+      const post = buildPickPost(region, pick({ ...eur, reason, title, productId: '1005007001234567' }), { currencySymbol: '€', buyLink: LINK, ratings: { stars: 4.8, count: 1240 } });
+      const caption = plain(post.caption);
+      const everything = `${caption} ${post.buttons.map((b) => `${b.text} ${decodeURIComponent(b.url)}`).join(' ')}`;
+      assert.doesNotMatch(everything, /[\u0590-\u05FF]|\$|75|🇮🇱|sold|usual price|Buy on/);
+      assert.match(caption, /16,19 €/);
+      assert.match(caption, disclosure);
+      assert.match(caption, stars);
+      assert.match(caption, /150 €/);
+      if (reason === 'price_drop') assert.match(caption, drop);
+      assert.ok(post.buttons[0].text.includes(buy));
+      assert.equal(post.buttons[0].url, `https://www.tryshopli.com${goByIdPath('1005007001234567', 'telegram', region)}`);
+      assert.ok(post.caption.length < 1024);
+    }
+  }
+});
+
+test('only the Israeli channel may fall back to the spare chat id', () => {
+  assert.equal(fallbackChat(`@${REGIONS.il.tgChannel}`, '-100123'), '-100123');
+  assert.equal(fallbackChat('@test_es', '-100123'), null);
+  assert.equal(fallbackChat(`@${REGIONS.il.tgChannel}`, ''), null);
+});
+
+test('when the one-per-category list is used up, a channel gets other candidates, never a repeat', () => {
+  const names = ['Silicone cable organizer', 'Wireless bluetooth earbuds', 'Plush dog toy', 'Heated ski gloves', 'Desk lamp dimmable'];
+  const all = names.map((title, i) => pick({ productId: String(i + 1), title, category: 'Same', reason: 'bestseller', score: 90 - i }));
+  const twin = pick({ productId: '9', title: names[0], category: 'Same', reason: 'bestseller', score: 85.5 });
+  assert.deepEqual(channelPicks([twin, ...all], new Set(['1']), 3).map((p) => p.productId), ['2', '3', '4']);
+  assert.deepEqual(channelPicks(all, new Set(['1', '2', '3', '4', '5']), 3), []);
+});
+
+test('a channel that refuses its posts neither stops the others nor spills into the Israeli one', async () => {
+  const picks = require('../lib/picks');
+  const handler = require('../pages/api/cron/telegram-daily').default;
+  const saved = { read: picks.readPickCandidates, fetch: globalThis.fetch, env: { ...process.env } };
+  const sent: Array<{ chat_id: string; caption?: string; text?: string }> = [];
+  Object.assign(process.env, { CRON_SECRET: 's', TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHANNEL_ID: '-100123' });
+  delete process.env.DATABASE_URL;
+  delete process.env.NEON_DATABASE_URL;
+  picks.readPickCandidates = async (region: string) => {
+    if (region === 'it') throw new Error('no picks table');
+    return [pick({ title: `Lamp ${region}` })];
+  };
+  globalThis.fetch = (async (url: string, init: any) => {
+    if (!String(url).includes('api.telegram.org')) throw new Error('offline');
+    const body = JSON.parse(init.body);
+    if (/send/.test(String(url))) sent.push(body);
+    const ok = body.chat_id !== '@test_es';
+    return { json: async () => (ok ? { ok, result: { title: 'x', description: 'y' } } : { ok, description: 'chat not found' }) };
+  }) as any;
+  let status = 0;
+  let body: any;
+  const res: any = { setHeader() {}, status: (s: number) => { status = s; return res; }, json: (b: unknown) => { body = b; return res; } };
+  try {
+    await handler({ headers: { authorization: 'Bearer s' }, query: { dry: '1' } }, res);
+    assert.deepEqual(body.targets, ['il'], 'a region without a channel is skipped');
+    REGIONS.es.tgChannel = 'test_es';
+    REGIONS.it.tgChannel = 'test_it';
+    await handler({ headers: { authorization: 'Bearer s' }, query: { count: '1' } }, res);
+  } finally {
+    delete REGIONS.es.tgChannel;
+    delete REGIONS.it.tgChannel;
+    picks.readPickCandidates = saved.read;
+    globalThis.fetch = saved.fetch;
+    process.env = saved.env;
+  }
+  assert.match(body.results.il, /^sent 1\/1/);
+  assert.match(body.results.it, /^failed: .*no picks table/);
+  assert.match(body.results.es, /^failed: chat not found/);
+  assert.equal(status, 500);
+  assert.deepEqual([...new Set(sent.map((m) => m.chat_id))].sort(), ['@test_es', `@${REGIONS.il.tgChannel}`].sort());
+});
+
+test('while the ranked list lasts, the channel gets exactly its unsent products in order', () => {
+  const all = [
+    pick({ productId: 'Y', title: 'Desk lamp dimmable office', category: 'a', reason: 'surging', score: 90 }),
+    pick({ productId: 'X', title: 'Heated ski gloves usb winter', category: 'b', reason: 'surging', score: 80 }),
+    pick({ productId: 'Z', title: 'Heated ski gloves usb winter thermal', category: 'c', reason: 'price_drop', score: 50 }),
+    pick({ productId: 'W', title: 'Plush dog toy squeaky', category: 'd', reason: 'bestseller', score: 40 }),
+  ];
+  const ids = (list: Pick[]) => list.map((p) => p.productId);
+  assert.deepEqual(ids(channelPicks(all, new Set(), 3)), ['Y', 'Z', 'W']);
+  assert.deepEqual(ids(channelPicks(all, new Set(), 3)), ids(rankPicks(all, { limit: 60 }).slice(0, 3)));
+  assert.deepEqual(ids(channelPicks(all, new Set(['Y']), 2)), ['Z', 'W']);
+});
+
+/** Runs the daily job against a fake network and gives back its answer. */
+async function runDaily(fetchFake: (url: string, init: any) => Promise<any>, env: Record<string, string>) {
+  const saved = { fetch: globalThis.fetch, env: { ...process.env } };
+  delete process.env.DATABASE_URL;
+  delete process.env.NEON_DATABASE_URL;
+  Object.assign(process.env, { CRON_SECRET: 's', TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHANNEL_ID: '-100123' }, env);
+  globalThis.fetch = fetchFake as any;
+  const out: { status: number; body: any } = { status: 0, body: null };
+  const res: any = { setHeader() {}, status: (s: number) => { out.status = s; return res; }, json: (b: unknown) => { out.body = b; return res; } };
+  try {
+    await require('../pages/api/cron/telegram-daily').default({ headers: { authorization: 'Bearer s' }, query: { count: '1' } }, res);
+  } finally {
+    globalThis.fetch = saved.fetch;
+    process.env = saved.env;
+  }
+  return out;
+}
+
+const timeout = () => Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+
+test('a text send that times out after a refused photo is reported as timed out', async () => {
+  const saved = { fetch: globalThis.fetch, token: process.env.TELEGRAM_BOT_TOKEN };
+  process.env.TELEGRAM_BOT_TOKEN = 't';
+  globalThis.fetch = (async (url: string) => {
+    if (url.includes('sendPhoto')) return { json: async () => ({ ok: false, description: 'bad photo' }) };
+    throw timeout();
+  }) as any;
+  try {
+    assert.equal((await sendPickPost({ photo: 'a', caption: 'c', buttons: [] }, '@c')).timedOut, true);
+  } finally {
+    globalThis.fetch = saved.fetch;
+    if (saved.token === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = saved.token;
+  }
+});
+
+test('a post that timed out is not sent again, is remembered as sent, and still fails the run', async () => {
+  const picks = require('../lib/picks');
+  const log = require('../lib/telegram-log');
+  const saved = { read: picks.readPickCandidates, mark: log.markSent };
+  const marked: string[] = [];
+  const chats: string[] = [];
+  picks.readPickCandidates = async () => [pick()];
+  log.markSent = async (_: string, item: string) => { marked.push(item); };
+  try {
+    const { status } = await runDaily(async (url, init) => {
+      if (/sendPhoto/.test(url)) return { json: async () => ({ ok: false, description: 'bad photo' }) };
+      if (/sendMessage/.test(url)) { chats.push(JSON.parse(init.body).chat_id); throw timeout(); }
+      throw new Error('offline');
+    }, {});
+    assert.deepEqual(chats, [`@${REGIONS.il.tgChannel}`]);
+    assert.deepEqual(marked, ['1005001']);
+    assert.equal(status, 500);
+  } finally {
+    picks.readPickCandidates = saved.read;
+    log.markSent = saved.mark;
+  }
+});
+
+test('with the database down every region fails, not "no picks"', async () => {
+  REGIONS.es.tgChannel = 'test_es';
+  try {
+    const { status, body } = await runDaily(async () => { throw new Error('database down'); }, { DATABASE_URL: 'postgres://u:p@db.test/shopli' });
+    assert.equal(status, 500);
+    assert.deepEqual(Object.keys(body.results), ['il', 'es']);
+    for (const r of Object.values(body.results)) assert.match(String(r), /^failed: /);
+  } finally {
+    delete REGIONS.es.tgChannel;
+  }
 });

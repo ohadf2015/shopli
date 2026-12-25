@@ -2,7 +2,7 @@ import { passesQualityGate } from './quality';
 import { PRICE_FRESH_MS } from './recommend';
 import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { ensureFeedProductsTable } from './feed-store';
-import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
+import { PICK_WINDOW_DAYS, dedupePicks, rankPicks, scoreTerms, type PickReason } from './ranking';
 import { boostsFor, type Learned } from './discovery-learn';
 import { withHebrewTitles } from './hebrew-titles';
 import { recentAndUsualRate } from './daily-rate';
@@ -191,31 +191,31 @@ function db() {
  * a cron, an API route and a page render alike. Fails open: with no database
  * the caller gets [] and falls back to whatever it showed before.
  */
-export async function getPickCandidates(
+export async function getPickCandidates(...args: Parameters<typeof readPickCandidates>): Promise<Pick[]> {
+  return readPickCandidates(...args).catch(() => []);
+}
+
+/** The same list for a job that must tell a failed read from a day without picks: it throws. */
+export async function readPickCandidates(
   region: string,
   { windowDays = PICK_WINDOW_DAYS, reason }: { windowDays?: number; reason?: PickReason } = {}
 ): Promise<Pick[]> {
   const sql = db();
-  if (!sql) return [];
+  if (!sql) throw new Error('no database for picks');
   // feed_products.rating was added after that table shipped; without this the
   // SELECT below fails on a database that has not run a sweep since.
-  if (!(await ensureFeedProductsTable(sql))) return [];
+  if (!(await ensureFeedProductsTable(sql))) throw new Error('picks table not reachable');
 
-  let rows: Array<Record<string, any>>;
-  try {
-    rows = await sql`
-      SELECT s.product_id, s.seen_on, s.volume,
-             CASE WHEN ${region}::text = 'us' OR s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
-             CASE WHEN GREATEST(f.updated_at, f.priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000}) THEN f.price END AS price_now,
-             f.title, f.currency, f.image_url, f.rating, f.product_type, f.video_url
-      FROM product_volume_snapshots s
-      JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
-      WHERE s.region = ${region}
-        AND s.seen_on >= CURRENT_DATE - ${windowDays}::int
-      ORDER BY s.product_id, s.seen_on ASC`;
-  } catch {
-    return [];
-  }
+  const rows: Array<Record<string, any>> = await sql`
+    SELECT s.product_id, s.seen_on, s.volume,
+           CASE WHEN ${region}::text = 'us' OR s.seen_on < ${MISPRICED_FROM}::date OR s.seen_on >= ${MISPRICED_UNTIL}::date THEN s.price END AS price,
+           CASE WHEN GREATEST(f.updated_at, f.priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000}) THEN f.price END AS price_now,
+           f.title, f.currency, f.image_url, f.rating, f.product_type, f.video_url
+    FROM product_volume_snapshots s
+    JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
+    WHERE s.region = ${region}
+      AND s.seen_on >= CURRENT_DATE - ${windowDays}::int
+    ORDER BY s.product_id, s.seen_on ASC`;
 
   const byProduct = new Map<string, { snaps: PickSnapshot[]; meta: Record<string, any> }>();
   for (const r of rows) {
@@ -273,10 +273,19 @@ export async function getPicks(
     windowDays = PICK_WINDOW_DAYS,
     reason,
     learned,
-  }: { limit?: number; windowDays?: number; reason?: PickReason; learned?: Promise<Learned | null> } = {}
+    maxPerCategory,
+  }: { limit?: number; windowDays?: number; reason?: PickReason; learned?: Promise<Learned | null>; maxPerCategory?: number } = {}
 ): Promise<Pick[]> {
   const [candidates, model] = await Promise.all([getPickCandidates(region, { windowDays, reason }), learned ?? null]);
-  return rankPicks(candidates, { limit, reason, boosts: boostsFor(model, candidates) });
+  return rankPicks(candidates, { limit, reason, boosts: boostsFor(model, candidates), maxPerCategory });
+}
+
+/** Past the one-per-category list, which a small region uses up in days, it takes the other unsent candidates. */
+export function channelPicks(candidates: Pick[], sent: Set<string>, count: number, pool = 60): Pick[] {
+  const picks = rankPicks(candidates, { limit: pool }).filter((p) => !sent.has(p.productId)).slice(0, count);
+  if (picks.length === count) return picks;
+  const had = candidates.filter((p) => sent.has(p.productId));
+  return dedupePicks(candidates, { seed: [...had, ...picks], maxPerCategory: Infinity, limit: had.length + count }).slice(had.length);
 }
 
 /**

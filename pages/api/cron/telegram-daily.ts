@@ -1,8 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { sweepRoute } from '../../../lib/ali-limiter';
-import { getPicks } from '../../../lib/picks';
+import { channelPicks, readPickCandidates } from '../../../lib/picks';
 import { getProductReviews } from '../../../lib/review-store';
-import { buildPickPost, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
+import { buildPickPost, fallbackChat, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
 import { markSent, sentLately } from '../../../lib/telegram-log';
 import { generatePromotionLinks } from '../../../lib/aliexpress';
 import { getHebrewTitles } from '../../../lib/hebrew-titles';
@@ -11,8 +11,6 @@ import { cronRoute } from '../../../lib/cron-lease';
 
 /** A product or code waits this long before the channel sees it again. */
 const REPEAT_AFTER_DAYS = 14;
-/** How far down the ranking to look for products the channel has not had yet. */
-const PICK_POOL = 60;
 
 /**
  * The daily Telegram post, on a schedule.
@@ -60,60 +58,63 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const out: Record<string, string> = {};
   const previews: Record<string, unknown> = {};
   for (const { code, chatId } of targets) {
-    const sentBefore = (await sentLately(chatId, REPEAT_AFTER_DAYS)) ?? new Set<string>();
-    const picks = (await getPicks(code, { limit: PICK_POOL }).catch(() => [])).filter((p) => !sentBefore.has(p.productId)).slice(0, count);
-    if (!picks.length) {
-      out[code] = 'skipped: no picks';
-      continue;
-    }
-    const ids = picks.map((p) => p.productId);
-    const [links, titles] = await Promise.all([
-      generatePromotionLinks(ids).catch(() => new Map<string, string>()),
-      getRegion(code).lang === 'he' ? getHebrewTitles(ids).catch(() => new Map<string, string>()) : new Map<string, string>(),
-    ]);
-    const reviews = await Promise.all(
-      ids.map((id) => getProductReviews(id, code, { timeoutMs: 3000 }).catch(() => null))
-    );
-    const posts = picks.map((p, i) => ({
-      items: [p.productId],
-      post: buildPickPost(code, p, {
-        currencySymbol: getRegion(code).currencySymbol,
-        ratings: reviews[i] ? { stars: reviews[i]!.averageStars, count: reviews[i]!.ratingCount } : null,
-        buyLink: links.get(p.productId),
-        title: titles.get(p.productId),
-      }),
-    }));
-
-    if (dry) {
-      previews[code] = posts.map((p) => p.post);
-      out[code] = `dry: ${posts.length} posts`;
-      continue;
-    }
-
-    const errors: string[] = [];
-    let target = chatId;
-    for (const { post, items } of posts) {
-      let sent = await sendPickPost(post, target);
-      // Whether @handle or the numeric id works depends on how the bot was added.
-      const fallback = process.env.TELEGRAM_CHANNEL_ID;
-      if (!sent.ok && fallback && fallback !== target) {
-        const retry = await sendPickPost(post, fallback);
-        if (retry.ok) {
-          target = fallback;
-          sent = retry;
-        }
+    try {
+      const sentBefore = (await sentLately(chatId, REPEAT_AFTER_DAYS)) ?? new Set<string>();
+      const picks = channelPicks(await readPickCandidates(code), sentBefore, count);
+      if (!picks.length) {
+        out[code] = 'skipped: no picks';
+        continue;
       }
-      if (sent.ok) await Promise.all(items.map((i) => markSent(chatId, i)));
-      else errors.push(sent.error || 'unknown');
-      // Telegram throttles a bot at roughly one message a second per chat.
-      await new Promise((r) => setTimeout(r, 1500));
-    }
-    out[code] = errors.length === posts.length
-      ? `failed: ${errors[0]}`
-      : `sent ${posts.length - errors.length}/${posts.length} to ${target}`;
-    if (code === 'il') {
-      const problems = await refreshChannelInfo(target);
-      if (problems.length) console.warn('telegram channel info', problems.join('; '));
+      const ids = picks.map((p) => p.productId);
+      const [links, titles] = await Promise.all([
+        generatePromotionLinks(ids).catch(() => new Map<string, string>()),
+        getRegion(code).lang === 'he' ? getHebrewTitles(ids).catch(() => new Map<string, string>()) : new Map<string, string>(),
+      ]);
+      const reviews = await Promise.all(
+        ids.map((id) => getProductReviews(id, code, { timeoutMs: 3000 }).catch(() => null))
+      );
+      const posts = picks.map((p, i) => ({
+        items: [p.productId],
+        post: buildPickPost(code, p, {
+          currencySymbol: getRegion(code).currencySymbol,
+          ratings: reviews[i] ? { stars: reviews[i]!.averageStars, count: reviews[i]!.ratingCount } : null,
+          buyLink: links.get(p.productId),
+          title: titles.get(p.productId),
+        }),
+      }));
+
+      if (dry) {
+        previews[code] = posts.map((p) => p.post);
+        out[code] = `dry: ${posts.length} posts`;
+        continue;
+      }
+
+      const errors: string[] = [];
+      let target = chatId;
+      for (const { post, items } of posts) {
+        let sent = await sendPickPost(post, target);
+        // Whether @handle or the numeric id works depends on how the bot was added.
+        const fallback = fallbackChat(target);
+        if (!sent.ok && !sent.timedOut && fallback) {
+          const retry = await sendPickPost(post, fallback);
+          if (retry.ok) target = fallback;
+          if (retry.ok || retry.timedOut) sent = retry;
+        }
+        // A post that timed out may be in the channel, so it counts as had, though the run still reports it.
+        if (sent.ok || sent.timedOut) await Promise.all(items.map((i) => markSent(chatId, i)));
+        if (!sent.ok) errors.push(sent.error || 'unknown');
+        // Telegram throttles a bot at roughly one message a second per chat.
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      out[code] = errors.length === posts.length
+        ? `failed: ${errors[0]}`
+        : `sent ${posts.length - errors.length}/${posts.length} to ${target}`;
+      if (code === 'il') {
+        const problems = await refreshChannelInfo(target);
+        if (problems.length) console.warn('telegram channel info', problems.join('; '));
+      }
+    } catch (e) {
+      out[code] = `failed: ${String(e).slice(0, 200)}`;
     }
   }
 

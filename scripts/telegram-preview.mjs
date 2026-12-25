@@ -10,7 +10,10 @@
  * Reads the compiled output of `npm test` (tsconfig.test.json), so:
  *   npm test && node scripts/telegram-preview.mjs il
  *
- * Needs DATABASE_URL, nothing else. No bot token, no secret, sends nothing.
+ *   npm test && node scripts/telegram-preview.mjs es 3
+ *
+ * Needs no bot token and no secret, and sends nothing. Without DATABASE_URL it
+ * takes the picks from the live site's public API.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -44,12 +47,21 @@ try {
 const region = process.argv[2] || 'il';
 const count = parseInt(process.argv[3], 10) || 4;
 
-const picks = (await getPicks(region, { limit: 12 })).slice(0, count);
+const publicPicks = async () => {
+  const res = await fetch(`https://www.tryshopli.com/api/products/picks?region=${region}&limit=12`);
+  if (!res.ok) throw new Error(`picks API answered ${res.status}`);
+  return (await res.json()).picks;
+};
+const hasDb = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+const picks = (hasDb ? await getPicks(region, { limit: 12 }) : await publicPicks()).slice(0, count);
 if (!picks.length) {
   console.log(`No picks for ${region}; the cron would post nothing today.`);
 } else {
   for (const p of picks) {
-    const post = buildPickPost(region, p, { currencySymbol: getRegion(region).currencySymbol });
+    const post = buildPickPost(region, p, {
+      currencySymbol: getRegion(region).currencySymbol,
+      buyLink: 'https://s.click.aliexpress.com/e/_preview',
+    });
     console.log(`[photo] ${post.photo}\n${post.caption}\n${post.buttons.map((b) => `[${b.text}] ${b.url}`).join('\n')}\n`);
   }
 }
