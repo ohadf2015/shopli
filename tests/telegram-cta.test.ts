@@ -44,7 +44,7 @@ test('il and ru keep the real shoppingisraelnew channel', () => {
 
 test('organization JSON-LD sameAs lists only existing channels and our two brand profiles', () => {
   const { sameAs } = organizationJsonLd();
-  const profiles = ['https://x.com/tryshopli', 'https://www.pinterest.com/tryshopli/'];
+  const profiles = ['https://x.com/tryshopli', 'https://www.pinterest.com/tryshopli/', 'https://bsky.app/profile/tryshopli.bsky.social'];
   assert.deepEqual(sameAs.filter((url) => !url.startsWith('https://t.me/')), profiles);
   const footer = renderToStaticMarkup(createElement(Footer, { currentRegion: 'es' }));
   for (const url of profiles) assert.ok(footer.includes(`<a href="${url}" rel="noopener me"`), url);
