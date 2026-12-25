@@ -169,6 +169,7 @@ export function createPlay(kit: any) {
   /** The shop whose products you can move on with a finger, or -1. */
   let shelf = -1;
   function shelfStep() {
+    if (held) return; // the table waits while you look at something
     const here = is('walk') && !held && !me.path.length && me.v < 0.6 && (shopIn >= 0 || me.near) ? me.at : -1;
     if (here !== shelf) {
       wheels.leave(shelf);
