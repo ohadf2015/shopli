@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 type Copy = { price: number; hoursOld: number; noOffer?: boolean };
 let copies: Record<string, Copy> = {};
 let databaseDown = false;
+let reads = 0;
 
 const neonPath = require.resolve('@neondatabase/serverless');
 require.cache[neonPath] = { id: neonPath, filename: neonPath, loaded: true, exports: { neon: () => async (q: TemplateStringsArray, ...values: any[]) => {
   if (databaseDown) throw new Error('down');
   const text = q.join('?');
   if (!text.includes('FROM product_copies') || !text.includes('product_id = ANY')) return [];
+  reads++;
   assert.match(text, /price_tried_at IS NULL OR price_tried_at <=/, 'a product with no offer now is asked about live');
   const maxAgeHours = Number(values[3]) / 3600;
   return (values[0] as string[]).filter((id) => copies[id] && copies[id].hoursOld < maxAgeHours && !copies[id].noOffer).map((id) => ({
@@ -40,6 +42,7 @@ const realFetch = globalThis.fetch;
 beforeEach(() => {
   copies = {};
   databaseDown = false;
+  reads = 0;
   asked = [];
   answer = (_m, ids) => live(ids);
   process.env.DATABASE_URL = 'postgres://fake';
@@ -98,4 +101,12 @@ test('an unreadable database, the live-first switch and a background job all ask
   delete process.env.PDP_LIVE_FIRST;
   databaseDown = true;
   assert.equal(await price(), LIVE);
+});
+
+test('a page of twenty cards reads the database once and asks AliExpress once', async () => {
+  const ids = Array.from({ length: 20 }, (_, i) => String(1501 + i));
+  for (const id of ids.slice(0, 10)) copies[id] = { price: 5, hoursOld: 1 };
+  const cards = await withProductPageOffers(ids.map((id) => card(id, 9)), 'eu');
+  assert.deepEqual(cards.map((c) => c.price), ids.map((_, i) => (i < 10 ? 5 : LIVE)));
+  assert.deepEqual({ reads, calls: asked.length }, { reads: 1, calls: 1 });
 });

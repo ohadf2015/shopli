@@ -465,10 +465,10 @@ export async function ensureWatchTable(sql: Sql): Promise<void> {
   watchTableReady = true;
 }
 
-/** The subscribers one daily run takes. A list longer than `limit` moves on by that many each day, so everyone's turn comes. */
+/** The subscribers one daily run takes. The start moves on each day, so neither the limit nor a run cut short skips the same people twice in a row. */
 export function todaysTurn<T>(all: T[], limit: number, now = Date.now()): T[] {
-  if (all.length <= limit) return all;
-  const start = (Math.floor(now / 86_400_000) * limit) % all.length;
+  const step = all.length > limit ? limit : 1;
+  const start = (Math.floor(now / 86_400_000) * step) % (all.length || 1);
   return [...all.slice(start), ...all.slice(0, start)].slice(0, limit);
 }
 

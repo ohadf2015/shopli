@@ -411,5 +411,8 @@ test('a list longer than one run moves on each day, so every subscriber is check
   const seen = new Set([0, 1, 2].flatMap((n) => todaysTurn(all, 200, day + n * 86_400_000)));
   assert.equal(seen.size, 450);
   assert.equal(todaysTurn(all, 200, day).length, 200);
-  assert.deepEqual(todaysTurn([1, 2], 200, day), [1, 2]);
+  const short = [0, 1, 2].map((n) => todaysTurn(['a', 'b', 'c'], 200, day + n * 86_400_000));
+  assert.deepEqual(short.map((s) => s.length), [3, 3, 3]);
+  assert.deepEqual(new Set(short.map((s) => s[0])), new Set(['a', 'b', 'c']), 'a short list starts with someone else each day');
+  assert.deepEqual(todaysTurn([], 200, day), []);
 });

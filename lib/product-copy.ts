@@ -12,6 +12,7 @@ export const COPY_RENEW_DAYS = 7;
 /** A page waits this long for its copy, because the other way to build it is a call to AliExpress. */
 const PAGE_READ_MS = 2500;
 const CARDS_READ_MS = 1000;
+const CARDS_JOIN_MS = 3;
 
 function db() {
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
@@ -89,9 +90,32 @@ function productOf(row: { body: SearchProduct; priced_at?: string | Date }, regi
   return { ...toPublicProduct(p, region), promoCode };
 }
 
-/** Saved copies whose price a product page shows as current, by id. Empty when they could not be read, so the caller asks AliExpress. */
-export async function currentCopies(ids: string[], region: string, sql: any = db()): Promise<Map<string, SearchProduct>> {
+type Copies = Map<string, SearchProduct>;
+const openReads = new Map<string, { ids: Set<string>; copies: Promise<Copies> }>();
+
+/**
+ * Saved copies whose price a product page shows as current, by id. Empty when they could not be read, so the caller asks AliExpress.
+ * A page looks its cards up one by one; the ones that start together share one query.
+ */
+export async function currentCopies(ids: string[], region: string): Promise<Copies> {
+  const sql = db();
   if (!sql || !ids.length) return new Map();
+  let open = openReads.get(region);
+  if (!open) {
+    const joined = new Set<string>();
+    const copies = new Promise((resolve) => setTimeout(resolve, CARDS_JOIN_MS)).then(() => {
+      openReads.delete(region);
+      return readCurrent(sql, [...joined], region);
+    });
+    open = { ids: joined, copies };
+    openReads.set(region, open);
+  }
+  ids.forEach((id) => open!.ids.add(id));
+  const copies = await open.copies;
+  return new Map(ids.flatMap((id) => (copies.has(id) ? [[id, copies.get(id)!] as const] : [])));
+}
+
+async function readCurrent(sql: any, ids: string[], region: string): Promise<Copies> {
   const read = async (): Promise<any[]> => sql`
     SELECT product_id, body, GREATEST(saved_at, priced_at) AS priced_at FROM product_copies
     WHERE product_id = ANY(${ids}::text[]) AND region = ${region}

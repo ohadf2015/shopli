@@ -31,7 +31,7 @@ A product page, its `.md` twin and the record of a visit an assistant sent are b
 - `refresh-prices` reads clicked products first, then the ones visitors opened, then crawlers', then the rest, oldest first.
 - `watched-snapshot` reads visited pages again in full once their content is a week old. Without that, a page people open every day would lose its copy after 14 days.
 
-Cards, saved lists and comparisons show the same saved price as the product page they link to, and only a product without a current one is asked for live (`asOnPage` in `getProductsByIds`). The recheck a visitor asks for, the assistant price check and every job still ask live: a job that recorded a saved price would file an old price under today.
+Cards, saved lists and comparisons show the same saved price as the product page they link to, and only a product without a current one is asked for live (`asOnPage` in `getProductsByIds`). The recheck a visitor asks for, the assistant price check and every job still ask live: a job that recorded a saved price would file an old price under today. The popcorn, winter gear and desk robot pages also ask live, because they print the time they checked.
 
 **To go back to asking AliExpress on every render**, set `PDP_LIVE_FIRST=1` in Vercel and redeploy the current production build; a running deployment keeps the value it was built with. Remove it and redeploy to return.
 
