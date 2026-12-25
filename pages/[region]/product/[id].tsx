@@ -354,6 +354,7 @@ export default function ProductPage({
                 <Icon name="external" size={16} rtl={rtl} />
               </a>
               {product.promoCode && <CouponChip promo={product.promoCode} productId={product.id} locale={lang} placement="pdp_main" large />}
+              <RegionHint region={region} productId={product.id} price={product.price} />
               {otherStore && (
                 <OtherStoreLine
                   offer={otherStore}
@@ -389,8 +390,6 @@ export default function ProductPage({
             {picks && (
               <ReturnCompare region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} />
             )}
-
-            <RegionHint region={region} productId={product.id} price={product.price} />
 
             {/* IL landed-cost breakdown: duty-free up to $75 vs +18% VAT */}
             {region === 'il' && (
