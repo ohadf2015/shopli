@@ -2,7 +2,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server
 import { stripTrackingParams } from './lib/tracking-params';
 import { stripTrailingStars } from './lib/clean-path';
 import { consentTiming } from './lib/consent';
-import { isCrawler, isDataRequest, reportCrawler } from './lib/crawler-report';
+import { isCrawler, isPrefetch, reportCrawler } from './lib/crawler-report';
 
 const ASSISTANT = /chatgpt|openai|perplexity|copilot|gemini|claude|meta\.ai|grok|deepseek/i;
 const PRODUCT_PAGE = /^\/([a-z]{2})\/product\/(\d{10,20})$/;
@@ -21,8 +21,8 @@ function route(req: NextRequest, ev: NextFetchEvent): NextResponse {
     return NextResponse.redirect(to, 301);
   }
   const header = (name: string) => req.headers.get(name);
-  if (isCrawler(header)) {
-    if (!isDataRequest(header)) ev.waitUntil(reportCrawler(header, req.nextUrl.pathname));
+  if (isCrawler(header('user-agent'))) {
+    if (!isPrefetch(header)) ev.waitUntil(reportCrawler(header, req.nextUrl.pathname));
     return NextResponse.next();
   }
 

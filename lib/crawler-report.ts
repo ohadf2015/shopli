@@ -4,10 +4,10 @@ const CRAWLER = /bot|crawl|spider|fetch|user\/|agent|claude|indexer|notebooklm/i
 
 type Header = (name: string) => string | null | undefined;
 
-export const isCrawler = (header: Header): boolean => CRAWLER.test(header('user-agent') ?? '');
+export const isCrawler = (userAgent: string | null | undefined): boolean => CRAWLER.test(userAgent ?? '');
 
-/** Next fetches the data of linked pages in the background; that is not a page the crawler read. */
-export const isDataRequest = (header: Header): boolean => !!header('x-nextjs-data');
+/** Next loads linked pages ahead in the background; a followed link asks for the same data without these headers. */
+export const isPrefetch = (header: Header): boolean => header('purpose') === 'prefetch' || !!header('x-middleware-prefetch');
 
 /** Tells Growth Radar a crawler asked for a page. A second report of the same fetch adds the status to the first. */
 export async function reportCrawler(header: Header, path: string, status?: number): Promise<void> {
