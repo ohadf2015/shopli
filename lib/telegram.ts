@@ -127,7 +127,7 @@ export function buildPickPost(
     ratings?: { stars: number; count: number } | null;
     /** A tracked s.click promotion link; without one the post has only the Shopli button. */
     buyLink?: string;
-    /** Localised title (Hebrew for il) when we have one. */
+    /** A cleaned title in the channel's language when we have one. */
     title?: string;
   } = {}
 ): PickPost {
@@ -137,7 +137,7 @@ export function buildPickPost(
   const local = lang === 'es' || lang === 'it';
   const locale = local ? config.locale : lang === 'he' ? 'he-IL' : 'en-US';
   const money = (n: number) => (local ? priceText(n, p.currency || config.currency, lang) : `${currencySymbol}${n.toFixed(2)}`);
-  const name = local ? headlineTitle(title || p.title) : shortTitle(title || p.title, 75);
+  const name = local && !title ? headlineTitle(p.title) : shortTitle(title || p.title, 75);
 
   const lines = [
     `${ICON[p.reason]} <b>${escapeHtml(c.reason[p.reason])}</b>`,

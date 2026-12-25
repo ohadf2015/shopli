@@ -84,11 +84,11 @@ const text = (s: string) => xmlEncode(s.replace(/[\u0000-\u0008\u000B\u000C\u000
 const imageType = (url: string) =>
   /\.png$/i.test(url) ? 'image/png' : /\.webp$/i.test(url) ? 'image/webp' : 'image/jpeg';
 
-function pinItem(region: PinterestRegion, p: Pick): string {
+function pinItem(region: PinterestRegion, p: Pick, name?: string): string {
   const image = fullImage(p.imageUrl);
   const link = `${SITE_URL}/${region}/product/${p.productId}?utm_source=pinterest&utm_medium=social`;
   return `    <item>
-      <title>${text(headlineTitle(p.title))}</title>
+      <title>${text(name || headlineTitle(p.title))}</title>
       <link>${text(link)}</link>
       <guid isPermaLink="false">${text(`${region}-${p.productId}`)}</guid>
       <pubDate>${new Date(p.asOf).toUTCString()}</pubDate>
@@ -98,7 +98,8 @@ function pinItem(region: PinterestRegion, p: Pick): string {
     </item>`;
 }
 
-export function buildPinterestFeed(region: PinterestRegion, picks: Pick[]): string {
+/** `names` holds cleaned titles by product id; a pick without one shows the seller's. */
+export function buildPinterestFeed(region: PinterestRegion, picks: Pick[], names: Map<string, string> = new Map()): string {
   const c = COPY[region];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
@@ -107,7 +108,7 @@ export function buildPinterestFeed(region: PinterestRegion, picks: Pick[]): stri
     <link>${SITE_URL}/${region}</link>
     <description>${text(c.about)}</description>
     <language>${getRegion(region).locale.toLowerCase()}</language>
-${picks.filter((p) => p.imageUrl).map((p) => pinItem(region, p)).join('\n')}
+${picks.filter((p) => p.imageUrl).map((p) => pinItem(region, p, names.get(p.productId))).join('\n')}
   </channel>
 </rss>
 `;

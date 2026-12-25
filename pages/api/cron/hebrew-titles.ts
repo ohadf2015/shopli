@@ -8,6 +8,7 @@ import {
   saveHebrewTitles,
 } from '../../../lib/hebrew-titles';
 import { cronRoute } from '../../../lib/cron-lease';
+import { askModel, modelRoutes, type ModelRoute } from '../../../lib/title-model';
 
 /**
  * Batch writer behind lib/hebrew-titles.ts: rewrites the AliExpress API's
@@ -32,41 +33,8 @@ const MAX_EMPTY = 4;
 // Leaves headroom under the function's 300s ceiling; each LLM call is 5-15s.
 const DEADLINE_MS = 240_000;
 
-interface Route { url: string; key: string; model: string }
-
-function routes(oidc: string | undefined): Route[] {
-  const gateway = oidc || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
-  const router = process.env.OPENROUTER_API_KEY;
-  const out: Route[] = [];
-  for (const model of ['google/gemini-2.5-flash', 'google/gemini-2.5-flash-lite']) {
-    if (gateway) out.push({ url: 'https://ai-gateway.vercel.sh/v1/chat/completions', key: gateway, model });
-  }
-  if (router) out.push({ url: 'https://openrouter.ai/api/v1/chat/completions', key: router, model: 'deepseek/deepseek-v4-flash' });
-  return out;
-}
-
-async function askModel(route: Route, prompt: string): Promise<string> {
-  try {
-    const res = await fetch(route.url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${route.key}`, 'Content-Type': 'application/json' },
-      // reasoning off: otherwise the token budget goes on chain-of-thought and no JSON arrives.
-      body: JSON.stringify({ model: route.model, temperature: 0, max_tokens: 3000, reasoning: { enabled: false }, messages: [{ role: 'user', content: prompt }] }),
-      // A hung provider must not eat the function's whole deadline.
-      signal: AbortSignal.timeout(60_000),
-    });
-    const data: any = await res.json().catch(() => null);
-    const text = data?.choices?.[0]?.message?.content || '';
-    if (!text) console.warn('[hebrew-titles] no answer', route.model, res.status, String(data?.error?.message || '').slice(0, 160));
-    return text;
-  } catch (e: any) {
-    console.warn('[hebrew-titles] model call failed', route.model, e?.name || 'error');
-    return '';
-  }
-}
-
 async function generateBatch(
-  available: Route[],
+  available: ModelRoute[],
   items: Array<{ id: string; title: string; productType: string }>
 ): Promise<{ answered: boolean; titles: Array<{ id: string; title: string; sourceTitle: string }> }> {
   const prompt = `You write short, natural Hebrew product titles for an Israeli shopping site.
@@ -99,8 +67,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.headers.authorization !== `Bearer ${secret}` && !(dry && authorized(req))) {
     return res.status(401).json({ error: 'unauthorized' });
   }
-  const oidc = req.headers['x-vercel-oidc-token'];
-  const available = routes(typeof oidc === 'string' ? oidc : undefined);
+  const available = modelRoutes(req.headers['x-vercel-oidc-token']);
   if (!available.length) return res.status(503).json({ error: 'No AI Gateway token or OpenRouter key' });
 
   if (dry) {
