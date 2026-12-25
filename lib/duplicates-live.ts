@@ -13,9 +13,9 @@ export interface CheapestResult {
 
 export async function findCheapestListing(id: string, region: string): Promise<CheapestResult | null> {
   // Matching reads English titles (the US listing); prices are read in the visitor's region.
-  const [english] = await getProductsByIds([id], 'us');
+  const [english] = await getProductsByIds([id], 'us', { asOnPage: true });
   if (!english?.imageUrl) return null;
-  const [local] = region === 'us' ? [english] : await getProductsByIds([id], region);
+  const [local] = region === 'us' ? [english] : await getProductsByIds([id], region, { asOnPage: true });
   if (!local || !(local.price > 0)) return null;
 
   const searched = await Promise.allSettled(duplicateQueries(english.title).map((q) => searchAliExpress(q, region, 20, 'EN')));
@@ -39,7 +39,8 @@ export async function findCheapestListing(id: string, region: string): Promise<C
   // Search prices differ from product-page prices outside the US, so compare by id only.
   const priced = await getProductsByIds(
     [...same].sort((a, b) => a.price - b.price).slice(0, 4).map((p) => p.id),
-    region
+    region,
+    { asOnPage: true }
   );
   const best = priced
     .filter((p) => p.currency === local.currency && p.affiliateLink && worthSwitching(local, p))

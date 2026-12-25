@@ -40,7 +40,7 @@ async function liveListings(post: BlogPost, region: string, lang: string): Promi
   const resolvePicks = async () => {
     // A comparison names exact listings; resolve those first, in one call.
     const boundIds = picks.map((pk) => pk.productId).filter(Boolean) as string[];
-    const bound = boundIds.length ? await getProductsByIds(boundIds, region).catch(() => []) : [];
+    const bound = boundIds.length ? await getProductsByIds(boundIds, region, { asOnPage: true }).catch(() => []) : [];
     const found = await Promise.all(
       picks.map(async (pick: BlogPick) => {
         const exact = pick.productId && bound.find((b) => b.id === pick.productId);
@@ -52,7 +52,7 @@ async function liveListings(post: BlogPost, region: string, lang: string): Promi
         const products = await searchAliExpress(pick.keyword, region, pickPageSize(pick), post.regions ? undefined : 'EN').catch(() => []);
         const found = bestForPick(products, pick, region);
         if (!found) return null;
-        const best = post.regions || lang === 'en' ? found : (await getProductsByIds([found.id], region).catch(() => []))[0] ?? found;
+        const best = post.regions || lang === 'en' ? found : (await getProductsByIds([found.id], region, { asOnPage: true }).catch(() => []))[0] ?? found;
         const [priced] = await withProductPageOffers([best], region);
         return { pick, best: priced };
       })

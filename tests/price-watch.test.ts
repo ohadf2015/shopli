@@ -15,6 +15,7 @@ import {
   seedBaselines,
   safeRegion,
   shouldAlert,
+  createNeonWatchStore,
   WatchRow,
   WatchStore,
   Subscriber,
@@ -402,4 +403,37 @@ test('a subscriber whose items all go unpriced is still counted and listed', asy
   assert.equal(r.subscribers, 1);
   assert.equal(r.productsChecked, 0);
   assert.deepEqual(r.unpriced, ['es:1000009']);
+});
+
+/** Who the store hands a run on each of `days` days, from a table that honours a LIMIT as Postgres does. */
+async function dailyRuns(people: number, limit: number, days: number): Promise<string[][]> {
+  const rows = Array.from({ length: people }, (_, i) => ({ id: i, email: `s${i}`, region: 'eu', wishlist_ids: ['1005000000001'] }));
+  const sql: any = async (q: TemplateStringsArray, ...values: any[]) => (/LIMIT/.test(q.join('')) ? rows.slice(0, values[values.length - 1]) : rows);
+  const store = createNeonWatchStore(sql);
+  const realNow = Date.now;
+  const runs: string[][] = [];
+  try {
+    for (let day = 0; day < days; day++) {
+      Date.now = () => Date.UTC(2026, 11, 25 + day, 7);
+      runs.push((await store.loadSubscribers(limit)).map((s) => s.email));
+    }
+  } finally {
+    Date.now = realNow;
+  }
+  return runs;
+}
+
+test('a list longer than one run reaches every subscriber within days, and no run takes more than the limit', async () => {
+  const runs = await dailyRuns(450, 200, 4);
+  assert.deepEqual(runs.map((r) => r.length), [200, 200, 200, 200]);
+  assert.equal(new Set(runs.flat()).size, 450);
+});
+
+test('runs cut short by the deadline still reach every subscriber', async () => {
+  for (const people of [2, 150, 200, 201, 400, 600, 1000]) {
+    const reached = Math.ceil(Math.min(people, 200) / 4);
+    const runs = await dailyRuns(people, 200, Math.ceil((people / reached) * 3));
+    assert.equal(new Set(runs.flatMap((r) => r.slice(0, reached))).size, people, `${people} subscribers, ${reached} a run`);
+  }
+  assert.deepEqual(await dailyRuns(0, 200, 1), [[]]);
 });

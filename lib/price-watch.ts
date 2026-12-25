@@ -465,6 +465,20 @@ export async function ensureWatchTable(sql: Sql): Promise<void> {
   watchTableReady = true;
 }
 
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+
+/**
+ * The subscribers one daily run takes. Steps of about 0.618 of the list spread the daily starts evenly over it,
+ * so a run that its deadline cuts short still reaches everyone within days.
+ */
+export function todaysTurn<T>(all: T[], limit: number, now = Date.now()): T[] {
+  if (!all.length) return [];
+  let step = Math.max(1, Math.round(all.length * 0.618));
+  while (gcd(step, all.length) > 1) step--;
+  const start = (Math.floor(now / 86_400_000) * step) % all.length;
+  return [...all.slice(start), ...all.slice(0, start)].slice(0, limit);
+}
+
 export function createNeonWatchStore(sql: Sql): WatchStore {
   return {
     async loadSubscribers(limit: number): Promise<Subscriber[]> {
@@ -473,7 +487,6 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
         FROM shopli_newsletter
         WHERE wishlist_ids IS NOT NULL AND unsubscribed_at IS NULL AND confirmed_at IS NOT NULL
         ORDER BY id
-        LIMIT ${limit}
       `;
       const out: Subscriber[] = [];
       for (const r of rows as any[]) {
@@ -489,7 +502,7 @@ export function createNeonWatchStore(sql: Sql): WatchStore {
           });
         }
       }
-      return out;
+      return todaysTurn(out, limit);
     },
     async loadWatch(email: string, region: string): Promise<Map<string, WatchRow>> {
       const rows = await sql`

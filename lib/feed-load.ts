@@ -50,12 +50,12 @@ export function getFeedPool(region: string): Promise<Pick[]> {
 
 const prices = new Map<string, { at: number; price: number }>();
 
-/** Live offer price for one product, remembered briefly so a chip switch does not re-ask. */
+/** The price on a product's own page, remembered briefly so a chip switch does not re-ask. */
 export async function offerPrice(id: string, region: string): Promise<number | undefined> {
   const key = `${region}:${id}`;
   const hit = prices.get(key);
   if (hit && Date.now() - hit.at < PRICE_TTL_MS) return hit.price;
-  const found = await getProductsByIds([id], region, { offerOnly: true }).then((res) => res.find((f) => String(f.id) === id)?.price);
+  const found = await getProductsByIds([id], region, { offerOnly: true, asOnPage: true }).then((res) => res.find((f) => String(f.id) === id)?.price);
   if (typeof found === 'number' && found > 0) {
     if (prices.size > 2000) prices.clear();
     prices.set(key, { at: Date.now(), price: found });

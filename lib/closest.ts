@@ -91,7 +91,7 @@ const NEAR_CAP_MS = 5000;
 async function byIds(ids: string[], region: string): Promise<SearchProduct[]> {
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += 4) chunks.push(ids.slice(i, i + 4));
-  return (await Promise.all(chunks.map((c) => getProductsByIds(c, region).catch(() => [] as SearchProduct[])))).flat();
+  return (await Promise.all(chunks.map((c) => getProductsByIds(c, region, { asOnPage: true }).catch(() => [] as SearchProduct[])))).flat();
 }
 
 async function nearCards(guide: GuideKey, region: string, size: number, d: Required<Deps>): Promise<HomeCard[]> {

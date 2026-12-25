@@ -41,7 +41,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     let source: SearchProduct | undefined;
     let lookupFailed = false;
     try {
-      source = (await getProductsByIds([id], region as string, { throwOnFailure: true }))[0];
+      source = (await getProductsByIds([id], region as string, { throwOnFailure: true, asOnPage: true }))[0];
     } catch {
       lookupFailed = true;
     }
