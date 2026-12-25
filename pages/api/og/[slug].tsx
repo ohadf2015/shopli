@@ -1,5 +1,7 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import { ogFooter } from '../../../lib/og-footer';
+import { OgBrand, OgText } from '../../../components/OgBrand';
 
 export const config = {
   runtime: 'edge',
@@ -54,41 +56,16 @@ export default async function handler(req: NextRequest) {
         <div
           style={{
             display: 'flex',
+            flexDirection: rtl ? 'row-reverse' : 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
             width: '100%',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 14,
-                background: PALETTE.orange,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: PALETTE.white,
-                fontSize: 28,
-                fontWeight: 800,
-              }}
-            >
-              S
-            </div>
-            <div
-              style={{
-                fontSize: 32,
-                fontWeight: 800,
-                color: PALETTE.navy,
-                letterSpacing: -0.5,
-              }}
-            >
-              shopli
-            </div>
-          </div>
+          <OgBrand size={56} fontSize={32} gap={16} rtl={rtl} />
           <div
             style={{
+              display: 'flex',
               fontSize: 18,
               fontWeight: 700,
               letterSpacing: 1.5,
@@ -96,7 +73,7 @@ export default async function handler(req: NextRequest) {
               textTransform: 'uppercase' as const,
             }}
           >
-            {badge}
+            <OgText text={badge} rtl={rtl} />
           </div>
         </div>
 
@@ -106,6 +83,8 @@ export default async function handler(req: NextRequest) {
             display: 'flex',
             flexDirection: 'column',
             gap: 20,
+            alignItems: rtl ? 'flex-end' : 'stretch',
+            alignSelf: rtl ? 'flex-end' : 'stretch',
             maxWidth: 980,
           }}
         >
@@ -119,6 +98,7 @@ export default async function handler(req: NextRequest) {
           />
           <div
             style={{
+              display: 'flex',
               fontSize: title.length > 48 ? 52 : 64,
               fontWeight: 800,
               lineHeight: 1.15,
@@ -126,16 +106,17 @@ export default async function handler(req: NextRequest) {
               letterSpacing: -1,
             }}
           >
-            {title.length > 80 ? title.slice(0, 77) + '…' : title}
+            <OgText text={title.length > 80 ? title.slice(0, 77) + '…' : title} rtl={rtl} maxChars={title.length > 48 ? 34 : 27} />
           </div>
           <div
             style={{
+              display: 'flex',
               fontSize: 26,
               fontWeight: 500,
               color: PALETTE.muted,
             }}
           >
-            {cta}
+            <OgText text={cta} rtl={rtl} />
           </div>
         </div>
 
@@ -143,6 +124,7 @@ export default async function handler(req: NextRequest) {
         <div
           style={{
             display: 'flex',
+            flexDirection: rtl ? 'row-reverse' : 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
             width: '100%',
@@ -166,7 +148,7 @@ export default async function handler(req: NextRequest) {
               fontWeight: 700,
             }}
           >
-            {rtl ? 'גלו דילים ←' : 'Browse deals →'}
+            <OgText text={ogFooter('collection', lang)} rtl={rtl} />
           </div>
         </div>
       </div>
