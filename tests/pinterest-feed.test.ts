@@ -49,6 +49,7 @@ test('a pin says what was measured and on which day, in the board’s language',
   assert.match(said('us'), /^It cost \$4\.69 on December 8, 2026, 28% below its usual price over the last 14 days\. Shopli earns/);
   assert.match(said('es'), /^Costaba 4,69 € el 8 de diciembre de 2026, un 28 % menos que su precio habitual de los últimos 14 días\./);
   assert.match(said('it'), /^Costava 4,69 € l’8 dicembre 2026, il 28% in meno/);
+  assert.match(said('it', { asOf: '2026-12-01' }), /^Costava 4,69 € il 1º dicembre 2026,/);
   assert.match(said('fr', { asOf: '2026-12-01' }), /^Son prix était de 4,69 € le 1er décembre 2026, soit 28 % de moins/);
   assert.match(said('de', { reason: 'surging' }), /am 8\. Dezember 2026 bei 4,69 €\. Davon werden etwa 60 am Tag verkauft, an einem normalen Tag sind es 12\./);
   assert.match(said('us', { reason: 'bestseller' }), /About 12 are sold a day\. Shopli earns/);

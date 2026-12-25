@@ -57,7 +57,7 @@ const COPY: Record<PinterestRegion, FeedCopy> = {
 };
 
 function itOn(day: string): string {
-  return /^(8|11) /.test(day) ? `l’${day}` : `il ${day}`;
+  return /^(8|11) /.test(day) ? `l’${day}` : `il ${day.replace(/^1 /, '1º ')}`;
 }
 
 export function pinterestRegion(file: unknown): PinterestRegion | null {

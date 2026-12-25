@@ -115,8 +115,3 @@ test('only regions with a channel and copy in their language invite to Telegram'
     assert.doesNotMatch(Object.values(invite).join(' '), /[\u0590-\u05FF]/);
   }
 });
-
-test('the home and product pages show the invitation with their own placement', () => {
-  assert.match(readFileSync('pages/[region]/index.tsx', 'utf8'), /\{invite && \([\s\S]{0,400}data-cta="home_telegram_invite"/);
-  assert.match(readFileSync('pages/[region]/product/[id].tsx', 'utf8'), /\{invite && \([\s\S]{0,400}data-cta="pdp_telegram_invite"/);
-});

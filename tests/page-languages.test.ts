@@ -20,6 +20,7 @@ import { verdictLabel, verdictReason, type Verdict } from '../lib/verdict';
 import VerdictCard from '../components/VerdictCard';
 import ProductPage from '../pages/[region]/product/[id]';
 import { getTrendReason, risingReason } from '../pages/[region]/trending';
+import HomePage from '../pages/[region]/index';
 import WishlistPage from '../pages/[region]/wishlist';
 import type { SearchProduct } from '../lib/aliexpress';
 
@@ -299,20 +300,27 @@ test('a list price a cent above the price is not shown as a saving', () => {
   assert.ok(rows(3).includes(listPrice) && rows(3).includes(sellerDiscount));
 });
 
-test('the product page invites to the Telegram channel in Hebrew, Spanish and Italian, and nowhere else', () => {
-  const body = (region: string, tgChannel = REGIONS[region].tgChannel) => {
+test('the home and product pages invite to the Telegram channel in Hebrew, Spanish and Italian, and nowhere else', () => {
+  const render = (region: string, el: any) =>
+    renderToStaticMarkup(createElement(HeadManagerContext.Provider, { value: { mountedInstances: new Set(), updateHead() {} } as any },
+      createElement(RouterContext.Provider, { value: { asPath: `/${region}`, pathname: '', route: '', query: { region }, events: { on() {}, off() {} }, isReady: true } as any }, el)));
+  const pages = (region: string, tgChannel = REGIONS[region].tgChannel) => {
     const config = { ...REGIONS[region], tgChannel };
+    const rtl = config.lang === 'he';
     const product = { id: '1', title: 'X', price: 12.5, currency: config.currency, rating: 97, volume: 5, imageUrl: 'https://ae01.alicdn.com/a.jpg', affiliateLink: 'https://s.click.aliexpress.com/e/_a' };
-    const props = {
-      region, config, product, productId: '1', rtl: config.lang === 'he', description: '', about: '', specs: [], pros: [], cons: [], faq: [], related: [], rail: { tier: 'similar', items: [] }, picks: null,
+    const pdp = {
+      region, config, product, productId: '1', rtl, description: '', about: '', specs: [], pros: [], cons: [], faq: [], related: [], rail: { tier: 'similar', items: [] }, picks: null,
       reviews: null, otherStore: null, verdict: good, drop: null, priceDay: null, sparkline: { solid: [], gaps: [] }, indexing: { noindex: false, canonicalId: null, hideFromGoogle: false },
     };
-    return renderToStaticMarkup(createElement(HeadManagerContext.Provider, { value: { mountedInstances: new Set(), updateHead() {} } as any },
-      createElement(RouterContext.Provider, { value: { asPath: `/${region}`, pathname: '', route: '', query: { region }, events: { on() {}, off() {} }, isReady: true } as any }, createElement(ProductPage as any, props))));
+    const home = { region, config, rtl, drops: [], sellers: [], chips: [], moodLinks: [], guides: [], asOf: null, saleReport: false, openGiftThemes: [], feed: null };
+    return { home: render(region, createElement(HomePage as any, home)), pdp: render(region, createElement(ProductPage as any, pdp)) };
   };
   for (const [region, join] of [['il', 'הצטרפו לערוץ'], ['es', 'Únete al canal'], ['it', 'Iscriviti al canale']]) {
-    const link = new RegExp(`<a href="https://t\\.me/test_channel"[^>]*data-cta="pdp_telegram_invite"[^>]*>${join}</a>`);
-    assert.match(body(region, 'test_channel'), link, region);
+    for (const [place, html] of Object.entries(pages(region, 'test_channel'))) {
+      assert.match(html, new RegExp(`<a href="https://t\\.me/test_channel"[^>]*data-cta="${place}_telegram_invite"[^>]*>${join}</a>`), `${region} ${place}`);
+    }
   }
-  for (const region of ['ru', 'eu', 'us', 'uk', 'fr', 'de', 'es', 'it']) assert.doesNotMatch(body(region), /pdp_telegram_invite/, region);
+  for (const region of ['ru', 'eu', 'us', 'uk', 'fr', 'de', 'es', 'it']) {
+    for (const [place, html] of Object.entries(pages(region))) assert.doesNotMatch(html, /telegram_invite/, `${region} ${place}`);
+  }
 });

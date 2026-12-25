@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { sweepRoute } from '../../../lib/ali-limiter';
-import { channelPicks, getPickCandidates } from '../../../lib/picks';
+import { channelPicks, readPickCandidates } from '../../../lib/picks';
 import { getProductReviews } from '../../../lib/review-store';
 import { buildPickPost, fallbackChat, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
 import { markSent, sentLately } from '../../../lib/telegram-log';
@@ -60,7 +60,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   for (const { code, chatId } of targets) {
     try {
       const sentBefore = (await sentLately(chatId, REPEAT_AFTER_DAYS)) ?? new Set<string>();
-      const picks = channelPicks(await getPickCandidates(code), sentBefore, count);
+      const picks = channelPicks(await readPickCandidates(code), sentBefore, count);
       if (!picks.length) {
         out[code] = 'skipped: no picks';
         continue;
@@ -97,13 +97,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         const fallback = fallbackChat(target);
         if (!sent.ok && !sent.timedOut && fallback) {
           const retry = await sendPickPost(post, fallback);
-          if (retry.ok) {
-            target = fallback;
-            sent = retry;
-          }
+          if (retry.ok) target = fallback;
+          if (retry.ok || retry.timedOut) sent = retry;
         }
-        if (sent.ok) await Promise.all(items.map((i) => markSent(chatId, i)));
-        else errors.push(sent.error || 'unknown');
+        // A post that timed out may be in the channel, so it counts as had, though the run still reports it.
+        if (sent.ok || sent.timedOut) await Promise.all(items.map((i) => markSent(chatId, i)));
+        if (!sent.ok) errors.push(sent.error || 'unknown');
         // Telegram throttles a bot at roughly one message a second per chat.
         await new Promise((r) => setTimeout(r, 1500));
       }

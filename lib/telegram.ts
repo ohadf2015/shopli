@@ -230,7 +230,7 @@ export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok
     disable_web_page_preview: true,
     reply_markup,
   });
-  return text.ok ? text : { ok: false, error: `${photo.error}; text: ${text.error}` };
+  return text.ok ? text : { ok: false, error: `${photo.error}; text: ${text.error}`, timedOut: text.timedOut };
 }
 
 /** The spare chat id belongs to the Israeli channel, so no other channel's post may fall back to it. */

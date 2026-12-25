@@ -39,7 +39,7 @@
   "functions": {
     "pages/api/cron/trend-snapshot.ts": { "maxDuration": 300 },
     "pages/api/cron/hebrew-titles.ts": { "maxDuration": 300 },
-    "pages/api/cron/telegram-daily.ts": { "maxDuration": 120 },
+    "pages/api/cron/telegram-daily.ts": { "maxDuration": 300 },
     "pages/api/cron/price-drop.ts": { "maxDuration": 300 },
     "pages/api/cron/prewarm.ts": { "maxDuration": 300 },
     "pages/api/cron/refresh-prices.ts": { "maxDuration": 300 },
