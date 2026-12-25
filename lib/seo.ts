@@ -1,4 +1,5 @@
-import { REGIONS, RegionCode } from './regions';
+import { REGIONS, RegionCode, type RegionConfig } from './regions';
+import { SHARE_COPY, SHARE_SIZE, shareImageAlt, shareImageFile } from './share-image';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tryshopli.com';
 export const SITE_NAME = 'Shopli';
@@ -9,7 +10,8 @@ export const BRAND_PROFILES = [
   { name: 'Pinterest', url: 'https://www.pinterest.com/tryshopli/' },
 ];
 export const SITE_TAGLINE = 'AI-curated AliExpress deals';
-export const OG_IMAGE_URL = process.env.NEXT_PUBLIC_OG_IMAGE_URL || `${SITE_URL}/og-default.png`;
+export const defaultShareImage = (lang: RegionConfig['lang'] = 'en'): string => `${SITE_URL}/${shareImageFile(lang)}`;
+export const OG_IMAGE_URL = defaultShareImage();
 
 export function getPageUrl(region: RegionCode, path = '') {
   return `${SITE_URL}/${region}${path}`;
@@ -109,7 +111,8 @@ export function getSeoHead(props: SeoProps) {
   const hideFromGoogle = props.hideFromGoogle ?? isEnglishCopy(new URL(url).pathname);
   const finalTitle = title || config?.meta?.title || SITE_NAME;
   const finalDesc = clampDescription(description || config?.meta?.description || SITE_TAGLINE);
-  const finalImage = image || OG_IMAGE_URL;
+  const finalImage = image || defaultShareImage(config?.lang);
+  const shareLang = (Object.keys(SHARE_COPY) as Array<keyof typeof SHARE_COPY>).find((l) => defaultShareImage(l) === finalImage);
 
   const meta: Array<{
     tag: 'meta' | 'link';
@@ -127,6 +130,14 @@ export function getSeoHead(props: SeoProps) {
     { tag: 'meta', property: 'og:url', content: url },
     { tag: 'meta', property: 'og:type', content: ogType },
     { tag: 'meta', property: 'og:image', content: finalImage },
+    ...(shareLang
+      ? [
+          { tag: 'meta' as const, property: 'og:image:width', content: String(SHARE_SIZE.width) },
+          { tag: 'meta' as const, property: 'og:image:height', content: String(SHARE_SIZE.height) },
+          { tag: 'meta' as const, property: 'og:image:alt', content: shareImageAlt(shareLang) },
+          { tag: 'meta' as const, name: 'twitter:image:alt', content: shareImageAlt(shareLang) },
+        ]
+      : []),
     { tag: 'meta', property: 'og:locale', content: (config?.locale || 'en').replace('-', '_').replace('_EU', '_GB') },
     { tag: 'meta', name: 'twitter:card', content: 'summary_large_image' },
     { tag: 'meta', name: 'twitter:title', content: finalTitle },

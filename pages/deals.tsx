@@ -6,7 +6,7 @@ import WhatsAppShare from '../components/WhatsAppShare';
 import SeoHead from '../components/SeoHead';
 import { getRegion, isValidRegion, localCurrency, RegionCode } from '../lib/regions';
 import { getFeaturedCollections } from '../lib/collections';
-import { itemListJsonLd, SITE_URL } from '../lib/seo';
+import { defaultShareImage, itemListJsonLd, SITE_URL } from '../lib/seo';
 import type { RegionConfig } from '../lib/regions';
 import type { Product } from '../lib/types';
 import {
@@ -78,6 +78,7 @@ export default function DealsPage({ region, config, lang, groups, updatedIso, up
         region={region}
         path="/deals"
         canonical={pageUrl}
+        image={defaultShareImage(lang)}
         hreflang={false}
         title={copy.title}
         description={copy.description}
