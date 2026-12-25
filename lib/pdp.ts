@@ -8,7 +8,7 @@ import { shownListPrice } from './verdict';
  * PDP content builders — generate unique, structured content per product so
  * PDPs are not thin pages (spec: docs/PDP-V1-SPEC.md, council finding #4).
  * The page's texts come in every page language. buildPdpDescription and buildPdpAbout
- * stay he/en (he = rtl): the structured data and the en/he meta description use them.
+ * stay he/en (he = rtl); pdpAboutText adds the other languages.
  */
 
 export interface SpecRow {

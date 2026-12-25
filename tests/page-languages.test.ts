@@ -236,12 +236,27 @@ function page(el: any, region: string) {
   const manager = { mountedInstances: new Set(), updateHead: (h: any[]) => { head = h; } };
   const router = { asPath: `/${region}`, pathname: '', route: '', query: { region }, events: { on() {}, off() {} }, isReady: true };
   const body = renderToStaticMarkup(createElement(HeadManagerContext.Provider, { value: manager as any }, createElement(RouterContext.Provider, { value: router as any }, el)));
-  return { body: plain(body), title: String([head.find((h) => h.type === 'title')?.props.children].flat().join('')) };
+  const schema = head.map((h) => h.props.dangerouslySetInnerHTML?.__html).filter(Boolean).join('');
+  return { body: plain(body), schema, title: String([head.find((h) => h.type === 'title')?.props.children].flat().join('')) };
 }
 
 test('the saved list’s page title is in the page’s language', () => {
   for (const [region, title] of [['us', 'My Wishlist'], ['il', 'המועדפים שלי'], ['fr', 'Mes favoris'], ['de', 'Meine Wunschliste'], ['es', 'Mis favoritos'], ['it', 'I miei preferiti'], ['ru', 'Моё избранное']]) {
     assert.equal(page(createElement(WishlistPage), region).title, `${title} | Shopli`);
+  }
+});
+
+test('the structured data describes the product in the words the page shows', () => {
+  const product = { id: '1', title: 'X', price: 12.5, currency: 'EUR', rating: 97, volume: 5, imageUrl: 'https://ae01.alicdn.com/a.jpg', affiliateLink: 'https://s.click.aliexpress.com/e/_a' };
+  for (const region of ['eu', 'fr', 'de', 'il'] as const) {
+    const lang = REGIONS[region].lang as PageLang;
+    const about = pdpAboutText(product as unknown as SearchProduct, lang);
+    const props = {
+      region, config: REGIONS[region], product, productId: '1', rtl: lang === 'he', description: '', about, specs: [], pros: [], cons: [], faq: [], related: [], rail: { tier: 'similar', items: [] }, picks: null,
+      reviews: null, otherStore: null, verdict: good, drop: null, priceDay: null, sparkline: { solid: [], gaps: [] }, indexing: { noindex: false, canonicalId: null, hideFromGoogle: false },
+    };
+    const { schema } = page(createElement(ProductPage as any, props), region);
+    assert.ok(schema.includes(JSON.stringify(about)) && schema.includes(`"name":"${PDP_COPY[lang].home}"`), region);
   }
 });
 
