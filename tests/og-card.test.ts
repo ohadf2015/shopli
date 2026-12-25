@@ -7,6 +7,7 @@ import { OgBrand, OgPrice } from '../components/OgBrand';
 import { hebrewLines, visualOrder } from '../lib/og-rtl';
 import { ogFooter } from '../lib/og-footer';
 import { REGIONS } from '../lib/regions';
+import { getProductOgImage } from '../lib/seo';
 import { NextRequest } from 'next/server';
 import productCard from '../pages/api/og/product';
 import collectionCard from '../pages/api/og/[slug]';
@@ -59,7 +60,7 @@ test('both card routes draw a picture in Hebrew and in left-to-right languages',
   try {
     for (const lang of ['', '&lang=he', '&lang=de']) {
       for (const [handler, path] of [
-        [productCard, 'product?title=Desk+lamp&price=5&originalPrice=9&discount=44%25&currencySymbol=%E2%82%AA'],
+        [productCard, 'product?title=Desk+lamp&price=5&was=9&drop=44&currencySymbol=%E2%82%AA'],
         [collectionCard, 'desk?title=Desk+lamps'],
       ] as const) {
         const res = await handler(new NextRequest(`https://example.com/api/og/${path}${lang}`));
@@ -70,4 +71,26 @@ test('both card routes draw a picture in Hebrew and in left-to-right languages',
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('only a verified drop puts a crossed-out price and a percent on the product card', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('no network in tests'); };
+  const card = async (query: string) =>
+    Buffer.from(await (await productCard(new NextRequest(`https://example.com/api/og/product?title=Desk+lamp&price=8.29&currencySymbol=%24${query}`))).arrayBuffer());
+  try {
+    const plain = await card('');
+    for (const old of ['&originalPrice=29.49&discount=72%25', '&originalPrice=29.49', '&discount=72%25', '&was=29.49', '&drop=72', '&was=5&drop=72']) {
+      assert.ok(plain.equals(await card(old)), old);
+    }
+    assert.ok(!plain.equals(await card('&was=10.40&drop=20')));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('the product page hands the card its verified drop and nothing else', () => {
+  const url = (drop: { wasPrice: number; pct: number } | null) => new URL(getProductOgImage({ title: 'Lamp', price: 8.29, drop })).searchParams;
+  assert.deepEqual([url({ wasPrice: 10.4, pct: 20 }).get('was'), url({ wasPrice: 10.4, pct: 20 }).get('drop')], ['10.40', '20']);
+  assert.deepEqual([...url(null).keys()], ['title', 'price']);
 });
