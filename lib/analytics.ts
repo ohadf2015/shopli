@@ -126,6 +126,7 @@ export function trafficSource(ctx: { landing_referrer_host?: string; utm_source?
     for (const [re, name] of SOURCE_HOSTS) if (re.test(utm) || utm === name) return name;
     if (utm === 'openai' || utm.includes('chatgpt')) return 'chatgpt';
     if (utm === 'tg') return 'telegram';
+    if ((ctx.utm_medium || '').toLowerCase() === 'social') return 'social';
     if ((ctx.utm_medium || '').toLowerCase() === 'email' || utm === 'newsletter') return 'email';
   }
   const host = (ctx.landing_referrer_host || '').toLowerCase();

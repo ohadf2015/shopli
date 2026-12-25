@@ -2,6 +2,8 @@ import { REGIONS, RegionCode } from './regions';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tryshopli.com';
 export const SITE_NAME = 'Shopli';
+/** Pinterest's domain-claim code; the meta tag appears once this is filled in. */
+export const PINTEREST_VERIFY: string = '';
 export const SITE_TAGLINE = 'AI-curated AliExpress deals';
 export const OG_IMAGE_URL = process.env.NEXT_PUBLIC_OG_IMAGE_URL || `${SITE_URL}/og-default.png`;
 

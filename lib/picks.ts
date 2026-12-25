@@ -2,7 +2,7 @@ import { passesQualityGate } from './quality';
 import { PRICE_FRESH_MS } from './recommend';
 import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { ensureFeedProductsTable } from './feed-store';
-import { PICK_WINDOW_DAYS, rankPicks, scoreTerms, type PickReason } from './ranking';
+import { PICK_WINDOW_DAYS, dedupePicks, rankPicks, scoreTerms, type PickReason } from './ranking';
 import { boostsFor, type Learned } from './discovery-learn';
 import { withHebrewTitles } from './hebrew-titles';
 import { recentAndUsualRate } from './daily-rate';
@@ -273,10 +273,23 @@ export async function getPicks(
     windowDays = PICK_WINDOW_DAYS,
     reason,
     learned,
-  }: { limit?: number; windowDays?: number; reason?: PickReason; learned?: Promise<Learned | null> } = {}
+    maxPerCategory,
+  }: { limit?: number; windowDays?: number; reason?: PickReason; learned?: Promise<Learned | null>; maxPerCategory?: number } = {}
 ): Promise<Pick[]> {
   const [candidates, model] = await Promise.all([getPickCandidates(region, { windowDays, reason }), learned ?? null]);
-  return rankPicks(candidates, { limit, reason, boosts: boostsFor(model, candidates) });
+  return rankPicks(candidates, { limit, reason, boosts: boostsFor(model, candidates), maxPerCategory });
+}
+
+/**
+ * The next `count` products for a channel that already had `sent`. The published list holds one
+ * product per category, which a small region's channel uses up in days; the rest then come from
+ * the other candidates, leaving out anything that looks like a product the channel already had.
+ */
+export function channelPicks(candidates: Pick[], sent: Set<string>, count: number, pool = 60): Pick[] {
+  const had = candidates.filter((p) => sent.has(p.productId));
+  const fresh = dedupePicks(candidates, { seed: had, maxPerCategory: Infinity }).slice(had.length);
+  const picks = rankPicks(candidates, { limit: pool }).filter((p) => fresh.includes(p)).slice(0, count);
+  return dedupePicks(fresh, { seed: picks, maxPerCategory: Infinity, limit: count });
 }
 
 /**

@@ -24,6 +24,7 @@ test('a visit is named by the assistant, engine or app it came from', () => {
   assert.equal(trafficSource({ landing_referrer_host: 'www.google.co.il' }), 'google');
   assert.equal(trafficSource({ landing_referrer_host: 'www.perplexity.ai' }), 'perplexity');
   assert.equal(trafficSource({ utm_source: 'tg' }), 'telegram');
+  assert.equal(trafficSource({ utm_source: 'pinterest', utm_medium: 'social' }), 'social');
   assert.equal(trafficSource({ landing_referrer_host: 'some-blog.example' }), 'referral');
   assert.equal(trafficSource({}), 'direct');
 });

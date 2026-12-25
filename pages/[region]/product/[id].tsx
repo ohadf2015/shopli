@@ -63,6 +63,7 @@ import { recordView } from '../../../lib/recently-viewed';
 import { trackProductViewed } from '../../../lib/analytics';
 import { tileBg } from '../../../lib/tile';
 import { headlineTitle } from '../../../lib/titles';
+import { telegramInvite } from '../../../lib/telegram-invite';
 import { tagged } from '../../../lib/call-source';
 
 // Worst case of a cold render: two AliExpress attempts, then history.
@@ -175,6 +176,7 @@ export default function ProductPage({
   const stars = ratingStars(product.rating);
   const copy = buyCopy(lang);
   const duty = euDutyNote(region, lang, product.price);
+  const invite = telegramInvite(config);
   const words = PDP_COPY[lang];
   // Hebrew titles come from their own pipeline and are already short.
   const headline = rtl ? product.title : headlineTitle(product.title);
@@ -385,11 +387,11 @@ export default function ProductPage({
                 </p>
               )}
               <PriceDropAlert key={product.id} productId={product.id} region={region} rtl={rtl} placement="pdp_main" price={product.price} currencySymbol={config.currencySymbol} />
-              {region === 'il' && config.tgChannel && (
+              {invite && (
                 <p className="mt-3 mb-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
-                  כל בוקר אנחנו מעלים לטלגרם כמה מוצרים מאלי אקספרס עם המחיר בשקלים.{' '}
-                  <a href={`https://t.me/${config.tgChannel}`} target="_blank" rel="noopener noreferrer" data-cta="pdp_telegram_invite" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
-                    הצטרפו לערוץ
+                  {invite.product}{' '}
+                  <a href={invite.url} target="_blank" rel="noopener noreferrer" data-cta="pdp_telegram_invite" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
+                    {invite.join}
                   </a>
                 </p>
               )}

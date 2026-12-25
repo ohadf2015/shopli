@@ -1,5 +1,6 @@
 import Document, { Html, Head, Main, NextScript, DocumentContext, DocumentInitialProps } from 'next/document';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
+import { PINTEREST_VERIFY } from '../lib/seo';
 import { CONSENT_DEFAULT_SCRIPT, NO_STORE_SCRIPT } from '../lib/consent';
 
 interface ShopliDocumentProps extends DocumentInitialProps {
@@ -43,6 +44,8 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
             name="google-site-verification"
             content="ZuLzbvi5lsxoWY0XMCM5UfKF7dEgVvkTgN3_xFlVd8E"
           />
+
+          {PINTEREST_VERIFY && <meta name="p:domain_verify" content={PINTEREST_VERIFY} />}
 
           {/* Performance: preconnect to external origins.
               Fonts are self-hosted via next/font (see _app.tsx), so no

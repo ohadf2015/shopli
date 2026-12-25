@@ -3,16 +3,16 @@ import { SITE_URL } from './seo';
 import { estimateLandedCost } from './landed-cost';
 import { isPromotionLink } from './aliexpress';
 import { goByIdPath } from './out-link';
+import { euDutyNote } from './eu-duty';
+import { getRegion } from './regions';
+import { headlineTitle } from './titles';
+import { oneDecimal, priceText, type PageLang } from './page-format';
 
 /**
  * The daily channel posts, fed by lib/picks.ts (the same data the site uses)
  * and sent by /api/cron/telegram-daily. Each product is its own photo post with
  * a tracked AliExpress button and a button to its Shopli page.
  */
-
-const LANG: Record<string, string> = {
-  il: 'he', ru: 'ru', us: 'en', uk: 'en', eu: 'en', fr: 'fr', de: 'de', es: 'es', it: 'it',
-};
 
 const COPY: Record<string, {
   reason: Record<Pick['reason'], string>;
@@ -55,6 +55,34 @@ const COPY: Record<string, {
     buy: '🛒 Buy on AliExpress',
     see: '📊 Price history on Shopli',
     disclosure: 'Shopli earns a commission when you buy through these links.',
+  },
+  es: {
+    reason: { surging: 'Ventas al alza', price_drop: 'Bajada de precio real', bestseller: 'Superventas' },
+    perDay: (n) => `${n} vendidos al día`,
+    usualPace: (n) => `frente a ${n} en un día normal`,
+    drop: (p, d) => `Un ${p} % por debajo de su precio habitual de los últimos ${d} días`,
+    usually: (price) => `suele costar ${price}`,
+    stars: (s, n) => `${s} de 5, según ${n} valoraciones`,
+    tags: { surging: 'ventas_al_alza', price_drop: 'bajada_de_precio', bestseller: 'superventas' },
+    share: '↗️ Enviar a un amigo',
+    dutyFree: '',
+    buy: '🛒 Comprar en AliExpress',
+    see: '📊 Ver historial de precios en Shopli',
+    disclosure: 'Shopli recibe una comisión si compras a través de estos enlaces.',
+  },
+  it: {
+    reason: { surging: 'Vendite in crescita', price_drop: 'Calo di prezzo reale', bestseller: 'Tra i più venduti' },
+    perDay: (n) => `${n} venduti al giorno`,
+    usualPace: (n) => `contro ${n} in un giorno normale`,
+    drop: (p, d) => `${p}% in meno rispetto al prezzo abituale degli ultimi ${d} giorni`,
+    usually: (price) => `di solito ${price}`,
+    stars: (s, n) => `${s} su 5, da ${n} valutazioni`,
+    tags: { surging: 'vendite_in_crescita', price_drop: 'calo_di_prezzo', bestseller: 'piu_venduti' },
+    share: '↗️ Invia a un amico',
+    dutyFree: '',
+    buy: '🛒 Acquista su AliExpress',
+    see: '📊 Storico dei prezzi su Shopli',
+    disclosure: 'Shopli riceve una commissione se acquisti tramite questi link.',
   },
 };
 
@@ -112,14 +140,17 @@ export function buildPickPost(
     title?: string;
   } = {}
 ): PickPost {
-  const lang = LANG[region] === 'he' ? 'he' : 'en';
+  const config = getRegion(region);
+  const lang: PageLang = COPY[config.lang] ? config.lang : 'en';
   const c = COPY[lang];
-  const locale = lang === 'he' ? 'he-IL' : 'en-US';
-  const money = (n: number) => `${currencySymbol}${n.toFixed(2)}`;
+  const local = lang === 'es' || lang === 'it';
+  const locale = local ? config.locale : lang === 'he' ? 'he-IL' : 'en-US';
+  const money = (n: number) => (local ? priceText(n, p.currency || config.currency, lang) : `${currencySymbol}${n.toFixed(2)}`);
+  const name = local ? headlineTitle(title || p.title) : shortTitle(title || p.title, 75);
 
   const lines = [
     `${ICON[p.reason]} <b>${escapeHtml(c.reason[p.reason])}</b>`,
-    `<b>${escapeHtml(shortTitle(title || p.title, 75))}</b>`,
+    `<b>${escapeHtml(name)}</b>`,
     '',
   ];
 
@@ -139,13 +170,15 @@ export function buildPickPost(
   }
 
   if (ratings && ratings.count >= MIN_RATINGS && ratings.stars > 0) {
-    lines.push(`⭐ ${escapeHtml(c.stars(ratings.stars.toFixed(1), ratings.count.toLocaleString(locale)))}`);
+    lines.push(`⭐ ${escapeHtml(c.stars(oneDecimal(ratings.stars, lang, 1), ratings.count.toLocaleString(locale)))}`);
   }
 
   if (region === 'il' && c.dutyFree) {
     const landed = estimateLandedCost({ price: p.price, currency: p.currency });
     if (landed?.dutyFree) lines.push(`🇮🇱 ${escapeHtml(c.dutyFree)}`);
   }
+  const duty = local ? euDutyNote(region, lang, p.price) : null;
+  if (duty) lines.push('', `🇪🇺 ${escapeHtml(duty.note)}`);
 
   const tags = [`#${c.tags[p.reason]}`, hashtag(p.category), region === 'il' ? '#אלי_אקספרס' : '#AliExpress'].filter(Boolean);
   lines.push('', escapeHtml(c.disclosure), '', tags.join(' '));
@@ -154,7 +187,7 @@ export function buildPickPost(
   const buyPath = isPromotionLink(buyLink) && goByIdPath(p.productId, 'telegram', region);
   if (buyPath) buttons.push({ text: c.buy, url: `${SITE_URL}${buyPath}` });
   buttons.push({ text: c.see, url: shopliUrl(region, p.productId, 'channel') });
-  buttons.push({ text: c.share, url: shareUrl(region, p.productId, shortTitle(title || p.title, 75)) });
+  buttons.push({ text: c.share, url: shareUrl(region, p.productId, name) });
 
   return { photo: p.imageUrl, caption: lines.join('\n'), buttons };
 }
@@ -165,7 +198,7 @@ export function buildPickPost(
  * into the same channel — nine posts in eight languages, once a day, on a live
  * public channel.
  */
-async function callTelegram(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; error?: string; result?: any }> {
+async function callTelegram(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; error?: string; result?: any; timedOut?: boolean }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !body.chat_id) return { ok: false, error: 'TELEGRAM_BOT_TOKEN or chat id not set' };
   try {
@@ -173,21 +206,23 @@ async function callTelegram(method: string, body: Record<string, unknown>): Prom
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
     });
     const json = await res.json();
     return json?.ok ? { ok: true, result: json.result } : { ok: false, error: json?.description || 'telegram rejected the message' };
   } catch (e: any) {
-    return { ok: false, error: e?.message || 'telegram request failed' };
+    return { ok: false, error: e?.message || 'telegram request failed', timedOut: e?.name === 'TimeoutError' };
   }
 }
 
 /** Sends the photo post; if Telegram can't fetch the image, the same post goes out as text. */
-export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok: boolean; error?: string }> {
+export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok: boolean; error?: string; timedOut?: boolean }> {
   const reply_markup = { inline_keyboard: post.buttons.map((b) => [b]) };
   const photo = post.photo
     ? await callTelegram('sendPhoto', { chat_id: chatId, photo: post.photo, caption: post.caption, parse_mode: 'HTML', reply_markup })
-    : { ok: false, error: 'no image' };
-  if (photo.ok) return photo;
+    : { ok: false, error: 'no image', timedOut: false };
+  // After a timeout the photo may still have gone out, so sending again could post it twice.
+  if (photo.ok || photo.timedOut) return photo;
   const text = await callTelegram('sendMessage', {
     chat_id: chatId,
     text: post.caption,
@@ -196,6 +231,11 @@ export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok
     reply_markup,
   });
   return text.ok ? text : { ok: false, error: `${photo.error}; text: ${text.error}` };
+}
+
+/** The spare chat id belongs to the Israeli channel, so no other channel's post may fall back to it. */
+export function fallbackChat(chatId: string, spare = process.env.TELEGRAM_CHANNEL_ID): string | null {
+  return spare && spare !== chatId && chatId === `@${getRegion('il').tgChannel}` ? spare : null;
 }
 
 /** What people see on the channel's page and in Telegram search. */

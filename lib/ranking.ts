@@ -204,7 +204,7 @@ export function diversifyPicks<T extends { reason: PickReason }>(picks: T[], lim
  */
 export function rankPicks<T extends RankItem>(
   candidates: T[],
-  { limit = 12, reason, boosts }: { limit?: number; reason?: PickReason; boosts?: Map<string, number> } = {}
+  { limit = 12, reason, boosts, maxPerCategory }: { limit?: number; reason?: PickReason; boosts?: Map<string, number>; maxPerCategory?: number } = {}
 ): T[] {
   const key = (p: T) => p.score * (boosts?.get(p.productId) ?? 1);
   const scored = [...candidates].sort((a, b) => key(b) - key(a) || a.productId.localeCompare(b.productId));
@@ -217,7 +217,7 @@ export function rankPicks<T extends RankItem>(
     if (best) seed.push(best);
   }
 
-  const ranked = dedupePicks(scored, { seed });
+  const ranked = dedupePicks(scored, { seed, maxPerCategory });
   // A caller that asked for one reason already has the list it wants.
   return reason ? ranked.slice(0, limit) : diversifyPicks(ranked, limit);
 }
