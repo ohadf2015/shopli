@@ -35,7 +35,7 @@ const SRCSET_LADDER = [120, 200, 300, 350, 480, 640, 720, 800, 960] as const;
 
 const CDN_HOSTS =/(^|\.)(alicdn\.com|aliexpress-media\.com)$/i;
 
-function isCdnImage(url: string): boolean {
+export function isCdnImage(url: string): boolean {
   if (!url) return false;
   try {
     return CDN_HOSTS.test(new URL(url).hostname);
