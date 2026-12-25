@@ -146,15 +146,18 @@ test('a channel that refuses its posts neither stops the others nor spills into 
   let status = 0;
   let body: any;
   const res: any = { setHeader() {}, status: (s: number) => { status = s; return res; }, json: (b: unknown) => { body = b; return res; } };
+  const own = { es: REGIONS.es.tgChannel, it: REGIONS.it.tgChannel };
   try {
+    delete REGIONS.es.tgChannel;
+    delete REGIONS.it.tgChannel;
     await handler({ headers: { authorization: 'Bearer s' }, query: { dry: '1' } }, res);
     assert.deepEqual(body.targets, ['il'], 'a region without a channel is skipped');
     REGIONS.es.tgChannel = 'test_es';
     REGIONS.it.tgChannel = 'test_it';
     await handler({ headers: { authorization: 'Bearer s' }, query: { count: '1' } }, res);
   } finally {
-    delete REGIONS.es.tgChannel;
-    delete REGIONS.it.tgChannel;
+    REGIONS.es.tgChannel = own.es;
+    REGIONS.it.tgChannel = own.it;
     picks.readPickCandidates = saved.read;
     globalThis.fetch = saved.fetch;
     process.env = saved.env;
@@ -229,8 +232,9 @@ test('a post that timed out is not sent again, is remembered as sent, and still 
       if (/sendMessage/.test(url)) { chats.push(JSON.parse(init.body).chat_id); throw timeout(); }
       throw new Error('offline');
     }, {});
-    assert.deepEqual(chats, [`@${REGIONS.il.tgChannel}`]);
-    assert.deepEqual(marked, ['1005001']);
+    const channels = [...new Set(Object.values(REGIONS).map((c) => c.tgChannel).filter(Boolean))].map((c) => `@${c}`);
+    assert.deepEqual([...chats].sort(), [...channels].sort());
+    assert.deepEqual(marked, channels.map(() => '1005001'));
     assert.equal(status, 500);
   } finally {
     picks.readPickCandidates = saved.read;
@@ -239,13 +243,8 @@ test('a post that timed out is not sent again, is remembered as sent, and still 
 });
 
 test('with the database down every region fails, not "no picks"', async () => {
-  REGIONS.es.tgChannel = 'test_es';
-  try {
-    const { status, body } = await runDaily(async () => { throw new Error('database down'); }, { DATABASE_URL: 'postgres://u:p@db.test/shopli' });
-    assert.equal(status, 500);
-    assert.deepEqual(Object.keys(body.results), ['il', 'es']);
-    for (const r of Object.values(body.results)) assert.match(String(r), /^failed: /);
-  } finally {
-    delete REGIONS.es.tgChannel;
-  }
+  const { status, body } = await runDaily(async () => { throw new Error('database down'); }, { DATABASE_URL: 'postgres://u:p@db.test/shopli' });
+  assert.equal(status, 500);
+  assert.deepEqual(Object.keys(body.results).sort(), ['es', 'il', 'it']);
+  for (const r of Object.values(body.results)) assert.match(String(r), /^failed: /);
 });
