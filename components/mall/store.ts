@@ -1,0 +1,67 @@
+import { create } from 'zustand';
+
+export interface MallProduct {
+  id: string;
+  shop: string;
+  name: string;
+  price: number;
+  buy: string;
+  tag: 'drop' | 'trending' | 'best';
+  day: number;
+  usual?: number;
+  surge?: number;
+  line?: number[];
+  warm?: true;
+  /** The photo, cut out of its background when the mall opened. */
+  pic?: string;
+}
+
+/** What you are doing: the walker sets it, the controls on screen follow it. */
+export type Mode = 'load' | 'intro' | 'walk' | 'fly' | 'sky' | 'sit' | 'bloom' | 'gift' | 'held' | 'belt';
+export type SheetName = 'basket' | 'places' | 'flowers' | 'about' | 'finale';
+
+export interface Note {
+  text: string;
+  button?: string;
+  run?: () => void;
+}
+
+export interface MallState {
+  mode: Mode;
+  progress: number;
+  cart: string[];
+  budget: number;
+  sheet: SheetName | null;
+  /** The product in your hand, and the kind of flower it came out of. */
+  held: { id: string; flower?: string } | null;
+  note: Note | null;
+  /** Real price drops you have picked up so far. */
+  found: string[];
+  /** Stops on the round you have been to, and the one the "next" button leads to. */
+  seen: string[];
+  next: { key: string; name: string } | null;
+  /** Kinds of flower in your garden, with how many of each. */
+  garden: Record<string, number>;
+  night: boolean;
+  rain: boolean;
+  sound: boolean;
+}
+
+export const FRESH: MallState = {
+  mode: 'load',
+  progress: 0.04,
+  cart: [],
+  budget: 50,
+  sheet: null,
+  held: null,
+  note: null,
+  found: [],
+  seen: [],
+  next: null,
+  garden: {},
+  night: false,
+  rain: false,
+  sound: false,
+};
+
+export const useMall = create<MallState>(() => FRESH);

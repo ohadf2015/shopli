@@ -73,6 +73,8 @@ async function redirectOut(res: NextApiResponse, id: string | null, target: stri
   const links = await generatePromotionLinks([itemId]).catch(() => new Map<string, string>());
   const link = links.get(itemId);
   if (link) return res.redirect(302, markLink(link, asked || itemId, query.region));
+  // The 3D mall lists only products that have a link, so here one was lost since: its page on Shopli has other ways to buy.
+  if (query.src === 'mall' && isValidRegion(String(query.region))) return res.redirect(302, `/${query.region}/product/${asked || itemId}`);
   // The shopper still gets the product, but this visit earns nothing: say so
   // loudly instead of dressing the item URL up as a tracked one.
   console.error('untracked exit', JSON.stringify({ itemId, configured: canIssuePromotionLinks() }));

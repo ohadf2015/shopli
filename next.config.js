@@ -142,6 +142,15 @@ const config = {
         source: '/:region/product/:id(\\d+)',
         headers: [{ key: 'Link', value: `</:region/product/:id.md>; rel="alternate"; type="text/markdown", ${AGENT_LINKS}` }],
       },
+      // The 3D mall while it is tried out: search engines are told to skip the page and its files.
+      { source: '/jungle-:key', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      {
+        source: '/jungle-:key/:file*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+        ],
+      },
       { source: PRICE_CHECK, headers: [{ key: 'Vary', value: 'Origin' }] },
       {
         source: PRICE_CHECK,

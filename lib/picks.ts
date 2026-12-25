@@ -198,7 +198,7 @@ export async function getPickCandidates(...args: Parameters<typeof readPickCandi
 /** The same list for a job that must tell a failed read from a day without picks: it throws. */
 export async function readPickCandidates(
   region: string,
-  { windowDays = PICK_WINDOW_DAYS, reason }: { windowDays?: number; reason?: PickReason } = {}
+  { windowDays = PICK_WINDOW_DAYS, reason, sellerTitles = false }: { windowDays?: number; reason?: PickReason; sellerTitles?: boolean } = {}
 ): Promise<Pick[]> {
   const sql = db();
   if (!sql) throw new Error('no database for picks');
@@ -262,7 +262,7 @@ export async function readPickCandidates(
   const usable = picks
     .filter((p) => p.title && p.imageUrl && p.price > 0)
     .sort((a, b) => b.score - a.score || a.productId.localeCompare(b.productId));
-  return withHebrewTitles(region, usable, (p) => p.productId);
+  return sellerTitles ? usable : withHebrewTitles(region, usable, (p) => p.productId);
 }
 
 /** Today's published picks for a region, best first. */
