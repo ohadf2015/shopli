@@ -1,4 +1,5 @@
 import { generatePromotionLinks, getProductsByIds } from './aliexpress';
+import { withEnglishNames } from './mall-names';
 import { buildMallStock, mallTag, shopFor, type MallStock } from './mall-stock';
 import { isTrackedExit } from './out-link';
 import { getPickCandidates, type Pick } from './picks';
@@ -42,8 +43,9 @@ const pools = new Map<string, { at: number; pool: Promise<Pick[]> }>();
 export function mallPool(region: RegionCode, now = Date.now()): Promise<Pick[]> {
   const held = pools.get(region);
   if (held && now - held.at < POOL_MS) return held.pool;
-  const pool = getPickCandidates(region, { sellerTitles: true }).then((all) => {
-    const usable = all.filter((p) => mallTag(p) && shopFor(p.title)).slice(0, POOL);
+  const pool = getPickCandidates(region, { sellerTitles: true }).then(async (all) => {
+    const named = await withEnglishNames(region, all.filter((p) => mallTag(p)));
+    const usable = named.filter((p) => shopFor(p.title)).slice(0, POOL);
     if (!usable.length) pools.delete(region);
     return usable;
   });

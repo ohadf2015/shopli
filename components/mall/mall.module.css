@@ -1,3 +1,8 @@
+/* The mall is the whole page: nothing scrolls behind it. */
+:global(html):has(.mall) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .mall {
   --ink: #0f1413;
   --panel: #161c1a;

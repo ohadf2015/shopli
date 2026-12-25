@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { MALL_ROOMS, SHELF_MAX, SHELF_MIN, buildMallStock, mallTag, shopFor } from '../lib/mall-stock';
+import { withEnglishNames } from '../lib/mall-names';
 import { MALL_PATH } from '../lib/mall-path';
 import { euPicks } from './mall-picks';
 
@@ -23,6 +24,24 @@ test('each product stands in the one shop its own title belongs to', () => {
   }
   assert.equal(shopFor('Cat eye gel polish set'), 'vanity', 'cat eye is a nail colour, not a pet');
   assert.equal(shopFor('Stainless Steel Angle Grinder Disc'), null, 'a title that names no shop is left out');
+});
+
+test('a region with names in its own language gets the same shops', async () => {
+  const hebrew = picks.map((p, i) => ({ ...p, title: `מוצר מספר ${i}` }));
+  assert.equal(buildMallStock(hebrew, every, 'il').shops.length, 0);
+  const askedFor: string[] = [];
+  const named = await withEnglishNames('il', hebrew, {
+    recorded: async (ids) => new Map(ids.filter((_, i) => i % 2).map((id) => [id, titleOf(id)])),
+    asked: async (ids) => {
+      askedFor.push(...ids);
+      return new Map(ids.map((id) => [id, titleOf(id)]));
+    },
+  });
+  assert.deepEqual(buildMallStock(named, every, 'il').shops, stock.shops);
+  assert.ok(askedFor.length > 0 && askedFor.length < picks.length, 'only names we have no record of are looked up');
+  const offline = await withEnglishNames('il', hebrew, { recorded: async () => { throw new Error('down'); }, asked: async () => new Map() });
+  assert.equal(offline[0].title, hebrew[0].title);
+  assert.equal(await withEnglishNames('eu', picks), picks);
 });
 
 test('a label says only what the records show', () => {
