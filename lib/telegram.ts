@@ -5,7 +5,7 @@ import { isPromotionLink } from './aliexpress';
 import { goByIdPath } from './out-link';
 import { euDutyNote } from './eu-duty';
 import { getRegion } from './regions';
-import { headlineTitle } from './titles';
+import { headlineTitle, shortTitle } from './titles';
 import { oneDecimal, priceText, type PageLang } from './page-format';
 
 /**
@@ -91,15 +91,6 @@ const ICON: Record<Pick['reason'], string> = { surging: '🚀', price_drop: '�
 /** Telegram HTML mode only needs these three escaped. */
 export function escapeHtml(text: string): string {
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-/** AliExpress titles are keyword soup; cut at a word so the post stays readable. */
-export function shortTitle(title: string, max = 70): string {
-  const t = String(title).trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max);
-  const space = cut.lastIndexOf(' ');
-  return (space > max * 0.6 ? cut.slice(0, space) : cut).trim() + '…';
 }
 
 /** Fewer ratings than this say nothing about a product, so none are shown. */

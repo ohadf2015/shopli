@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import { goByIdPath } from '../lib/out-link';
 import assert from 'node:assert/strict';
-import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildPickPost, escapeHtml, fallbackChat, sendPickPost, hashtag, shortTitle } from '../lib/telegram';
+import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildPickPost, escapeHtml, fallbackChat, sendPickPost, hashtag } from '../lib/telegram';
+import { shortTitle } from '../lib/titles';
 import { channelPicks, type Pick, type PickReason } from '../lib/picks';
 import { REGIONS } from '../lib/regions';
 import { rankPicks } from '../lib/ranking';
