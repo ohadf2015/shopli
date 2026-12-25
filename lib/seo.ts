@@ -2,8 +2,12 @@ import { REGIONS, RegionCode } from './regions';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tryshopli.com';
 export const SITE_NAME = 'Shopli';
-/** Pinterest's domain-claim code; the meta tag appears once this is filled in. */
-export const PINTEREST_VERIFY: string = '';
+/** Pinterest's domain-claim code. */
+export const PINTEREST_VERIFY: string = '86d2b48cfbfa2ccfe25f0ced2034157d';
+export const BRAND_PROFILES = [
+  { name: 'X', url: 'https://x.com/tryshopli' },
+  { name: 'Pinterest', url: 'https://www.pinterest.com/tryshopli/' },
+];
 export const SITE_TAGLINE = 'AI-curated AliExpress deals';
 export const OG_IMAGE_URL = process.env.NEXT_PUBLIC_OG_IMAGE_URL || `${SITE_URL}/og-default.png`;
 
@@ -174,6 +178,7 @@ export function organizationJsonLd() {
     sameAs: [
       // Only channels verified to exist (t.me/s/<name> -> HTTP 200).
       'https://t.me/shoppingisraelnew',
+      ...BRAND_PROFILES.map((p) => p.url),
     ],
   };
 }

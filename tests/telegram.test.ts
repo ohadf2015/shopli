@@ -111,7 +111,7 @@ test('Spanish and Italian posts are in their language, in euros, without the Isr
 
 test('only the Israeli channel may fall back to the spare chat id', () => {
   assert.equal(fallbackChat(`@${REGIONS.il.tgChannel}`, '-100123'), '-100123');
-  for (const code of ['es', 'it'] as const) assert.equal(fallbackChat(`@${REGIONS[code].tgChannel}`, '-100123'), null);
+  assert.equal(fallbackChat('@test_es', '-100123'), null);
   assert.equal(fallbackChat(`@${REGIONS.il.tgChannel}`, ''), null);
 });
 
@@ -139,15 +139,21 @@ test('a channel that refuses its posts neither stops the others nor spills into 
     if (!String(url).includes('api.telegram.org')) throw new Error('offline');
     const body = JSON.parse(init.body);
     if (/send/.test(String(url))) sent.push(body);
-    const ok = body.chat_id !== `@${REGIONS.es.tgChannel}`;
+    const ok = body.chat_id !== '@test_es';
     return { json: async () => (ok ? { ok, result: { title: 'x', description: 'y' } } : { ok, description: 'chat not found' }) };
   }) as any;
   let status = 0;
   let body: any;
   const res: any = { setHeader() {}, status: (s: number) => { status = s; return res; }, json: (b: unknown) => { body = b; return res; } };
   try {
+    await handler({ headers: { authorization: 'Bearer s' }, query: { dry: '1' } }, res);
+    assert.deepEqual(body.targets, ['il'], 'a region without a channel is skipped');
+    REGIONS.es.tgChannel = 'test_es';
+    REGIONS.it.tgChannel = 'test_it';
     await handler({ headers: { authorization: 'Bearer s' }, query: { count: '1' } }, res);
   } finally {
+    delete REGIONS.es.tgChannel;
+    delete REGIONS.it.tgChannel;
     picks.getPickCandidates = saved.read;
     globalThis.fetch = saved.fetch;
     process.env = saved.env;
@@ -156,5 +162,5 @@ test('a channel that refuses its posts neither stops the others nor spills into 
   assert.match(body.results.it, /^failed: .*no picks table/);
   assert.match(body.results.es, /^failed: chat not found/);
   assert.equal(status, 500);
-  assert.deepEqual([...new Set(sent.map((m) => m.chat_id))].sort(), [`@${REGIONS.es.tgChannel}`, `@${REGIONS.il.tgChannel}`].sort());
+  assert.deepEqual([...new Set(sent.map((m) => m.chat_id))].sort(), ['@test_es', `@${REGIONS.il.tgChannel}`].sort());
 });

@@ -3,6 +3,7 @@ import { popcornPath } from '../lib/popcorn-path';
 import { NAV_LABELS } from '../lib/nav-labels';
 import Link from 'next/link';
 import { getRegion, RegionCode } from '../lib/regions';
+import { BRAND_PROFILES } from '../lib/seo';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 
@@ -247,6 +248,13 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
                   Oddities
                 </a>
               </li>
+              {BRAND_PROFILES.map((p) => (
+                <li key={p.url}>
+                  <a href={p.url} rel="noopener me" className="hover:underline" style={{ color: 'var(--shopli-warm-gray)' }}>
+                    {p.name}
+                  </a>
+                </li>
+              ))}
             </ul>
           </nav>
 

@@ -130,7 +130,6 @@ export const REGIONS: Record<string, RegionConfig> = {
       title: 'Shopli — Le migliori offerte AliExpress selezionate dall\'IA',
       description: 'Shopli registra ogni giorno prezzi e ordini su AliExpress, così puoi distinguere un vero ribasso da uno sconto finto. Prezzi in euro, senza registrazione.',
     },
-    tgChannel: 'shopli_it',
   },
   es: {
     code: 'es',
@@ -147,7 +146,6 @@ export const REGIONS: Record<string, RegionConfig> = {
       title: 'Shopli — Las mejores ofertas de AliExpress seleccionadas por IA',
       description: 'Shopli registra cada día los precios y pedidos de AliExpress, para que distingas una rebaja real de un descuento inventado. Precios en euros, sin registro.',
     },
-    tgChannel: 'shopli_es',
   },
   ru: {
     code: 'ru',

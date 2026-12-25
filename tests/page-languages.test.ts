@@ -300,8 +300,8 @@ test('a list price a cent above the price is not shown as a saving', () => {
 });
 
 test('the product page invites to the Telegram channel in Hebrew, Spanish and Italian, and nowhere else', () => {
-  const body = (region: string) => {
-    const config = REGIONS[region];
+  const body = (region: string, tgChannel = REGIONS[region].tgChannel) => {
+    const config = { ...REGIONS[region], tgChannel };
     const product = { id: '1', title: 'X', price: 12.5, currency: config.currency, rating: 97, volume: 5, imageUrl: 'https://ae01.alicdn.com/a.jpg', affiliateLink: 'https://s.click.aliexpress.com/e/_a' };
     const props = {
       region, config, product, productId: '1', rtl: config.lang === 'he', description: '', about: '', specs: [], pros: [], cons: [], faq: [], related: [], rail: { tier: 'similar', items: [] }, picks: null,
@@ -311,8 +311,8 @@ test('the product page invites to the Telegram channel in Hebrew, Spanish and It
       createElement(RouterContext.Provider, { value: { asPath: `/${region}`, pathname: '', route: '', query: { region }, events: { on() {}, off() {} }, isReady: true } as any }, createElement(ProductPage as any, props))));
   };
   for (const [region, join] of [['il', 'הצטרפו לערוץ'], ['es', 'Únete al canal'], ['it', 'Iscriviti al canale']]) {
-    const link = new RegExp(`<a href="https://t\\.me/${REGIONS[region].tgChannel}"[^>]*data-cta="pdp_telegram_invite"[^>]*>${join}</a>`);
-    assert.match(body(region), link, region);
+    const link = new RegExp(`<a href="https://t\\.me/test_channel"[^>]*data-cta="pdp_telegram_invite"[^>]*>${join}</a>`);
+    assert.match(body(region, 'test_channel'), link, region);
   }
-  for (const region of ['ru', 'eu', 'us', 'uk', 'fr', 'de']) assert.doesNotMatch(body(region), /pdp_telegram_invite/, region);
+  for (const region of ['ru', 'eu', 'us', 'uk', 'fr', 'de', 'es', 'it']) assert.doesNotMatch(body(region), /pdp_telegram_invite/, region);
 });

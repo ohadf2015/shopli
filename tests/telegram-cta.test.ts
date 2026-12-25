@@ -10,6 +10,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import Footer from '../components/Footer';
 import { REGIONS } from '../lib/regions';
 import { organizationJsonLd } from '../lib/seo';
 import { installClickTracking } from '../lib/analytics';
@@ -18,12 +21,9 @@ import { telegramInvite } from '../lib/telegram-invite';
 // Channels verified live (t.me/s/<name> -> HTTP 200) as of 2026-07-29.
 const VERIFIED_CHANNELS = new Set(['shoppingisraelnew']);
 
-// Channels still being opened. Remove a region here, and add its handle above, once t.me/s/<name> answers 200.
-const NOT_OPEN_YET = new Set(['es', 'it']);
-
 test('every tgChannel in REGIONS is a verified-existing channel', () => {
   for (const [code, config] of Object.entries(REGIONS)) {
-    if (config.tgChannel && !NOT_OPEN_YET.has(code)) {
+    if (config.tgChannel) {
       assert.ok(
         VERIFIED_CHANNELS.has(config.tgChannel),
         `region "${code}" points at unverified channel "${config.tgChannel}"`,
@@ -42,9 +42,13 @@ test('il and ru keep the real shoppingisraelnew channel', () => {
   assert.equal(REGIONS.ru.tgChannel, 'shoppingisraelnew');
 });
 
-test('organization JSON-LD sameAs lists only existing channels', () => {
+test('organization JSON-LD sameAs lists only existing channels and our two brand profiles', () => {
   const { sameAs } = organizationJsonLd();
-  for (const url of sameAs) {
+  const profiles = ['https://x.com/tryshopli', 'https://www.pinterest.com/tryshopli/'];
+  assert.deepEqual(sameAs.filter((url) => !url.startsWith('https://t.me/')), profiles);
+  const footer = renderToStaticMarkup(createElement(Footer, { currentRegion: 'es' }));
+  for (const url of profiles) assert.ok(footer.includes(`<a href="${url}" rel="noopener me"`), url);
+  for (const url of sameAs.filter((u) => !profiles.includes(u))) {
     const m = url.match(/^https:\/\/t\.me\/(.+)$/);
     assert.ok(m, `unexpected non-telegram sameAs URL: ${url}`);
     assert.ok(
@@ -102,12 +106,12 @@ test('the product page turns away an unknown region before it builds a link from
 
 test('only regions with a channel and copy in their language invite to Telegram', () => {
   const invited = Object.values(REGIONS).filter((c) => telegramInvite(c)).map((c) => c.code).sort();
-  assert.deepEqual(invited, ['es', 'il', 'it']);
+  assert.deepEqual(invited, ['il']);
   assert.ok(REGIONS.ru.tgChannel, 'ru shares the Hebrew channel but is not invited to it');
   assert.equal(telegramInvite({ lang: 'es' }), null);
   for (const code of ['es', 'it'] as const) {
-    const invite = telegramInvite(REGIONS[code])!;
-    assert.equal(invite.url, `https://t.me/${REGIONS[code].tgChannel}`);
+    const invite = telegramInvite({ ...REGIONS[code], tgChannel: 'test_channel' })!;
+    assert.equal(invite.url, 'https://t.me/test_channel');
     assert.doesNotMatch(Object.values(invite).join(' '), /[\u0590-\u05FF]/);
   }
 });
