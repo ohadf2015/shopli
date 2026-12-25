@@ -30,7 +30,7 @@ import { recordedReadings } from '../../../lib/swept-prices';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../../lib/cache';
 import { capped } from '../../../lib/api-cache';
 import { galleryPhotos } from '../../../lib/img';
-import { getRegion, RegionCode, RegionConfig } from '../../../lib/regions';
+import { getRegion, isValidRegion, RegionCode, RegionConfig } from '../../../lib/regions';
 import { getProductsByIds, SearchProduct } from '../../../lib/aliexpress';
 import { getFeedProduct, getRecommendationCatalogue } from '../../../lib/feed-store';
 import { pdpPicksFromCatalogue, recommendFromCatalogue, type PdpPickSets, type Recommendation, type RecommendTier } from '../../../lib/recommend';
@@ -46,7 +46,6 @@ import { hideProductFromGoogle, pageIndexDecision } from '../../../lib/index-pol
 import { getProductReviews } from '../../../lib/review-store';
 import type { ProductReviews } from '../../../lib/reviews';
 import {
-  buildPdpAbout,
   pdpAboutText,
   buildPdpSpecs,
   buildPdpProsCons,
@@ -195,12 +194,12 @@ export default function ProductPage({
   const photos = galleryPhotos(product.imageUrl, product.images);
   const structuredData = [
     breadcrumbJsonLd([
-      { name: rtl ? 'דף הבית' : 'Home', url: `${SITE_URL}/${region}` },
+      { name: words.home, url: `${SITE_URL}/${region}` },
       { name: product.title, url: pageUrl },
     ]),
     productJsonLd({
       title: product.title,
-      description: priceDay ? undefined : buildPdpAbout(product, rtl),
+      description: priceDay ? undefined : about,
       image: photos,
       url: pageUrl,
       seller: product.shopName,
@@ -355,6 +354,7 @@ export default function ProductPage({
                 <Icon name="external" size={16} rtl={rtl} />
               </a>
               {product.promoCode && <CouponChip promo={product.promoCode} productId={product.id} locale={lang} placement="pdp_main" large />}
+              <RegionHint region={region} productId={product.id} price={product.price} />
               {otherStore && (
                 <OtherStoreLine
                   offer={otherStore}
@@ -385,13 +385,19 @@ export default function ProductPage({
                 </p>
               )}
               <PriceDropAlert key={product.id} productId={product.id} region={region} rtl={rtl} placement="pdp_main" price={product.price} currencySymbol={config.currencySymbol} />
+              {region === 'il' && config.tgChannel && (
+                <p className="mt-3 mb-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
+                  כל בוקר אנחנו מעלים לטלגרם כמה מוצרים מאלי אקספרס עם המחיר בשקלים.{' '}
+                  <a href={`https://t.me/${config.tgChannel}`} target="_blank" rel="noopener noreferrer" data-cta="pdp_telegram_invite" className="font-semibold underline" style={{ color: 'var(--shopli-ink)' }}>
+                    הצטרפו לערוץ
+                  </a>
+                </p>
+              )}
             </div>
 
             {picks && (
               <ReturnCompare region={region} lang={lang} rtl={rtl} sym={config.currencySymbol} source={{ id: productId, price: product.price, currency: product.currency || config.currency }} picks={picks} />
             )}
-
-            <RegionHint region={region} productId={product.id} price={product.price} />
 
             {/* IL landed-cost breakdown: duty-free up to $75 vs +18% VAT */}
             {region === 'il' && (
@@ -656,10 +662,13 @@ async function storedProduct(id: string, region: string): Promise<SearchProduct 
 }
 
 export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('pdp', async (context) => {
-  const region = ((context.params?.region as string) || 'eu') as RegionCode;
+  const region = context.params?.region as RegionCode;
+  const productId = String(context.params?.id || '');
+  if (!isValidRegion(region)) {
+    return /^\d+$/.test(productId) ? { redirect: { destination: `/eu/product/${productId}`, permanent: true } } : { notFound: true };
+  }
   const config = getRegion(region);
   const rtl = config.direction === 'rtl';
-  const productId = String(context.params?.id || '');
 
   if (!productId) {
     return { notFound: true };

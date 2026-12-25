@@ -235,7 +235,7 @@ export default function IlWeeklyDealsPage({ page, tgChannel }: Props) {
           {tgChannel && (
             <p className="m-0">
               מבצעים כל יום בערוץ הטלגרם שלנו:{' '}
-              <a href={`https://t.me/${tgChannel}`} target="_blank" rel="noopener" className="text-orange-700 font-semibold hover:underline">
+              <a href={`https://t.me/${tgChannel}`} target="_blank" rel="noopener" data-cta="deals_telegram_invite" className="text-orange-700 font-semibold hover:underline">
                 {`@${tgChannel}`}
               </a>
             </p>

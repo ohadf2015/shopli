@@ -343,7 +343,7 @@ export const getServerSideProps: GetServerSideProps = tagged('compare', async ({
     const { getProductsByIds, searchMoodSlots, withProductPageOffers } = await import('../../../lib/aliexpress');
     // Copy on a bound side describes that one listing, so a search result never stands in for it.
     const [p1, p2] = pair
-      ? await Promise.all(pair.map(async (id) => withProductPageOffers(await getProductsByIds([id], region), region)))
+      ? await Promise.all(pair.map(async (id) => withProductPageOffers(await getProductsByIds([id], region, { asOnPage: true }), region)))
       : await searchMoodSlots(region, COMPARE_SIDES[slug].map((side) => ({ ...side, fits: (p) => fitsSide(p, side, region) })), 4);
     prod1Items = p1 || [];
     prod2Items = p2 || [];

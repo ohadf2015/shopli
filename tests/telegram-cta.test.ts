@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REGIONS } from '../lib/regions';
 import { organizationJsonLd } from '../lib/seo';
+import { installClickTracking } from '../lib/analytics';
 
 // Channels verified live (t.me/s/<name> -> HTTP 200) as of 2026-07-29.
 const VERIFIED_CHANNELS = new Set(['shoppingisraelnew']);
@@ -55,4 +56,47 @@ test('Header has no silent fallback to the Hebrew IL channel for other locales',
     !src.includes("|| 'shoppingisraelnew'"),
     'Header.tsx still falls back to shoppingisraelnew when tgChannel is undefined',
   );
+});
+
+test('a tap on a channel invitation records telegram_click with its placement', () => {
+  const events: { event: string; props?: Record<string, unknown> }[] = [];
+  let onClick: ((e: unknown) => void) | undefined;
+  const g = globalThis as Record<string, unknown>;
+  const saved = { window: g.window, document: g.document };
+  g.window = {
+    location: { origin: 'https://www.tryshopli.com', pathname: '/il', href: 'https://www.tryshopli.com/il', search: '' },
+    posthog: { capture: (event: string, props?: Record<string, unknown>) => events.push({ event, props }) },
+  };
+  g.document = {
+    title: '',
+    referrer: '',
+    addEventListener: (_type: string, fn: (e: unknown) => void) => { onClick = fn; },
+    removeEventListener: () => {},
+  };
+  try {
+    installClickTracking();
+    const anchor = {
+      href: 'https://t.me/shoppingisraelnew',
+      getAttribute: (name: string) => (name === 'data-cta' ? 'home_telegram_invite' : null),
+    };
+    onClick!({ target: { closest: () => anchor } });
+  } finally {
+    Object.assign(g, saved);
+  }
+  const click = events.find((e) => e.event === 'telegram_click');
+  assert.equal(click?.props?.placement, 'home_telegram_invite');
+  assert.equal(click?.props?.region, 'il');
+});
+
+test('the product page turns away an unknown region before it builds a link from it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('pages/[region]/product/[id].tsx', 'utf8');
+  const body = src.slice(src.indexOf('export const getServerSideProps'));
+  const guard = body.indexOf('!isValidRegion(region)');
+  assert.ok(guard > 0 && guard < body.indexOf('getRegion(region)'));
+});
+
+test('the Israeli product page invites to the channel with its own placement', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync('pages/[region]/product/[id].tsx', 'utf8'), /region === 'il' && config\.tgChannel[\s\S]{0,400}data-cta="pdp_telegram_invite"/);
 });

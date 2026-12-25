@@ -1,7 +1,7 @@
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import Script from 'next/script';
-import { useRouter } from 'next/router';
+import Router, { useRouter } from 'next/router';
 import { useEffect } from 'react';
 import { Assistant, Space_Grotesk, Space_Mono } from 'next/font/google';
 import '../styles/globals.css';
@@ -11,6 +11,7 @@ import { installClickTracking, landingContext, pageType } from '../lib/analytics
 import { revealCards } from '../lib/reveal-cards';
 import { installSamePageLinks } from '../lib/same-page';
 import { warmProductLinks } from '../lib/warm-links';
+import { skipPrefetchForCrawlers } from '../lib/crawler-prefetch';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
 import Footer from '../components/Footer';
 import RouteProgress from '../components/RouteProgress';
@@ -45,6 +46,8 @@ const mono = Space_Mono({
   display: 'swap',
   preload: false,
 });
+
+if (typeof window !== 'undefined') skipPrefetchForCrawlers(Router, navigator.userAgent);
 
 /** Region from the URL — same rule the lang/dir effect below uses. */
 function regionFromPath(asPath?: string, query?: unknown): string {

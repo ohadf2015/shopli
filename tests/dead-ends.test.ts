@@ -102,6 +102,20 @@ test('the link to another country goes away only when the product is not sold th
   assert.equal((await regionLink(async () => { throw new Error('offline'); })).href, '/us/product/1005006');
 });
 
+test('a Spanish visitor on the euro page is offered the Spanish page even when the price is the same, but only if it is sold there', async () => {
+  const offered = async (products: unknown[]) => {
+    globalThis.fetch = (async () => Response.json({ success: true, products })) as typeof fetch;
+    Intl.DateTimeFormat = (() => ({ resolvedOptions: () => ({ timeZone: 'Europe/Madrid' }) })) as any;
+    g.window = { location: { pathname: '/eu/product/1005006', search: '' } };
+    const hint = run(RegionHint, { region: 'eu', productId: '1005006', price: 10 });
+    await settle();
+    hint.render();
+    return hint.find('a')?.props.href;
+  };
+  assert.equal(await offered([{ id: '1005006', price: 10, currency: 'EUR' }]), '/es/product/1005006');
+  assert.equal(await offered([]), undefined);
+});
+
 function viewer(region = 'us') {
   const pans: number[][] = [];
   const stage = { clientWidth: 400, clientHeight: 400, scrollWidth: 1000, scrollHeight: 1000, scrollTo() {}, scrollBy: (x: number, y: number) => pans.push([x, y]) };

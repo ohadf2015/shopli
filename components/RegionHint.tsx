@@ -14,7 +14,7 @@ async function priceIn(region: RegionCode, productId: string, country?: string):
 }
 
 /**
- * One line under the price for a visitor who reached a page priced for another
+ * One line under the Buy button for a visitor who reached a page priced for another
  * country: in someone else's currency, or in euros but at another country's
  * price. Decided in the browser from the time zone and language; nothing
  * renders until then, so the cached page stays the same for everyone.
@@ -32,7 +32,7 @@ export default function RegionHint({ region, productId, price }: { region: Regio
       const href = pathInRegion(window.location.pathname, to);
       if (!href || left) return;
       setTarget({ region: to, href: `${href}${window.location.search}`, text });
-      window.posthog?.capture('region_hint_view', { from_region: region, to_region: to, ...props });
+      window.posthog?.capture('region_hint_view', { from_region: region, to_region: to, placement: 'under_buy', ...props });
     };
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -48,7 +48,7 @@ export default function RegionHint({ region, productId, price }: { region: Regio
       if (home) {
         priceIn(home, productId)
           .then((there) => {
-            if (!differs(there)) return;
+            if (there == null) return;
             show(home, HOME_PRICE_HINT[home]!.replace('{price}', `${REGIONS[home].currencySymbol}${there.toFixed(2)}`), {
               price_gap_pct: Math.round((there / price - 1) * 100),
             });
@@ -62,7 +62,7 @@ export default function RegionHint({ region, productId, price }: { region: Regio
             if (left || !differs(there)) return;
             const line = countryPriceLine(country, navigator.language);
             setLocal({ ...line, text: line.text.replace('{price}', `${REGIONS[region].currencySymbol}${there.toFixed(2)}`) });
-            window.posthog?.capture('country_price_view', { from_region: region, country, price_gap_pct: Math.round((there / price - 1) * 100) });
+            window.posthog?.capture('country_price_view', { from_region: region, country, placement: 'under_buy', price_gap_pct: Math.round((there / price - 1) * 100) });
           })
           .catch(() => {});
       }
@@ -72,7 +72,7 @@ export default function RegionHint({ region, productId, price }: { region: Regio
     return () => { left = true; };
   }, [region, productId, price]);
 
-  if (local) return <p lang={local.lang} dir="ltr" className="mb-4 text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>{local.text}</p>;
+  if (local) return <p lang={local.lang} dir="ltr" className="mt-3 text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>{local.text}</p>;
   if (!target) return null;
   const to = REGIONS[target.region];
   return (
@@ -80,11 +80,11 @@ export default function RegionHint({ region, productId, price }: { region: Regio
       href={target.href}
       dir={to.direction}
       lang={to.locale}
-      className="mb-4 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white"
+      className="mt-3 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white"
       style={{ color: 'var(--shopli-navy)', borderColor: 'var(--shopli-line)' }}
       onClick={() => {
         try {
-          window.posthog?.capture('region_hint_click', { from_region: region, to_region: target.region });
+          window.posthog?.capture('region_hint_click', { from_region: region, to_region: target.region, placement: 'under_buy' });
         } catch {
           /* analytics must never break the page */
         }

@@ -3,6 +3,7 @@ import { toPublicProduct } from './public-product';
 import { isLivePromo } from './promo-code';
 import { capped } from './api-cache';
 import { ttlMemo } from './memo';
+import { PRICE_FRESH_MS } from './recommend';
 
 /** Same age limit as the swept catalogue: a listing that left AliExpress stops resolving about then. */
 export const COPY_MAX_AGE_DAYS = 14;
@@ -10,6 +11,8 @@ export const COPY_MAX_AGE_DAYS = 14;
 export const COPY_RENEW_DAYS = 7;
 /** A page waits this long for its copy, because the other way to build it is a call to AliExpress. */
 const PAGE_READ_MS = 2500;
+const CARDS_READ_MS = 1000;
+const CARDS_JOIN_MS = 3;
 
 function db() {
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
@@ -76,10 +79,51 @@ export async function readCopy(productId: string, region: string, sql: any = db(
   if (!rows) console.warn('product copy not read', region, productId);
   const r = rows?.[0];
   if (!r) return null;
-  const iso = (at: string | Date) => new Date(at).toISOString();
-  const p: SearchProduct = { ...r.body, ...(r.priced_at ? { pricedAt: iso(r.priced_at) } : {}) };
+  return { product: productOf(r, region), ...(r.saved_at ? { savedAt: iso(r.saved_at) } : {}) };
+}
+
+const iso = (at: string | Date) => new Date(at).toISOString();
+
+function productOf(row: { body: SearchProduct; priced_at?: string | Date }, region: string): SearchProduct {
+  const p: SearchProduct = { ...row.body, ...(row.priced_at ? { pricedAt: iso(row.priced_at) } : {}) };
   const promoCode = p.promoCode && isLivePromo(p.promoCode.endsAt) ? p.promoCode : null;
-  return { product: { ...toPublicProduct(p, region), promoCode }, ...(r.saved_at ? { savedAt: iso(r.saved_at) } : {}) };
+  return { ...toPublicProduct(p, region), promoCode };
+}
+
+type Copies = Map<string, SearchProduct>;
+const openReads = new Map<string, { ids: Set<string>; copies: Promise<Copies> }>();
+
+/**
+ * Saved copies whose price a product page shows as current, by id. Empty when they could not be read, so the caller asks AliExpress.
+ * A page looks its cards up one by one; the ones that start together share one query.
+ */
+export async function currentCopies(ids: string[], region: string): Promise<Copies> {
+  const sql = db();
+  if (!sql || !ids.length) return new Map();
+  let open = openReads.get(region);
+  if (!open) {
+    const joined = new Set<string>();
+    const copies = new Promise((resolve) => setTimeout(resolve, CARDS_JOIN_MS)).then(() => {
+      openReads.delete(region);
+      return readCurrent(sql, [...joined], region);
+    });
+    open = { ids: joined, copies };
+    openReads.set(region, open);
+  }
+  ids.forEach((id) => open!.ids.add(id));
+  const copies = await open.copies;
+  return new Map(ids.flatMap((id) => (copies.has(id) ? [[id, copies.get(id)!] as const] : [])));
+}
+
+async function readCurrent(sql: any, ids: string[], region: string): Promise<Copies> {
+  const read = async (): Promise<any[]> => sql`
+    SELECT product_id, body, GREATEST(saved_at, priced_at) AS priced_at FROM product_copies
+    WHERE product_id = ANY(${ids}::text[]) AND region = ${region}
+      AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
+      AND GREATEST(saved_at, priced_at) > now() - make_interval(secs => ${PRICE_FRESH_MS / 1000})
+      AND (price_tried_at IS NULL OR price_tried_at <= GREATEST(saved_at, priced_at))`;
+  const rows = await capped(read(), [], CARDS_READ_MS);
+  return new Map(rows.map((r) => [String(r.product_id), productOf(r, region)]));
 }
 
 /** What a product is called in every region that has a saved copy or a feed row of it. */

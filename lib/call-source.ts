@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { assistantAgent, isBotUserAgent } from './out-link';
+import { reportCrawlerStatus } from './crawler-status';
 
 /** Every place in Shopli that can ask AliExpress for something. */
 export const CALL_SOURCES = [
@@ -36,6 +37,7 @@ export function tagged<F extends (...args: any[]) => any>(source: CallSource, ha
     const prewarm = /^ShopliPrewarm\//.test(ua ?? '');
     const ours = prewarm || (!!process.env.CRON_SECRET && headers?.authorization === `Bearer ${process.env.CRON_SECRET}`);
     const bot = !!headers && !ours && !assistantAgent(ua, headers['signature-agent']) && isBotUserAgent(ua);
+    if (args[0]?.resolvedUrl && !ours) reportCrawlerStatus(args[0].req, args[0].res, args[0].resolvedUrl);
     return withOrigin(prewarm ? 'cron:prewarm' : source, bot, () => handler(...args));
   }) as F;
 }
