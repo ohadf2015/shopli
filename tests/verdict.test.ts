@@ -102,6 +102,18 @@ test('drop proof: one spike reading is not proof', () => {
   assert.equal(priceDropProof({ priceNow: 10, history: series([10, 10, 10, 10, 30, 10, 10]) }), null);
 });
 
+test('drop proof: a short old spike is no drop once the price has settled', () => {
+  const settled = [8.69, 8.59, 8.59, 8.49, 8.59, 8.59, 8.29, 8.29];
+  assert.equal(priceDropProof({ priceNow: 8.29, history: series([29.29, 29.69, 30.59, ...settled]) }), null);
+  assert.equal(priceDropProof({ priceNow: 8.29, history: series([29.29, 29.69, ...settled]) }), null);
+});
+
+test('drop proof: a drop days ago stays while today is still well under the usual price', () => {
+  const d = priceDropProof({ priceNow: 4.19, history: series([5.65, 5.65, 5.65, 5.65, 4.19, 4.19, 4.19, 4.19]) })!;
+  assert.equal(d.wasPrice, 5.65);
+  assert.equal(d.pct, 26);
+});
+
 test('drop proof: no drop when the price is flat, up, or the history is thin', () => {
   assert.equal(priceDropProof({ priceNow: 10, history: series([10, 10, 10, 10, 10, 10]) }), null);
   assert.equal(priceDropProof({ priceNow: 12, history: series([10, 10, 10, 10, 10, 10]) }), null);

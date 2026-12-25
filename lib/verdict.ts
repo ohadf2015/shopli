@@ -133,7 +133,8 @@ export const shownListPrice = (p: { price: number; originalPrice?: number | null
 /**
  * Proof of a real price drop: today's price is at least DROP_MIN_PCT under a
  * price we recorded on two or more separate days (a single odd reading proves
- * nothing) and under its own median. Of the qualifying earlier prices, the most
+ * nothing) and at least as far under its own median, so a short old spike is
+ * not a drop once the price has settled. Of the qualifying earlier prices, the most
  * recent one wins, so "was" is what the buyer would have paid lately, not an old
  * spike. Null when we can't back it, and the page then claims no drop.
  */
@@ -142,7 +143,8 @@ export function priceDropProof(input: { priceNow: number; history: PricePoint[] 
     .filter((p) => p.price > 0 && /^\d{4}-\d{2}-\d{2}$/.test(p.day))
     .sort((a, b) => a.day.localeCompare(b.day));
   if (h.length < MIN_READINGS || !(input.priceNow > 0)) return null;
-  if (input.priceNow >= median(h.map((p) => p.price)) * 0.97) return null;
+  const usual = median(h.map((p) => p.price));
+  if (Math.round((1 - input.priceNow / usual) * 100) < DROP_MIN_PCT) return null;
 
   let best: DropProof | null = null;
   for (const c of h) {
