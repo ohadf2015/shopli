@@ -46,7 +46,6 @@ import { hideProductFromGoogle, pageIndexDecision } from '../../../lib/index-pol
 import { getProductReviews } from '../../../lib/review-store';
 import type { ProductReviews } from '../../../lib/reviews';
 import {
-  buildPdpAbout,
   pdpAboutText,
   buildPdpSpecs,
   buildPdpProsCons,
@@ -195,12 +194,12 @@ export default function ProductPage({
   const photos = galleryPhotos(product.imageUrl, product.images);
   const structuredData = [
     breadcrumbJsonLd([
-      { name: rtl ? 'דף הבית' : 'Home', url: `${SITE_URL}/${region}` },
+      { name: words.home, url: `${SITE_URL}/${region}` },
       { name: product.title, url: pageUrl },
     ]),
     productJsonLd({
       title: product.title,
-      description: priceDay ? undefined : buildPdpAbout(product, rtl),
+      description: priceDay ? undefined : about,
       image: photos,
       url: pageUrl,
       seller: product.shopName,

@@ -40,7 +40,7 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     '## About',
     '',
     `- Regions: ${regionList}. Every path is prefixed with a region code, e.g. \`${SITE_URL}/eu\` or \`${SITE_URL}/il\` (Hebrew, RTL).`,
-    '- Product data is fetched live from the AliExpress affiliate API. Prices, ratings and availability change frequently — treat any price quoted here as the value at crawl time.',
+    '- Product data comes from the AliExpress affiliate API. A product page shows the price from our last check and says when that was. Prices, ratings and availability change often, so quote a price together with that date.',
     `- ${SITE_NAME} is an AliExpress affiliate and earns a commission on purchases made through its outbound links. Commission does not affect which products are shown or how they are ranked.`,
     '- Not affiliated with or endorsed by Alibaba Group beyond its public affiliate programme.',
     '',

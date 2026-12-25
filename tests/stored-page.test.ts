@@ -98,7 +98,7 @@ function html(Page: any, props: any): string {
 
 async function open(id: string, ua: string, region = 'eu') {
   const headers: Record<string, string> = {};
-  const res = { setHeader: (k: string, v: string) => { headers[k] = v; }, getHeader() {}, statusCode: 200 };
+  const res = { once: () => {}, setHeader: (k: string, v: string) => { headers[k] = v; }, getHeader() {}, statusCode: 200 };
   const out: any = await getServerSideProps({ req: { headers: { 'user-agent': ua }, cookies: {} }, res, query: {}, params: { region, id }, resolvedUrl: '/' } as any);
   await settled();
   const props = await out.props;

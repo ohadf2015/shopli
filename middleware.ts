@@ -2,10 +2,8 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server
 import { stripTrackingParams } from './lib/tracking-params';
 import { stripTrailingStars } from './lib/clean-path';
 import { consentTiming } from './lib/consent';
+import { isCrawler, isDataRequest, reportCrawler } from './lib/crawler-report';
 
-const GROWTH_RADAR_KEY = 'grw_aad97f8781412c1b33eb0f82b15275cf';
-// Broad on purpose: Growth Radar keeps only known crawlers and agents.
-const CRAWLER = /bot|crawl|spider|fetch|user\/|agent|claude|indexer|notebooklm/i;
 const ASSISTANT = /chatgpt|openai|perplexity|copilot|gemini|claude|meta\.ai|grok|deepseek/i;
 const PRODUCT_PAGE = /^\/([a-z]{2})\/product\/(\d{10,20})$/;
 
@@ -22,24 +20,9 @@ function route(req: NextRequest, ev: NextFetchEvent): NextResponse {
     to.pathname = unstarred;
     return NextResponse.redirect(to, 301);
   }
-  const ua = req.headers.get('user-agent') ?? '';
-  if (CRAWLER.test(ua)) {
-    ev.waitUntil(
-      fetch('https://growthradar.app/api/bot-hit', {
-        method: 'POST',
-        body: JSON.stringify({
-          key: GROWTH_RADAR_KEY,
-          path: req.nextUrl.pathname,
-          ua,
-          ip: req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0],
-          host: req.headers.get('host'),
-          signature: req.headers.get('signature'),
-          signature_input: req.headers.get('signature-input'),
-          signature_agent: req.headers.get('signature-agent'),
-        }),
-        signal: AbortSignal.timeout(3000),
-      }).catch(() => {})
-    );
+  const header = (name: string) => req.headers.get(name);
+  if (isCrawler(header)) {
+    if (!isDataRequest(header)) ev.waitUntil(reportCrawler(header, req.nextUrl.pathname));
     return NextResponse.next();
   }
 
