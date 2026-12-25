@@ -6,7 +6,6 @@ import { getRegion } from './regions';
 import { SITE_NAME, SITE_URL } from './seo';
 import { headlineTitle } from './titles';
 
-/** One feed per Pinterest board, by region. */
 export const PINTEREST_REGIONS = ['us', 'fr', 'es', 'it', 'de'] as const;
 export type PinterestRegion = (typeof PINTEREST_REGIONS)[number];
 
@@ -61,7 +60,6 @@ function itOn(day: string): string {
   return /^(8|11) /.test(day) ? `l’${day}` : `il ${day}`;
 }
 
-/** The region a `/pinterest/<region>.xml` request asks for, or null. */
 export function pinterestRegion(file: unknown): PinterestRegion | null {
   return PINTEREST_REGIONS.find((r) => file === `${r}.xml`) ?? null;
 }
@@ -100,7 +98,6 @@ function pinItem(region: PinterestRegion, p: Pick): string {
     </item>`;
 }
 
-/** The board's RSS 2.0 feed. With no picks it is a valid feed without items. */
 export function buildPinterestFeed(region: PinterestRegion, picks: Pick[]): string {
   const c = COPY[region];
   return `<?xml version="1.0" encoding="UTF-8"?>

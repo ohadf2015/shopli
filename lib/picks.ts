@@ -280,11 +280,7 @@ export async function getPicks(
   return rankPicks(candidates, { limit, reason, boosts: boostsFor(model, candidates), maxPerCategory });
 }
 
-/**
- * The next `count` products for a channel that already had `sent`. The published list holds one
- * product per category, which a small region's channel uses up in days; the rest then come from
- * the other candidates, leaving out anything that looks like a product the channel already had.
- */
+/** Past the one-per-category list, which a small region uses up in days, it takes the other unsent candidates. */
 export function channelPicks(candidates: Pick[], sent: Set<string>, count: number, pool = 60): Pick[] {
   const had = candidates.filter((p) => sent.has(p.productId));
   const fresh = dedupePicks(candidates, { seed: had, maxPerCategory: Infinity }).slice(had.length);

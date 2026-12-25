@@ -21,7 +21,6 @@ const COPY: Partial<Record<RegionConfig['lang'], InviteCopy>> = {
   },
 };
 
-/** The invitation to the region's Telegram channel, or null when it has no channel or no copy in its language. */
 export function telegramInvite(config: Pick<RegionConfig, 'lang' | 'tgChannel'>): (InviteCopy & { url: string }) | null {
   const copy = COPY[config.lang];
   return copy && config.tgChannel ? { ...copy, url: `https://t.me/${config.tgChannel}` } : null;

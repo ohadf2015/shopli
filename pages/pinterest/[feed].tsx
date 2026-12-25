@@ -4,7 +4,6 @@ import { getPicks } from '../../lib/picks';
 import { tagged } from '../../lib/call-source';
 import { buildPinterestFeed, pinterestRegion } from '../../lib/pinterest-feed';
 
-/** The RSS feed a Pinterest board publishes from: /pinterest/<region>.xml, built from the day's picks. */
 export const getServerSideProps: GetServerSideProps = tagged('feed', async ({ params, res }) => {
   const region = pinterestRegion(params?.feed);
   if (!region) return { notFound: true };
