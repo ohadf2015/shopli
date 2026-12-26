@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import ProductCard from '../../../components/ProductCard';
+import MallGlance from '../../../components/MallGlance';
 import ShareBar from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import SeoHead from '../../../components/SeoHead';
@@ -154,6 +155,8 @@ export default function WinterPage({ region, config, sections }: any) {
               </div>
             );
           })}
+
+          <MallGlance region={region} placement="winter" shop="hearth" className="mt-8" />
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-8">
             <a href={`/${region}/collection/heated-gear`} className="font-bold underline underline-offset-4">{t.more}</a>

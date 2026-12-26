@@ -1,6 +1,7 @@
 import { kitUi } from '../../lib/mood-i18n/ui';
 import { earlyCopy } from '../../lib/early-copy';
 import { GetServerSideProps } from 'next';
+import MallGlance from '../../components/MallGlance';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
 import ProductCard from '../../components/ProductCard';
@@ -412,6 +413,8 @@ export default function TrendingPage({ region, config, products, risers, trendPa
             </ol>
           </section>
         )}
+
+        <MallGlance region={region} placement="trending" className="mb-10" />
 
         {products.length === 0 ? (
           <div className="py-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>

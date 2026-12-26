@@ -8,6 +8,8 @@ import { bestPhoto } from '../lib/mall-photo';
 import { mallProductInfo } from '../lib/mall-product';
 import { MALL_ROOMS, SHELF_MAX, SHELF_MIN, buildMallStock, mallTag, shelfName, shopFor } from '../lib/mall-stock';
 import { withEnglishNames } from '../lib/mall-names';
+import { getAllCollections } from '../lib/collections';
+import { PICTURED_SHOPS, isPictured, mallHref, mallPageCopy, shopForCollection } from '../lib/mall-page';
 import { MALL_PATH } from '../lib/mall-path';
 import { euPicks } from './mall-picks';
 
@@ -96,18 +98,41 @@ test('no part of the mall links straight to AliExpress', () => {
     for (const [, href] of code.matchAll(/href=(\{[^}]*\}|"[^"]*")/g)) {
       // the import tax note names its official source
       if (href === '{info.tax.source}') continue;
+      // and the way back to Shopli when the mall cannot open
+      if (href === '"/"') continue;
       assert.match(href, /^\{\w+\.buy\}$/, `${f}: href=${href}`);
     }
     assert.ok(!/location\.(href|assign)|window\.open/.test(code), `${f} opens a page without a link`);
   }
 });
 
-test('the mall is announced nowhere', () => {
+test('the mall itself stays out of search engines, and its address is written in one place', () => {
   const word = MALL_PATH.slice(1);
   const places = [...filesIn(join(root, 'pages')), ...filesIn(join(root, 'lib')), ...filesIn(join(root, 'components')), ...filesIn(join(root, 'public')).filter((f) => /\.(txt|xml|json|md|html|webmanifest)$/.test(f))];
   const allowed = /lib[/\\]mall-path\.ts$/;
   for (const f of places) if (!allowed.test(f)) assert.ok(!readFileSync(f, 'utf8').includes(word), f);
   assert.match(readFileSync(join(root, `pages${MALL_PATH}.tsx`), 'utf8'), /noindex, nofollow/);
+  for (const f of ['sitemap.xml', 'llms.txt']) assert.ok(!/mall-path|mallHref/.test(readFileSync(join(root, `pages/${f}.tsx`), 'utf8')), f);
+});
+
+test('the page about the mall says the same in both languages and shows pictures that exist', () => {
+  const [en, he] = [mallPageCopy('en'), mallPageCopy('he')];
+  assert.deepEqual([he.faq.length, he.steps.map((s) => s.img)], [en.faq.length, en.steps.map((s) => s.img)]);
+  for (const t of [en, he]) {
+    assert.ok(t.description.length <= 160, `${t.description.length}`);
+    for (const s of t.steps) assert.ok(existsSync(join(root, `public/mall/phone-${s.img}.webp`)), s.img);
+  }
+  for (const id of PICTURED_SHOPS) assert.ok(existsSync(join(root, `public/mall/shop-${id}.webp`)), id);
+  assert.deepEqual(stock.shops.map((s) => s.id).filter((id) => !isPictured(id)), []);
+  for (const { id, what } of stock.shops) if (isPictured(id)) assert.equal(en.what[id], what);
+});
+
+test('a page shows the shop that sells what it is about', () => {
+  assert.equal(shopForCollection('kitchen'), 'galley');
+  assert.equal(shopForCollection('car'), null);
+  assert.equal(mallHref('il', 'galley'), `${MALL_PATH}?region=il&shop=galley`);
+  const slugs = new Set(getAllCollections().map((c) => c.slug));
+  for (const slug of ['pet', 'kitchen', 'lighting', 'wireless-audio', 'skincare-routine']) assert.ok(slugs.has(slug) && shopForCollection(slug), slug);
 });
 
 test('a name on a shelf ends at the word that says what the thing is', () => {

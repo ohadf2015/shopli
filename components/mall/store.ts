@@ -29,6 +29,9 @@ export interface Note {
 export interface MallState {
   mode: Mode;
   progress: number;
+  /** Today's shops, known once the shelves have arrived, and why the mall could not open. */
+  doors: { id: string; name: string }[];
+  sorry: 'webgl' | 'empty' | 'load' | null;
   cart: string[];
   budget: number;
   sheet: SheetName | null;
@@ -53,6 +56,8 @@ export interface MallState {
 export const FRESH: MallState = {
   mode: 'load',
   progress: 0.04,
+  doors: [],
+  sorry: null,
   cart: [],
   budget: 50,
   sheet: null,

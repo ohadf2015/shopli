@@ -1,14 +1,12 @@
 import dynamic from 'next/dynamic';
 import { Hanken_Grotesk } from 'next/font/google';
 import Head from 'next/head';
+import Curtain from '../components/mall/Curtain';
 
 const face = Hanken_Grotesk({ subsets: ['latin'], weight: ['400', '600', '700'], display: 'swap' });
 
 // The 3D code and its libraries load on this page alone.
-const Mall = dynamic(() => import('../components/mall/Mall'), {
-  ssr: false,
-  loading: () => <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#0f1413' }} />,
-});
+const Mall = dynamic(() => import('../components/mall/Mall'), { ssr: false });
 
 export default function JunglePage() {
   return (
@@ -18,6 +16,7 @@ export default function JunglePage() {
         <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </Head>
+      <Curtain font={face.style.fontFamily} />
       <Mall font={face.style.fontFamily} />
     </>
   );

@@ -1,0 +1,163 @@
+/* Drawn by the server, so it is there before any of the 3D code. */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  overflow: hidden;
+  background: #0b0f0e;
+  color: #fbf7f0;
+  direction: ltr;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.45;
+  transition:
+    opacity 1.1s ease-in-out,
+    visibility 0s 1.1s;
+}
+.open {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.curtain picture,
+.curtain img,
+.dim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.curtain img {
+  object-fit: cover;
+}
+.curtain picture,
+.dim {
+  transition: opacity 0.7s ease-out;
+}
+.dim {
+  background: #060a0a;
+}
+.words {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 16px;
+  padding: 120px 24px calc(max(16px, env(safe-area-inset-bottom)) + 28px);
+  background: linear-gradient(to top, #070b0af2 0, #070b0ad9 45%, transparent);
+  transition: opacity 0.4s;
+}
+.open .words {
+  opacity: 0;
+}
+.words h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(40px, 11vw, 72px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: inherit;
+  text-wrap: balance;
+}
+.words p {
+  margin: 0;
+}
+.words small {
+  max-width: 44ch;
+  font-size: 13px;
+  color: #b9beb6;
+}
+
+/* One lamp for each shop. It lights when that much of the mall is here. */
+.lamps {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lamps li {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #1a2220;
+  color: #75807a;
+  transition:
+    background-color 0.35s,
+    color 0.35s,
+    box-shadow 0.6s;
+}
+.lamps svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lamps .lit {
+  background: #ffd9a0;
+  color: #141414;
+  box-shadow: 0 0 26px 5px #ff9b3d8c;
+  animation: light 0.45s ease-out;
+}
+@keyframes light {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+.ways button,
+.ways a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  font: inherit;
+  font-weight: 650;
+}
+.ways button {
+  padding: 0 24px;
+  border: 0;
+  border-radius: 16px;
+  background: #ff8a2b;
+  color: #141414;
+  cursor: pointer;
+}
+.ways a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+@media (max-width: 370px) {
+  .lamps {
+    gap: 7px;
+  }
+  .lamps li {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (orientation: landscape) and (min-width: 641px) {
+  .words {
+    padding-inline: clamp(24px, 5vw, 72px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .words {
+    gap: 10px;
+    padding-top: 60px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamps .lit {
+    animation: none;
+  }
+}

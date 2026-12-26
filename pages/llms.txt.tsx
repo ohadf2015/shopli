@@ -7,6 +7,7 @@ import { ALL_REGIONS, getRegion } from '../lib/regions';
 import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { IL_VAT_RATE, DUTY_FREE_THRESHOLD_USD } from '../lib/landed-cost';
 import { SHOPLI_MCP_TOOLS } from '../lib/shopli-mcp-tools';
+import { mallPageCopy, mallPagePath } from '../lib/mall-page';
 import { AI_CATALOG_PATH, MCP_CARD_PATH, MCP_PATH } from '../lib/agent-discovery';
 
 /**
@@ -62,6 +63,10 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     `- [Similar products](${SITE_URL}/api/products/similar?id=PRODUCT_ID): JSON, related items.`,
     `- [OpenAPI description](${SITE_URL}/openapi.json) of the JSON endpoints above.`,
     '',
+    '## 3D mall',
+    '',
+    `- [${mallPageCopy('en').title}](${SITE_URL}${mallPagePath('eu')}): ${mallPageCopy('en').description} The page answers what it is, how paying works and what it runs on.`,
+    '',
     '## Buying guides',
     '',
     ...guides.map((p) => `- [${en(p.title)}](${guideUrl(p)}): ${en(p.metaDesc)}`),
@@ -72,6 +77,7 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     '',
     `- [Shopli Israel](${SITE_URL}/il): Hebrew home page with live deals priced in shekels.`,
     `- [AliExpress deals this week in Israel (Hebrew): מבצעים עלי אקספרס](${SITE_URL}/il/aliexpress-deals): weekly verified price drops against each product's own usual price, products whose orders are rising, and the estimated cost delivered in Israel. Rebuilt every Sunday. Markdown: ${SITE_URL}/il/aliexpress-deals.md.`,
+    `- [${mallPageCopy('he').title}](${SITE_URL}${mallPagePath('il')}): ${mallPageCopy('he').description}`,
     `- [Landed-cost calculator](${SITE_URL}/landed): the final price in Israel of an order from abroad, with VAT (${Math.round(IL_VAT_RATE * 100)}%) and the $${DUTY_FREE_THRESHOLD_USD} customs-exemption threshold.`,
     ...MARKETPLACE_HOW_TOS.map(
       (m) => `- [How to buy from ${m.nameEn} in Israel](${SITE_URL}${m.path}): shipping options, customs and VAT for orders to Israel.`

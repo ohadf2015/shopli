@@ -1263,10 +1263,13 @@ export function createPlay(kit: any) {
       crowd = c;
     },
     begin: () => {
-      if (calm) {
-        mode('walk');
+      // someone who came for one shop is walked to its door
+      const door = shopsList().find((s) => s.id === kit.door);
+      if (door) {
         land(START);
-      } else mode('intro');
+        goTo(spotFor(door.i));
+      } else if (calm) land(START);
+      else mode('intro');
     },
     toggleSound: () => set({ sound: sound.toggle() }),
     stop: () => {
