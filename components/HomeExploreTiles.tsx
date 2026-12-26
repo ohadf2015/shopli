@@ -1,7 +1,8 @@
 import { promoCopy, trendTileCopy } from '../lib/game-copy';
+import MallGlance from './MallGlance';
 import { trackConversion } from '../lib/analytics';
 
-/** Two ways into the site that are not the feed: the trend hub and the price game. Server-rendered links, no script until a tap. */
+/** Ways into the site that are not the feed: the 3D mall, the trend hub and the price game. Server-rendered links, no script until a tap. */
 export default function HomeExploreTiles({ region, lang, rtl }: { region: string; lang: string; rtl: boolean }) {
   const trend = trendTileCopy(lang);
   const game = promoCopy(lang);
@@ -12,6 +13,7 @@ export default function HomeExploreTiles({ region, lang, rtl }: { region: string
   ];
   return (
     <section aria-label={`${trend.heading} · ${game.heading}`} className="grid gap-3 sm:grid-cols-2">
+      <MallGlance region={region} placement="home" className="sm:col-span-2" />
       {tiles.map((t) => (
         <a
           key={t.key}

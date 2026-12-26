@@ -1,7 +1,8 @@
 // Shop signs, products on the shelves and their price tags.
 import * as THREE from 'three';
-import { U, FINISH, load } from './world';
+import { U, FINISH } from './world';
 import { RO, V, th, FALL } from './core';
+import { product } from './product';
 import { STOCK, ROOMS, goodsOf, money } from './stock';
 import { loadGoods } from './goods';
 import { lookOf } from './rooms';
@@ -62,28 +63,8 @@ export async function buildShops(scene, info, FONT) {
     s.sold = list.reduce((n, d) => n + d.day, 0);
     s.items = [];
     s.a = th(s.u);
-    // The product to notice first stands in the middle of the table.
-    const order = [1, 0, 2, 4, 5, 3, 6];
-    list.forEach((d, n) => {
-      let [x, y, z] = s.slots[order[n]];
-      if (order[n] < 3) {
-        const f = 0.76,
-          mx = s.slots[1][0],
-          my = s.slots[1][1];
-        x = mx + (x - mx) * f;
-        y = my + (y - my) * f;
-      }
-      place.push({
-        d,
-        x,
-        y,
-        z,
-        shop: i,
-        face: Math.atan2(-Math.cos(s.a), Math.sin(s.a)),
-        table: order[n] < 3,
-        star: n === 0,
-      });
-    });
+    const [x, y, z] = s.slots[1];
+    for (const d of list) place.push({ d, x, y, z, shop: i, face: Math.atan2(-Math.cos(s.a), Math.sin(s.a)) });
   });
   place.push({
     d: hero,
@@ -182,12 +163,8 @@ export async function buildShops(scene, info, FONT) {
             w = ar > 1 ? S : S * ar,
             hh = ar > 1 ? S / ar : S,
             k = Math.min(3, Math.floor(1.14 / (w + 0.13)));
-          const taken = place
-            .filter((p) => p.shop === i && !p.table && Math.abs(p.z - s.z - z) < 0.1)
-            .map((p) => (p.x - c0 * RO) * s0 - (p.y - s0 * RO) * c0);
           for (let j = 0; j < k; j++) {
             const x = bay * 1.72 + half * 0.6 + (j - (k - 1) / 2) * (w + 0.115);
-            if (taken.some((t) => Math.abs(t - x) < 0.36 + w / 2)) continue;
             const y = B - 0.2;
             put(c0 * y + s0 * x, s0 * y - c0 * x, s.z + z, face, w, hh, c, i, n + j);
           }
@@ -228,8 +205,7 @@ export async function buildShops(scene, info, FONT) {
         x.fillText(tagLine(d), X + TW / 2, Y + 74, TW - 18);
       });
     });
-  const tagMat = quadMat(tag, 0),
-    frame = new THREE.MeshBasicMaterial({ color: '#1b1510' });
+  const tagMat = quadMat(tag, 0);
   const shade = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -241,29 +217,18 @@ export async function buildShops(scene, info, FONT) {
     sg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   place.forEach((p, i) => {
     const c = cells[p.d.kind],
-      ar = c[4],
-      S = 0.4 * (p.table ? 1.12 : 1) * (p.cave ? 1.25 : 1),
-      w = ar > 1 ? S : S * ar,
-      hh = ar > 1 ? S / ar : S,
+      { w, h: hh, mesh: m } = product(atlas, c, p.cave ? 0.5 : 0.46),
+      mt = m.material,
       g = new THREE.Group(),
       pos = V(p.x, p.y, p.z);
     g.position.copy(pos);
     g.rotation.y = p.face;
-    const mt = quadMat(atlas),
-      m = new THREE.Mesh(plane(w, hh, c), mt);
-    m.position.y = c[5] === 'frame' ? 0.02 : 0.005;
-    m.renderOrder = 4;
     const spin = new THREE.Group();
     spin.add(m);
     g.add(spin);
-    if (c[5] === 'frame') {
-      const f = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, hh + 0.03, 0.022), frame);
-      f.position.set(0, hh / 2 + 0.02, -0.014);
-      spin.add(f);
-    }
     {
       const b = new THREE.Mesh(sg, shade);
-      b.scale.set(w * 1.35, 1, 0.24);
+      b.scale.set(w * 1.3, 1, 0.3);
       b.position.set(0, 0.004, -0.02);
       b.renderOrder = 3;
       g.add(b);
@@ -278,7 +243,7 @@ export async function buildShops(scene, info, FONT) {
         ]),
         tagMat,
       );
-    t.position.set(0, 0.004, p.table ? 0.2 : 0.14);
+    t.position.set(0, -0.03, 0.19);
     t.rotation.x = -0.35;
     t.renderOrder = 5;
     if (!p.cave) g.add(t);
@@ -304,44 +269,14 @@ export async function buildShops(scene, info, FONT) {
       pos: pos.clone().setY(pos.y + hh / 2),
       cell: c,
       lure: 0,
-      lift: 0,
-      star: p.star,
-      plan: p,
+      size: 1,
+      first: 0,
+      /** Its price tag and shadow, too small to see from across the hall. */
+      small: g.children.filter((o) => o !== spin && o !== hit),
     };
     hit.userData.item = it;
     items.push(it);
     if (p.shop >= 0) info.shops[p.shop].items.push(it);
-  });
-  // shop names, lit from behind, on the dark band over each opening
-  const sign = canvasTex(1024, 1024, (x) => {
-      ROOMS.forEach((s, i) => {
-        x.fillStyle = '#fff1d8';
-        x.textBaseline = 'middle';
-        x.textAlign = 'left';
-        x.font = `600 104px ${FONT}`;
-        x.fillText(s.name, 10, i * 140 + 72);
-        const w = x.measureText(s.name).width;
-        x.fillStyle = '#d9b98a';
-        x.font = `450 52px ${FONT}`;
-        x.fillText(s.what, 50 + w, i * 140 + 80, 960 - w);
-      });
-    }),
-    sm = quadMat(sign, 0);
-  sign.generateMipmaps = true;
-  sign.minFilter = THREE.LinearMipmapLinearFilter;
-  sm.uniforms.glow.value = 1.4;
-  sm.depthWrite = false;
-  info.shops.forEach((s, i) => {
-    const H = i === 6 ? 2.6 : 3,
-      W = 2.5,
-      m = new THREE.Mesh(plane(W, (W * 140) / 1024, [0, 1 - (i * 140 + 140) / 1024, 1, 1 - (i * 140) / 1024]), sm),
-      c = Math.cos(s.a),
-      q = Math.sin(s.a),
-      side = -0.9;
-    m.position.copy(V(c * (RO - 0.44) + q * side, q * (RO - 0.44) - c * side, s.z + H - 0.09));
-    m.rotation.y = Math.atan2(-c, q);
-    m.renderOrder = 5;
-    scene.add(m);
   });
   return {
     items,

@@ -122,9 +122,9 @@ export async function buildLiving(scene, small) {
         side: THREE.DoubleSide,
         transparent: true,
         vertexShader:
-          'attribute vec4 at; attribute vec2 yw; uniform float time, size; varying vec2 vU; varying vec3 vP; void main(){ vec3 p=position; vU=p.xz; float f=sin(time*yw.y+at.w*40.)*' +
+          'attribute vec4 at; attribute vec2 yw; uniform vec3 eye; uniform float time, size; varying vec2 vU; varying vec3 vP; void main(){ vec3 p=position; vU=p.xz; float f=sin(time*yw.y+at.w*40.)*' +
           (mat === 'fly' ? '1.15+.25' : '.5+.12') +
-          '; float x=abs(p.x), sg=sign(p.x); p=vec3(sg*x*cos(f), x*sin(f), p.z); float c=cos(yw.x), s=sin(yw.x); p=vec3(p.x*c+p.z*s, p.y, -p.x*s+p.z*c)*size*(.8+at.w*.4); vP=at.xyz+p; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }',
+          '; float x=abs(p.x), sg=sign(p.x); p=vec3(sg*x*cos(f), x*sin(f), p.z); float c=cos(yw.x), s=sin(yw.x); p=vec3(p.x*c+p.z*s, p.y, -p.x*s+p.z*c)*size*(.8+at.w*.4)*smoothstep(.5,1.5,distance(at.xyz,eye)); vP=at.xyz+p; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }',
         fragmentShader:
           mat === 'fly'
             ? `varying vec2 vU; varying vec3 vP; ${FINISH} void main(){ float x=abs(vU.x), z=vU.y; float up=length((vec2(x,z)-vec2(.52,-.28))/vec2(.54,.36)), lo=length((vec2(x,z)-vec2(.42,.24))/vec2(.42,.27)); float body=smoothstep(.07,.04,x)*step(abs(z),.38); if(min(up,lo)>1. && body<.5) discard; float e=min(up,lo); vec3 c=mix(vec3(.02,.36,.95),vec3(.12,.72,1.),smoothstep(.9,.1,e)); c=mix(c,vec3(.008,.012,.02),max(smoothstep(.74,.9,e),body)); gl_FragColor=vec4(film(c*mix(.62,.95,night)),1.); }`

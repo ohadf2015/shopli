@@ -56,6 +56,10 @@ export function makeSound() {
     flower(kind) {
       if (au?.on) [0, 2, 4, 5].forEach((n, i) => note(NOTES[(n + kind) % 8], 0.9 + i * 0.23));
     },
+    /** A seed of light: up the scale, one after the other. */
+    seed(n) {
+      if (au?.on) note(NOTES[n % 8] + 12, 0, 0.03);
+    },
     /** One step up the scale for every stop on the round. */
     chime(n) {
       if (au?.on) [0, 2].forEach((k, i) => note(NOTES[(n + k) % 8] - 12, i * 0.12, 0.05));

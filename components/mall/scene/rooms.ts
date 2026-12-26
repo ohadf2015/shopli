@@ -24,7 +24,8 @@ export function setRooms(shops) {
   U.shopAt.value = shops.map((s) => new THREE.Vector4(Math.cos(th(s.u)), Math.sin(th(s.u)), s.z, 0));
   U.shopWall.value = ROOMS.map((r) => lookOf(r).wall);
   U.shopLight.value = ROOMS.map((r) => new THREE.Vector3(...lookOf(r).light));
-  U.wake.value = shops.map(() => 0);
+  // lit well enough to look inviting, and fully once you have walked in
+  U.wake.value = shops.map(() => 0.72);
 }
 
 /** A plain lit surface that shows the hall in it. `on` is how much of its own light it gives. */
@@ -397,7 +398,7 @@ export function buildRooms(scene, shops, font) {
     scene.add(text);
     // the step at the opening, with a line of light in it
     const sill = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.6, 0.7).translate(0, -0.352, 0),
+      new THREE.PlaneGeometry(6.2, 0.7).translate(0, -0.352, 0),
       new THREE.ShaderMaterial({
         uniforms: { ...U, warm: { value: new THREE.Vector3(...lookOf(ROOMS[i]).light) } },
         side: THREE.DoubleSide,

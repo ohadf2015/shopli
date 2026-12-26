@@ -887,6 +887,24 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .explore-tile-body { font-size: 0.8125rem; color: #5c554c; }
 .explore-tile-cta { font-weight: 700; font-size: 0.875rem; white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; }
 
+/* A look into the 3D mall from another page: the picture drifts slowly along the row of shops. */
+.mall-glance { display: grid; overflow: hidden; border-radius: 1.5rem; background: #0f1413; color: #fbf7f0; text-decoration: none; }
+.mall-glance-view { display: block; overflow: hidden; height: clamp(10.5rem, 26vw, 16rem); }
+.mall-glance-view img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; }
+.mall-glance-text { display: grid; justify-items: start; align-content: center; gap: 0.35rem; padding: 1rem 1.25rem 1.25rem; }
+.mall-glance-text strong { font-size: clamp(1.25rem, 2.4vw, 1.625rem); line-height: 1.2; font-weight: 800; text-wrap: balance; }
+.mall-glance-text > span { line-height: 1.5; color: #d9d9cf; }
+.mall-glance-text .mall-glance-cta { margin-top: 0.5rem; padding: 0.7rem 1.25rem; border-radius: 0.875rem; background: var(--shopli-orange); color: var(--shopli-ink); font-weight: 800; }
+.mall-glance:focus-visible { outline: 3px solid var(--shopli-ink); outline-offset: 3px; }
+@media (min-width: 768px) {
+  .mall-glance { grid-template-columns: 1.7fr 1fr; }
+  .mall-glance-view { height: 17rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mall-glance-row { animation: mall-drift 26s ease-in-out infinite alternate; }
+}
+@keyframes mall-drift { from { object-position: 8% 50%; } to { object-position: 88% 50%; } }
+
 /* Gifts hub card thumbnails: lazy pictures from our own catalogue, below the glyph. */
 .gift-card-thumbs { display: flex; gap: 0.375rem; margin-block: 0.25rem; }
 .gift-card-thumbs img { width: 2.75rem; height: 2.75rem; object-fit: cover; border-radius: 0.625rem; background: #fff; border: 2px solid rgba(255, 255, 255, 0.55); }

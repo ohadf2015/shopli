@@ -10,6 +10,7 @@ import { sortProducts, type SortKey } from '../../../lib/sort-products';
 import ShareBar from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import CollectionGlance from '../../../components/CollectionGlance';
+import MallGlance from '../../../components/MallGlance';
 import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads';
 import { collectionFacts } from '../../../lib/collection-facts';
 import { focusDescription, focusIntro, focusTitle } from '../../../lib/collection-focus';
@@ -20,6 +21,7 @@ import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { comparisonServes, getComparison } from '../../../lib/comparisons';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode, type RegionConfig } from '../../../lib/regions';
+import { shopForCollection } from '../../../lib/mall-page';
 import { getCollection, inSeason } from '../../../lib/collections';
 import { dedupePageSections } from '../../../lib/trending';
 import { winterCopy } from '../../../lib/winter';
@@ -110,6 +112,7 @@ export default function CollectionPage({ region, config, collection, content, se
       : facts
         ? `${collection.desc}. ${sym}${facts.minPrice.toFixed(2)}–${sym}${facts.maxPrice.toFixed(2)}, ${facts.count} picks.`.replace('..', '.')
         : collection.desc);
+  const mallShop = shopForCollection(collection.slug);
   const headline = content ? get(content.h1) : collection.name;
   const ogImage = getCollectionOgImage(collection.slug, metaTitleBase, lang);
 
@@ -300,6 +303,8 @@ export default function CollectionPage({ region, config, collection, content, se
           </section>
         ))}
 
+
+        {mallShop && <MallGlance region={region} placement="collection" shop={mallShop} className="my-6" />}
 
         {content?.faq && (
           <section className="py-8">

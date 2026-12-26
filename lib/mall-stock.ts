@@ -65,6 +65,28 @@ export function shopFor(title: string): string | null {
   return SHOPS.find((s) => s.sells.test(title) && !s.not?.test(title))?.id ?? null;
 }
 
+/** Words that say what a thing is. A shelf name ends at one, because sellers pile more words on after it. */
+const THING =
+  /^(cables?|cords?|ties|winders?|earbuds?|earphones?|headphones?|headset|speakers?|microphone|plugs?|sockets?|chargers?|adapters?|stands?|holders?|mounts?|cases?|hats?|caps?|beanies?|balaclava|gloves|scarf|socks|slippers|blankets?|jackets?|vests?|heaters?|toys?|balls?|dolls?|puzzles?|sticks?|beds?|leash(es)?|collars?|bowls?|combs?|brush(es)?|masks?|bags?|pouch(es)?|wigs?|lotion|cream|serum|lipsticks?|gloss|eyelash(es)?|lash(es)?|trimmer|shaver|razors?|lamps?|lights?|strips?|lanterns?|humidifiers?|diffusers?|mats?|slicer|chopper|cutter|mandoline|grater|grinder|press|spatulas?|openers?|sealer|cups?|spoons?|set|box(es)?|stickers?|ornaments?|banner)$/i;
+const NAME_MAX = 56;
+
+/** What stands under a product in the mall: the seller's own words, up to the one that names the thing. */
+export function shelfName(title: string): string {
+  const short = headlineTitle(title, 44);
+  const from = title.indexOf(short.split(' ')[0]);
+  const words = title.slice(Math.max(0, from)).split(/\s+/);
+  const bare = (w = '') => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const names = (w?: string) => THING.test(bare(w));
+  for (let i = 1; i < words.length; i++) {
+    if (!names(words[i])) continue;
+    const after = words[i + 1] === '&' ? words[i + 2] : words[i + 1];
+    if (names(after) && !/[,;]$/.test(words[i])) continue;
+    const name = words.slice(0, i + 1).join(' ').replace(/[\s,;:•|-]+$/, '');
+    return name.length <= NAME_MAX ? name : short;
+  }
+  return short;
+}
+
 const readings = (p: Pick) => (p.priceSeries ?? []).filter((n) => n > 0);
 
 /** What our records let us say about a product, or null when there is nothing to say. */
@@ -110,7 +132,7 @@ export function buildMallStock(picks: Pick[], linked: ReadonlySet<string>, regio
       return {
         id: p.productId,
         shop: s.id,
-        name: headlineTitle(p.title, 44),
+        name: shelfName(p.title),
         price: p.price,
         buy: goByIdPath(p.productId, 'mall', region)!,
         tag,

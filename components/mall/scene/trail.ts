@@ -96,8 +96,9 @@ export function buildTrail(scene, shops, rising) {
       from.push(it.pos.x, it.pos.y, it.pos.z);
       key.push((i + 0.5) / N, it.w, it.face);
     }
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.Float32BufferAttribute(from, 3));
+  const sg = new THREE.BufferGeometry(),
+    at = new THREE.Float32BufferAttribute(from, 3).setUsage(THREE.DynamicDrawUsage);
+  sg.setAttribute('position', at);
   sg.setAttribute('key', new THREE.Float32BufferAttribute(key, 3));
   const sparks = new THREE.Points(
     sg,
@@ -159,25 +160,44 @@ export function buildTrail(scene, shops, rising) {
   scene.add(leaf);
 
   const lit = new Set(),
-    level = spots.map(() => 0);
+    level = spots.map(() => 0),
+    rung = { i: -1, k: 0 };
   return {
     leaf,
     glow,
     sparks,
     light: (shop) => lit.add(shop),
-    reset: () => lit.clear(),
+    lanterns: spots.map((s) => s.at),
+    /** A touched lantern flares up. */
+    ring(i) {
+      rung.i = i;
+      rung.k = 1;
+    },
+    /** Sparks stay with their product as it moves. */
+    follow() {
+      rising.forEach((it, k) => {
+        for (let i = 0; i < N; i++) at.setXYZ(k * N + i, it.pos.x, it.pos.y, it.pos.z);
+      });
+      at.needsUpdate = true;
+    },
     step(dt) {
       let moved = false;
       for (const s of lit as Set<number>) U.wake.value[s] = Math.min(1, U.wake.value[s] + dt / 2.1);
       spots.forEach((s, i) => {
-        const want = lit.has(s.shop) ? 1 : 0;
+        const want = lit.has(s.shop) ? 1 : 0.4;
         if (Math.abs(level[i] - want) < 0.001) return;
         level[i] += (want - level[i]) * (1 - Math.exp(-dt * 2.2));
         if (Math.abs(level[i] - want) < 0.004) level[i] = want;
-        on.setX(i, level[i]);
-        haloOn.setX(i, level[i]);
         moved = true;
       });
+      if (rung.k > 0) moved = true;
+      rung.k = Math.max(0, rung.k - dt / 1.6);
+      if (moved)
+        level.forEach((l, i) => {
+          const v = l + (i === rung.i ? rung.k * 1.4 : 0);
+          on.setX(i, v);
+          haloOn.setX(i, v);
+        });
       if (moved) on.needsUpdate = haloOn.needsUpdate = true;
     },
   };

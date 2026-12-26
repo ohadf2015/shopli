@@ -1,15 +1,24 @@
-import { generatePromotionLinks, getProductsByIds } from './aliexpress';
+import { waitUntil } from '@vercel/functions';
+import { generatePromotionLinks, getProductsByIds, type SearchProduct } from './aliexpress';
+import { capped } from './api-cache';
 import { withEnglishNames } from './mall-names';
 import { buildMallStock, mallTag, shopFor, type MallStock } from './mall-stock';
+import { mallGallery, mallProductInfo, type MallProductInfo } from './mall-product';
 import { isTrackedExit } from './out-link';
 import { getPickCandidates, type Pick } from './picks';
-import type { RegionCode } from './regions';
+import { getProductCopy, saveProductCopy } from './product-copy';
+import { getRegion, type RegionCode } from './regions';
+import { getProductReviews } from './review-store';
+import { storedPage } from './stored-page';
+import { getPriceHistory } from './trend-velocity';
 
 const PRICE_LOOKUP_MS = 6000;
 /** Products looked up for one mall: enough to fill six shops, two calls' worth of links. */
 const POOL = 90;
 const IDS_PER_CALL = 30;
 const POOL_MS = 15 * 60_000;
+const HISTORY_MS = 1500;
+const REVIEWS_MS = 3000;
 
 export interface MallDay extends MallStock {
   /** The day of the newest order count and price behind the shelves, YYYY-MM-DD. */
@@ -60,4 +69,36 @@ export async function loadMall(region: RegionCode): Promise<MallDay> {
   const linked = new Set(ids.filter((id) => isTrackedExit(links.get(id))));
   const priced = pool.map((p) => ({ ...p, price: prices.get(p.productId) ?? p.price }));
   return { ...buildMallStock(priced, linked, region), asOf: pool.map((p) => p.asOf).sort().pop() ?? '' };
+}
+
+/** A product that can be in the mall today, as its product page has it. Asks AliExpress only for one nobody saved yet. */
+async function listing(id: string, region: RegionCode, saved: Promise<SearchProduct | null>): Promise<SearchProduct | null> {
+  const stored = await saved.catch(() => null);
+  if (stored) return stored;
+  const [live] = await getProductsByIds([id], region).catch(() => []);
+  if (live) waitUntil(saveProductCopy(region, live));
+  return live ?? null;
+}
+
+/** All photos of a product that can be in the mall today, its main one first. Null when it is not one of them. */
+export async function mallPhotos(id: string, region: RegionCode): Promise<string[] | null> {
+  const pick = (await mallPool(region)).find((p) => p.productId === id);
+  if (!pick) return null;
+  const found = await listing(id, region, getProductCopy(id, region));
+  return found ? mallGallery(found) : [pick.imageUrl];
+}
+
+/** What the sheet of a product in the mall shows. Null when the product cannot be in the mall today. */
+export async function loadMallProduct(id: string, region: RegionCode): Promise<MallProductInfo | null> {
+  const pick = (await mallPool(region)).find((p) => p.productId === id);
+  if (!pick) return null;
+  const [product, history, reviews] = await Promise.all([
+    listing(id, region, storedPage(id, region)),
+    capped(getPriceHistory(id, region), [], HISTORY_MS),
+    capped(getProductReviews(id, region, { timeoutMs: 2500 }), null, REVIEWS_MS),
+  ]);
+  if (!product) return null;
+  const info = mallProductInfo({ ...product, price: pick.price }, { region, symbol: getRegion(region).currencySymbol, title: pick.title, history, reviews });
+  // The shelf and the sheet name one price. The saved copy's date belongs to the saved copy's price.
+  return Math.abs(product.price - pick.price) < 0.005 ? info : { ...info, checked: null };
 }

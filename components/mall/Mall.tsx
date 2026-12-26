@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MALL_PATH } from '../../lib/mall-path';
 import { ALL_REGIONS } from '../../lib/regions';
 import { regionForVisitor } from '../../lib/visitor-region';
+import type { Sorry } from './Curtain';
 import Hud from './Hud';
 import { loadMall } from './kit';
 import css from './mall.module.css';
@@ -9,7 +10,7 @@ import Scene, { type Kit } from './Scene';
 import { FRESH, useMall } from './store';
 
 const LABEL =
-  'A 3D shopping mall inside a deep stone well hung with plants, with a waterfall in the middle. Use the stick to walk, drag to look around, and tap a shop or a product to go to it.';
+  'A 3D shopping mall inside a deep stone well hung with plants, with a waterfall in the middle. Walk with the arrow keys and drag to look around, or open Shops and map and choose where to go.';
 
 /** ?region= wins, then where this device seems to be. */
 function shopperRegion(): string {
@@ -26,24 +27,16 @@ function has3D(): boolean {
   }
 }
 
-const SORRY = {
-  webgl: 'This browser could not start 3D. Try opening the page in Chrome.',
-  empty: 'Shopli has no fresh products for your region right now. Try again in a few minutes.',
-  load: 'The mall did not load. Check your connection and open the page again.',
-};
-
 export default function Mall({ font }: { font: string }) {
   const [kit, setKit] = useState<Kit>(null);
-  const [sorry, setSorry] = useState<keyof typeof SORRY | null>(null);
   const [queue, setQueue] = useState<{ ids: string[]; at: number; opened: boolean }>({ ids: [], at: 0, opened: false });
-  const progress = useMall((s) => s.progress);
-  const opening = useMall((s) => s.mode === 'load');
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     useMall.setState(FRESH);
+    const setSorry = (sorry: Sorry) => useMall.setState({ sorry });
     (async () => {
       if (!has3D()) return setSorry('webgl');
       const region = shopperRegion();
@@ -51,6 +44,7 @@ export default function Mall({ font }: { font: string }) {
       const day = res.ok ? await res.json() : null;
       if (!day) throw new Error(`stock: ${res.status}`);
       if (!day.items.length) return setSorry('empty');
+      useMall.setState({ doors: day.shops });
       const built: Kit = await loadMall(day, {
         base: MALL_PATH,
         font,
@@ -61,6 +55,7 @@ export default function Mall({ font }: { font: string }) {
       built.asOf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
         new Date(day.asOf),
       );
+      built.door = new URLSearchParams(window.location.search).get('shop');
       built.budgetMost = useMall.getState().budget * 4;
       setKit(built);
     })().catch((err) => {
@@ -113,18 +108,6 @@ export default function Mall({ font }: { font: string }) {
     <main className={css.mall} style={{ fontFamily: font }}>
       {kit && <Scene kit={kit} label={LABEL} />}
       {kit && <Hud kit={kit} belt={belt} />}
-      <div className={opening ? css.load : `${css.load} ${css.off}`} aria-hidden={!opening}>
-        <h1>The hanging jungle</h1>
-        <p>{sorry ? SORRY[sorry] : 'Drag to look, use the stick to walk, and tap anything to go to it.'}</p>
-        {!sorry && (
-          <div className={css.meter}>
-            <i style={{ width: `${(kit ? 1 : progress) * 100}%` }} />
-          </div>
-        )}
-        <p className={css.small}>
-          Real AliExpress products. Shopli earns a commission when you buy, at no extra cost to you.
-        </p>
-      </div>
     </main>
   );
 }

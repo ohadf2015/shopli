@@ -18,7 +18,7 @@ export interface MallProduct {
 
 /** What you are doing: the walker sets it, the controls on screen follow it. */
 export type Mode = 'load' | 'intro' | 'walk' | 'fly' | 'sky' | 'sit' | 'bloom' | 'gift' | 'held' | 'belt';
-export type SheetName = 'basket' | 'places' | 'flowers' | 'about' | 'finale';
+export type SheetName = 'basket' | 'map' | 'about' | 'finale';
 
 export interface Note {
   text: string;
@@ -29,39 +29,48 @@ export interface Note {
 export interface MallState {
   mode: Mode;
   progress: number;
+  /** Today's shops, known once the shelves have arrived, and why the mall could not open. */
+  doors: { id: string; name: string }[];
+  sorry: 'webgl' | 'empty' | 'load' | null;
   cart: string[];
   budget: number;
   sheet: SheetName | null;
   /** The product in your hand, and the kind of flower it came out of. */
   held: { id: string; flower?: string } | null;
+  /** The product in front at the table you stand at. */
+  front: string | null;
   note: Note | null;
-  /** Real price drops you have picked up so far. */
-  found: string[];
-  /** Stops on the round you have been to, and the one the "next" button leads to. */
+  /** Shops you have been in, and secrets you came across. */
   seen: string[];
-  next: { key: string; name: string } | null;
+  /** Shows which thumb walks and which one looks. */
+  hint: boolean;
   /** Kinds of flower in your garden, with how many of each. */
   garden: Record<string, number>;
   night: boolean;
   rain: boolean;
   sound: boolean;
+  /** Guided: you tap where to go and the view follows. Otherwise you walk with the stick. */
+  easy: boolean;
 }
 
 export const FRESH: MallState = {
   mode: 'load',
   progress: 0.04,
+  doors: [],
+  sorry: null,
   cart: [],
   budget: 50,
   sheet: null,
   held: null,
+  front: null,
   note: null,
-  found: [],
   seen: [],
-  next: null,
+  hint: false,
   garden: {},
   night: false,
   rain: false,
   sound: false,
+  easy: false,
 };
 
 export const useMall = create<MallState>(() => FRESH);

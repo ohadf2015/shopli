@@ -1,6 +1,6 @@
 // The well itself: daylight worked out in advance, live water, mist, leaves and reflections on top.
 import * as THREE from 'three';
-import { TAU, FALL, FR, PLINTH, V, P, h, poolR, clamp } from './core';
+import { TAU, FALL, FR, PLINTH, SHOP_U, V, P, h, poolR, clamp } from './core';
 export const U = {
   time: { value: 0 },
   expo: { value: 1 },
@@ -25,6 +25,8 @@ export const U = {
   drops: { value: 0 },
   /** Where a touch in the cave started, and how long ago. */
   flare: { value: new THREE.Vector4(0, 0, 0, 99) },
+  /** Where you last touched a wall, a plant or the water, and how many seconds ago. */
+  touch: { value: new THREE.Vector4(0, 0, 0, 99) },
 };
 export const FINISH = /* glsl */ `
   uniform float expo, night, haze, gold; uniform vec3 eye;
@@ -44,12 +46,14 @@ const TYPES = {
 };
 export const view = (buf, [o, n, t]) => new TYPES[t](buf, o, n);
 let base = '/';
+/** Browsers keep these files for a week. Raise this when they change, so nobody gets half of an older building. */
+const EDITION = '?v=2';
 /** The folder the scene's own files are served from. */
 export const setBase = (path) => {
   base = path.replace(/\/?$/, '/');
 };
 const get = async (f) => {
-  const res = await fetch(base + f);
+  const res = await fetch(base + f + EDITION);
   if (!res.ok) throw new Error(`${f}: ${res.status}`);
   return res;
 };
@@ -62,7 +66,7 @@ export const load = {
     return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   },
   json: async (f) => (await get(f)).json(),
-  tex: (f) => new THREE.TextureLoader().loadAsync(base + f),
+  tex: (f) => new THREE.TextureLoader().loadAsync(base + f + EDITION),
 };
 const prep = (t, wrap, aniso = 4) => {
   t.colorSpace = THREE.NoColorSpace;
@@ -94,7 +98,7 @@ const FLAT = {
   plaster: [0.78, 0.71, 0.6],
   deck: [0.28, 0.37, 0.34],
 };
-const VERT = /* glsl */ `attribute vec2 uv0; attribute vec2 uv1; uniform vec4 shopAt[7]; flat varying float vR; varying vec3 vS; varying vec2 vA, vB; varying vec3 vP, vN; void main(){ vA = uv0; vB = uv1; vP = position; vN = normal; vR = -1.; vS = vec3(0.); for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(position.x * q.y + position.z * q.x, position.y - q.z, position.x * q.x - position.z * q.y - 13.7); if (s.z > -.9 && s.z < 7. && abs(s.x) < 4.2 && s.y > -.5 && s.y < 3.9) { vR = float(i); vS = s; } } gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+const VERT = /* glsl */ `attribute vec2 uv0; attribute vec2 uv1; uniform vec4 shopAt[7]; flat varying float vR; varying vec3 vS; varying vec2 vA, vB; varying vec3 vP, vN; void main(){ vA = uv0; vB = uv1; vP = position; vN = normal; vR = -1.; vS = vec3(0.); float nearest = 4.2; for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(position.x * q.y + position.z * q.x, position.y - q.z, position.x * q.x - position.z * q.y - 13.7); if (s.z > -.9 && s.z < 7. && abs(s.x) < nearest && s.y > -.5 && s.y < 3.9) { nearest = abs(s.x); vR = float(i); vS = s; } } gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 function noiseTex() {
   const n = 256,
     d = new Uint8Array(n * n * 4),
@@ -159,8 +163,9 @@ const ROOM = /* glsl */ `uniform float wake[7], shopWall[7]; uniform vec3 shopLi
     }
   }`;
 /** Vines drawn into the wall of the ramp. They light up as you come near and go out behind you. */
-const VINES = /* glsl */ `
-  float climb(float u) { if (u < .37) return 4.4 * (.55 * u / .37 + .45 * smoothstep(0., .37, u)); float k = floor((u - .37) * 3.), f = u - .37 - k / 3.; return 4.4 + 1.46667 * (k + .35 * clamp((f - .1) / .23333, 0., 1.) + .65 * smoothstep(.1, .33333, f)); }
+const VINES = /* glsl */ `uniform vec4 touch;
+  float wave(vec3 p) { float d = distance(p, touch.xyz), k = d - touch.w * 4.2; return (smoothstep(1.6, 0., abs(k)) + .55 * smoothstep(0., 1.4, -k)) * smoothstep(4.2, 1.6, touch.w); }
+  float climb(float u) { if (u < .37) return 4.4 * (.55 * u / .37 + .45 * smoothstep(0., .37, u)); return 4.4 + 4.4 * (u - .37); }
   float leafShape(vec2 p, float l, float w) { float t = clamp(p.x / l, 0., 1.); float half_ = w * sin(3.1416 * pow(t, .72)) ; float d = abs(p.y) - half_; return p.x < 0. || p.x > l ? max(d, max(-p.x, p.x - l)) : d; }
   float vines(vec2 q) { // q: along the wall, up from the floor
     float a = 0., px = max(fwidth(q.x), fwidth(q.y)) * .9 + .004;
@@ -176,7 +181,7 @@ const VINES = /* glsl */ `
 /** Inside a shop: its own light, dark until you walk in, then switched on from one side to the other. */
 const IN_SHOP = (
   kind,
-) => /* glsl */ `${kind === 'floor' || kind === 'plaster' ? 'float vR = -1.; vec3 vS = vec3(0.); for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(vP.x * q.y + vP.z * q.x, vP.y - q.z, vP.x * q.x - vP.z * q.y - 13.7); if (s.z > -.42 && s.z < 5. && abs(s.x) < 3.5 && s.y > -.05 && s.y < 3.2) { vR = float(i); vS = s; } }' : ''} if (vR > -.5 && vS.z > ${kind === 'board' || kind === 'black' ? '.12' : '-.5'}) { int id = int(vR + .5); float w = wake[id]; int kd = int(shopWall[id] + .5);
+) => /* glsl */ `${kind === 'floor' || kind === 'plaster' ? 'float vR = -1., nearest = 3.22; vec3 vS = vec3(0.); for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(vP.x * q.y + vP.z * q.x, vP.y - q.z, vP.x * q.x - vP.z * q.y - 13.7); if (s.z > -.42 && s.z < 5. && abs(s.x) < nearest && s.y > -.05 && s.y < 3.2) { nearest = abs(s.x); vR = float(i); vS = s; } }' : ''} if (vR > -.5 && vS.z > ${kind === 'board' || kind === 'black' ? '.12' : '-.5'}) { int id = int(vR + .5); float w = wake[id]; int kd = int(shopWall[id] + .5);
     float x = (vS.x + 2.7) / 5.4 + vS.z * .05, k = clamp((w * 1.9 - x * .8) / .55, 0., 1.), edge = smoothstep(.0,.35,k) * smoothstep(1.,.45,k);
     vec3 glow = vec3(0.), nn = normalize(vN); float shine = 0.;
     ${kind === 'wood' ? 'if (abs(nn.y) < .3) { vec2 q = vec2(abs(nn.x * shopAt[id].x - nn.z * shopAt[id].y) > .6 ? vS.x : vS.z, vS.y); wall(kd, q, k, al, glow, shine); c = al * e; if (shine > .01) { vec3 v = normalize(vP - eye), n = dot(nn, v) > 0. ? -nn : nn; n = normalize(n + (texture2D(noise, vP.xz * .9 + vP.y).rgb - .5) * .16); vec3 r = reflect(v, n); c += (hall(vP, r, 2.5) * .10 + vec3(1.,.9,.75) * pow(max(r.y, 0.), 5.) * .10 * k) * shine; } }' : ''}
@@ -289,7 +294,7 @@ export async function buildWorld(scene, tick = () => {}, ready = (shops) => {}) 
             }
             ${
               kind === 'board'
-                ? `if (abs(length(vP.xz) - 13.7) < .04 && abs(normalize(vN).y) < .3) { float far1 = distance(vP, eye); if (far1 < 13.) { vec2 q = vec2(vA.x, vP.y - climb(vA.x / 86.08)); if (q.y > .15 && q.y < 2.7) { float on = smoothstep(11.5, 7., far1 + (texture2D(noise, q * .18).r - .5) * 5.); if (on > .01) { float a = vines(q) * on; c = mix(c, c * .55 + mix(mix(vec3(.85,.42,.12), sin(q.x * .13) > 0. ? vec3(.80,.20,.13) : vec3(.20,.50,.26), smoothstep(.25, .8, abs(sin(q.x * .13)))), mix(vec3(.04,.62,.60), vec3(.28,.22,.95), .5 + .5 * sin(q.x * .13)), night) * (.34 + .55 * pow(.5 + .5 * sin(q.x * 1.7 - time * 1.3), 4.)), a); } } } }`
+                ? `if (abs(length(vP.xz) - 13.7) < .04 && abs(normalize(vN).y) < .3) { float far1 = distance(vP, eye); if (far1 < 13.) { vec2 q = vec2(vA.x, vP.y - climb(vA.x / 86.08)); if (q.y > .15 && q.y < 2.7) { float hit = wave(vP), on = max(hit, smoothstep(11.5, 7., far1 + (texture2D(noise, q * .18).r - .5) * 5.)); if (on > .01) { float a = vines(q) * on; c = mix(c, c * .55 + mix(mix(vec3(.85,.42,.12), sin(q.x * .13) > 0. ? vec3(.80,.20,.13) : vec3(.20,.50,.26), smoothstep(.25, .8, abs(sin(q.x * .13)))), mix(vec3(.04,.62,.60), vec3(.28,.22,.95), .5 + .5 * sin(q.x * .13)), night) * (.34 + .55 * pow(.5 + .5 * sin(q.x * 1.7 - time * 1.3), 4.) + 1.9 * hit), a); } } } }`
                 : ''
             }
             ${kind === 'bronze' ? `if (distance(vP.xz, vec2(${PLINTH[0].toFixed(3)}, ${(-PLINTH[1]).toFixed(3)})) < .8 && vP.y < 1.) c = vec3(.035,.028,.022) * (.4 + 1.2 * texture2D(noise, vP.xz * 1.9).r);` : ''}
@@ -408,14 +413,14 @@ function leaves(map) {
     uniforms: { ...U, map: { value: map } },
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
-    attribute vec2 uv0; attribute vec3 light, lightN; attribute float sway; uniform float time; varying vec3 vM; varying vec2 vA; varying vec3 vL, vP, vN;
-    void main(){ vA = uv0; vL = light; vM = lightN; vN = normal; vec3 p = position; float a = time * .9 + p.x * .7 + p.z * .9 + p.y * .35; p.x += sin(a) * sway * .075; p.z += cos(a * .83 + 1.) * sway * .075; vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    attribute vec2 uv0; attribute vec3 light, lightN; attribute float sway; uniform float time; uniform vec4 touch; varying float vH; varying vec3 vM; varying vec2 vA; varying vec3 vL, vP, vN;
+    void main(){ vA = uv0; vL = light; vM = lightN; vN = normal; vec3 p = position; float a = time * .9 + p.x * .7 + p.z * .9 + p.y * .35; p.x += sin(a) * sway * .075; p.z += cos(a * .83 + 1.) * sway * .075; float td = distance(p, touch.xyz); vH = smoothstep(1.9, .2, td) * exp(-touch.w * 1.5); p += vec3(sin(touch.w * 17. + p.y * 3.), .35 * sin(touch.w * 13. + p.x * 4.), cos(touch.w * 15. + p.x * 3.)) * vH * (.35 + sway) * .16; vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: /* glsl */ `
-    uniform sampler2D map, noise; uniform float time; varying vec2 vA; varying vec3 vL, vM, vP, vN; uniform float rise; ${FINISH}
+    uniform sampler2D map, noise; uniform float time; varying float vH; varying vec2 vA; varying vec3 vL, vM, vP, vN; uniform float rise; ${FINISH}
     void main(){ vec4 t = texture2D(map, vA); if (t.a < .42) discard; vec3 al = pow(t.rgb, vec3(2.2)); float g1 = texture2D(noise, vP.xz * .11 + vP.y * .07).r, g2 = texture2D(noise, vP.xz * .9 + vP.y * .5).g; al = mix(vec3(dot(al, vec3(.3,.6,.1))), al, .66) * mix(vec3(.30,.40,.30), vec3(.74,.66,.36), clamp(g1 * 1.5 - .35 + (g2 - .5) * .5, 0., 1.)); float d = distance(vP, eye);
       vec3 l = mix(vL * vL * vL * 24. * mix(vec3(1.), vec3(1.25,.98,.62), gold), vM * vM * vM * 24. * 1.7, night); float lu = dot(l, vec3(.3,.59,.11)); l *= pow(lu + .02, -.26) * 1.05; l += mix(vec3(.045,.055,.045), vec3(.010,.022,.026), night); vec3 v = normalize(vP - eye); float back = pow(max(dot(v, normalize(vec3(.12, .8, .1))), 0.), 3.); vec3 c = al * l * (1. + back * 1.3) + al * vec3(.5,.7,.1) * back * .12 * (1. - night);
       { float gl = smoothstep(.60, .74, texture2D(noise, vP.xz * .17 + vP.y * .13 + .4).b) * (.6 + .4 * sin(time * .7 + vP.y * .8 + vP.x)); c += mix(vec3(.02,.42,.34), vec3(.03,.24,.62), smoothstep(.35, .65, g1)) * pow(dot(t.rgb, vec3(.33)) * 1.7, 2.) * gl * night * (1.05 + 2.2 * smoothstep(rise, rise - 3., vP.y) * step(.01, rise) + 5. * smoothstep(1.6, .0, abs(vP.y - rise + .6)) * step(.01, rise)); }
-      float sp = pow(max(0., abs(dot(normalize(vN), normalize(vec3(0.,1.,0.) - v)))), 24.); c += l * sp * .035; gl_FragColor = vec4(film(mist(c, vP)), 1.); }`,
+      float sp = pow(max(0., abs(dot(normalize(vN), normalize(vec3(0.,1.,0.) - v)))), 24.); c += l * sp * .035 + al * vec3(1.5,2.2,.7) * vH; gl_FragColor = vec4(film(mist(c, vP)), 1.); }`,
   });
 }
 /** Waterfall, pool, mist, shafts of light, sky and drifting specks. */
@@ -541,9 +546,9 @@ export function buildAir(scene, quality) {
       side: THREE.DoubleSide,
       vertexShader:
         'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D noise; uniform float time, wet; uniform vec3 fall; varying vec3 vP; ${FINISH} ${REFLECT}
-    void main(){ vec2 p=vP.xz; float d=distance(p,fall.xz); vec2 o=(p-fall.xz)/max(d,.01); vec2 n=(texture2D(noise,p*.16+vec2(time*.021,time*.013)).rg-.5)+(texture2D(noise,p*.41-vec2(time*.03,-time*.024)).gb-.5)*.7; n+=o*sin(d*7.-time*7.5)*.34*exp(-d*.55); vec3 v=normalize(vP-eye); vec3 nn=normalize(vec3(n.x*.32,1.,n.y*.32)); vec3 r=reflect(v,nn); r.y=abs(r.y);
-      float f=.04+.96*pow(1.-clamp(-dot(v,nn),0.,1.),4.); vec3 c=vec3(.010,.022,.019)+vec3(.003,.105,.135)*night*(.35+.9*texture2D(noise,p*.12+n*.2).r)+hall(vP,r,.4)*(f*.85+.05); if(wet>.01){ for(int i=0;i<3;i++){ float fi=float(i); vec2 g=p*(1.3+fi*.37)+fi*3.7, id=floor(g); float hh=fract(sin(dot(id,vec2(41.3+fi,289.1)))*43758.5), tt=fract(time*(.8+hh*.5)+hh*7.); vec2 w=fract(g)-.5-(vec2(fract(hh*17.),fract(hh*53.))-.5)*.5; float rr=length(w); c+=vec3(.16,.19,.19)*smoothstep(.035,.0,abs(rr-tt*.45))*(1.-tt)*wet; } } float f0=fract(time*.45), f1=fract(time*.45+.5), k=abs(f0*2.-1.); vec2 a0=p-o*f0*.9, a1=p-o*f1*.9+3.7; float n0=mix(texture2D(noise,a0*.8).r,texture2D(noise,a1*.8).r,k), n1=mix(texture2D(noise,a0*.36).b,texture2D(noise,a1*.36).b,k); float foam=smoothstep(1.7,.2,d+n0*1.9-.7); foam+=smoothstep(.58,.80,n1*.7+n0*.25+.4*exp(-d*.6))*.4; c=mix(c,mix(vec3(.62,.72,.73),vec3(.05,.30,.38),night),clamp(foam,0.,1.)*.8); gl_FragColor=vec4(film(mist(c,vP)),.94); }`,
+      fragmentShader: `uniform vec4 touch; uniform sampler2D noise; uniform float time, wet; uniform vec3 fall; varying vec3 vP; ${FINISH} ${REFLECT}
+    void main(){ vec2 p=vP.xz; float d=distance(p,fall.xz); vec2 o=(p-fall.xz)/max(d,.01); vec2 n=(texture2D(noise,p*.16+vec2(time*.021,time*.013)).rg-.5)+(texture2D(noise,p*.41-vec2(time*.03,-time*.024)).gb-.5)*.7; n+=o*sin(d*7.-time*7.5)*.34*exp(-d*.55); float td=distance(p,touch.xz), tk=td-touch.w*1.5, tw=exp(-tk*tk*5.)*smoothstep(3.6,.4,touch.w)*step(touch.y,.6); n+=(p-touch.xz)/max(td,.02)*sin(tk*17.)*tw*1.5; vec3 v=normalize(vP-eye); vec3 nn=normalize(vec3(n.x*.32,1.,n.y*.32)); vec3 r=reflect(v,nn); r.y=abs(r.y);
+      float f=.04+.96*pow(1.-clamp(-dot(v,nn),0.,1.),4.); vec3 c=vec3(.010,.022,.019)+vec3(.003,.105,.135)*night*(.35+.9*texture2D(noise,p*.12+n*.2).r)+hall(vP,r,.4)*(f*.85+.05); if(wet>.01){ for(int i=0;i<3;i++){ float fi=float(i); vec2 g=p*(1.3+fi*.37)+fi*3.7, id=floor(g); float hh=fract(sin(dot(id,vec2(41.3+fi,289.1)))*43758.5), tt=fract(time*(.8+hh*.5)+hh*7.); vec2 w=fract(g)-.5-(vec2(fract(hh*17.),fract(hh*53.))-.5)*.5; float rr=length(w); c+=vec3(.16,.19,.19)*smoothstep(.035,.0,abs(rr-tt*.45))*(1.-tt)*wet; } } float f0=fract(time*.45), f1=fract(time*.45+.5), k=abs(f0*2.-1.); vec2 a0=p-o*f0*.9, a1=p-o*f1*.9+3.7; float n0=mix(texture2D(noise,a0*.8).r,texture2D(noise,a1*.8).r,k), n1=mix(texture2D(noise,a0*.36).b,texture2D(noise,a1*.36).b,k); float foam=smoothstep(1.7,.2,d+n0*1.9-.7); foam+=smoothstep(.58,.80,n1*.7+n0*.25+.4*exp(-d*.6))*.4; c=mix(c,mix(vec3(.62,.72,.73),vec3(.05,.30,.38),night),clamp(foam,0.,1.)*.8); c+=mix(vec3(.30,.34,.32),vec3(.08,.75,.80),night)*tw*(.45+.55*sin(tk*17.)); gl_FragColor=vec4(film(mist(c,vP)),.94); }`,
     }),
   );
   pool.renderOrder = 3;
@@ -591,10 +596,8 @@ export function buildAir(scene, quality) {
   // warm glow from the shops up the ramp, and blue water light in the cave
   {
     const l = [];
-    for (let j = 0; j < 30; j++) {
-      const u = 0.42 + j / 6;
-      if (u < 5.4) l.push(P(13.4, u, h(u) + 1.6));
-    }
+    for (const u of SHOP_U) l.push(P(13.4, u, 1.6), P(13.4, u, h(u) + 1.6));
+    for (let u = 1.17; u < 5.4; u += 1 / 6) l.push(P(13.4, u, h(u) + 1.6));
     puff(l.length, (i) => [l[i].x, l[i].y, l[i].z, i % 2 ? 0.75 : 1], [1, 0.62, 0.3], 2.3, 0.16, -1, 4);
     for (const s of [-1, 1]) {
       const b = V(
@@ -689,7 +692,7 @@ export function buildAir(scene, quality) {
   specks.frustumCulled = false;
   q.add(specks);
   const dl = [];
-  for (let u = 0.32; u < 5.6; u += 0.026) dl.push(P(12, u, h(u + 1 > 7 ? u : u) - 0.47).toArray());
+  for (let u = 0.32; u < 5.6; u += 0.026) dl.push(P(12, u, h(u) - 0.47).toArray());
   const lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.Float32BufferAttribute(dl.flat(), 3));
   const spots = new THREE.Points(

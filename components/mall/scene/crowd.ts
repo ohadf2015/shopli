@@ -1,24 +1,6 @@
 // Where the shoppers go: up and down the ramp, in and out of shops, to the railings, the glass bridge and the benches.
 import * as THREE from 'three';
-import {
-  TAU,
-  RI,
-  RO,
-  SHOP_U,
-  GARDEN_U,
-  BRIDGE,
-  WALK_TOP,
-  FALL,
-  th,
-  uAt,
-  h,
-  clamp,
-  lerp,
-  angTo,
-  step,
-  V,
-  poolR,
-} from './core';
+import { RI, RO, BRIDGE, WALK_TOP, FALL, th, uAt, h, clamp, lerp, angTo, step, poolR } from './core';
 import { Person, footShadows } from './people';
 import { U } from './world';
 const BEDS = [];
@@ -61,7 +43,7 @@ export function floorLight(s, out) {
   return mix('ramp', u | 0, k | 0, un, u % 1, k % 1);
 }
 // --- finding a way on the ground floor
-const N = 72,
+const N = 84,
   S = 0.42,
   solid = new Uint8Array(N * N);
 let ready = false;
@@ -226,8 +208,7 @@ export class Crowd {
         });
       for (const side of [-2.35, 2.35]) add({ kind: 'shelf', shop: i, ...shopAt(s.u, 3.35, side, s.z) });
     });
-    for (let i = 0; i < 26; i++) {
-      const u = 0.3 + i * 0.083;
+    for (let u = 0.4; u < WALK_TOP - 0.1; u += 0.11) {
       if (Math.abs(u - BRIDGE[0]) < 0.03 || Math.abs(u - BRIDGE[1]) < 0.03) continue;
       const a = th(u);
       add({ kind: 'rail', ...pt(RI + 1.02, u), face: heading(-Math.cos(a), -Math.sin(a)) });
@@ -300,8 +281,13 @@ export class Crowd {
       if (i >= n * 0.62) {
         w.spot.who = null;
         w.spot = null;
-        const r = i % 3 ? 0.03 + ((i * 0.618) % 1) * 0.62 : 0.4 + ((i * 0.618) % 1) * 1.9,
-          q = pt(w.lane, r);
+        // most of them stroll past the shops, a few are on the gallery
+        const f = (i * 0.618) % 1,
+          a = th(0.5 + f * 0.48),
+          q =
+            i % 4
+              ? { x: Math.cos(a) * w.lane, y: Math.sin(a) * w.lane, z: 0, u: 0.5 + f * 0.48, zone: 'ground' }
+              : pt(w.lane, 0.45 + f);
         Object.assign(w, q);
         this.next(w);
       }
@@ -373,12 +359,14 @@ export class Crowd {
         !s.who &&
         s !== w.last &&
         !(s.kind === 'browse' && s.shop === this.at) &&
-        (any || Math.abs((s.zone === 'ground' ? 0 : s.u) - (w.zone === 'ground' ? 0 : w.u)) < 0.75),
+        (any ||
+          s.shop !== undefined ||
+          Math.abs((s.zone === 'ground' ? 0 : s.u) - (w.zone === 'ground' ? 0 : w.u)) < 0.75),
     );
     if (!l.length) return null;
     let s;
     const r = Math.random();
-    const want = r < 0.52 ? 'browse' : r < 0.62 ? 'shelf' : r < 0.86 ? 'rail' : r < 0.95 ? 'sit' : 'pool';
+    const want = r < 0.6 ? 'browse' : r < 0.78 ? 'shelf' : r < 0.86 ? 'rail' : r < 0.95 ? 'sit' : 'pool';
     const m = l.filter((q) => q.kind === want);
     s = (m.length ? m : l)[Math.floor(Math.random() * (m.length || l.length))];
     s.who = w;
@@ -595,7 +583,7 @@ export class Crowd {
       .multiplyScalar(0.34)
       .addScalar(0.11 - 0.06 * U.night.value);
     k.multiplyScalar(0.95).addScalar(0.05);
-    const inShop = (r > RO + 0.05 && w.zone !== 'ground') || (w.spot?.shop === 6 && w.state !== 'walk'),
+    const inShop = r > RO + 0.05,
       q = inShop ? -0.15 : w.zone === 'ground' ? -0.25 : -0.85;
     u.keyDir.value.set((w.x / r) * q, 1, (-w.y / r) * q).normalize();
   }
