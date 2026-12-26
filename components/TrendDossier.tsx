@@ -10,6 +10,7 @@ import { getRegion, type RegionCode } from '../lib/regions';
 import { SITE_URL, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '../lib/seo';
 import { productImage, cdnImage } from '../lib/img';
 import { TIME_ZONES } from '../lib/popcorn-copy';
+import { headlineTitle } from '../lib/titles';
 import { sparklineSegments } from '../lib/verdict';
 import { earlyCopy } from '../lib/early-copy';
 import { trendCopy, trendHubDescription } from '../lib/trend-page-copy';
@@ -113,10 +114,9 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
   const checked = when(body.checkedAt);
   const rated = body.listings.some(rateShown);
   const faq = [
-    { question: t.faq.costQ(body.name), answer: t.faq.costA(money(facts.min), money(facts.max), checked) },
-    ...(facts.bestSeller ? [{ question: t.faq.bestQ(body.name), answer: t.faq.bestA(facts.bestSeller.title, num(facts.bestSeller.perDay)) }] : []),
-    { question: t.faq.pickQ, answer: t.faq.pickA },
-    { question: t.faq.sellQ, answer: t.faq.sellA },
+    { question: t.faq.costQ(body.name), answer: t.faq.costA(headlineTitle(facts.cheapest?.title ?? body.name), money(facts.min), money(facts.max), checked) },
+    ...(facts.bestSeller ? [{ question: t.faq.bestQ(body.name), answer: t.faq.bestA(headlineTitle(facts.bestSeller.title), num(facts.bestSeller.perDay)) }]
+      : facts.mostOrdered ? [{ question: t.faq.mostQ(body.name), answer: t.faq.mostA(headlineTitle(facts.mostOrdered.title), num(facts.mostOrdered.volume), money(facts.mostOrdered.price)) }] : []),
   ];
   const rest = body.listings.filter((l) => l.id !== body.topPickId);
   const chartDays = body.priceHistory.length;
@@ -181,7 +181,7 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
               </figure>
               <div className="flex flex-col gap-4">
                 <h3 className="text-lg font-bold">{top.title}</h3>
-                <p className="text-sm">{t.pickWhy}</p>
+                <p className="text-sm">{t.pickWhy} <Link href={`${trendPath(region)}#how`} className="underline">{t.faq.pickQ}</Link></p>
                 <p className="text-4xl font-extrabold">{money(top.price)} <span className="text-sm font-normal text-[color:var(--shopli-warm-gray)]">{t.beforeShipping}</span></p>
                 <ul className="space-y-1 font-semibold">
                   <li>{t.checkedAt(checked)}</li>
@@ -225,7 +225,9 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
                   </Link>
                   <dl className="grid grid-cols-3 gap-1 text-sm">
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.price}</dt><dd className="font-bold">{money(l.price)}</dd></div>
-                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{l.perDay != null && l.trackedDays >= MIN_RATE_DAYS ? num(l.perDay) : <span className="text-xs font-normal">{t.notYet}</span>}</dd></div>
+                    {l.perDay != null && l.trackedDays >= MIN_RATE_DAYS
+                      ? <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{num(l.perDay)}</dd></div>
+                      : <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.orders}</dt><dd className="font-bold">{l.volume > 0 ? num(l.volume) : '–'}</dd></div>}
                     <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.rating}</dt><dd className="font-bold">{l.reviews ? `${l.reviews.averageStars.toFixed(1)}★` : l.rating > 0 ? `${Math.round(l.rating)}%` : '–'}</dd></div>
                   </dl>
                   {(l.reviews?.praise || l.reviews?.complaint) && (
@@ -337,6 +339,12 @@ export function TrendHub({ region, links, early = false, fallback = null }: { re
         <p className="mt-3 max-w-2xl text-lg">{c.intro}</p>
         {early && <p className="mt-3"><Link href={`/${region}/early`} className="font-semibold underline">{earlyCopy(config.lang).link}</Link></p>}
         {links.length > 0 && <div className="mt-8"><TrendGrid region={region} links={links} /></div>}
+        {links.length > 0 && (
+          <section id="how" className="mt-12 max-w-3xl scroll-mt-24 space-y-4">
+            <div><h2 className="font-bold">{t.faq.pickQ}</h2><p className="mt-1">{t.faq.pickA}</p></div>
+            <div><h2 className="font-bold">{t.faq.sellQ}</h2><p className="mt-1">{t.faq.sellA}</p></div>
+          </section>
+        )}
         {cards.length > 0 && (
           <ul ref={cardsRef} className="mt-8 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4">
             {cards.map((card) => (

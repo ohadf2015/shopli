@@ -7,6 +7,7 @@ import {
   isTrendRegion,
   topicProblems,
   localNameOk,
+  nextPages,
   nextStatus,
   orderCandidates,
   ordersPerDay,
@@ -182,6 +183,17 @@ test('page facts are the recorded numbers', () => {
   assert.equal(f.count, 3);
   assert.deepEqual(f.bestSeller, { title: 'Heated vest 2', perDay: 9 });
   assert.equal(f.top?.id, '1');
+  assert.equal(f.cheapest?.id, '1');
+  assert.equal(pageFacts(body({ listings: [listing('1'), listing('2', { volume: 5000 })] })).mostOrdered?.id, '2');
+});
+
+test('every live page is linked from other pages, however many there are', () => {
+  const pages = Array.from({ length: 18 }, (_, i) => ({ slug: `p${i}` }));
+  const linked = new Set(pages.flatMap((p) => nextPages(pages, p.slug).map((o) => o.slug)));
+  assert.equal(linked.size, 18);
+  for (const p of pages) assert.ok(!nextPages(pages, p.slug).includes(p));
+  assert.deepEqual(nextPages(pages.slice(0, 3), 'p1').map((p) => p.slug), ['p2', 'p0']);
+  assert.equal(nextPages(pages, 'held-page').length, 8, 'a page that is not live yet still links to eight');
 });
 
 test('the top pick skips listings with few written reviews, many low ratings or a price far above the rest', () => {
