@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SearchProduct } from '../lib/aliexpress';
 import { CLEAN, cleanest, cutProduct } from '../lib/mall-cut';
+import { covered, uncover } from '../components/mall/back';
+import type { Mode, SheetName } from '../components/mall/store';
 import { bestPhoto } from '../lib/mall-photo';
 import { mallProductInfo } from '../lib/mall-product';
 import { MALL_ROOMS, SHOP_IDS, SHELF_MAX, SHELF_MIN, buildMallStock, mallTag, shelfName, shopFor } from '../lib/mall-stock';
@@ -199,4 +201,29 @@ test('a product opens on what its Shopli page says, and leaves out what is not k
 
 test('what the mall fetches is kept out of search engines', () => {
   for (const f of ['photo', 'product', 'stock']) assert.match(readFileSync(join(root, `pages/api/mall/${f}.ts`), 'utf8'), /X-Robots-Tag', 'noindex/, f);
+});
+
+test('no effect hands React the promise that Chrome returns from a scroll call', () => {
+  // React calls what an effect returns when the view closes. A promise there took the whole page down.
+  const bad = /use(?:Layout)?Effect\(\s*\(\)\s*=>\s*(?!\{)[^;\n]*\.scroll\w*(?:\?\.)?\(/;
+  assert.match('useEffect(() => box.current?.scrollTo?.(0, 0), [id]);', bad);
+  for (const f of [...filesIn(join(root, 'components')), ...filesIn(join(root, 'pages'))].filter((f) => f.endsWith('.tsx')))
+    assert.doesNotMatch(readFileSync(f, 'utf8'), bad, f);
+});
+
+test('one step back closes what is open in the mall before it leaves the page', () => {
+  const run = (mode: Mode, sheet: SheetName | null) => {
+    let s = { mode, sheet };
+    const walk = () => { s = { ...s, mode: 'walk' }; };
+    if (covered(s)) uncover(s, { setState: (n) => { s = { ...s, ...n }; }, putBack: walk, closeGift: walk });
+    return s;
+  };
+  const open: Array<[Mode, SheetName | null]> = [['held', null], ['belt', null], ['gift', null], ['walk', 'basket'], ['walk', 'map'], ['held', 'finale'], ['sky', 'map']];
+  for (const [mode, sheet] of open) {
+    assert.ok(covered({ mode, sheet }), `${mode} ${sheet}`);
+    assert.ok(!covered(run(mode, sheet)), `${mode} ${sheet}`);
+  }
+  for (const mode of ['walk', 'fly', 'sky', 'sit', 'intro'] as Mode[]) assert.ok(!covered({ mode, sheet: null }), mode);
+  const mall = readFileSync(join(root, 'components/mall/Mall.tsx'), 'utf8');
+  assert.match(mall, /backCloses\(/);
 });
