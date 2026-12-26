@@ -31,7 +31,7 @@ test('a card address without a language, or with an unknown one, stays in Englis
 
 test('every drawn card carries the bag mark next to "Shopli"', () => {
   assert.match(renderToStaticMarkup(createElement(OgBrand, { size: 40, fontSize: 22, gap: 12 })), /M50 67h80l-11 68H61L50 67z.*>Shopli</);
-  for (const f of ['product.tsx', '[slug].tsx']) {
+  for (const f of ['product.tsx', 'drop.tsx', '[slug].tsx']) {
     const src = readFileSync(`pages/api/og/${f}`, 'utf8');
     assert.match(src, /<OgBrand /, f);
     assert.doesNotMatch(src, /^\s*(S|shopli)\s*$/m, f);

@@ -12,8 +12,10 @@
  *
  *   npm test && node scripts/telegram-preview.mjs es 3
  *
- * Needs no bot token and no secret, and sends nothing. Without DATABASE_URL it
- * takes the picks from the live site's public API.
+ * Needs no bot token and sends nothing. For il it chooses and words the posts
+ * exactly as the daily job does, which takes DATABASE_URL and the AliExpress
+ * keys. The others take their picks from the live site's public API when there
+ * is no DATABASE_URL.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -34,10 +36,11 @@ try {
   // No .env.local is fine if the variables are already exported.
 }
 
-let getPicks, buildPickPost, getRegion;
+let getPicks, buildPickPost, getRegion, israelPosts;
 try {
   ({ getPicks } = require('../.test-build/lib/picks.js'));
   ({ buildPickPost } = require('../.test-build/lib/telegram.js'));
+  ({ israelPosts } = require('../.test-build/lib/channel-posts.js'));
   ({ getRegion } = require('../.test-build/lib/regions.js'));
 } catch {
   console.error('Build the TS first:  npm test');
@@ -47,21 +50,24 @@ try {
 const region = process.argv[2] || 'il';
 const count = parseInt(process.argv[3], 10) || 4;
 
+const print = (post) =>
+  console.log(`[photo] ${post.photo}\n${post.caption}\n${post.buttons.map((b) => `[${b.text}] ${b.url}`).join('\n')}\n`);
+
 const publicPicks = async () => {
   const res = await fetch(`https://www.tryshopli.com/api/products/picks?region=${region}&limit=12`);
   if (!res.ok) throw new Error(`picks API answered ${res.status}`);
   return (await res.json()).picks;
 };
 const hasDb = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
-const picks = (hasDb ? await getPicks(region, { limit: 12 }) : await publicPicks()).slice(0, count);
-if (!picks.length) {
-  console.log(`No picks for ${region}; the cron would post nothing today.`);
+let posts;
+if (region === 'il') {
+  posts = (await israelPosts(new Set(), Math.min(count, 4))).map((p) => p.post);
 } else {
-  for (const p of picks) {
-    const post = buildPickPost(region, p, {
-      currencySymbol: getRegion(region).currencySymbol,
-      buyLink: 'https://s.click.aliexpress.com/e/_preview',
-    });
-    console.log(`[photo] ${post.photo}\n${post.caption}\n${post.buttons.map((b) => `[${b.text}] ${b.url}`).join('\n')}\n`);
-  }
+  const picks = (hasDb ? await getPicks(region, { limit: 12 }) : await publicPicks()).slice(0, count);
+  posts = picks.map((p) => buildPickPost(region, p, {
+    currencySymbol: getRegion(region).currencySymbol,
+    buyLink: 'https://s.click.aliexpress.com/e/_preview',
+  }));
 }
+if (!posts.length) console.log(`Nothing for ${region}; the cron would post nothing today.`);
+posts.forEach(print);

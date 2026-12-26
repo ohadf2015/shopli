@@ -5,7 +5,7 @@ export const SWEPT_KEEP_DAYS = 60;
 
 let ensured: Promise<void> | null = null;
 /** One attempt shared by the sweep's parallel workers: two CREATEs at once would fail one of them. */
-function ensureSweptTable(sql: any): Promise<void> {
+export function ensureSweptTable(sql: any): Promise<void> {
   ensured ??= (async () => {
     await sql`
       CREATE TABLE IF NOT EXISTS swept_prices (

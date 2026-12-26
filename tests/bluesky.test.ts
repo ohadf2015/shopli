@@ -132,9 +132,9 @@ test('without the account settings Bluesky is skipped and says so, and Telegram 
     assert.equal(status, 200);
     assert.match(body.result, /^skipped: BLUESKY_HANDLE or BLUESKY_APP_PASSWORD not set/);
     assert.deepEqual(calls, []);
-    const telegram = await run('telegram-daily', {}, { env, query: { region: 'il', count: '1' } });
+    const telegram = await run('telegram-daily', {}, { env, query: { region: 'es', count: '1' } });
     assert.equal(telegram.status, 200);
-    assert.match(telegram.body.results.il, /^sent 1\/1/);
+    assert.match(telegram.body.results.es, /^sent 1\/1/);
   }
 });
 
