@@ -150,7 +150,10 @@ export default function Held({ kit }: { kit: Kit }) {
   const info = useInfo(d.id, kit.region);
   const flower = held.flower ? KINDS[held.flower] : null;
   const box = useRef<HTMLElement>(null);
-  useEffect(() => box.current?.scrollTo?.(0, 0), [d.id]);
+  useEffect(() => {
+    // In braces: Chrome returns a promise from scrollTo, and React would call it as the clean-up.
+    box.current?.scrollTo?.(0, 0);
+  }, [d.id]);
   const check = info?.check;
   const judged = check && check.kind !== 'new';
   return (

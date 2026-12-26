@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { backCloses, type BackHold } from '../../lib/back-closes';
 import { MALL_PATH } from '../../lib/mall-path';
 import { ALL_REGIONS } from '../../lib/regions';
 import { regionForVisitor } from '../../lib/visitor-region';
+import { covered, uncover } from './back';
 import type { Sorry } from './Curtain';
 import Hud from './Hud';
 import { loadMall } from './kit';
@@ -87,6 +89,26 @@ export default function Mall({ font }: { font: string }) {
       window.removeEventListener('blur', blur);
     };
   }, [kit]);
+
+  // The phone's Back button closes what lies over the mall before it leaves the page.
+  const over = useMall(covered);
+  const hold = useRef<BackHold | null>(null);
+  useEffect(() => {
+    if (!kit) return;
+    if (!over) {
+      const spent = hold.current;
+      hold.current = null;
+      return spent?.release();
+    }
+    if (hold.current) return;
+    const mine = backCloses(() => {
+      if (hold.current !== mine) return;
+      hold.current = null;
+      uncover(useMall.getState(), { setState: useMall.setState, putBack: kit.play.putBack, closeGift: kit.play.closeGift });
+    });
+    hold.current = mine;
+  }, [kit, over]);
+  useEffect(() => () => hold.current?.drop(), []);
 
   const belt = {
     queue: queue.ids,
