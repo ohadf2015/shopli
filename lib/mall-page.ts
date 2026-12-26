@@ -17,7 +17,7 @@ export const MALL_PICTURES_TAKEN = '2026-12-26';
 
 /** Every shop the mall can open, each with a picture. lib/mall-stock.ts picks the day's. */
 export const PICTURED_SHOPS = ['current', 'hearth', 'companion', 'vanity', 'lumen', 'galley', 'attic'] as const;
-/** How many of them open on a day. */
+/** The most that open on a day. */
 export const OPEN_SHOPS = 6;
 export type PicturedShop = (typeof PICTURED_SHOPS)[number];
 export const isPictured = (id: string): id is PicturedShop => (PICTURED_SHOPS as readonly string[]).includes(id);
@@ -36,11 +36,12 @@ export const shopForCollection = (slug: string): PicturedShop | null =>
 const en = {
   title: 'The Hanging Jungle: a 3D Shopping Mall of AliExpress Best Sellers',
   description:
-    'Walk through a 3D mall in your browser. Six shops hold today’s AliExpress best sellers, with prices, buyers’ scores and price history. Free, no app.',
+    'Walk through a 3D mall in your browser. Its shops hold today’s AliExpress best sellers, with prices, buyers’ scores and price history. Free, no app.',
   crumb: '3D mall',
   h1: 'A shopping mall you can walk through',
-  intro:
-    'The hanging jungle is a 3D mall of AliExpress best sellers. Walk between six shops, pick a product up, see what it usually costs, and buy it on AliExpress.',
+  /** `open` is how many shops are open today, or 0 when the shelves could not be read. */
+  intro: (open: number) =>
+    `The hanging jungle is a 3D mall of AliExpress best sellers. ${open > 1 ? `Walk between ${['two', 'three', 'four', 'five', 'six'][open - 2] ?? open} shops` : 'Walk through its shops'}, pick a product up, see what it usually costs, and buy it on AliExpress.`,
   enter: 'Walk in',
   free: 'It is free and opens in your browser. There is nothing to install.',
   heroAlt: 'The hall of the 3D mall after dark: lit shops side by side, plants hanging over them and glowing leaves on the floor',
@@ -100,21 +101,21 @@ const en = {
   again: 'See it for yourself',
   glance: {
     title: 'Walk through today’s best sellers',
-    body: 'Our 3D mall has six shops under a hanging jungle, and it opens in your browser.',
+    body: 'The shops of our 3D mall stand under a hanging jungle, and it opens in your browser.',
     cta: 'Look inside',
     shop: (name: string) => `${name}, a shop in our 3D mall`,
-    shopBody: 'The six shops that sell the most open each day, with that day’s best sellers on their tables.',
+    shopBody: 'The shops that sell the most open each day, with that day’s best sellers on their tables.',
   },
 };
 
 const he: typeof en = {
   title: 'הג׳ונגל התלוי: קניון תלת ממד של הנמכרים באליאקספרס',
   description:
-    'קניון תלת ממד שמסתובבים בו בדפדפן. בשש חנויות עומדים המוצרים הנמכרים היום באליאקספרס, עם מחיר בשקלים, ציון קונים והיסטוריית מחירים. בחינם ובלי אפליקציה.',
+    'קניון תלת ממד שמסתובבים בו בדפדפן. בחנויות שלו עומדים המוצרים הנמכרים היום באליאקספרס, עם מחיר בשקלים, ציון קונים והיסטוריית מחירים. בחינם ובלי אפליקציה.',
   crumb: 'קניון תלת ממד',
   h1: 'קניון שאפשר להסתובב בו',
-  intro:
-    'הג׳ונגל התלוי הוא קניון תלת ממד של המוצרים הנמכרים באליאקספרס. עוברים בין שש חנויות, מרימים מוצר, רואים כמה הוא עולה בדרך כלל וקונים אותו באליאקספרס.',
+  intro: (open) =>
+    `הג׳ונגל התלוי הוא קניון תלת ממד של המוצרים הנמכרים באליאקספרס. ${open > 1 ? `עוברים בין ${['שתי', 'שלוש', 'ארבע', 'חמש', 'שש'][open - 2] ?? open} חנויות` : 'עוברים בין החנויות'}, מרימים מוצר, רואים כמה הוא עולה בדרך כלל וקונים אותו באליאקספרס.`,
   enter: 'כניסה לקניון',
   free: 'הכניסה חינם, ישר מהדפדפן ובלי להתקין כלום. השלטים בתוך הקניון באנגלית.',
   heroAlt: 'אולם הקניון אחרי רדת החושך: חנויות מוארות זו לצד זו, צמחים תלויים מעליהן ועלים זוהרים על הרצפה',
@@ -174,10 +175,10 @@ const he: typeof en = {
   again: 'בואו לראות בעצמכם',
   glance: {
     title: 'סיבוב בין הנמכרים של היום',
-    body: 'בקניון התלת ממד שלנו יש שש חנויות מתחת לג׳ונגל תלוי, והוא נפתח בדפדפן.',
+    body: 'החנויות בקניון התלת ממד שלנו עומדות מתחת לג׳ונגל תלוי, והוא נפתח בדפדפן.',
     cta: 'הצצה פנימה',
     shop: (name) => `${name}, חנות בקניון התלת ממד שלנו`,
-    shopBody: 'בכל יום נפתחות שש החנויות שמוכרות הכי הרבה, והנמכרים של אותו יום עומדים על השולחנות.',
+    shopBody: 'בכל יום נפתחות החנויות שמוכרות הכי הרבה, והנמכרים של אותו יום עומדים על השולחנות.',
   },
 };
 
