@@ -28,10 +28,25 @@ test('the redirect counts a person opening a buy link, not a script that sends a
   assert.equal(personFollowedLink({ 'sec-fetch-mode': 'no-cors', referer: 'https://x.com/' }), false);
 });
 
-test('assistants and links we shared with a src are counted as before', () => {
+test('assistants and agent links are counted as they are', () => {
   assert.equal(countsAsOffsiteClick({}, { agent: 'chatgpt', src: null }), true);
-  assert.equal(countsAsOffsiteClick({}, { agent: null, src: 'telegram' }), true);
+  assert.equal(countsAsOffsiteClick({}, { agent: null, src: 'agent' }), true);
   assert.equal(countsAsOffsiteClick({}, { agent: null, src: null }), false);
+});
+
+test('a Telegram buy link counts when a person tapped it, not when a checker followed the public post', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+  const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
+  const counts = (headers: Parameters<typeof countsAsOffsiteClick>[0], ua?: string) => countsAsOffsiteClick(headers, { agent: null, src: 'telegram', ua });
+  const opened = { 'sec-fetch-mode': 'navigate' };
+  assert.equal(counts({ ...opened, 'sec-fetch-user': '?1' }, UA), true, 'a click that opens Chrome');
+  assert.equal(counts({ ...opened, referer: 'https://t.me/' }, UA), true, 'the channel’s web page');
+  assert.equal(counts(opened, IPHONE), true, 'Safari sends no click flag');
+  assert.equal(counts(opened, MAC_SAFARI), true);
+  assert.equal(counts(opened, UA), false, 'a desktop Chrome with no click behind it');
+  assert.equal(counts({}, IPHONE), false, 'a script that claims to be a phone');
+  assert.equal(counts({ ...opened, 'sec-purpose': 'prefetch' }, IPHONE), false);
+  assert.equal(counts(opened), false);
 });
 
 test('a pid-less page link opened from outside with no page behind it is not counted, even with a click flag', () => {
