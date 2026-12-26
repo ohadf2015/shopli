@@ -5,8 +5,8 @@ interface InviteCopy { home: string; product: string; join: string }
 /** By page language. Russian has none: its region shares the Hebrew channel. */
 const COPY: Partial<Record<RegionConfig['lang'], InviteCopy>> = {
   he: {
-    home: 'כל בוקר אנחנו מעלים לטלגרם כמה מוצרים מאלי אקספרס עם המחיר בשקלים: ירידות מחיר, רבי מכר ומוצרים שהתחילו להימכר מהר.',
-    product: 'כל בוקר אנחנו מעלים לטלגרם כמה מוצרים מאלי אקספרס עם המחיר בשקלים.',
+    home: 'כל בוקר אנחנו מחפשים באלי אקספרס מוצרים שהמחיר שלהם ירד, ומפרסמים אותם בטלגרם עם המחיר הקודם והמחיר של היום בשקלים.',
+    product: 'כל בוקר אנחנו מחפשים באלי אקספרס מוצרים שהמחיר שלהם ירד, ומפרסמים אותם בטלגרם.',
     join: 'הצטרפו לערוץ',
   },
   es: {

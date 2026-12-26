@@ -1,0 +1,154 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { NextRequest } from 'next/server';
+import { channelDrop, confirmDrops, DROP_NEWS_DAYS, rankDrops, readDropCandidates, type DropCandidate } from '../lib/channel-drops';
+import { decodePoints, encodePoints } from '../lib/drop-card';
+import { buildDropPost, buildQuietDayPost } from '../lib/telegram';
+import { DUTY_FREE_THRESHOLD_USD } from '../lib/landed-cost';
+import { goByIdPath } from '../lib/out-link';
+import type { PricePoint } from '../lib/verdict';
+import dropCard from '../pages/api/og/drop';
+
+const TODAY = '2026-12-26';
+const LINK = 'https://s.click.aliexpress.com/e/_abc';
+const ago = (n: number) => new Date(Date.parse(TODAY) - n * 86_400_000).toISOString().slice(0, 10);
+/** One price a day, the last one `endsAgo` days before today. */
+const daily = (prices: number[], endsAgo = 1): PricePoint[] =>
+  prices.map((price, i) => ({ day: ago(endsAgo + prices.length - 1 - i), price, volume: null }));
+const product = (over: Partial<DropCandidate> = {}): DropCandidate => ({
+  productId: '1005007001234567', title: 'מנורת שולחן מתקפלת', imageUrl: 'https://ae01.alicdn.com/kf/a.jpg', currency: 'ILS',
+  rating: 97, volume: 5200, category: 'Lamps', history: daily([20, 20, 20, 21, 20, 20, 15, 15]), ...over,
+});
+
+test('a price that fell this week is a drop, with the day it was last higher', () => {
+  const drop = channelDrop(product(), 15, TODAY)!;
+  assert.equal(drop.proof.wasPrice, 20);
+  assert.equal(drop.proof.pct, 25);
+  assert.equal(drop.proof.wasDay, ago(3));
+  assert.equal(drop.isLowest, true);
+  assert.deepEqual(drop.history[drop.history.length - 1], { day: TODAY, price: 15, volume: null });
+  assert.equal(channelDrop(product({ history: daily([14, 20, 20, 20, 20, 20, 15]) }), 15, TODAY)!.isLowest, false);
+});
+
+test('a price that fell long ago and stayed there is not news', () => {
+  const lowFor = (days: number) => product({ history: [...daily(Array(30).fill(20), days + 1), ...daily(Array(days).fill(15))] });
+  assert.ok(channelDrop(lowFor(DROP_NEWS_DAYS - 1), 15, TODAY));
+  assert.equal(channelDrop(lowFor(DROP_NEWS_DAYS), 15, TODAY), null);
+});
+
+test('no drop without a record, for a small change, or after one odd high reading', () => {
+  assert.equal(channelDrop(product({ history: daily([20, 20, 15]) }), 15, TODAY), null);
+  assert.equal(channelDrop(product({ history: daily([20, 20, 20, 20, 20, 20]) }), 19, TODAY), null);
+  assert.equal(channelDrop(product({ history: daily([15, 15, 15, 30, 15, 15, 15]) }), 15, TODAY), null);
+});
+
+test('the biggest drop comes first; sent, stale, poorly rated and repeated products are left out', () => {
+  const at = (price: number) => daily([20, 20, 20, 20, 20, 20, price]);
+  const list = [
+    product({ productId: '1', title: 'מנורה', history: at(17) }),
+    product({ productId: '2', title: 'אוזניות', imageUrl: 'https://ae01.alicdn.com/kf/b.jpg', history: at(12) }),
+    product({ productId: '3', title: 'שעון', imageUrl: 'https://ae01.alicdn.com/kf/c.jpg', history: at(10) }),
+    product({ productId: '4', title: 'כבל', imageUrl: 'https://ae01.alicdn.com/kf/d.jpg', history: daily([20, 20, 20, 20, 20, 20, 9], 3) }),
+    product({ productId: '5', title: 'תיק', imageUrl: 'https://ae01.alicdn.com/kf/e.jpg', rating: 88, history: at(9) }),
+    product({ productId: '6', title: 'אוזניות', imageUrl: 'https://ae01.alicdn.com/kf/b.jpg', history: at(13) }),
+  ];
+  assert.deepEqual(rankDrops(list, new Set(['3']), TODAY).map((d) => d.productId), ['2', '1']);
+});
+
+test('a drop is posted at the price quoted now, or not at all', () => {
+  const drops = rankDrops([product()], new Set(), TODAY);
+  const id = drops[0].productId;
+  assert.equal(confirmDrops(drops, new Map([[id, 14]]), TODAY)[0].proof.pct, 30);
+  assert.deepEqual(confirmDrops(drops, new Map([[id, 20]]), TODAY), [], 'the price went back up');
+  assert.deepEqual(confirmDrops(drops, new Map(), TODAY), [], 'no quote');
+});
+
+test('a database that cannot be read is an error, not a day without drops', async () => {
+  const none = (() => Promise.reject(new Error('down'))) as any;
+  await assert.rejects(readDropCandidates('il', null));
+  await assert.rejects(readDropCandidates('il', none));
+});
+
+const drop = (over: Partial<DropCandidate> = {}, price = 15) => channelDrop(product(over), price, TODAY)!;
+
+test('a drop post gives both prices, the day the earlier one ended and what the record shows', () => {
+  const post = buildDropPost(drop(), { buyLink: LINK });
+  assert.match(post.caption, /<b>₪15\.00<\/b> במקום ₪20\.00, ירידה של 25%/);
+  assert.match(post.caption, /עד 23 בדצמבר המחיר היה ₪20\.00\./);
+  assert.match(post.caption, /הנמוך ביותר ב-9 הימים/);
+  assert.match(post.caption, /יותר מ-5,000 פעמים/);
+  assert.match(post.caption, /עמלה/);
+  assert.match(post.caption, /#ירידת_מחיר #אלי_אקספרס$/);
+  assert.doesNotMatch(buildDropPost(drop({ history: daily([14, 20, 20, 20, 20, 20, 15]) })).caption, /הנמוך ביותר/);
+  assert.doesNotMatch(buildDropPost(drop({ volume: 999 })).caption, /הוזמן/);
+  assert.deepEqual(post.buttons.slice(0, 2).map((b) => b.url), [
+    `https://www.tryshopli.com${goByIdPath('1005007001234567', 'telegram', 'il')}`,
+    'https://www.tryshopli.com/il/product/1005007001234567?utm_source=telegram&utm_medium=channel',
+  ]);
+  assert.equal(buildDropPost(drop()).buttons.length, 2, 'no buy button without a tracked link');
+});
+
+test('a seller code is offered only when this product alone is enough to use it', () => {
+  const code = (minSpend: number | null) => ({ code: 'SAVE<5', value: 'On order over ILS 10 , get ILS 2 off', minSpend, endsAt: '2099-01-01' }) as any;
+  assert.match(buildDropPost(drop(), { promo: code(10) }).caption, /<code>SAVE&lt;5<\/code>/);
+  assert.doesNotMatch(buildDropPost(drop(), { promo: code(100) }).caption, /<code>/);
+  assert.doesNotMatch(buildDropPost(drop(), { promo: code(null) }).caption, /<code>/);
+});
+
+test('VAT is mentioned only above the exemption', () => {
+  const over = new RegExp(`מעל \\$${DUTY_FREE_THRESHOLD_USD}`);
+  assert.doesNotMatch(buildDropPost(drop()).caption, over);
+  assert.match(buildDropPost(drop({ history: daily([900, 900, 900, 900, 900, 900, 700]) }, 700)).caption, over);
+});
+
+test('a day without drops says so and claims no discount', () => {
+  const pick = { productId: '1005007001234567', title: 'מעמד לטלפון', price: 9.29, currency: 'ILS', imageUrl: 'https://ae01.alicdn.com/x.jpg', recentPerDay: 142.4 } as any;
+  const post = buildQuietDayPost(pick, { buyLink: LINK });
+  assert.match(post.caption, /^היום לא מצאנו ירידת מחיר/);
+  assert.match(post.caption, /₪9\.29<\/b>, המחיר הרגיל שלו/);
+  assert.match(post.caption, /כ-142 הזמנות ביום/);
+  assert.doesNotMatch(post.caption, /📉|%|במקום ₪|#ירידת_מחיר/);
+  assert.equal(post.photo, 'https://ae01.alicdn.com/x.jpg');
+  assert.equal(post.buttons.length, 3);
+});
+
+test('long names stay under the caption limit and are escaped', () => {
+  for (const post of [
+    buildDropPost(drop({ title: '<b>&'.repeat(200) }), { buyLink: LINK }),
+    buildQuietDayPost({ productId: '1', title: '<b>&'.repeat(200), price: 5, currency: 'ILS', imageUrl: '', recentPerDay: 40 } as any),
+  ]) {
+    assert.ok(post.caption.length < 1024);
+    assert.doesNotMatch(post.caption.replace(/<\/?b>/g, ''), /[<>]/);
+  }
+});
+
+test('the prices survive the trip through the picture address, gaps included', () => {
+  const history = [...daily([6.49, 6.59], 10), ...daily([5.9, 5.9])];
+  assert.deepEqual(decodePoints(encodePoints(history)), history);
+  assert.equal(encodePoints([]), '');
+  for (const bad of [null, '', 'x', '2026-12-15', 'soon:5,1:6']) assert.deepEqual(decodePoints(bad), []);
+  assert.equal(decodePoints('2026-12-15:5,1:-2,1.5:3,9999:4,2:6').length, 2);
+});
+
+test('the drop picture is drawn from the post’s own address, and is a 404 without the product photo', async () => {
+  const { photo } = buildDropPost(drop());
+  assert.ok(photo.length < 2048);
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const saved = globalThis.fetch;
+  let online = true;
+  globalThis.fetch = (async (url: any) => {
+    if (online && String(url).includes('alicdn.com')) return Object.defineProperty(new Response(pixel), 'url', { value: String(url) });
+    throw new Error('offline');
+  }) as any;
+  try {
+    const ok = await dropCard(new NextRequest(photo));
+    assert.equal(ok.status, 200);
+    assert.equal(Buffer.from(await ok.arrayBuffer()).subarray(1, 4).toString(), 'PNG');
+    assert.equal((await dropCard(new NextRequest(photo.replace('was=20.00', 'was=10.00')))).status, 404);
+    assert.equal((await dropCard(new NextRequest(photo.replace('ae01.alicdn.com', 'example.com')))).status, 404);
+    online = false;
+    assert.equal((await dropCard(new NextRequest(photo))).status, 404);
+  } finally {
+    globalThis.fetch = saved;
+  }
+});

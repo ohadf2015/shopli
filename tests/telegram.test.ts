@@ -81,7 +81,9 @@ test('the channel description fits what Telegram allows', () => {
 
 test('only the old channel name and description are replaced', () => {
   assert.deepEqual(staleChannelInfo({ title: 'עלי אקספרס דילים סודיים', description: 'דילים שווים של מציאות בלעדיות' }), { title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT });
+  assert.deepEqual(staleChannelInfo({ title: 'קופונים ודילים לאלי אקספרס', description: 'ירידות מחיר באלי אקספרס. שלוש המלצות ביום.' }), { title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT });
   assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'קופונים שבדקנו בקופה' }), { description: IL_CHANNEL_ABOUT });
+  assert.deepEqual(staleChannelInfo({ title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT }), {});
   assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'טקסט שלי' }), {});
 });
 
@@ -125,6 +127,18 @@ test('when the one-per-category list is used up, a channel gets other candidates
   assert.deepEqual(channelPicks(all, new Set(['1', '2', '3', '4', '5']), 3), []);
 });
 
+/** Gives the Israeli channel a day without drops and one popular product, and gives back the undo. */
+function quietIsraeliDay(): () => void {
+  const drops = require('../lib/channel-drops');
+  const ali = require('../lib/aliexpress');
+  const saved = { read: drops.readDropCandidates, offers: ali.getOffers };
+  drops.readDropCandidates = async () => [];
+  ali.getOffers = async (ids: string[]) => ids.map((id) => ({ id, price: 10 }));
+  return () => { drops.readDropCandidates = saved.read; ali.getOffers = saved.offers; };
+}
+const usual = (over: Partial<Pick> = {}) =>
+  pick({ price: 10, priceMedian: 10, asOf: new Date().toISOString().slice(0, 10), priceSeries: Array(6).fill({ day: '2026-08-15', price: 10 }) as any, ...over });
+
 test('a channel that refuses its posts neither stops the others nor spills into the Israeli one', async () => {
   const picks = require('../lib/picks');
   const handler = require('../pages/api/cron/telegram-daily').default;
@@ -135,8 +149,9 @@ test('a channel that refuses its posts neither stops the others nor spills into 
   delete process.env.NEON_DATABASE_URL;
   picks.readPickCandidates = async (region: string) => {
     if (region === 'it') throw new Error('no picks table');
-    return [pick({ title: `Lamp ${region}` })];
+    return [usual({ title: `Lamp ${region}` })];
   };
+  const restoreIsrael = quietIsraeliDay();
   globalThis.fetch = (async (url: string, init: any) => {
     if (!String(url).includes('api.telegram.org')) throw new Error('offline');
     const body = JSON.parse(init.body);
@@ -157,6 +172,7 @@ test('a channel that refuses its posts neither stops the others nor spills into 
     REGIONS.it.tgChannel = 'test_it';
     await handler({ headers: { authorization: 'Bearer s' }, query: { count: '1' } }, res);
   } finally {
+    restoreIsrael();
     REGIONS.es.tgChannel = own.es;
     REGIONS.it.tgChannel = own.it;
     picks.readPickCandidates = saved.read;
@@ -219,13 +235,38 @@ test('a text send that times out after a refused photo is reported as timed out'
   }
 });
 
+test('when Telegram refuses the drawn picture the post goes out with the product photo', async () => {
+  const saved = { fetch: globalThis.fetch, token: process.env.TELEGRAM_BOT_TOKEN };
+  process.env.TELEGRAM_BOT_TOKEN = 't';
+  const tried: string[] = [];
+  let answer = (photo: string): any => ({ ok: photo === 'plain', description: 'bad photo' });
+  globalThis.fetch = (async (url: string, init: any) => {
+    const body = JSON.parse(init.body);
+    tried.push(body.photo ?? 'text');
+    return { json: async () => answer(body.photo) };
+  }) as any;
+  const post = { photo: 'card', sparePhoto: 'plain', caption: 'c', buttons: [] };
+  try {
+    assert.equal((await sendPickPost(post, '@c')).ok, true);
+    assert.deepEqual(tried.splice(0), ['card', 'plain']);
+    answer = () => { throw timeout(); };
+    assert.equal((await sendPickPost(post, '@c')).timedOut, true);
+    assert.deepEqual(tried, ['card'], 'a picture that may have gone out is not followed by a second post');
+  } finally {
+    globalThis.fetch = saved.fetch;
+    if (saved.token === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = saved.token;
+  }
+});
+
 test('a post that timed out is not sent again, is remembered as sent, and still fails the run', async () => {
   const picks = require('../lib/picks');
   const log = require('../lib/telegram-log');
   const saved = { read: picks.readPickCandidates, mark: log.markSent };
   const marked: string[] = [];
   const chats: string[] = [];
-  picks.readPickCandidates = async () => [pick()];
+  picks.readPickCandidates = async () => [usual()];
+  const restoreIsrael = quietIsraeliDay();
   log.markSent = async (_: string, item: string) => { marked.push(item); };
   try {
     const { status } = await runDaily(async (url, init) => {
@@ -238,6 +279,7 @@ test('a post that timed out is not sent again, is remembered as sent, and still 
     assert.deepEqual(marked, channels.map(() => '1005001'));
     assert.equal(status, 500);
   } finally {
+    restoreIsrael();
     picks.readPickCandidates = saved.read;
     log.markSent = saved.mark;
   }

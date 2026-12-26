@@ -1,16 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { sweepRoute } from '../../../lib/ali-limiter';
-import { channelPicks, readPickCandidates } from '../../../lib/picks';
-import { getProductReviews } from '../../../lib/review-store';
-import { buildPickPost, fallbackChat, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
+import { channelPosts } from '../../../lib/channel-posts';
+import { fallbackChat, refreshChannelInfo, sendPickPost } from '../../../lib/telegram';
 import { markSent, sentLately } from '../../../lib/telegram-log';
-import { generatePromotionLinks } from '../../../lib/aliexpress';
-import { getHebrewTitles } from '../../../lib/hebrew-titles';
-import { getCleanTitles } from '../../../lib/clean-titles';
 import { getRegion, ALL_REGIONS } from '../../../lib/regions';
 import { cronRoute } from '../../../lib/cron-lease';
 
-/** A product or code waits this long before the channel sees it again. */
+/** A product waits this long before the channel sees it again. */
 const REPEAT_AFTER_DAYS = 14;
 
 /**
@@ -61,28 +57,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   for (const { code, chatId } of targets) {
     try {
       const sentBefore = (await sentLately(chatId, REPEAT_AFTER_DAYS)) ?? new Set<string>();
-      const picks = channelPicks(await readPickCandidates(code), sentBefore, count);
-      if (!picks.length) {
-        out[code] = 'skipped: no picks';
+      const posts = await channelPosts(code, sentBefore, count);
+      if (!posts.length) {
+        out[code] = 'skipped: nothing to post';
         continue;
       }
-      const ids = picks.map((p) => p.productId);
-      const [links, titles] = await Promise.all([
-        generatePromotionLinks(ids).catch(() => new Map<string, string>()),
-        getRegion(code).lang === 'he' ? getHebrewTitles(ids).catch(() => new Map<string, string>()) : getCleanTitles(getRegion(code).lang, picks),
-      ]);
-      const reviews = await Promise.all(
-        ids.map((id) => getProductReviews(id, code, { timeoutMs: 3000 }).catch(() => null))
-      );
-      const posts = picks.map((p, i) => ({
-        items: [p.productId],
-        post: buildPickPost(code, p, {
-          currencySymbol: getRegion(code).currencySymbol,
-          ratings: reviews[i] ? { stars: reviews[i]!.averageStars, count: reviews[i]!.ratingCount } : null,
-          buyLink: links.get(p.productId),
-          title: titles.get(p.productId),
-        }),
-      }));
 
       if (dry) {
         previews[code] = posts.map((p) => p.post);
@@ -92,7 +71,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
       const errors: string[] = [];
       let target = chatId;
-      for (const { post, items } of posts) {
+      for (const { post, productId } of posts) {
         let sent = await sendPickPost(post, target);
         // Whether @handle or the numeric id works depends on how the bot was added.
         const fallback = fallbackChat(target);
@@ -102,7 +81,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           if (retry.ok || retry.timedOut) sent = retry;
         }
         // A post that timed out may be in the channel, so it counts as had, though the run still reports it.
-        if (sent.ok || sent.timedOut) await Promise.all(items.map((i) => markSent(chatId, i)));
+        if (sent.ok || sent.timedOut) await markSent(chatId, productId);
         if (!sent.ok) errors.push(sent.error || 'unknown');
         // Telegram throttles a bot at roughly one message a second per chat.
         await new Promise((r) => setTimeout(r, 1500));

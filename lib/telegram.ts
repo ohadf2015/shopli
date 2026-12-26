@@ -1,6 +1,10 @@
 import type { Pick } from './picks';
+import type { ChannelDrop } from './channel-drops';
+import type { PromoCode } from './promo-code';
+import { isLivePromo, promoCaveat, promoTerms } from './promo-code';
+import { dropCardUrl } from './drop-card';
 import { SITE_URL } from './seo';
-import { estimateLandedCost } from './landed-cost';
+import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE, estimateLandedCost } from './landed-cost';
 import { isPromotionLink } from './aliexpress';
 import { goByIdPath } from './out-link';
 import { euDutyNote } from './eu-duty';
@@ -110,6 +114,8 @@ const shareUrl = (region: string, productId: string, text: string) =>
 
 export interface PickPost {
   photo: string;
+  /** Sent when Telegram can't take the first picture. */
+  sparePhoto?: string;
   caption: string;
   buttons: Array<{ text: string; url: string }>;
 }
@@ -183,6 +189,66 @@ export function buildPickPost(
   return { photo: p.imageUrl, caption: lines.join('\n'), buttons };
 }
 
+const shekels = (n: number) => `₪${n.toFixed(2)}`;
+const heDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const IL_TAG = '#אלי_אקספרס';
+
+function israelButtons(productId: string, buyLink: string | undefined, shareText: string): PickPost['buttons'] {
+  const buyPath = isPromotionLink(buyLink) && goByIdPath(productId, 'telegram', 'il');
+  return [
+    ...(buyPath ? [{ text: COPY.he.buy, url: `${SITE_URL}${buyPath}` }] : []),
+    { text: COPY.he.see, url: shopliUrl('il', productId, 'channel') },
+    { text: COPY.he.share, url: shareUrl('il', productId, shareText) },
+  ];
+}
+
+/** Above the exemption the price in the post is not what the buyer ends up paying. */
+function vatLine(price: number, currency: string): string[] {
+  const landed = estimateLandedCost({ price, currency });
+  return landed && !landed.dutyFree ? [`🇮🇱 מעל $${DUTY_FREE_THRESHOLD_USD}, ולכן יתווסף מע״מ של ${Math.round(IL_VAT_RATE * 100)}%.`] : [];
+}
+
+/** A drop on the Israeli channel: the price now, the price we recorded before it and until when. */
+export function buildDropPost(d: ChannelDrop, { buyLink, title, promo }: { buyLink?: string; title?: string; promo?: PromoCode | null } = {}): PickPost {
+  const name = shortTitle(title || d.title, 75);
+  const lines = [
+    `📉 <b>${escapeHtml(name)}</b>`,
+    `<b>${shekels(d.price)}</b> במקום ${shekels(d.proof.wasPrice)}, ירידה של ${d.proof.pct}%`,
+    '',
+    `עד ${heDay(d.proof.wasDay)} המחיר היה ${shekels(d.proof.wasPrice)}.`,
+  ];
+  if (d.isLowest) lines.push(`זה המחיר הנמוך ביותר ב-${d.history.length} הימים שבהם רשמנו אותו.`);
+  if (d.volume >= 1000) lines.push(`הוזמן באליאקספרס יותר מ-${(Math.floor(d.volume / 1000) * 1000).toLocaleString('he-IL')} פעמים.`);
+  const terms = promo && isLivePromo(promo.endsAt) && promo.minSpend != null && promo.minSpend <= d.price ? promoTerms(promo, 'he') : null;
+  if (terms) lines.push('', `🎟️ קוד: <code>${escapeHtml(promo!.code)}</code>, ${escapeHtml(terms)}. ${escapeHtml(promoCaveat('he'))}`);
+  lines.push(...vatLine(d.price, d.currency), '', 'המחיר נבדק הבוקר, לפני משלוח. שופלי מרוויחה עמלה כשקונים דרך הקישור.', '', `#${COPY.he.tags.price_drop} ${IL_TAG}`);
+  return {
+    photo: dropCardUrl({ title: name, image: d.imageUrl, price: d.price, was: d.proof.wasPrice, pct: d.proof.pct, symbol: '₪', history: d.history }),
+    sparePhoto: d.imageUrl,
+    caption: lines.join('\n'),
+    buttons: israelButtons(d.productId, buyLink, `${name}: ${shekels(d.price)} במקום ${shekels(d.proof.wasPrice)}`),
+  };
+}
+
+/** The one post of a day without drops: a product people order a lot, said to be at its usual price. */
+export function buildQuietDayPost(p: Pick, { buyLink, title }: { buyLink?: string; title?: string } = {}): PickPost {
+  const name = shortTitle(title || p.title, 75);
+  const lines = [
+    'היום לא מצאנו ירידת מחיר ששווה לספר עליה.',
+    'במקום זה, מוצר שמזמינים עכשיו הרבה:',
+    '',
+    `🔥 <b>${escapeHtml(name)}</b>`,
+    `<b>${shekels(p.price)}</b>, המחיר הרגיל שלו`,
+    `כ-${Math.round(p.recentPerDay).toLocaleString('he-IL')} הזמנות ביום באליאקספרס.`,
+    ...vatLine(p.price, p.currency),
+    '',
+    'המחיר נבדק הבוקר, לפני משלוח. שופלי מרוויחה עמלה כשקונים דרך הקישור.',
+    '',
+    `#מבוקש_עכשיו ${IL_TAG}`,
+  ];
+  return { photo: p.imageUrl, caption: lines.join('\n'), buttons: israelButtons(p.productId, buyLink, `${name}: ${shekels(p.price)}`) };
+}
+
 /**
  * `chatId` is required rather than defaulting to TELEGRAM_CHANNEL_ID: the
  * caller loops regions, and a default would have posted every region's message
@@ -206,14 +272,17 @@ async function callTelegram(method: string, body: Record<string, unknown>): Prom
   }
 }
 
-/** Sends the photo post; if Telegram can't fetch the image, the same post goes out as text. */
+/** Sends the photo post, with the spare photo when Telegram refuses the first, and as text when it takes neither. */
 export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok: boolean; error?: string; timedOut?: boolean }> {
   const reply_markup = { inline_keyboard: post.buttons.map((b) => [b]) };
-  const photo = post.photo
-    ? await callTelegram('sendPhoto', { chat_id: chatId, photo: post.photo, caption: post.caption, parse_mode: 'HTML', reply_markup })
-    : { ok: false, error: 'no image', timedOut: false };
-  // After a timeout the photo may still have gone out, so sending again could post it twice.
-  if (photo.ok || photo.timedOut) return photo;
+  const errors: string[] = [];
+  for (const photo of [post.photo, post.sparePhoto]) {
+    if (!photo) continue;
+    const sent = await callTelegram('sendPhoto', { chat_id: chatId, photo, caption: post.caption, parse_mode: 'HTML', reply_markup });
+    // After a timeout the photo may still have gone out, so sending again could post it twice.
+    if (sent.ok || sent.timedOut) return sent;
+    errors.push(sent.error || 'unknown');
+  }
   const text = await callTelegram('sendMessage', {
     chat_id: chatId,
     text: post.caption,
@@ -221,7 +290,7 @@ export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok
     disable_web_page_preview: true,
     reply_markup,
   });
-  return text.ok ? text : { ok: false, error: `${photo.error}; text: ${text.error}`, timedOut: text.timedOut };
+  return text.ok ? text : { ok: false, error: `${errors.join('; ') || 'no image'}; text: ${text.error}`, timedOut: text.timedOut };
 }
 
 /** The spare chat id belongs to the Israeli channel, so no other channel's post may fall back to it. */
@@ -231,16 +300,16 @@ export function fallbackChat(chatId: string, spare = process.env.TELEGRAM_CHANNE
 
 /** What people see on the channel's page and in Telegram search. */
 export const IL_CHANNEL_ABOUT =
-  'ירידות מחיר באלי אקספרס מול המחיר הרגיל של המוצר, לפי המחירים שאנחנו רושמים כל יום. שלוש המלצות ביום. כל המבצעים: www.tryshopli.com/il/aliexpress-deals';
+  'מוצרים מאלי אקספרס שהמחיר שלהם ירד בשבועיים האחרונים, לפי המחירים ששופלי רושמת כל יום. עד שלושה ביום. ביום בלי ירידות, מוצר מבוקש אחד במחיר הרגיל שלו. יש לנו עמלה על קניות דרך הקישורים. www.tryshopli.com/il';
 
-export const IL_CHANNEL_TITLE = 'קופונים ודילים לאלי אקספרס';
-const OLD_TITLE = 'עלי אקספרס דילים סודיים';
-const OLD_ABOUT = ['מציאות בלעדיות', 'שבדקנו בקופה'];
+export const IL_CHANNEL_TITLE = 'דילים לאלי אקספרס: ירידות מחיר אמיתיות';
+const OLD_TITLES = ['עלי אקספרס דילים סודיים', 'קופונים ודילים לאלי אקספרס'];
+const OLD_ABOUT = ['מציאות בלעדיות', 'שבדקנו בקופה', 'שלוש המלצות ביום'];
 
 /** Which of the channel's texts are still the old ones. A text the owner wrote since is left alone. */
 export function staleChannelInfo(chat: { title?: string; description?: string }): { title?: string; description?: string } {
   return {
-    ...(chat.title?.trim() === OLD_TITLE ? { title: IL_CHANNEL_TITLE } : {}),
+    ...(OLD_TITLES.includes(chat.title?.trim() ?? '') ? { title: IL_CHANNEL_TITLE } : {}),
     ...(!chat.description || OLD_ABOUT.some((t) => chat.description!.includes(t)) ? { description: IL_CHANNEL_ABOUT } : {}),
   };
 }
