@@ -2,7 +2,7 @@ import Header from './Header';
 import SeoHead from './SeoHead';
 import { trackConversion } from '../lib/analytics';
 import { productImage } from '../lib/img';
-import { MALL_PAGE_REGIONS, MALL_PICTURES_TAKEN, PICTURED_SHOPS, mallHref, mallPageCopy, mallPagePath, shopSign, type PicturedShop } from '../lib/mall-page';
+import { MALL_PAGE_REGIONS, MALL_PICTURES_TAKEN, OPEN_SHOPS, PICTURED_SHOPS, mallHref, mallPageCopy, mallPagePath, shopSign, type PicturedShop } from '../lib/mall-page';
 import type { MallTable } from '../lib/mall-tables';
 import { getRegion, type RegionCode } from '../lib/regions';
 import { SITE_URL, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '../lib/seo';
@@ -23,8 +23,9 @@ export default function MallPageView({ region, tables }: MallPageProps) {
     new Date(MALL_PICTURES_TAKEN),
   );
   const onTable = new Map(tables.map((x) => [x.shop, x]));
-  // Shops open today come first; one that was pictured but is closed today still shows what it sells.
-  const shops = [...PICTURED_SHOPS].sort((a, b) => Number(onTable.has(b)) - Number(onTable.has(a)));
+  // Which shops are open changes daily. When the shelves could not be read, the first six stand in.
+  const shops = tables.length ? PICTURED_SHOPS.filter((id) => onTable.has(id)) : PICTURED_SHOPS.slice(0, OPEN_SHOPS);
+  const closed = tables.length ? PICTURED_SHOPS.filter((id) => !onTable.has(id)) : [];
   const listed = shops.map((id) => onTable.get(id)).filter((x): x is MallTable => !!x);
 
   const Enter = ({ place, shop, label = t.enter }: { place: string; shop?: PicturedShop; label?: string }) => (
@@ -100,7 +101,7 @@ export default function MallPageView({ region, tables }: MallPageProps) {
               );
             })}
           </ul>
-          <p className={css.note}>{t.taken(taken)}</p>
+          <p className={css.note}>{[...closed.map((id) => t.closed(shopSign(id), t.what[id])), t.taken(taken)].join(' ')}</p>
         </section>
 
         <section className={css.wide}>

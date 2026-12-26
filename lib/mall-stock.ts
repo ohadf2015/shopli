@@ -60,6 +60,8 @@ const SHOPS: Array<MallShop & { sells: RegExp; not?: RegExp }> = [
   { id: 'attic', name: 'Attic', what: 'Toys and small surprises', sells: /\b(gifts?|christmas|party favou?rs?|ornaments?|banner|pillow cover)\b/i },
 ];
 
+export const SHOP_IDS = [...new Set(SHOPS.map((s) => s.id))];
+
 /** The one shop a product belongs to, by what its title says it is. */
 export function shopFor(title: string): string | null {
   return SHOPS.find((s) => s.sells.test(title) && !s.not?.test(title))?.id ?? null;
@@ -71,7 +73,9 @@ const THING =
 const NAME_MAX = 56;
 
 /** What stands under a product in the mall: the seller's own words, up to the one that names the thing. */
-export function shelfName(title: string): string {
+export function shelfName(listing: string): string {
+  // "1Foldable Stand" and "3/6/10pcsbrow Razor" open with a pack size the seller ran into the name.
+  const title = listing.trim().replace(/^(?:1(?=[A-Z][a-z]{3})|\d+(?:\/\d+)+ ?pcs\s*)(\S)/, (_, c: string) => c.toUpperCase());
   const short = headlineTitle(title, 44);
   const from = title.indexOf(short.split(' ')[0]);
   const words = title.slice(Math.max(0, from)).split(/\s+/);
