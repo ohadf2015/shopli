@@ -100,7 +100,7 @@ export default function RailCard({ c, region, sym, rtl, rail, lead = false, onCl
         className="btn-primary mt-2 h-10 px-3 text-sm whitespace-nowrap rounded-full"
         style={{ textDecoration: 'none' }}
       >
-        {buyCopy(getRegion(region).lang).ctaShort}
+        {c.underUsual === false ? buyCopy(getRegion(region).lang).ctaCheck : buyCopy(getRegion(region).lang).ctaShort}
         <Icon name="external" size={16} rtl={rtl} />
       </a>
     </div>

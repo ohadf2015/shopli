@@ -12,6 +12,8 @@ export const MIN_ROW = 2;
 
 export interface PicksCopy {
   instead: string;
+  /** One line under the "instead" heading: the row holds similar listings, not confirmed better buys. */
+  insteadNote: string;
   with: string;
   surprise: string;
   surpriseLine: string;
@@ -25,13 +27,13 @@ export interface PicksCopy {
 }
 
 export const PICKS_COPY: Record<string, PicksCopy> = {
-  en: { instead: 'Instead of this', with: 'Goes with it', surprise: 'Surprise me', surpriseLine: 'Tap for a find you might not expect.', another: 'Another surprise', badge: 'Surprise', less: (a) => `${a} less`, orders: (n) => `${n}+ orders`, back: 'Still deciding?', backLine: 'Similar listings, cheapest first.', hide: 'Hide' },
-  he: { instead: 'במקום זה', with: 'הולך טוב עם זה', surprise: 'תפתיעו אותי', surpriseLine: 'לחצו כדי לגלות מציאה שלא ציפיתם לה.', another: 'עוד הפתעה', badge: 'הפתעה', less: (a) => `${a} פחות`, orders: (n) => `${n}+ הזמנות`, back: 'עדיין מתלבטים?', backLine: 'מוצרים דומים, מהזול ביותר.', hide: 'הסתרה' },
-  fr: { instead: 'À la place', with: 'Va bien avec', surprise: 'Surprenez-moi', surpriseLine: 'Touchez pour une trouvaille inattendue.', another: 'Une autre surprise', badge: 'Surprise', less: (a) => `${a} de moins`, orders: (n) => `${n}+ commandes`, back: 'Vous hésitez encore ?', backLine: 'Annonces similaires, la moins chère en premier.', hide: 'Masquer' },
-  de: { instead: 'Stattdessen', with: 'Passt dazu', surprise: 'Überrasch mich', surpriseLine: 'Tippe für einen Fund, den du nicht erwartest.', another: 'Noch eine Überraschung', badge: 'Überraschung', less: (a) => `${a} günstiger`, orders: (n) => `${n}+ Bestellungen`, back: 'Noch unentschlossen?', backLine: 'Ähnliche Angebote, das günstigste zuerst.', hide: 'Ausblenden' },
-  es: { instead: 'En lugar de esto', with: 'Combina con esto', surprise: 'Sorpréndeme', surpriseLine: 'Toca para descubrir algo que no esperabas.', another: 'Otra sorpresa', badge: 'Sorpresa', less: (a) => `${a} menos`, orders: (n) => `${n}+ pedidos`, back: '¿Todavía lo estás pensando?', backLine: 'Anuncios parecidos, el más barato primero.', hide: 'Ocultar' },
-  it: { instead: 'Al posto di questo', with: 'Si abbina bene', surprise: 'Sorprendimi', surpriseLine: 'Tocca per una scoperta che non ti aspetti.', another: "Un'altra sorpresa", badge: 'Sorpresa', less: (a) => `${a} in meno`, orders: (n) => `${n}+ ordini`, back: 'Ancora indeciso?', backLine: 'Annunci simili, il più economico per primo.', hide: 'Nascondi' },
-  ru: { instead: 'Вместо этого', with: 'Подойдёт к нему', surprise: 'Удиви меня', surpriseLine: 'Нажмите, чтобы увидеть неожиданную находку.', another: 'Ещё сюрприз', badge: 'Сюрприз', less: (a) => `на ${a} дешевле`, orders: (n) => `${n}+ заказов`, back: 'Всё ещё выбираете?', backLine: 'Похожие товары, сначала самые дешёвые.', hide: 'Скрыть' },
+  en: { instead: 'Similar listings', insteadNote: 'These are not confirmed better buys.', with: 'Goes with it', surprise: 'Surprise me', surpriseLine: 'Tap for a find you might not expect.', another: 'Another surprise', badge: 'Surprise', less: (a) => `${a} less`, orders: (n) => `${n}+ orders`, back: 'Still deciding?', backLine: 'Similar listings, cheapest first.', hide: 'Hide' },
+  he: { instead: 'מוצרים דומים', insteadNote: 'לא אישרנו שהם קנייה טובה יותר.', with: 'הולך טוב עם זה', surprise: 'תפתיעו אותי', surpriseLine: 'לחצו כדי לגלות מציאה שלא ציפיתם לה.', another: 'עוד הפתעה', badge: 'הפתעה', less: (a) => `${a} פחות`, orders: (n) => `${n}+ הזמנות`, back: 'עדיין מתלבטים?', backLine: 'מוצרים דומים, מהזול ביותר.', hide: 'הסתרה' },
+  fr: { instead: 'Annonces similaires', insteadNote: 'Rien ne confirme que ce sont de meilleures affaires.', with: 'Va bien avec', surprise: 'Surprenez-moi', surpriseLine: 'Touchez pour une trouvaille inattendue.', another: 'Une autre surprise', badge: 'Surprise', less: (a) => `${a} de moins`, orders: (n) => `${n}+ commandes`, back: 'Vous hésitez encore ?', backLine: 'Annonces similaires, la moins chère en premier.', hide: 'Masquer' },
+  de: { instead: 'Ähnliche Angebote', insteadNote: 'Es ist nicht bestätigt, dass sie ein besserer Kauf sind.', with: 'Passt dazu', surprise: 'Überrasch mich', surpriseLine: 'Tippe für einen Fund, den du nicht erwartest.', another: 'Noch eine Überraschung', badge: 'Überraschung', less: (a) => `${a} günstiger`, orders: (n) => `${n}+ Bestellungen`, back: 'Noch unentschlossen?', backLine: 'Ähnliche Angebote, das günstigste zuerst.', hide: 'Ausblenden' },
+  es: { instead: 'Anuncios parecidos', insteadNote: 'No está confirmado que sean mejores compras.', with: 'Combina con esto', surprise: 'Sorpréndeme', surpriseLine: 'Toca para descubrir algo que no esperabas.', another: 'Otra sorpresa', badge: 'Sorpresa', less: (a) => `${a} menos`, orders: (n) => `${n}+ pedidos`, back: '¿Todavía lo estás pensando?', backLine: 'Anuncios parecidos, el más barato primero.', hide: 'Ocultar' },
+  it: { instead: 'Annunci simili', insteadNote: 'Non è confermato che siano acquisti migliori.', with: 'Si abbina bene', surprise: 'Sorprendimi', surpriseLine: 'Tocca per una scoperta che non ti aspetti.', another: "Un'altra sorpresa", badge: 'Sorpresa', less: (a) => `${a} in meno`, orders: (n) => `${n}+ ordini`, back: 'Ancora indeciso?', backLine: 'Annunci simili, il più economico per primo.', hide: 'Nascondi' },
+  ru: { instead: 'Похожие товары', insteadNote: 'Не подтверждено, что это более выгодная покупка.', with: 'Подойдёт к нему', surprise: 'Удиви меня', surpriseLine: 'Нажмите, чтобы увидеть неожиданную находку.', another: 'Ещё сюрприз', badge: 'Сюрприз', less: (a) => `на ${a} дешевле`, orders: (n) => `${n}+ заказов`, back: 'Всё ещё выбираете?', backLine: 'Похожие товары, сначала самые дешёвые.', hide: 'Скрыть' },
 };
 
 export const picksCopy = (lang?: string) => PICKS_COPY[lang || 'en'] || PICKS_COPY.en;

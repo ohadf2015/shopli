@@ -11,11 +11,11 @@ const ENDS = Date.parse('2028-07-01T00:00:00Z');
 const MAX_VALUE_EUR = 150;
 
 const COPY: Record<string, { note: string; source: string }> = {
-  en: { note: 'Parcels from outside the EU worth up to €150 carry €3 customs duty for each type of item. The seller or importer pays it, so check your total at checkout.', source: 'EU rules' },
-  de: { note: 'Für Sendungen von außerhalb der EU bis 150 € fallen 3 € Zoll je Warenart an. Verkäufer oder Importeur zahlen ihn, prüfe also die Endsumme an der Kasse.', source: 'EU-Regeln (Englisch)' },
-  fr: { note: 'Les colis venant de hors de l’UE jusqu’à 150 € supportent 3 € de droits de douane par type d’article. Le vendeur ou l’importateur les paie : vérifiez le total au moment de payer.', source: 'Règles de l’UE (en anglais)' },
-  it: { note: 'I pacchi da fuori UE fino a 150 € pagano 3 € di dazio per ogni tipo di articolo. Lo versa il venditore o l’importatore: controlla il totale al pagamento.', source: 'Regole UE (in inglese)' },
-  es: { note: 'Los paquetes de fuera de la UE de hasta 150 € pagan 3 € de arancel por cada tipo de artículo. Lo abona el vendedor o el importador, así que revisa el total al pagar.', source: 'Normas de la UE (en inglés)' },
+  en: { note: 'A €3 customs duty may apply to eligible parcels from outside the EU worth up to €150, for each type of item. Check the AliExpress checkout total to see whether the duty is already included.', source: 'EU rules' },
+  de: { note: 'Für berechtigte Sendungen von außerhalb der EU bis 150 € kann ein Zoll von 3 € je Warenart anfallen. Prüfe an der AliExpress-Kasse, ob der Zoll schon im Gesamtbetrag enthalten ist.', source: 'EU-Regeln (Englisch)' },
+  fr: { note: 'Des droits de douane de 3 € peuvent s’appliquer aux colis éligibles venant de hors de l’UE jusqu’à 150 €, par type d’article. Vérifiez le total au paiement sur AliExpress pour voir si ces droits sont déjà inclus.', source: 'Règles de l’UE (en anglais)' },
+  it: { note: 'Ai pacchi idonei da fuori UE fino a 150 € può essere applicato un dazio di 3 € per ogni tipo di articolo. Controlla il totale al pagamento su AliExpress per vedere se il dazio è già incluso.', source: 'Regole UE (in inglese)' },
+  es: { note: 'A los paquetes que cumplan los requisitos, enviados desde fuera de la UE y de hasta 150 €, se les puede aplicar un arancel de 3 € por cada tipo de artículo. Revisa el total al pagar en AliExpress para ver si el arancel ya está incluido.', source: 'Normas de la UE (en inglés)' },
 };
 
 export function euDutyNote(region: string, lang: string, price: number, now = Date.now()) {
