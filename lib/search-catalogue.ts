@@ -3,9 +3,11 @@ import { capped } from './api-cache';
 import { getBlogPostsForRegionLive } from './blog';
 import { getAllCollections } from './collections';
 import { comparisons, comparisonServes } from './comparisons';
+import { dealTag } from './deal-tag';
 import { ENDED_PRODUCTS } from './ended-products';
 import { getRecommendationCatalogue } from './feed-store';
 import { getHebrewTitles } from './hebrew-titles';
+import { getPriceTotals } from './price-totals';
 import { passesQualityGate } from './quality';
 import { PRICE_FRESH_MS, type CatalogueRow } from './recommend';
 import { getRegion } from './regions';
@@ -44,7 +46,7 @@ export function productDocs(
         category: r.category_path.split('>')[0].trim() || undefined,
         rating: r.rating,
         volume: r.volume,
-        hit: { id: r.product_id, title, price: fresh ? r.price : null, currency: r.currency, imageUrl: r.image_url, rating: r.rating, volume: r.volume },
+        hit: { id: r.product_id, title, price: fresh ? r.price : null, currency: r.currency, imageUrl: r.image_url, rating: r.rating, volume: r.volume, categoryPath: r.category_path },
       };
     });
 }
@@ -79,7 +81,7 @@ async function productIndex(region: string, capMs: number): Promise<SearchIndex<
 
 /** Products matching a search, best first; null when our records could not be read in time. */
 export async function searchProducts(region: string, q: string, { limit = 6, capMs = 700, loose = false } = {}): Promise<ProductHit[] | null> {
-  const index = await productIndex(region, capMs);
+  const [index, totals] = await Promise.all([productIndex(region, capMs), getPriceTotals(region, { capMs: Math.min(capMs, 400) })]);
   if (!index) return null;
   const seen = new Set<string>();
   // The same item is often listed by several sellers under one title or one photo.
@@ -89,7 +91,8 @@ export async function searchProducts(region: string, q: string, { limit = 6, cap
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .map((m) => m.hit)
     .filter((h) => !repeat(h))
-    .slice(0, limit);
+    .slice(0, limit)
+    .map((h) => ({ ...h, deal: h.price == null ? null : dealTag(totals?.get(h.id), h.price, h.rating) }));
 }
 
 /** Our pages written in the region's language, with the keywords they are about. */

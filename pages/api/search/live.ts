@@ -17,7 +17,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (typeof region !== 'string' || !isValidRegion(region) || !q) return res.status(400).json({ error: 'region and q' });
   if (!allow(clientAddress(req))) return res.status(429).json({ error: 'slow down' });
 
-  const { checked, ...found } = await liveResults(region, q);
+  const { checked, ...found } = await liveResults(region, q, { closest: true });
   if (found.ok && checked && found.products.length) res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   return res.status(200).json(found);
 }

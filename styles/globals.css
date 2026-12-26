@@ -422,6 +422,19 @@ html:not([dir="rtl"]) .section-title {
   [data-rv='wait'] { opacity: 1; }
 }
 
+/* Search: a row or card fades in when it first appears and stays put while more letters are typed. */
+.search-row {
+  animation: page-in 0.2s ease-out backwards;
+}
+/* The magnifier looks around while AliExpress is asked. */
+.search-look {
+  animation: search-look 1.6s ease-in-out infinite;
+}
+@keyframes search-look {
+  0%, 100% { transform: translate(-2px, 1px) rotate(-8deg); }
+  50% { transform: translate(3px, -1px) rotate(10deg); }
+}
+
 .animate-pulse-soft {
   animation: pulse-soft 2s ease-in-out infinite;
 }

@@ -5,6 +5,7 @@ import { watchProduct } from '../../lib/trend-velocity';
 import { useEffect } from 'react';
 import Header from '../../components/Header';
 import Icon from '../../components/icons';
+import PopularNow from '../../components/PopularNow';
 import SearchBox from '../../components/SearchBox';
 import SearchResults from '../../components/SearchResults';
 import SeoHead from '../../components/SeoHead';
@@ -26,6 +27,8 @@ interface SearchPageProps {
   offers?: StoreHit[];
   /** False while the page still has to ask AliExpress itself. */
   settled?: boolean;
+  /** True when `products` hold most of the words searched for, not all. */
+  near?: boolean;
   rtl: boolean;
   error: string | null;
   /** Set when an ended listing redirected here: its id and name in the page's language. */
@@ -147,6 +150,7 @@ export default function SearchPage({
   products,
   offers = [],
   settled = true,
+  near = false,
   rtl,
   error,
   ended = null,
@@ -301,12 +305,15 @@ export default function SearchPage({
             recorded={products}
             offers={offers}
             settled={settled}
+            near={near}
             symbol={config.currencySymbol}
             rtl={rtl}
             lang={lang}
             copy={sc as { results: string; none: string; tryAnother: string; browse: string }}
           />
         )}
+
+        {!initialQuery && !error && <PopularNow region={region} lang={lang} symbol={config.currencySymbol} rtl={rtl} />}
       </main>
     </>
   );
@@ -355,14 +362,16 @@ export const getServerSideProps: GetServerSideProps = tagged('search', async ({ 
   // A crawler or an assistant reads this HTML and nothing after it, so it gets AliExpress's answer too.
   let settled = !q || isBotUserAgent(req.headers['user-agent']);
   let shareable = false;
+  let near = false;
   if (q) {
-    const { liveResults, recordedCards } = await import('../../lib/search-live');
+    const { liveResults, openingCards } = await import('../../lib/search-live');
     const { searchStoreOffers } = await import('../../lib/store-search');
     const [found, stores] = await Promise.all([
-      settled ? liveResults(region, q) : recordedCards(region, q).then((products) => ({ products, ok: false, checked: false })),
+      settled ? liveResults(region, q) : openingCards(region, q).then((opening) => ({ ...opening, ok: false, checked: false })),
       searchStoreOffers(q, region, config.currency, config.lang, { limit: 4 }),
     ]);
     products = found.products;
+    near = !!found.near;
     settled = found.ok;
     shareable = found.ok && found.checked && !!stores;
     offers = stores || [];
@@ -383,6 +392,7 @@ export const getServerSideProps: GetServerSideProps = tagged('search', async ({ 
       products: JSON.parse(JSON.stringify(products)),
       offers,
       settled,
+      near,
       rtl,
       error: null,
       ended,

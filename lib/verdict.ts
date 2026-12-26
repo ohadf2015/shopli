@@ -94,19 +94,31 @@ export function computeVerdict(input: {
     return { kind: 'new', vsMedianPct: null, median: null, low: null, high: null, isLowest: false, perDay, readings, spanDays };
   }
 
-  const med = median(prices);
-  const low = Math.min(...prices, input.priceNow);
-  const high = Math.max(...prices, input.priceNow);
-  const vsMedianPct = Math.round(((input.priceNow - med) / med) * 100);
-  const isLowest = input.priceNow < med && input.priceNow <= Math.min(...prices) * 1.01;
+  const totals = { readings, spanDays, median: median(prices), low: Math.min(...prices), high: Math.max(...prices) };
+  return { ...judge(totals, input.priceNow, input.rating), perDay, readings, spanDays };
+}
+
+/** One product's recorded prices as totals: what a verdict needs when the daily readings themselves are not at hand. */
+export interface PriceTotals {
+  readings: number;
+  spanDays: number;
+  median: number;
+  low: number;
+  high: number;
+}
+
+/** The verdict on today's price against totals of at least MIN_READINGS readings. */
+export function judge(t: PriceTotals, priceNow: number, rating: number) {
+  const vsMedianPct = Math.round(((priceNow - t.median) / t.median) * 100);
+  const isLowest = priceNow < t.median && priceNow <= t.low * 1.01;
 
   let kind: VerdictKind;
-  if (input.rating > 0 && input.rating < MIXED_RATING) kind = 'mixed';
+  if (rating > 0 && rating < MIXED_RATING) kind = 'mixed';
   else if (vsMedianPct <= GOOD_BELOW_PCT || isLowest) kind = 'good';
   else if (vsMedianPct >= WAIT_ABOVE_PCT) kind = 'wait';
   else kind = 'fair';
 
-  return { kind, vsMedianPct, median: med, low, high, isLowest, perDay, readings, spanDays };
+  return { kind, vsMedianPct, median: t.median, low: Math.min(t.low, priceNow), high: Math.max(t.high, priceNow), isLowest };
 }
 
 export interface DropProof {

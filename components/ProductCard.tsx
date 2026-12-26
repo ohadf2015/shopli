@@ -61,6 +61,8 @@ interface ProductCardProps {
   rail?: string;
   /** Price verdict stamp, only from recorded prices (e.g. "Lowest in 14 days"). */
   stamp?: { label: string; tone: 'drop' | 'plain' } | null;
+  /** The same verdict as a line under the price, where a stamp would not fit its words. */
+  priceNote?: { label: string; tone: 'drop' | 'plain' } | null;
 }
 
 function formatSold(n: number, lang: string): string {
@@ -97,6 +99,7 @@ export default function ProductCard({
   directAffiliate = false,
   rail,
   stamp = null,
+  priceNote = null,
 }: ProductCardProps) {
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -244,6 +247,12 @@ export default function ProductCard({
               {price.toFixed(2)}
             </span>
           </div>
+        )}
+
+        {priceNote && (
+          <p className="m-0 mb-1 text-xs font-semibold leading-snug" style={{ color: priceNote.tone === 'drop' ? 'var(--shopli-drop)' : 'var(--shopli-warm-gray)' }}>
+            {priceNote.label}
+          </p>
         )}
 
         {/* IL landed-cost chip: duty-free up to $75 vs +18% VAT, est. total */}

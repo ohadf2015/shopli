@@ -1,3 +1,4 @@
+import type { DealTag } from './deal-tag';
 import type { StoreId } from './stores';
 
 /** A product from our own records, as the search box and the search page show it. */
@@ -10,6 +11,10 @@ export interface ProductHit {
   imageUrl: string;
   rating: number;
   volume: number;
+  /** AliExpress's "Top > Second" category, when we hold it. */
+  categoryPath?: string;
+  /** How today's price compares with the ones we recorded; null when it is an ordinary price or too new to tell. */
+  deal?: DealTag | null;
 }
 
 export type PageKind = 'collection' | 'guide' | 'compare' | 'trend';
@@ -47,6 +52,8 @@ export interface LiveResults<T> {
   products: T[];
   /** Listings we showed that AliExpress no longer has. */
   gone: string[];
+  /** True when nothing matched every word, so what is listed is the closest to it. */
+  near?: boolean;
 }
 
 /** One spelling per search, so typing the same thing twice is one cache entry. */
