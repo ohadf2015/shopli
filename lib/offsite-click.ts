@@ -65,12 +65,25 @@ export function personFollowedLink(headers: FetchHeaders): boolean {
 }
 
 /**
- * Whether /api/go should record an offsite affiliate_click. An assistant acting for
- * a person and a link we shared with a `src` (Telegram, the agent API) count as
- * they are; anything else has to look like a person's click (personFollowedLink).
+ * A tap on a link in a chat app. The app gives no page it came from, and Safari never sends Sec-Fetch-User, so a
+ * navigation from a phone or from Safari counts too. Link checkers claim a desktop Chrome and send no click flag.
  */
-export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: string | null; src: string | null; pageOnlyLink?: boolean }): boolean {
-  if (opts.agent || opts.src) return true;
+function tappedInChat(headers: FetchHeaders, ua: string | undefined): boolean {
+  if (personFollowedLink(headers)) return true;
+  const { ua_mobile, ua_browser } = requestSignals(headers, ua);
+  return (ua_mobile || ua_browser === 'safari') && personFollowedLink({ ...headers, 'sec-fetch-user': '?1' });
+}
+
+/**
+ * Whether /api/go should record an offsite affiliate_click. An assistant acting for
+ * a person and a link we shared with a `src` (the agent API) count as they are. Our
+ * public Telegram posts are read by link checkers too, so there it has to look like a
+ * tap (tappedInChat); anything else has to look like a person's click (personFollowedLink).
+ */
+export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: string | null; src: string | null; ua?: string; pageOnlyLink?: boolean }): boolean {
+  if (opts.agent) return true;
+  if (opts.src === 'telegram') return tappedInChat(headers, opts.ua);
+  if (opts.src) return true;
   // A `u=` link with no product id is only ever printed inside our own pages, and a
   // click on our page is recorded by the page script. Opened from outside with no
   // page behind it, it is a copy someone scraped, so the click flag alone is not enough.

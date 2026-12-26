@@ -44,8 +44,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const src = typeof req.query.src === 'string' && /^[a-z]{2,20}$/.test(req.query.src) ? req.query.src : null;
     // Scripts and link checkers that send a browser user agent still get the
     // redirect, but they are not shoppers, so they are not counted as clicks.
-    if (!countsAsOffsiteClick(req.headers, { agent, src, pageOnlyLink: !!target && !goProductId(req.query.pid) })) {
-      console.info('[go] not counted', JSON.stringify({ link: target ? 'u' : 'id', mode: req.headers['sec-fetch-mode'] ?? null, user: req.headers['sec-fetch-user'] ?? null, country: req.headers['x-vercel-ip-country'] ?? null, ua: String(ua ?? '').slice(0, 160) }));
+    if (!countsAsOffsiteClick(req.headers, { agent, src, ua, pageOnlyLink: !!target && !goProductId(req.query.pid) })) {
+      console.info('[go] not counted', JSON.stringify({ link: target ? 'u' : 'id', src, mode: req.headers['sec-fetch-mode'] ?? null, user: req.headers['sec-fetch-user'] ?? null, country: req.headers['x-vercel-ip-country'] ?? null, ua: String(ua ?? '').slice(0, 160) }));
       return redirectOut(res, id, target, req.query, asked);
     }
     const region = typeof req.query.region === 'string' && /^[a-z]{2}$/.test(req.query.region) ? req.query.region : undefined;
