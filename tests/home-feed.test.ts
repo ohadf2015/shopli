@@ -178,7 +178,8 @@ test('a card says what the data shows, in the region language', () => {
   assert.equal(he.usual, 25);
   const en = toFeedCard(pick({ recentPerDay: 1234, reason: 'surging', surge: 3.5 }), 'en', '$', 'en-US', 4.6);
   assert.equal(en.tone, 'hot');
-  assert.equal(en.badge, '3.5× more orders');
+  // No "N× more orders" stamp: it never said what the multiplier was measured against.
+  assert.equal(en.badge, '');
   assert.equal(en.why, '1,234 sold a day lately');
   assert.equal(en.note, undefined);
   assert.equal(en.stars, 4.6);

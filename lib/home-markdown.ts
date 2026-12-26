@@ -18,6 +18,13 @@ export interface HomeCard {
   usual?: number;
   /** Recorded daily prices, oldest first; set on drop cards with three or more readings. */
   series?: number[];
+  /**
+   * True when the shown price sits under the product's own usual (median) price.
+   * Set on home feed cards; the buy button says "View deal" only then.
+   */
+  underUsual?: boolean;
+  /** The product's own usual (median) price, kept so a new shown price can be checked against it. */
+  median?: number;
 }
 
 export interface SeasonalGuide {

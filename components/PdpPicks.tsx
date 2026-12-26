@@ -137,11 +137,16 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
     )
   ) : null;
 
-  const block = (id: string, title: string, children: React.ReactNode) => (
+  const block = (id: string, title: string, children: React.ReactNode, note?: string) => (
     <div className="flex flex-col gap-3 min-w-0">
       <h2 id={id} className="text-xl sm:text-2xl font-bold m-0" style={{ color: 'var(--shopli-ink)' }}>
         {title}
       </h2>
+      {note && (
+        <p className="text-sm m-0" style={{ color: 'var(--shopli-warm-gray)' }}>
+          {note}
+        </p>
+      )}
       <div className={rowClass}>{children}</div>
     </div>
   );
@@ -154,7 +159,7 @@ export default function PdpPicks({ region, lang, rtl, sym, source, picks, layout
       aria-labelledby={showInstead ? `${idp}-instead` : `${idp}-with`}
       className={layout === 'phone' ? 'md:hidden flex flex-col gap-6 mb-6' : `hidden md:grid gap-8 mt-12 ${single ? '' : 'md:grid-cols-2'}`}
     >
-      {showInstead && block(`${idp}-instead`, t.instead, [...instead.slice(0, per).map((c, i) => item('instead', c, i)), ...(showWith ? [] : [surprise])])}
+      {showInstead && block(`${idp}-instead`, t.instead, [...instead.slice(0, per).map((c, i) => item('instead', c, i)), ...(showWith ? [] : [surprise])], t.insteadNote)}
       {showWith && block(`${idp}-with`, t.with, [...others.slice(0, withCount).map((c, i) => item('with', c, i)), surprise])}
     </section>
   );

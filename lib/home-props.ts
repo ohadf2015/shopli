@@ -22,7 +22,7 @@ function toCard(p: Pick, lang: string, sym: string, reviews: Record<string, any>
   const badge = drop
     ? `−${p.dropPct}%`
     : p.reason === 'surging'
-      ? t.surge(p.surge.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }))
+      ? '' // no stamp: "N× more orders" never said what it was measured against
       : t.bestSeller;
   return {
     productId: p.productId,

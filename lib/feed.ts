@@ -126,6 +126,14 @@ export function lowestReadings(price: number, series: number[] | undefined): num
   return price <= Math.min(...series) + 1e-9 && Math.max(...series) > price ? series.length : null;
 }
 
+/**
+ * The homepage calls a deal a price under the product's own usual (median) price.
+ * Unknown usual price means no such claim.
+ */
+export function underUsual(price: number, median: number | null | undefined): boolean {
+  return typeof median === 'number' && median > 0 && price > 0 && price < median;
+}
+
 /** A pick as a card: same shape the home rows use, text in the region's language. */
 export function toFeedCard(p: Pick, lang: string, sym: string, locale: string, stars: number): FeedCard {
   const t = feedCopy(lang);
@@ -141,12 +149,15 @@ export function toFeedCard(p: Pick, lang: string, sym: string, locale: string, s
     ...(p.videoUrl ? { videoUrl: p.videoUrl } : {}),
     price: p.price,
     why: drop ? t.usually(`${sym}${usual.toFixed(2)}`) : t.soldDay(nf(p.recentPerDay), Math.round(p.recentPerDay)),
-    badge: drop ? `−${p.dropPct}%` : p.reason === 'surging' ? t.surge(p.surge.toFixed(1)) : t.bestSeller,
+    // A surging pick gets no stamp: "N× more orders" never said what it was measured against.
+    badge: drop ? `−${p.dropPct}%` : p.reason === 'surging' ? '' : t.bestSeller,
     tone: drop ? 'drop' : 'hot',
     stars,
     category: p.category,
     ...(drop && p.priceMedian ? { usual: p.priceMedian } : {}),
     ...(low ? { note: t.lowest(low) } : {}),
+    underUsual: underUsual(p.price, p.priceMedian),
+    ...(p.priceMedian ? { median: p.priceMedian } : {}),
   };
   return card;
 }
@@ -168,6 +179,11 @@ export function settleCard(card: FeedCard, series: number[] | undefined, t: Feed
     const low = lowestReadings(out.price, series);
     const { note: _drop, ...rest } = out;
     out = low ? { ...rest, note: t.lowest(low) } : rest;
+  }
+  // The live price can move a card across its usual price, so decide again on the price shown.
+  if (out.underUsual !== undefined) {
+    const median = card.median ?? card.usual;
+    out = { ...out, underUsual: median != null ? underUsual(out.price, median) : out.underUsual && out.price <= card.price };
   }
   return out;
 }
