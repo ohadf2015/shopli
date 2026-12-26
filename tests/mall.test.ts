@@ -6,10 +6,10 @@ import type { SearchProduct } from '../lib/aliexpress';
 import { CLEAN, cleanest, cutProduct } from '../lib/mall-cut';
 import { bestPhoto } from '../lib/mall-photo';
 import { mallProductInfo } from '../lib/mall-product';
-import { MALL_ROOMS, SHELF_MAX, SHELF_MIN, buildMallStock, mallTag, shelfName, shopFor } from '../lib/mall-stock';
+import { MALL_ROOMS, SHOP_IDS, SHELF_MAX, SHELF_MIN, buildMallStock, mallTag, shelfName, shopFor } from '../lib/mall-stock';
 import { withEnglishNames } from '../lib/mall-names';
 import { getAllCollections } from '../lib/collections';
-import { PICTURED_SHOPS, isPictured, mallHref, mallPageCopy, shopForCollection } from '../lib/mall-page';
+import { OPEN_SHOPS, PICTURED_SHOPS, isPictured, mallHref, mallPageCopy, shopForCollection } from '../lib/mall-page';
 import { MALL_PATH } from '../lib/mall-path';
 import { euPicks } from './mall-picks';
 
@@ -123,7 +123,8 @@ test('the page about the mall says the same in both languages and shows pictures
     for (const s of t.steps) assert.ok(existsSync(join(root, `public/mall/phone-${s.img}.webp`)), s.img);
   }
   for (const id of PICTURED_SHOPS) assert.ok(existsSync(join(root, `public/mall/shop-${id}.webp`)), id);
-  assert.deepEqual(stock.shops.map((s) => s.id).filter((id) => !isPictured(id)), []);
+  assert.equal(OPEN_SHOPS, MALL_ROOMS);
+  assert.deepEqual(SHOP_IDS.filter((id) => !isPictured(id)), []);
   for (const { id, what } of stock.shops) if (isPictured(id)) assert.equal(en.what[id], what);
 });
 
@@ -139,6 +140,9 @@ test('a name on a shelf ends at the word that says what the thing is', () => {
   assert.equal(shelfName('90 Degree USB Type C Cable 100W Quick Charging Data Transfer Cables Portable'), '90 Degree USB Type C Cable');
   assert.equal(shelfName('Vegetable Chopper Cutter Mandoline Slicer Cheese Grater - Food Onion Salad'), 'Vegetable Chopper Cutter Mandoline Slicer');
   assert.equal(shelfName('8pcs Measuring Cups & Spoons Set,Stackable Nesting Measure Cups'), 'Measuring Cups & Spoons');
+  assert.equal(shelfName('1Foldable Portable Phone Stand Holder For Desk'), 'Foldable Portable Phone Stand Holder');
+  assert.equal(shelfName('3/6/10/30/40pcsbrow Razor Portable Eyebrow Trimmer'), 'Brow Razor');
+  assert.equal(shelfName('16.5 Inches Dog Toy Snake Interactive'), '16.5 Inches Dog Toy');
   assert.ok(shelfName('Something nobody has a word for that goes on and on and on for ever').length <= 44);
 });
 

@@ -15,8 +15,10 @@ export const mallHref = (region: string, shop?: string) => `${MALL_PATH}?region=
 /** The day the pictures in public/mall were taken inside the mall. */
 export const MALL_PICTURES_TAKEN = '2026-12-26';
 
-/** Shops that were open when the pictures were taken, in the order they stand. */
-export const PICTURED_SHOPS = ['current', 'hearth', 'companion', 'vanity', 'lumen', 'galley'] as const;
+/** Every shop the mall can open, each with a picture. lib/mall-stock.ts picks the day's. */
+export const PICTURED_SHOPS = ['current', 'hearth', 'companion', 'vanity', 'lumen', 'galley', 'attic'] as const;
+/** How many of them open on a day. */
+export const OPEN_SHOPS = 6;
 export type PicturedShop = (typeof PICTURED_SHOPS)[number];
 export const isPictured = (id: string): id is PicturedShop => (PICTURED_SHOPS as readonly string[]).includes(id);
 
@@ -42,8 +44,8 @@ const en = {
   enter: 'Walk in',
   free: 'It is free and opens in your browser. There is nothing to install.',
   heroAlt: 'The hall of the 3D mall after dark: lit shops side by side, plants hanging over them and glowing leaves on the floor',
-  shopsTitle: 'The six shops',
-  shopsIntro: 'Our daily count of AliExpress orders decides what stands on the tables, so the shelves change with what people buy.',
+  shopsTitle: 'Open today',
+  shopsIntro: 'Our daily count of AliExpress orders decides which shops open and what stands on their tables.',
   what: {
     current: 'Sound and power',
     hearth: 'Warm things',
@@ -51,8 +53,10 @@ const en = {
     vanity: 'Hair, skin and make-up',
     lumen: 'Light and desk',
     galley: 'Kitchen',
+    attic: 'Toys and small surprises',
   } as Record<PicturedShop, string>,
-  shopAlt: (name: string, what: string) => `Inside ${name}, the mall’s shop for ${what.toLowerCase()}`,
+  shopAlt: (name: string, what: string) => `Inside ${name}, a shop in the mall: ${what.toLowerCase()}`,
+  closed: (name: string, what: string) => `${name} (${what.toLowerCase()}) is closed today.`,
   onTable: 'On its table today',
   aDay: (n: string) => `${n} sold a day lately`,
   visit: (name: string) => `Walk into ${name}`,
@@ -98,8 +102,8 @@ const en = {
     title: 'Walk through today’s best sellers',
     body: 'Our 3D mall has six shops under a hanging jungle, and it opens in your browser.',
     cta: 'Look inside',
-    shop: (name: string) => `Walk into ${name}`,
-    shopBody: 'Our 3D mall has a shop for this, and today’s best sellers stand on its table.',
+    shop: (name: string) => `${name}, a shop in our 3D mall`,
+    shopBody: 'The six shops that sell the most open each day, with that day’s best sellers on their tables.',
   },
 };
 
@@ -114,8 +118,8 @@ const he: typeof en = {
   enter: 'כניסה לקניון',
   free: 'הכניסה חינם, ישר מהדפדפן ובלי להתקין כלום. השלטים בתוך הקניון באנגלית.',
   heroAlt: 'אולם הקניון אחרי רדת החושך: חנויות מוארות זו לצד זו, צמחים תלויים מעליהן ועלים זוהרים על הרצפה',
-  shopsTitle: 'שש החנויות',
-  shopsIntro: 'מה שעומד על השולחנות נקבע לפי ספירת ההזמנות היומית שלנו באליאקספרס, ולכן המדפים מתחלפים לפי מה שאנשים קונים.',
+  shopsTitle: 'פתוח היום',
+  shopsIntro: 'ספירת ההזמנות היומית שלנו באליאקספרס קובעת אילו חנויות נפתחות ומה עומד על השולחנות שלהן.',
   what: {
     current: 'סאונד וחשמל',
     hearth: 'דברים שמחממים',
@@ -123,8 +127,10 @@ const he: typeof en = {
     vanity: 'שיער, עור ואיפור',
     lumen: 'תאורה ושולחן עבודה',
     galley: 'מטבח',
+    attic: 'צעצועים והפתעות קטנות',
   },
-  shopAlt: (name, what) => `בתוך ${name}, החנות של הקניון בתחום ${what}`,
+  shopAlt: (name, what) => `בתוך ${name}, חנות בקניון: ${what}`,
+  closed: (name, what) => `${name} (${what}) סגורה היום.`,
   onTable: 'על השולחן היום',
   aDay: (n) => `${n} נמכרים ביום בזמן האחרון`,
   visit: (name) => `כניסה ל־${name}`,
@@ -170,8 +176,8 @@ const he: typeof en = {
     title: 'סיבוב בין הנמכרים של היום',
     body: 'בקניון התלת ממד שלנו יש שש חנויות מתחת לג׳ונגל תלוי, והוא נפתח בדפדפן.',
     cta: 'הצצה פנימה',
-    shop: (name) => `כניסה ל־${name}`,
-    shopBody: 'בקניון התלת ממד שלנו יש לזה חנות, והנמכרים של היום עומדים על השולחן שלה.',
+    shop: (name) => `${name}, חנות בקניון התלת ממד שלנו`,
+    shopBody: 'בכל יום נפתחות שש החנויות שמוכרות הכי הרבה, והנמכרים של אותו יום עומדים על השולחנות.',
   },
 };
 
