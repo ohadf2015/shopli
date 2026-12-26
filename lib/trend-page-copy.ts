@@ -35,7 +35,7 @@ export interface TrendCopy {
     costA: (title: string, min: string, max: string, when: string) => string;
     bestQ: (name: string) => string;
     bestA: (title: string, n: string) => string;
-    /** While no listing has a daily rate yet: the one AliExpress reports the most orders for. */
+    /** While no listing has a daily rate yet: the page's listing with the most AliExpress orders. */
     mostQ: (name: string) => string;
     mostA: (title: string, n: string, price: string) => string;
     /** On the hub, once per region. */
@@ -84,11 +84,11 @@ const en: TrendCopy = {
   faqTitle: 'Questions',
   faq: {
     costQ: (name) => `How much does a ${name.toLowerCase()} cost on AliExpress?`,
-    costA: (title, min, max, when) => `The cheapest listing here is ${title}, at ${min}. The most expensive costs ${max}. Both prices are before shipping, as checked on ${when}.`,
+    costA: (title, min, max, when) => `The cheapest one here is ${title}, at ${min}. The most expensive costs ${max}. Prices are before shipping, checked on ${when}.`,
     bestQ: (name) => `Which ${name.toLowerCase()} sells the most right now?`,
     bestA: (title, n) => `${title} sells about ${n} a day by our daily count of its AliExpress orders.`,
-    mostQ: (name) => `Which ${name.toLowerCase()} has the most orders?`,
-    mostA: (title, n, price) => `${title}, with ${n} orders on AliExpress. It costs ${price} before shipping.`,
+    mostQ: (name) => `Which ${name.toLowerCase()} on this page has the most orders?`,
+    mostA: (title, n, price) => `${title}. AliExpress shows ${n} orders for it, and it costs ${price} before shipping.`,
     pickQ: 'How is the top pick chosen?',
     pickA: 'We compare the buyer feedback and the order count AliExpress reports for every listing on a trend page, and pick the best rated one with enough orders. It is never the one that pays us the most.',
     sellQ: 'Does Shopli sell these products?',
@@ -134,11 +134,11 @@ const he: TrendCopy = {
   faqTitle: 'שאלות',
   faq: {
     costQ: (name) => `כמה עולה ${name} באליאקספרס?`,
-    costA: (title, min, max, when) => `הכי זול בעמוד הזה הוא ${title}, במחיר ${min}. היקר ביותר עולה ${max}. המחירים לפני משלוח, לפי בדיקה ב-${when}.`,
+    costA: (title, min, max, when) => `המוצר הזול ביותר בעמוד: ${title}, ${min}. היקר ביותר עולה ${max}. המחירים לפני משלוח, נכון ל-${when}.`,
     bestQ: (name) => `איזה ${name} נמכר הכי הרבה עכשיו?`,
     bestA: (title, n) => `${title} נמכר בערך ${n} פעמים ביום, לפי הספירה היומית שלנו של ההזמנות באליאקספרס.`,
-    mostQ: (name) => `${name}: מה הוזמן הכי הרבה?`,
-    mostA: (title, n, price) => `${title}, עם ${n} הזמנות באליאקספרס. המחיר: ${price} לפני משלוח.`,
+    mostQ: (name) => `${name}: מה הוזמן הכי הרבה מהמוצרים בעמוד?`,
+    mostA: (title, n, price) => `${title}. באליאקספרס מופיעות ${n} הזמנות, והמחיר ${price} לפני משלוח.`,
     pickQ: 'איך נבחרת הבחירה שלנו?',
     pickA: 'אנחנו משווים את המשוב של הקונים ואת מספר ההזמנות שאליאקספרס מדווחת על כל מוצר בעמוד טרנד, ובוחרים את המדורג הכי גבוה מבין אלה עם מספיק הזמנות. זה אף פעם לא המוצר שמשלם לנו הכי הרבה.',
     sellQ: 'האם שופלי מוכרת את המוצרים האלה?',
@@ -184,11 +184,11 @@ const de: TrendCopy = {
   faqTitle: 'Fragen',
   faq: {
     costQ: (name) => `Was kostet ${name} auf AliExpress?`,
-    costA: (title, min, max, when) => `Am günstigsten ist hier ${title} für ${min}. Das teuerste Angebot kostet ${max}. Beide Preise zzgl. Versand, geprüft am ${when}.`,
+    costA: (title, min, max, when) => `Das günstigste Angebot auf dieser Seite: ${title} für ${min}. Das teuerste kostet ${max}. Preise zzgl. Versand, geprüft am ${when}.`,
     bestQ: (name) => `Welches Angebot für ${name} verkauft sich gerade am besten?`,
     bestA: (title, n) => `${title} verkauft sich etwa ${n} Mal am Tag, nach unserer täglichen Zählung der Bestellungen auf AliExpress.`,
-    mostQ: (name) => `Welches Angebot für ${name} wurde am häufigsten bestellt?`,
-    mostA: (title, n, price) => `${title}, mit ${n} Bestellungen auf AliExpress. Es kostet ${price} zzgl. Versand.`,
+    mostQ: (name) => `Welches Angebot für ${name} auf dieser Seite wurde am häufigsten bestellt?`,
+    mostA: (title, n, price) => `${title}. AliExpress zeigt dafür ${n} Bestellungen, der Preis ist ${price} zzgl. Versand.`,
     pickQ: 'Wie wird die Empfehlung ausgewählt?',
     pickA: 'Wir vergleichen das Käufer-Feedback und die Bestellzahl, die AliExpress für jedes Angebot auf einer Trendseite angibt, und wählen das am besten bewertete mit genug Bestellungen. Es ist nie das Angebot, das uns am meisten zahlt.',
     sellQ: 'Verkauft Shopli diese Produkte?',
@@ -234,11 +234,11 @@ const fr: TrendCopy = {
   faqTitle: 'Questions',
   faq: {
     costQ: (name) => `Combien coûte ${name} sur AliExpress ?`,
-    costA: (title, min, max, when) => `L’annonce la moins chère ici est ${title}, à ${min}. La plus chère coûte ${max}. Prix hors livraison, vérifiés le ${when}.`,
+    costA: (title, min, max, when) => `L’annonce la moins chère de cette page : ${title}, à ${min}. La plus chère coûte ${max}. Prix hors livraison, vérifiés le ${when}.`,
     bestQ: (name) => `Quelle annonce de ${name} se vend le plus en ce moment ?`,
     bestA: (title, n) => `${title} se vend environ ${n} fois par jour, selon notre relevé quotidien de ses commandes sur AliExpress.`,
-    mostQ: (name) => `Quelle annonce de ${name} a le plus de commandes ?`,
-    mostA: (title, n, price) => `${title}, avec ${n} commandes sur AliExpress. Prix : ${price} hors livraison.`,
+    mostQ: (name) => `Quelle annonce de ${name} de cette page a le plus de commandes ?`,
+    mostA: (title, n, price) => `${title}. AliExpress affiche ${n} commandes, et son prix est de ${price} hors livraison.`,
     pickQ: 'Comment notre choix est-il fait ?',
     pickA: "Nous comparons les retours des acheteurs et le nombre de commandes qu’AliExpress indique pour chaque annonce d’une page tendance, et choisissons la mieux notée parmi celles qui ont assez de commandes. Ce n’est jamais celle qui nous rapporte le plus.",
     sellQ: 'Shopli vend-il ces produits ?',
@@ -284,11 +284,11 @@ const es: TrendCopy = {
   faqTitle: 'Preguntas',
   faq: {
     costQ: (name) => `¿Cuánto cuesta ${name} en AliExpress?`,
-    costA: (title, min, max, when) => `El anuncio más barato de esta página es ${title}, a ${min}. El más caro cuesta ${max}. Precios sin envío, comprobados el ${when}.`,
+    costA: (title, min, max, when) => `El anuncio más barato de esta página: ${title}, a ${min}. El más caro cuesta ${max}. Precios sin envío, comprobados el ${when}.`,
     bestQ: (name) => `¿Qué anuncio de ${name} se vende más ahora mismo?`,
     bestA: (title, n) => `${title} se vende unas ${n} veces al día, según nuestro recuento diario de sus pedidos en AliExpress.`,
-    mostQ: (name) => `¿Qué anuncio de ${name} tiene más pedidos?`,
-    mostA: (title, n, price) => `${title}, con ${n} pedidos en AliExpress. Cuesta ${price} sin envío.`,
+    mostQ: (name) => `¿Qué anuncio de ${name} de esta página tiene más pedidos?`,
+    mostA: (title, n, price) => `${title}. AliExpress muestra ${n} pedidos y cuesta ${price} sin envío.`,
     pickQ: '¿Cómo se elige nuestra recomendación?',
     pickA: 'Comparamos la opinión de los compradores y el número de pedidos que AliExpress indica para cada anuncio de una página de tendencia, y elegimos el mejor valorado con suficientes pedidos. Nunca es el que más nos paga.',
     sellQ: '¿Shopli vende estos productos?',
@@ -334,11 +334,11 @@ const it: TrendCopy = {
   faqTitle: 'Domande',
   faq: {
     costQ: (name) => `Quanto costa ${name} su AliExpress?`,
-    costA: (title, min, max, when) => `L’inserzione più economica qui è ${title}, a ${min}. La più cara costa ${max}. Prezzi spedizione esclusa, verificati il ${when}.`,
+    costA: (title, min, max, when) => `L’inserzione più economica di questa pagina: ${title}, a ${min}. La più cara costa ${max}. Prezzi spedizione esclusa, verificati il ${when}.`,
     bestQ: (name) => `Quale inserzione di ${name} si vende di più adesso?`,
     bestA: (title, n) => `${title} si vende circa ${n} volte al giorno, secondo il nostro conteggio giornaliero dei suoi ordini su AliExpress.`,
-    mostQ: (name) => `Quale inserzione di ${name} ha più ordini?`,
-    mostA: (title, n, price) => `${title}, con ${n} ordini su AliExpress. Costa ${price} spedizione esclusa.`,
+    mostQ: (name) => `Quale inserzione di ${name} in questa pagina ha più ordini?`,
+    mostA: (title, n, price) => `${title}. AliExpress riporta ${n} ordini e il prezzo è ${price}, spedizione esclusa.`,
     pickQ: 'Come viene scelta la nostra proposta?',
     pickA: "Confrontiamo il giudizio degli acquirenti e il numero di ordini che AliExpress riporta per ogni inserzione di una pagina di tendenza, e scegliamo quella con il voto più alto tra quelle con abbastanza ordini. Non è mai quella che ci paga di più.",
     sellQ: 'Shopli vende questi prodotti?',
