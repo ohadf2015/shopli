@@ -282,15 +282,24 @@ export function orderCandidates(input: {
 
 /** The facts a page's FAQ answers from. Every number is one we recorded. */
 export function pageFacts(body: TrendPageBody) {
-  const prices = body.listings.map((l) => l.price).filter((p) => p > 0);
+  const priced = body.listings.filter((l) => l.price > 0).sort((a, b) => a.price - b.price);
+  const mostOrdered = body.listings.filter((l) => l.volume > 0).sort((a, b) => b.volume - a.volume)[0] || null;
   const best = [...body.listings].filter(rateShown).sort((a, b) => (b.perDay || 0) - (a.perDay || 0))[0] || null;
   return {
-    min: prices.length ? Math.min(...prices) : 0,
-    max: prices.length ? Math.max(...prices) : 0,
+    min: priced[0]?.price ?? 0,
+    max: priced[priced.length - 1]?.price ?? 0,
+    cheapest: priced[0] || null,
+    mostOrdered,
     count: body.listings.length,
     bestSeller: best && best.perDay ? { title: best.title, perDay: best.perDay } : null,
     top: body.listings.find((l) => l.id === body.topPickId) || null,
   };
+}
+
+/** Up to `n` other pages, starting after this one and wrapping round, so every page gets linked and not only the first few. */
+export function nextPages<T extends { slug: string }>(pages: T[], slug: string, n = 8): T[] {
+  const i = pages.findIndex((p) => p.slug === slug);
+  return [...pages.slice(i + 1), ...pages.slice(0, Math.max(i, 0))].slice(0, n);
 }
 
 /** Regions the daily run builds pages for: the ones the trend radar scans. */
