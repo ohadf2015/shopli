@@ -65,7 +65,7 @@ export default function MallPageView({ region, tables }: MallPageProps) {
           </picture>
           <div className={css.over}>
             <h1>{t.h1}</h1>
-            <p>{t.intro}</p>
+            <p>{t.intro(tables.length)}</p>
             <Enter place="hero" />
             <small>{t.free}</small>
           </div>

@@ -124,6 +124,11 @@ test('the page about the mall says the same in both languages and shows pictures
   }
   for (const id of PICTURED_SHOPS) assert.ok(existsSync(join(root, `public/mall/shop-${id}.webp`)), id);
   assert.equal(OPEN_SHOPS, MALL_ROOMS);
+  // The number of open shops changes by day and region, so only the intro names it, from today's count.
+  for (const t of [en, he]) assert.doesNotMatch(JSON.stringify(t), /\bsix\b|שש חנויות|שש החנויות/i);
+  assert.match(en.intro(5), /between five shops/);
+  assert.match(he.intro(5), /בין חמש חנויות/);
+  assert.match(en.intro(0), /through its shops/);
   assert.deepEqual(SHOP_IDS.filter((id) => !isPictured(id)), []);
   for (const { id, what } of stock.shops) if (isPictured(id)) assert.equal(en.what[id], what);
 });
