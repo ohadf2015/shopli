@@ -454,6 +454,7 @@ export default function Header({ currentRegion, dir, hideSearch = false }: { cur
             placeholder={c.placeholder}
             label={c.searchProducts}
             inputRef={searchInputRef}
+            openOnFocus
             inputClassName="w-full px-3 py-2.5 text-base rounded-xl border border-[#141414] focus:outline-none focus:ring-2 focus:ring-orange-200"
             inputStyle={{ color: 'var(--shopli-navy)' }}
             onLeave={close}

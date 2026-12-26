@@ -4,9 +4,13 @@ import { trackSearchSuggestionClick, type SearchSurface } from '../lib/analytics
 import { productImage } from '../lib/img';
 import { storeBuyHref } from '../lib/out-link';
 import { getRegion } from '../lib/regions';
-import { fill, searchBoxCopy, type SearchCopy } from '../lib/search-copy';
+import { deckPath } from '../lib/deck-nav';
+import { forgetSearches, readSearches, rememberSearch } from '../lib/recent-searches';
+import { dealLabel, fill, searchBoxCopy, shortCount, type SearchCopy } from '../lib/search-copy';
 import type { PageHit, PageKind, ProductHit, StoreHit } from '../lib/search-results';
+import { matchParts } from '../lib/search-text';
 import { tileBg } from '../lib/tile';
+import { usePopular } from '../lib/usePopular';
 import { useSuggestions } from '../lib/useSuggestions';
 import Icon, { type IconName } from './icons';
 
@@ -20,7 +24,7 @@ interface RowProps {
   onPick: (type: string, position: number, productId?: string) => void;
 }
 
-const rowClass = (active: boolean) => `flex items-center gap-3 px-3 py-2 min-h-[52px] ${active ? 'rounded-lg bg-[#FFF4E4] shadow-[inset_0_0_0_2px_var(--shopli-ink)]' : ''}`;
+const rowClass = (active: boolean) => `search-row flex items-center gap-3 px-3 py-2 min-h-[52px] ${active ? 'rounded-lg bg-[#FFF4E4] shadow-[inset_0_0_0_2px_var(--shopli-ink)]' : ''}`;
 
 function Thumb({ id, src }: { id: string; src: string }) {
   return (
@@ -48,7 +52,29 @@ const Price = ({ symbol, value }: { symbol: string; value: number }) => (
   </span>
 );
 
-const ProductRow = memo(function ProductRow({ hit, region, symbol, id, active, position, onHover, onPick }: RowProps & { hit: ProductHit; region: string; symbol: string }) {
+const Title = ({ text, query }: { text: string; query: string }) => (
+  <>
+    {matchParts(text, query).map((p, i) =>
+      p.hit ? (
+        <mark key={i} className="bg-transparent font-bold" style={{ color: 'inherit' }}>
+          {p.text}
+        </mark>
+      ) : (
+        p.text
+      )
+    )}
+  </>
+);
+
+interface ProductRowProps extends RowProps {
+  hit: ProductHit;
+  region: string;
+  symbol: string;
+  query: string;
+  copy: SearchCopy;
+}
+
+const ProductRow = memo(function ProductRow({ hit, region, symbol, query, copy, id, active, position, onHover, onPick }: ProductRowProps) {
   return (
     <Link
       href={`/${region}/product/${hit.id}`}
@@ -62,7 +88,25 @@ const ProductRow = memo(function ProductRow({ hit, region, symbol, id, active, p
       className={rowClass(active)}
     >
       <Thumb id={hit.id} src={hit.imageUrl} />
-      <span className="flex-1 min-w-0 text-sm leading-snug line-clamp-2">{hit.title}</span>
+      <span className="flex-1 min-w-0">
+        <span className="text-sm leading-snug line-clamp-2">
+          <Title text={hit.title} query={query} />
+        </span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
+          {hit.rating > 0 && (
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Icon name="star" size={11} className="text-yellow-500" />
+              {(hit.rating / 20).toFixed(1)}
+            </span>
+          )}
+          {hit.volume > 0 && <span>{fill(copy.sold, { n: shortCount(hit.volume) })}</span>}
+          {hit.deal && (
+            <span className="font-semibold" style={hit.deal.kind === 'over' ? undefined : { color: 'var(--shopli-drop)' }}>
+              {dealLabel(hit.deal, copy)}
+            </span>
+          )}
+        </span>
+      </span>
       {hit.price != null && <Price symbol={symbol} value={hit.price} />}
     </Link>
   );
@@ -133,17 +177,29 @@ interface Props {
   region: string;
   lang: string;
   surface: SearchSurface;
+  /** What the field holds: nothing to search yet, words, or a link to a product. */
+  mode: 'start' | 'typed' | 'link';
   query: string;
   active: string | null;
   label: string;
   onHover: (id: string | null) => void;
   onPick: () => void;
+  onSubmit: () => void;
 }
 
+/** Whole rows of three only, so none is left standing alone. */
+const POPULAR_TILES = 6;
+const wholeRows = <T,>(cards: T[]): T[] => cards.slice(0, cards.length >= POPULAR_TILES ? POPULAR_TILES : 3);
+
 /** The list under the search field. */
-export default function SearchPanel({ panelRef, base, listId, region, lang, surface, query, active, label, onHover, onPick }: Props) {
+export default function SearchPanel({ panelRef, base, listId, region, lang, surface, mode, query, active, label, onHover, onPick, onSubmit }: Props) {
   const copy = searchBoxCopy(lang);
-  const { data, state } = useSuggestions(region, query);
+  const typed = mode === 'typed';
+  const { data, state } = useSuggestions(region, typed ? query : '');
+  const found = usePopular(region, mode === 'start');
+  const popular = found && wholeRows(found);
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => setRecent(readSearches(region)), [region]);
   const [said, setSaid] = useState('');
   const symbol = getRegion(region).currencySymbol;
   const { products = [], stores = [], pages = [] } = data || {};
@@ -179,8 +235,8 @@ export default function SearchPanel({ panelRef, base, listId, region, lang, surf
       {text}
     </p>
   );
-  const message = state === 'failed' || (data && !data.complete && !products.length) ? copy.failed : state === 'offline' ? copy.offline : state === 'ready' && !count ? fill(copy.none, { q: query }) : '';
-  const summary = state === 'loading' ? '' : message || fill(copy.count, { n: count });
+  const message = !typed ? '' : state === 'failed' || (data && !data.complete && !products.length) ? copy.failed : state === 'offline' ? copy.offline : state === 'ready' && !count ? fill(copy.none, { q: query }) : '';
+  const summary = !typed || state === 'loading' ? '' : message || fill(copy.count, { n: count });
   // Read out only once typing pauses.
   useEffect(() => {
     if (!summary) return;
@@ -206,28 +262,144 @@ export default function SearchPanel({ panelRef, base, listId, region, lang, surf
           {message}
         </p>
       )}
-      {!data && state === 'loading' && (
+      {typed && !data && state === 'loading' && (
         <div aria-hidden>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex items-center gap-3 px-3 py-2">
-              <span className="w-12 h-12 rounded-lg shrink-0" style={{ background: 'var(--shopli-cream)' }} />
+              <span className="w-12 h-12 rounded-lg shrink-0 animate-pulse" style={{ background: 'var(--shopli-cream)' }} />
               <span className="h-3 rounded flex-1" style={{ background: 'var(--shopli-cream)' }} />
               <span className="h-3 w-12 rounded" style={{ background: 'var(--shopli-cream)' }} />
             </div>
           ))}
         </div>
       )}
-      <div role="listbox" id={listId} aria-label={label} aria-busy={state === 'loading'}>
-        {products.length > 0 && (
+      {mode === 'start' && recent.length > 0 && (
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={() => {
+            forgetSearches(region);
+            setRecent([]);
+          }}
+          className="float-end px-3 min-h-[36px] text-xs font-semibold underline underline-offset-2"
+          style={{ color: 'var(--shopli-warm-gray)' }}
+        >
+          {copy.clear}
+        </button>
+      )}
+      <div role="listbox" id={listId} aria-label={label} aria-busy={typed && state === 'loading'}>
+        {mode === 'link' && (
+          <div
+            role="option"
+            id={`${base}link`}
+            aria-selected={active === `${base}link`}
+            onMouseMove={() => onHover(`${base}link`)}
+            onClick={onSubmit}
+            className={`${rowClass(active === `${base}link`)} mb-1.5 text-sm font-semibold cursor-pointer`}
+          >
+            <span className="w-12 flex justify-center shrink-0">
+              <Icon name="tag" size={18} />
+            </span>
+            {copy.link}
+          </div>
+        )}
+        {mode === 'start' && recent.length > 0 && (
+          <div role="group" aria-labelledby={`${base}h4`}>
+            {heading(`${base}h4`, copy.recent)}
+            <div className="flex flex-wrap gap-2 px-3 py-1.5 rr-mask" data-gr-no-capture="">
+              {recent.map((q, i) => {
+                const id = `${base}r${i}`;
+                return (
+                  <Link
+                    key={q}
+                    href={`/${region}/search?q=${encodeURIComponent(q)}`}
+                    prefetch={false}
+                    role="option"
+                    id={id}
+                    aria-selected={active === id}
+                    tabIndex={-1}
+                    onMouseMove={() => onHover(id)}
+                    onClick={() => {
+                      rememberSearch(region, q);
+                      pick('recent', i + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] max-w-full px-3 rounded-full text-sm"
+                    style={{ border: `1px solid ${active === id ? 'var(--shopli-ink)' : 'var(--shopli-line-strong)'}`, background: active === id ? '#FFF4E4' : '#fff' }}
+                  >
+                    <Icon name="clock" size={13} className="shrink-0 opacity-60" />
+                    <span className="truncate">{q}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {mode === 'start' && popular?.length !== 0 && (
+          <div role="group" aria-labelledby={`${base}h5`}>
+            {heading(`${base}h5`, copy.popular)}
+            <div className={`grid gap-1 px-1.5 ${surface === 'home' && popular?.length !== 3 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3'}`} aria-busy={!popular}>
+              {!popular &&
+                Array.from({ length: POPULAR_TILES }, (_, i) => (
+                  <span key={i} aria-hidden className="m-1.5 aspect-square rounded-lg animate-pulse" style={{ background: 'var(--shopli-cream)' }} />
+                ))}
+              {popular?.map((c, i) => {
+                const id = `${base}f${c.productId}`;
+                return (
+                  <Link
+                    key={c.productId}
+                    href={`/${region}/product/${c.productId}`}
+                    prefetch={false}
+                    role="option"
+                    id={id}
+                    aria-selected={active === id}
+                    tabIndex={-1}
+                    onMouseMove={() => onHover(id)}
+                    onClick={() => pick('popular', recent.length + i + 1, c.productId)}
+                    className={`search-row p-1.5 rounded-lg min-w-0 ${active === id ? 'bg-[#FFF4E4] shadow-[inset_0_0_0_2px_var(--shopli-ink)]' : ''}`}
+                  >
+                    <span className="relative block aspect-square rounded-lg overflow-hidden" style={{ background: tileBg(c.productId) }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img {...productImage(c.imageUrl, 200, '180px')} alt="" className="w-full h-full object-cover" />
+                    </span>
+                    <span className="mt-1.5 text-xs leading-snug line-clamp-2">{c.title}</span>
+                    <Price symbol={symbol} value={c.price} />
+                    <span className="block text-[0.7rem] leading-snug" style={{ color: c.tone === 'drop' ? 'var(--shopli-drop)' : 'var(--shopli-warm-gray)' }}>
+                      {c.why}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {mode === 'start' && (
+          <Link
+            href={deckPath(region)}
+            prefetch={false}
+            role="option"
+            id={`${base}deck`}
+            aria-selected={active === `${base}deck`}
+            tabIndex={-1}
+            onMouseMove={() => onHover(`${base}deck`)}
+            onClick={() => pick('surprise', recent.length + (popular?.length ?? 0) + 1)}
+            className={`${rowClass(active === `${base}deck`)} mt-1 mb-1.5 text-sm font-semibold`}
+          >
+            <span className="w-12 flex justify-center shrink-0" style={{ color: 'var(--shopli-orange)' }}>
+              <Icon name="flash" size={20} />
+            </span>
+            {copy.surprise}
+          </Link>
+        )}
+        {typed && products.length > 0 && (
           <div role="group" aria-labelledby={`${base}h1`}>
             {heading(`${base}h1`, copy.products)}
             {products.map((hit, i) => {
               const { key, ...r } = row(`p${hit.id}`, i + 1);
-              return <ProductRow key={key} {...r} hit={hit} region={region} symbol={symbol} />;
+              return <ProductRow key={key} {...r} hit={hit} region={region} symbol={symbol} query={query} copy={copy} />;
             })}
           </div>
         )}
-        {stores.length > 0 && (
+        {typed && stores.length > 0 && (
           <div role="group" aria-labelledby={`${base}h2`}>
             {heading(`${base}h2`, fill(copy.store, { store: stores[0].storeName }))}
             {stores.map((hit, i) => {
@@ -236,7 +408,7 @@ export default function SearchPanel({ panelRef, base, listId, region, lang, surf
             })}
           </div>
         )}
-        {pages.length > 0 && (
+        {typed && pages.length > 0 && (
           <div role="group" aria-labelledby={`${base}h3`}>
             {heading(`${base}h3`, copy.pages)}
             {pages.map((hit, i) => {
@@ -245,22 +417,27 @@ export default function SearchPanel({ panelRef, base, listId, region, lang, surf
             })}
           </div>
         )}
-        <Link
-          href={`/${region}/search?q=${encodeURIComponent(query)}`}
-          prefetch={false}
-          role="option"
-          id={allId}
-          aria-selected={active === allId}
-          tabIndex={-1}
-          onMouseMove={() => onHover(allId)}
-          onClick={() => pick('all_results', count + 1)}
-          className={`${rowClass(active === allId)} sticky bottom-0 mt-1 text-sm font-semibold ${active === allId ? '' : 'bg-white border-t border-[var(--shopli-line)]'}`}
-        >
-          <span className="w-12 flex justify-center shrink-0">
-            <Icon name="search" size={18} />
-          </span>
-          <span className="min-w-0 truncate">{fill(count || state === 'loading' ? copy.all : copy.wide, { q: query })}</span>
-        </Link>
+        {typed && (
+          <Link
+            href={`/${region}/search?q=${encodeURIComponent(query)}`}
+            prefetch={false}
+            role="option"
+            id={allId}
+            aria-selected={active === allId}
+            tabIndex={-1}
+            onMouseMove={() => onHover(allId)}
+            onClick={() => {
+              rememberSearch(region, query);
+              pick('all_results', count + 1);
+            }}
+            className={`${rowClass(active === allId)} sticky bottom-0 mt-1 text-sm font-semibold ${active === allId ? '' : 'bg-white border-t border-[var(--shopli-line)]'}`}
+          >
+            <span className="w-12 flex justify-center shrink-0">
+              <Icon name="search" size={18} />
+            </span>
+            <span className="min-w-0 truncate">{fill(count || state === 'loading' ? copy.all : copy.wide, { q: query })}</span>
+          </Link>
+        )}
       </div>
     </div>
   );

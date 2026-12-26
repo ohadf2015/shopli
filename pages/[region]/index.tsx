@@ -20,6 +20,7 @@ import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
 import { RECENT_CHANGES } from '../../lib/daily-rate';
+import { searchBoxCopy } from '../../lib/search-copy';
 import { tileBg } from '../../lib/tile';
 import GiftEditsRow from '../../components/GiftEditsRow';
 import { liveGiftThemes } from '../../lib/gifts';
@@ -304,6 +305,7 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
             className="flex gap-2"
             inputId="home-q"
             placeholder={t.placeholder}
+            examples={searchBoxCopy(config.lang).examples}
             label={t.label}
             inputClassName="w-full h-14 px-5 text-base bg-white rounded-full focus:outline-none focus:ring-4 focus:ring-orange-200"
             inputStyle={{ border: '1px solid var(--shopli-line-strong)', boxShadow: 'var(--shopli-shadow)' }}

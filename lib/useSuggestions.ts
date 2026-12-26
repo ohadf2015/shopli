@@ -22,7 +22,7 @@ async function ask(region: string, q: string, signal: AbortSignal): Promise<Sugg
 
 /**
  * Suggestions for what is typed now. The previous ones stay until the new ones arrive, and a
- * request for older letters is dropped the moment another letter is typed.
+ * request for older letters is dropped the moment another letter is typed. An empty search asks nothing.
  */
 export function useSuggestions(region: string, q: string): { data: Suggestions | null; state: SuggestState } {
   const [data, setData] = useState<Suggestions | null>(null);
@@ -36,6 +36,11 @@ export function useSuggestions(region: string, q: string): { data: Suggestions |
   }, []);
 
   useEffect(() => {
+    if (!q) {
+      setData(null);
+      setState('loading');
+      return;
+    }
     const id = `${region}|${q}`;
     const held = answers.get(id);
     if (held) {

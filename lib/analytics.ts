@@ -5,7 +5,7 @@
 // Conversion events (trackConversion: PostHog, GA4 and the Growth Radar `growth:` twin), in funnel order:
 //   search_submit { region, surface, query_length, suggestions }
 //   search_suggestion_click { region, surface, suggestion_type, position, query_length, results_count, product_id }
-//   search_results_viewed { region, results_count, recorded_count, store_count, live, query_length }
+//   search_results_viewed { region, results_count, recorded_count, store_count, live, near, query_length }
 //   product_viewed { product_id, category, price, currency, region }
 //   compare_next_action / share_click / wishlist_add / basket_step_open (see their helpers)
 //   affiliate_click { product, product_id, category, price, currency, region, placement, position, link_host }
@@ -423,6 +423,8 @@ export function trackSearchResultsViewed(props: {
   /** Other stores' offers shown. */
   store_count: number;
   live: 'answered' | 'failed' | 'left_before';
+  /** True when nothing held every word and the closest products were shown instead. */
+  near: boolean;
   query_length: number;
 }) {
   trackConversion('search_results_viewed', props);
@@ -435,7 +437,10 @@ export function trackSearchSubmit(props: { region: string; surface: SearchSurfac
   trackConversion('search_submit', props);
 }
 
-/** A row of the live results was opened: `suggestion_type` is product, a store's id, a page kind or all_results. */
+/**
+ * Something a search offered was opened. `suggestion_type`: product, a store's id, a page kind or all_results under
+ * the field; recent, popular or surprise there before anything was typed; result for a card on the results page.
+ */
 export function trackSearchSuggestionClick(props: {
   region: string;
   surface: SearchSurface;

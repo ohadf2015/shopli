@@ -10,6 +10,7 @@ test('personal screens are starred in recordings and kept out of click text', ()
     ['components/PersonalRails.tsx', 2],
     ['components/PriceDropAlert.tsx', 1],
     ['components/DealAlertsForm.tsx', 1],
+    ['components/SearchPanel.tsx', 1],
   ];
   for (const [file, expected] of screens) {
     const marked = readFileSync(file, 'utf8').match(/ rr-mask" data-gr-no-capture=""/g) ?? [];

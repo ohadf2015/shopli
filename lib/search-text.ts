@@ -69,6 +69,21 @@ export function offTarget(title: string[], category: string | undefined, words: 
   return i >= 0 && other(title[i + 1], ACCESSORIES);
 }
 
+/** A title cut into the words a search matched and the text between them, for bolding the matches. */
+export function matchParts(title: string, q: string): Array<{ text: string; hit: boolean }> {
+  const asked = queryWords(q).map(stem);
+  const out: Array<{ text: string; hit: boolean }> = [];
+  for (const text of title.split(/([\p{L}\p{M}\p{N}]+)/u)) {
+    if (!text) continue;
+    const word = foldWords(text)[0];
+    const hit = !!word && asked.some((a) => stem(word) === a || (a.length > 1 && word.startsWith(a)));
+    const last = out[out.length - 1];
+    if (last && last.hit === hit) last.text += text;
+    else out.push({ text, hit });
+  }
+  return out;
+}
+
 export interface SearchDoc {
   title: string;
   /** Other text that finds the document: its untranslated title, its English title, its keywords. */
@@ -195,6 +210,23 @@ export function queryWords(q: string): string[] {
   const all = foldWords(q).slice(0, 8);
   const kept = all.filter((w) => !STOP.has(w));
   return [...new Set(kept.length ? kept : all)];
+}
+
+/** In these languages the thing itself comes last: "desk robot", "Handwärmer USB" aside. Elsewhere it comes first. */
+const THING_LAST = new Set(['en', 'de', 'ru']);
+
+/**
+ * The same search with one describing word less, for when nothing matches all of it: what follows "for" or
+ * "with" goes first, then the word farthest from the thing itself. '' when there is nothing left to drop.
+ */
+export function shorterQuery(q: string, lang: string): string {
+  const words = foldWords(q).slice(0, 8);
+  const tail = words.findIndex((w, i) => i > 0 && (FOR.has(w) || w === 'with'));
+  if (tail > 0) return words.slice(0, tail).join(' ');
+  const core = words.filter((w) => !FILLER.has(w) && !STOP.has(w));
+  if (core.length < 2) return '';
+  if (core.length < words.length) return core.join(' ');
+  return (THING_LAST.has(lang) ? core.slice(1) : core.slice(0, -1)).join(' ');
 }
 
 export interface Match<T> {

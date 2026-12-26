@@ -3,9 +3,12 @@ import { capped } from './api-cache';
 import { getBlogPostsForRegionLive } from './blog';
 import { getAllCollections } from './collections';
 import { comparisons, comparisonServes } from './comparisons';
+import { dealTag } from './deal-tag';
 import { ENDED_PRODUCTS } from './ended-products';
 import { getRecommendationCatalogue } from './feed-store';
 import { getHebrewTitles } from './hebrew-titles';
+import { ownListingId } from './listing-number';
+import { getPriceTotals } from './price-totals';
 import { passesQualityGate } from './quality';
 import { PRICE_FRESH_MS, type CatalogueRow } from './recommend';
 import { getRegion } from './regions';
@@ -22,6 +25,24 @@ import { db as trendDb } from './trend-store';
  * costs no database trip.
  */
 
+/**
+ * One row per listing. AliExpress gives a product two numbers with a price each, and we can hold both; the one the
+ * region sells it under counts, unless only the other has a price recent enough to print.
+ */
+export function oneRowEach(rows: CatalogueRow[], region: string, now = Date.now()): CatalogueRow[] {
+  const byListing = new Map<string, CatalogueRow>();
+  const { currency } = getRegion(region);
+  const worth = (r: CatalogueRow, own: string) => (priceIsFresh(r, currency, now) ? 2 : 0) + (r.product_id === own ? 1 : 0);
+  for (const r of rows) {
+    const own = ownListingId(r.product_id, region);
+    const held = byListing.get(own);
+    if (!held || worth(r, own) > worth(held, own)) byListing.set(own, r);
+  }
+  return [...byListing.values()];
+}
+
+const priceIsFresh = (r: CatalogueRow, currency: string, now: number) => r.price > 0 && r.currency === currency && now - Date.parse(r.updated_at) < PRICE_FRESH_MS;
+
 export interface ProductDoc extends SearchDoc {
   hit: ProductHit;
 }
@@ -37,14 +58,14 @@ export function productDocs(
     .map((r) => {
       const title = hebrew.get(r.product_id) || r.title;
       const also = [title === r.title ? '' : r.title, english.get(r.product_id) || ''].join(' , ');
-      const fresh = r.currency === currency && now - Date.parse(r.updated_at) < PRICE_FRESH_MS;
+      const fresh = priceIsFresh(r, currency, now);
       return {
         title,
         also,
         category: r.category_path.split('>')[0].trim() || undefined,
         rating: r.rating,
         volume: r.volume,
-        hit: { id: r.product_id, title, price: fresh ? r.price : null, currency: r.currency, imageUrl: r.image_url, rating: r.rating, volume: r.volume },
+        hit: { id: r.product_id, title, price: fresh ? r.price : null, currency: r.currency, imageUrl: r.image_url, rating: r.rating, volume: r.volume, categoryPath: r.category_path },
       };
     });
 }
@@ -71,7 +92,7 @@ async function productIndex(region: string, capMs: number): Promise<SearchIndex<
     lang === 'en' ? null : getRecommendationCatalogue('us', { capMs }),
   ]);
   const english = new Map((us || []).map((r) => [r.product_id, r.title]));
-  const index = buildIndex(productDocs(rows, currency, { hebrew: hebrew || undefined, english }));
+  const index = buildIndex(productDocs(oneRowEach(rows, region), currency, { hebrew: hebrew || undefined, english }));
   const whole = (region !== 'il' || !!hebrew?.size) && (lang === 'en' || !!us);
   products.set(region, { rows, index, until: whole ? Infinity : Date.now() + RETRY_MS });
   return index;
@@ -79,7 +100,7 @@ async function productIndex(region: string, capMs: number): Promise<SearchIndex<
 
 /** Products matching a search, best first; null when our records could not be read in time. */
 export async function searchProducts(region: string, q: string, { limit = 6, capMs = 700, loose = false } = {}): Promise<ProductHit[] | null> {
-  const index = await productIndex(region, capMs);
+  const [index, totals] = await Promise.all([productIndex(region, capMs), getPriceTotals(region, { capMs: Math.min(capMs, 400) })]);
   if (!index) return null;
   const seen = new Set<string>();
   // The same item is often listed by several sellers under one title or one photo.
@@ -89,7 +110,8 @@ export async function searchProducts(region: string, q: string, { limit = 6, cap
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .map((m) => m.hit)
     .filter((h) => !repeat(h))
-    .slice(0, limit);
+    .slice(0, limit)
+    .map((h) => ({ ...h, deal: h.price == null ? null : dealTag(totals?.get(h.id), h.price, h.rating) }));
 }
 
 /** Our pages written in the region's language, with the keywords they are about. */
