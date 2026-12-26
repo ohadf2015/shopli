@@ -6,6 +6,7 @@ import { getPriceTotals } from '../lib/price-totals';
 import { withSearch } from '../lib/recent-searches';
 import { dealLabel, fill, SEARCH_BOX_COPY } from '../lib/search-copy';
 import { hasWord, narrowWords, splitMentions } from '../lib/search-narrow';
+import { oneRowEach } from '../lib/search-catalogue';
 import { withoutRepeats, type SearchCard } from '../lib/search-live';
 import { matchParts, shorterQuery } from '../lib/search-text';
 import { computeVerdict, type PricePoint, type PriceTotals } from '../lib/verdict';
@@ -118,16 +119,34 @@ test('every language has every line, with its numbers and words in place', () =>
   }
 });
 
-test('a product listed twice is one card, at its cheapest price', () => {
-  const card = (id: string, title: string, price: number): SearchCard => ({ id, title, price, currency: 'USD', imageUrl: `${title}.jpg`, affiliateLink: '', rating: 98, volume: 9 });
-  const shown = withoutRepeats([
+test('a product listed twice is one card, under the number its region sells it by', () => {
+  const card = (id: string, title: string, price: number): SearchCard => ({ id, title, price, currency: 'USD', imageUrl: `${title}.jpg`, affiliateLink: `/api/go?id=${id}`, rating: 98, volume: 9 });
+  const cards = [
     card('1005010724501614', 'Power bank', 62.36),
     card('3256812679453159', 'Radio', 33.29),
-    card('3256810538186862', 'Power bank, US listing', 49),
-    card('3256807183049864', 'Radio', 35.59),
+    card('3256810538186862', 'Power bank', 49),
+    card('3256807183049864', 'Radio', 31.5),
     card('3256806308558892', 'Bag', 3.05),
-  ]);
-  assert.deepEqual(shown.map((p) => [p.id, p.price]), [['3256810538186862', 49], ['3256812679453159', 33.29], ['3256806308558892', 3.05]]);
+  ];
+  const shown = (region: string, recorded?: string[]) => withoutRepeats(cards, region, new Set(recorded)).map((p) => [p.id, p.price, p.affiliateLink]);
+  const bank = ['3256810538186862', 49, '/api/go?id=3256810538186862'];
+  const bag = ['3256806308558892', 3.05, '/api/go?id=3256806308558892'];
+  assert.deepEqual(shown('us'), [bank, ['3256807183049864', 31.5, '/api/go?id=3256807183049864'], bag]);
+  assert.deepEqual(shown('uk')[0], ['1005010724501614', 62.36, '/api/go?id=1005010724501614'], 'cheaper under the US number, which the UK cannot buy');
+  assert.deepEqual(shown('us', ['3256812679453159']), [bank, ['3256812679453159', 33.29, '/api/go?id=3256812679453159'], ['3256807183049864', 31.5, '/api/go?id=3256807183049864'], bag], 'a suggested price is not swapped for another seller');
+});
+
+test('the search box suggests the same listing the results show', () => {
+  const now = Date.parse('2026-12-26T08:00:00Z');
+  const row = (product_id: string, price: number, hours: number, currency = 'USD') => ({ product_id, price, currency, title: 'Power bank', image_url: 'a.jpg', product_type: '', category_path: '', volume: 9, rating: 98, updated_at: new Date(now - hours * 3600_000).toISOString() });
+  const pick = (rows: ReturnType<typeof row>[], region = 'us') => oneRowEach(rows, region, now).map((r) => [r.product_id, r.price]);
+  const global = row('1005010724501614', 62.36, 20);
+  const us = row('3256810538186862', 49, 3);
+  assert.deepEqual(pick([global, us]), [['3256810538186862', 49]]);
+  assert.deepEqual(pick([us, global]), [['3256810538186862', 49]]);
+  assert.deepEqual(pick([global, row('3256810538186862', 49, 90)]), [['1005010724501614', 62.36]], 'an old price is not printed, so it cannot win');
+  assert.deepEqual(pick([row('1005010724501614', 28.5, 20, 'GBP'), row('3256810538186862', 26, 3, 'GBP')], 'uk'), [['1005010724501614', 28.5]]);
+  assert.deepEqual(pick([global]), [['1005010724501614', 62.36]]);
 });
 
 test('the results page opens on the same close matches the search box shows', () => {

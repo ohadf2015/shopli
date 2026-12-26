@@ -7,6 +7,7 @@ import { dealTag } from './deal-tag';
 import { ENDED_PRODUCTS } from './ended-products';
 import { getRecommendationCatalogue } from './feed-store';
 import { getHebrewTitles } from './hebrew-titles';
+import { ownListingId } from './listing-number';
 import { getPriceTotals } from './price-totals';
 import { passesQualityGate } from './quality';
 import { PRICE_FRESH_MS, type CatalogueRow } from './recommend';
@@ -24,6 +25,24 @@ import { db as trendDb } from './trend-store';
  * costs no database trip.
  */
 
+/**
+ * One row per listing. AliExpress gives a product two numbers with a price each, and we can hold both; the one the
+ * region sells it under counts, unless only the other has a price recent enough to print.
+ */
+export function oneRowEach(rows: CatalogueRow[], region: string, now = Date.now()): CatalogueRow[] {
+  const byListing = new Map<string, CatalogueRow>();
+  const { currency } = getRegion(region);
+  const worth = (r: CatalogueRow, own: string) => (priceIsFresh(r, currency, now) ? 2 : 0) + (r.product_id === own ? 1 : 0);
+  for (const r of rows) {
+    const own = ownListingId(r.product_id, region);
+    const held = byListing.get(own);
+    if (!held || worth(r, own) > worth(held, own)) byListing.set(own, r);
+  }
+  return [...byListing.values()];
+}
+
+const priceIsFresh = (r: CatalogueRow, currency: string, now: number) => r.price > 0 && r.currency === currency && now - Date.parse(r.updated_at) < PRICE_FRESH_MS;
+
 export interface ProductDoc extends SearchDoc {
   hit: ProductHit;
 }
@@ -39,7 +58,7 @@ export function productDocs(
     .map((r) => {
       const title = hebrew.get(r.product_id) || r.title;
       const also = [title === r.title ? '' : r.title, english.get(r.product_id) || ''].join(' , ');
-      const fresh = r.currency === currency && now - Date.parse(r.updated_at) < PRICE_FRESH_MS;
+      const fresh = priceIsFresh(r, currency, now);
       return {
         title,
         also,
@@ -73,7 +92,7 @@ async function productIndex(region: string, capMs: number): Promise<SearchIndex<
     lang === 'en' ? null : getRecommendationCatalogue('us', { capMs }),
   ]);
   const english = new Map((us || []).map((r) => [r.product_id, r.title]));
-  const index = buildIndex(productDocs(rows, currency, { hebrew: hebrew || undefined, english }));
+  const index = buildIndex(productDocs(oneRowEach(rows, region), currency, { hebrew: hebrew || undefined, english }));
   const whole = (region !== 'il' || !!hebrew?.size) && (lang === 'en' || !!us);
   products.set(region, { rows, index, until: whole ? Infinity : Date.now() + RETRY_MS });
   return index;

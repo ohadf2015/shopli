@@ -187,14 +187,17 @@ interface Props {
   onSubmit: () => void;
 }
 
+/** Whole rows of three only, so none is left standing alone. */
 const POPULAR_TILES = 6;
+const wholeRows = <T,>(cards: T[]): T[] => cards.slice(0, cards.length >= POPULAR_TILES ? POPULAR_TILES : 3);
 
 /** The list under the search field. */
 export default function SearchPanel({ panelRef, base, listId, region, lang, surface, mode, query, active, label, onHover, onPick, onSubmit }: Props) {
   const copy = searchBoxCopy(lang);
   const typed = mode === 'typed';
   const { data, state } = useSuggestions(region, typed ? query : '');
-  const popular = usePopular(region, mode === 'start');
+  const found = usePopular(region, mode === 'start');
+  const popular = found && wholeRows(found);
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => setRecent(readSearches(region)), [region]);
   const [said, setSaid] = useState('');
@@ -334,12 +337,12 @@ export default function SearchPanel({ panelRef, base, listId, region, lang, surf
         {mode === 'start' && popular?.length !== 0 && (
           <div role="group" aria-labelledby={`${base}h5`}>
             {heading(`${base}h5`, copy.popular)}
-            <div className={`grid gap-1 px-1.5 ${surface === 'home' ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3'}`} aria-busy={!popular}>
+            <div className={`grid gap-1 px-1.5 ${surface === 'home' && popular?.length !== 3 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3'}`} aria-busy={!popular}>
               {!popular &&
                 Array.from({ length: POPULAR_TILES }, (_, i) => (
                   <span key={i} aria-hidden className="m-1.5 aspect-square rounded-lg animate-pulse" style={{ background: 'var(--shopli-cream)' }} />
                 ))}
-              {popular?.slice(0, POPULAR_TILES).map((c, i) => {
+              {popular?.map((c, i) => {
                 const id = `${base}f${c.productId}`;
                 return (
                   <Link
@@ -378,7 +381,7 @@ export default function SearchPanel({ panelRef, base, listId, region, lang, surf
             aria-selected={active === `${base}deck`}
             tabIndex={-1}
             onMouseMove={() => onHover(`${base}deck`)}
-            onClick={() => pick('surprise', recent.length + Math.min(popular?.length ?? 0, POPULAR_TILES) + 1)}
+            onClick={() => pick('surprise', recent.length + (popular?.length ?? 0) + 1)}
             className={`${rowClass(active === `${base}deck`)} mt-1 mb-1.5 text-sm font-semibold`}
           >
             <span className="w-12 flex justify-center shrink-0" style={{ color: 'var(--shopli-orange)' }}>

@@ -1,9 +1,10 @@
-import { otherListingId, searchAliExpress, withProductPageOffers, type SearchProduct } from './aliexpress';
+import { searchAliExpress, withProductPageOffers, type SearchProduct } from './aliexpress';
 import { capped } from './api-cache';
 import { offersChecked } from './cache';
 import { dealTag, type DealTag } from './deal-tag';
 import { railBuyHref } from './out-link';
 import { getPriceTotals } from './price-totals';
+import { ownListingId } from './listing-number';
 import { filterQuality } from './quality';
 import { getRegion } from './regions';
 import { searchProducts } from './search-catalogue';
@@ -51,18 +52,26 @@ export async function openingCards(region: string, q: string): Promise<{ product
 }
 
 /**
- * One card for a product several sellers list with the same title and photo, or that AliExpress numbers twice
- * (otherListingId): the cheapest of them, where the first one stood.
+ * One card per product. Of a listing's two numbers the region's own stays, as in the search box. Of sellers with
+ * the same title and photo the cheapest stays, except that a listing from our records is never swapped for
+ * another seller's: a cheaper one gets a card of its own, so the price a suggestion showed is still there.
  */
-export function withoutRepeats(cards: SearchCard[]): SearchCard[] {
+export function withoutRepeats(cards: SearchCard[], region: string, recorded: Set<string> = new Set()): SearchCard[] {
   const kept: SearchCard[] = [];
-  const at = new Map<string, number>();
+  const listing = (p: SearchCard) => ownListingId(p.id, region);
+  const look = (p: SearchCard) => `${p.title} ${p.imageUrl}`;
   for (const p of cards) {
-    const twin = otherListingId(p.id);
-    const keys = [p.id, ...(twin ? [twin] : []), `${p.title} ${p.imageUrl}`];
-    const i = keys.map((k) => at.get(k)).find((n) => n !== undefined) ?? kept.push(p) - 1;
-    if (p.price > 0 && p.price < kept[i].price) kept[i] = p;
-    for (const k of keys) at.set(k, i);
+    if (!(p.price > 0)) continue;
+    const twin = kept.findIndex((k) => listing(k) === listing(p));
+    if (twin >= 0) {
+      if (p.id === listing(p)) kept[twin] = p;
+      continue;
+    }
+    const same = kept.filter((k) => look(k) === look(p));
+    if (same.some((k) => k.price <= p.price)) continue;
+    const swap = same.find((k) => !recorded.has(listing(k)));
+    if (swap) kept[kept.indexOf(swap)] = p;
+    else kept.push(p);
   }
   return kept;
 }
@@ -88,7 +97,7 @@ export async function liveResults(region: string, q: string, { closest = false }
   const more = rankByQuery((live || []).sort(bySales), shorter || q).filter((p) => !have.has(p.id));
   const all = [...ours, ...more.slice(0, TOTAL_LIMIT - ours.length)];
   const [priced, totals] = await Promise.all([withProductPageOffers(all as SearchProduct[], region, PRICE_CAP_MS), getPriceTotals(region)]);
-  const products = withoutRepeats(priced as SearchCard[]).map((p) => ({ ...p, deal: dealTag(totals?.get(p.id), p.price, p.rating) }));
+  const products = withoutRepeats(priced as SearchCard[], region, new Set(ours.map((p) => ownListingId(p.id, region)))).map((p) => ({ ...p, deal: dealTag(totals?.get(p.id), p.price, p.rating) }));
   const left = new Set(products.map((p) => p.id));
   return {
     ok: !!exact,

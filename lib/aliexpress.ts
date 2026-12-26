@@ -1,3 +1,4 @@
+import { localListingId, otherListingId } from './listing-number';
 import crypto from 'crypto';
 import { rankForFeature } from './quality';
 import { waitUntil } from '@vercel/functions';
@@ -602,21 +603,7 @@ function mapRawProduct(p: any, cfg: { language: string; currency: string; shipTo
 
 const KNOWN_MISS = {};
 
-/** AliExpress lists one product under two numbers, one for the US site and one for everywhere else, always this far apart. */
-const US_LISTING_OFFSET = 2 ** 51;
-
-/** The number a product is sold under in a region; asked for by its US number, AliExpress finds nothing outside the US. */
-export function localListingId(id: string, region: string): string {
-  const n = Number(id);
-  return region !== 'us' && Number.isSafeInteger(n) && n > US_LISTING_OFFSET + 1e15 ? String(n - US_LISTING_OFFSET) : id;
-}
-
-/** The other number the same product is listed under. */
-export function otherListingId(id: string): string | null {
-  const n = Number(id);
-  if (!Number.isSafeInteger(n) || n < 1e15) return null;
-  return String(n > US_LISTING_OFFSET + 1e15 ? n - US_LISTING_OFFSET : n + US_LISTING_OFFSET);
-}
+export { localListingId, otherListingId };
 
 const asAsked = (p: SearchProduct, askedAs: Map<string, string>): SearchProduct => ({ ...p, id: askedAs.get(p.id) ?? p.id });
 

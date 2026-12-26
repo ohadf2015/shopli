@@ -24,7 +24,7 @@ export default function PopularNow({ region, lang, symbol, rtl }: { region: stri
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4" aria-busy={!cards}>
         {cards
-          ? cards.slice(0, CARDS).map((c) => <RailCard key={c.productId} c={c} region={region} sym={symbol} rtl={rtl} rail="search_popular" buy />)
+          ? cards.slice(0, cards.length >= CARDS ? CARDS : 4).map((c) => <RailCard key={c.productId} c={c} region={region} sym={symbol} rtl={rtl} rail="search_popular" buy />)
           : Array.from({ length: 4 }, (_, i) => <div key={i} aria-hidden className="shop-tile animate-pulse" style={{ background: 'var(--shopli-line)', opacity: 0.5 }} />)}
       </div>
     </section>
