@@ -1,4 +1,4 @@
-// The way to your next stop: a path of light on the floor, a pillar of light where it ends,
+// The way to where you are being taken: a path of light on the floor, a pillar of light where it ends,
 // and drifting seeds of light along the walkways that you gather by walking through them.
 import * as THREE from 'three';
 import { U, FINISH } from './world';
@@ -139,14 +139,10 @@ export function buildWay(scene) {
   scene.add(seeds);
 
   let want = 0,
-    length = 0,
-    curve = null;
+    length = 0;
   const p = new THREE.Vector3(),
-    q = new THREE.Vector3(),
-    mark = new THREE.Vector3();
+    q = new THREE.Vector3();
   return {
-    seeds: n,
-    goal,
     /** Draws the path through these steps. Without steps it fades out. */
     plan(me, steps) {
       if (!steps?.length) {
@@ -171,8 +167,8 @@ export function buildWay(scene) {
       length = sum;
       want = sum > 1.1 ? 1 : 0;
       if (l.length < 2) return;
-      curve = new THREE.CatmullRomCurve3(l, false, 'centripetal');
-      const L = curve.getLength();
+      const curve = new THREE.CatmullRomCurve3(l, false, 'centripetal'),
+        L = curve.getLength();
       end.value = sum;
       let px = 0,
         pz = 1;
@@ -197,14 +193,6 @@ export function buildWay(scene) {
         }
       }
       aPos.needsUpdate = aAt.needsUpdate = true;
-    },
-    /** How far it is to go. */
-    left: () => length,
-    shown: () => want > 0,
-    /** Where a label for the stop belongs: over it when it is near, else over the path ahead of you. */
-    label() {
-      if (length < 15 || !curve) return mark.copy(goal.position).setY(goal.position.y + 2.05);
-      return curve.getPointAt(Math.min(1, 8 / curve.getLength()), mark).setY(mark.y + 1.75);
     },
     /** Gathers what you walk through. Returns how many it was this time. */
     gather(eye) {

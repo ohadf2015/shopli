@@ -60,6 +60,7 @@ function Shops({ kit }: { kit: Kit }) {
       const away = it.pos.distanceTo(camera.position);
       it.g.visible = away < 24;
       if (!it.g.visible) continue;
+      for (const o of it.small ?? []) o.visible = away < 13;
       if (away < 9 && it.cell[5] === 'cut') {
         const to = angTo(it.face, Math.atan2(camera.position.x - it.pos.x, camera.position.z - it.pos.z));
         it.spin.rotation.y = it.cave ? to : clamp(to, -0.62, 0.62);

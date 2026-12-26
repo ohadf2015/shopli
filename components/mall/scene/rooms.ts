@@ -398,7 +398,7 @@ export function buildRooms(scene, shops, font) {
     scene.add(text);
     // the step at the opening, with a line of light in it
     const sill = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.6, 0.7).translate(0, -0.352, 0),
+      new THREE.PlaneGeometry(6.2, 0.7).translate(0, -0.352, 0),
       new THREE.ShaderMaterial({
         uniforms: { ...U, warm: { value: new THREE.Vector3(...lookOf(ROOMS[i]).light) } },
         side: THREE.DoubleSide,

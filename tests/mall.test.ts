@@ -2,7 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { MALL_ROOMS, SHELF_MAX, SHELF_MIN, buildMallStock, mallTag, shopFor } from '../lib/mall-stock';
+import type { SearchProduct } from '../lib/aliexpress';
+import { CLEAN, cleanest, cutProduct } from '../lib/mall-cut';
+import { bestPhoto } from '../lib/mall-photo';
+import { mallProductInfo } from '../lib/mall-product';
+import { MALL_ROOMS, SHELF_MAX, SHELF_MIN, buildMallStock, mallTag, shelfName, shopFor } from '../lib/mall-stock';
 import { withEnglishNames } from '../lib/mall-names';
 import { MALL_PATH } from '../lib/mall-path';
 import { euPicks } from './mall-picks';
@@ -89,7 +93,11 @@ test('no part of the mall links straight to AliExpress', () => {
   for (const f of mallCode) {
     const code = readFileSync(f, 'utf8');
     assert.ok(!/aliexpress\.(com|us)|s\.click/i.test(code), `${f} names an AliExpress address`);
-    for (const [, href] of code.matchAll(/href=(\{[^}]*\}|"[^"]*")/g)) assert.match(href, /^\{\w+\.buy\}$/, `${f}: href=${href}`);
+    for (const [, href] of code.matchAll(/href=(\{[^}]*\}|"[^"]*")/g)) {
+      // the import tax note names its official source
+      if (href === '{info.tax.source}') continue;
+      assert.match(href, /^\{\w+\.buy\}$/, `${f}: href=${href}`);
+    }
     assert.ok(!/location\.(href|assign)|window\.open/.test(code), `${f} opens a page without a link`);
   }
 });
@@ -100,4 +108,61 @@ test('the mall is announced nowhere', () => {
   const allowed = /lib[/\\]mall-path\.ts$/;
   for (const f of places) if (!allowed.test(f)) assert.ok(!readFileSync(f, 'utf8').includes(word), f);
   assert.match(readFileSync(join(root, `pages${MALL_PATH}.tsx`), 'utf8'), /noindex, nofollow/);
+});
+
+test('a name on a shelf ends at the word that says what the thing is', () => {
+  assert.equal(shelfName('90 Degree USB Type C Cable 100W Quick Charging Data Transfer Cables Portable'), '90 Degree USB Type C Cable');
+  assert.equal(shelfName('Vegetable Chopper Cutter Mandoline Slicer Cheese Grater - Food Onion Salad'), 'Vegetable Chopper Cutter Mandoline Slicer');
+  assert.equal(shelfName('8pcs Measuring Cups & Spoons Set,Stackable Nesting Measure Cups'), 'Measuring Cups & Spoons');
+  assert.ok(shelfName('Something nobody has a word for that goes on and on and on for ever').length <= 44);
+});
+
+/** A picture with `inside` painted on a plain ground. */
+function picture(w: number, h: number, ground: number[], inside: (x: number, y: number) => number[] | null) {
+  const p = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) p.set([...(inside(i % w, Math.floor(i / w)) ?? ground), 255], i * 4);
+  return p;
+}
+const RED = [190, 40, 40];
+const ball = (x: number, y: number) => (Math.hypot(x - 100, y - 100) < 55 ? RED : null);
+
+test('a product on a plain ground is cut out of its photo', () => {
+  const cut = cutProduct(picture(200, 200, [250, 250, 250], ball), 200, 200)!;
+  assert.ok(cut.score >= CLEAN, String(cut.score));
+  assert.equal(cut.alpha[100 * 200 + 100], 255);
+  assert.equal(cut.alpha[10 * 200 + 10], 0);
+  assert.ok(Math.abs(cut.box[2] - 110) < 6 && Math.abs(cut.box[3] - 110) < 6, String(cut.box));
+});
+
+test('a busy scene and a framed picture are not taken for a product', () => {
+  const scene = cutProduct(picture(200, 200, [0, 0, 0], (x, y) => [(x * 37 + y * 91) % 255, (x * 11 + y * 53) % 255, (x * 71) % 255]), 200, 200);
+  assert.ok(!scene || scene.score < CLEAN);
+  const frame = cutProduct(picture(200, 200, [250, 250, 250], (x, y) => (x > 30 && x < 170 && y > 30 && y < 170 ? RED : null)), 200, 200);
+  assert.ok(!frame || frame.score < CLEAN);
+});
+
+test('the main photo wins unless another one is clearly cleaner', async () => {
+  assert.equal(cleanest([0.9, 0.95]), 0);
+  assert.equal(cleanest([0.55, null, 1]), 2);
+  assert.equal(cleanest([0.2, null, 0.3]), null);
+  const photos = ['https://ae01.alicdn.com/kf/a.jpg', 'https://ae01.alicdn.com/kf/b.jpg'];
+  assert.equal(await bestPhoto(photos, async () => new Response(null, { status: 500 })), photos[0]);
+});
+
+const listing = (more: Partial<SearchProduct> = {}): SearchProduct => ({
+  id: '1005000000000001', title: 'Mug', price: 4.2, originalPrice: 9, currency: 'EUR', imageUrl: 'https://ae01.alicdn.com/kf/a.jpg',
+  images: ['https://ae01.alicdn.com/kf/a.jpg', 'https://ae01.alicdn.com/kf/b.jpg'], rating: 96.4, volume: 812, shopName: 'Mug store', category: 'Kitchen', freeShipping: false, discount: '', ...more,
+} as SearchProduct);
+
+test('a product opens on what its Shopli page says, and leaves out what is not known', () => {
+  const p = mallProductInfo(listing(), { region: 'eu', symbol: '€', history: [], reviews: null });
+  assert.deepEqual([p.photos.length, p.positive, p.orders, p.seller, p.check.kind, p.buyers], [2, 96, 812, 'Mug store', 'new', null]);
+  assert.equal(new URL(p.tax!.source).hostname, 'taxation-customs.ec.europa.eu');
+  assert.equal(mallProductInfo(listing({ rating: 0 }), { region: 'eu', symbol: '€', history: [], reviews: null }).positive, null);
+  const il = mallProductInfo(listing({ currency: 'ILS', price: 40 }), { region: 'il', symbol: '₪', history: [], reviews: null });
+  assert.match(new URL(il.tax!.source).hostname, /\.gov\.il$/);
+});
+
+test('what the mall fetches is kept out of search engines', () => {
+  for (const f of ['photo', 'product', 'stock']) assert.match(readFileSync(join(root, `pages/api/mall/${f}.ts`), 'utf8'), /X-Robots-Tag', 'noindex/, f);
 });

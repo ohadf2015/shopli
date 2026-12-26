@@ -9,7 +9,7 @@ import Scene, { type Kit } from './Scene';
 import { FRESH, useMall } from './store';
 
 const LABEL =
-  'A 3D shopping mall inside a deep stone well hung with plants, with a waterfall in the middle. Tap a shop or a product to go to it, use the big button for the next stop, or choose Walk freely to steer yourself.';
+  'A 3D shopping mall inside a deep stone well hung with plants, with a waterfall in the middle. Walk with the arrow keys and drag to look around, or open Shops and map and choose where to go.';
 
 /** ?region= wins, then where this device seems to be. */
 function shopperRegion(): string {
@@ -115,14 +115,14 @@ export default function Mall({ font }: { font: string }) {
       {kit && <Hud kit={kit} belt={belt} />}
       <div className={opening ? css.load : `${css.load} ${css.off}`} aria-hidden={!opening}>
         <h1>The hanging jungle</h1>
-        <p>{sorry ? SORRY[sorry] : 'Tap anything to go to it, and drag to look around.'}</p>
+        <p>{sorry ? SORRY[sorry] : 'Walk in, look around and pick things up. Every product is real.'}</p>
         {!sorry && (
           <div className={css.meter}>
             <i style={{ width: `${(kit ? 1 : progress) * 100}%` }} />
           </div>
         )}
         <p className={css.small}>
-          Real AliExpress products. Shopli earns a commission when you buy, at no extra cost to you.
+          The products are sold on AliExpress. Shopli earns a commission when you buy, at no extra cost to you.
         </p>
       </div>
     </main>

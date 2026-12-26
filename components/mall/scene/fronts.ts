@@ -1,9 +1,10 @@
 // What calls you in from the walkway: a garland with blossoms round every opening, light that
-// falls out onto the floor, and a ring of light that shows what is inside, one product at a time.
+// falls out onto the floor, and a lit sign over it.
 import * as THREE from 'three';
 import { U, FINISH } from './world';
 import { RO, V, h, uAt, clamp } from './core';
-import { ROOMS, money } from './stock';
+import { ICONS, type IconName } from '../icons';
+import { ROOMS } from './stock';
 import { lookOf } from './rooms';
 import { rng } from './flora';
 
@@ -22,13 +23,25 @@ const BLOOM = {
 export const bloomOf = (room) => BLOOM[lookOf(room).hang] ?? BLOOM.rings;
 
 /** Half the width of an opening. */
-const HALF = 3.12;
+const HALF = 2.98;
 
-/** `windows` are the show windows between the shops. They get the same welcome, without a ring. */
-export function buildFronts(scene, shops, windows, shop, font) {
+/** `windows` are the show windows between the shops. They get the same welcome, without a sign. */
+export function buildFronts(scene, shops, windows, font) {
   const doors = [
-      ...shops.map((s, i) => ({ s, col: bloomOf(ROOMS[i]), light: lookOf(ROOMS[i]).light, ground: i === 6 })),
-      ...windows.map((w) => ({ s: w, col: w.col, light: w.col.map((c) => 0.35 + 0.75 * c), ground: false })),
+      ...shops.map((s, i) => ({
+        s,
+        col: bloomOf(ROOMS[i]),
+        light: lookOf(ROOMS[i]).light,
+        ground: true,
+        low: i === 6,
+      })),
+      ...windows.map((w) => ({
+        s: w,
+        col: w.col,
+        light: w.col.map((c) => 0.35 + 0.75 * c),
+        ground: false,
+        low: false,
+      })),
     ],
     open = new Float32Array(doors.length),
     spot = (s, t, q, z) => {
@@ -36,7 +49,7 @@ export function buildFronts(scene, shops, windows, shop, font) {
         n = Math.sin(s.a);
       return V(c * (RO + q) + n * t, n * (RO + q) - c * t, z);
     },
-    top = (d) => (d.ground ? 2.44 : 2.82);
+    top = (d) => (d.low ? 2.44 : 2.82);
 
   // ---- the garland
   const LEAF = 210,
@@ -49,7 +62,7 @@ export function buildFronts(scene, shops, windows, shop, font) {
       /** A point on the garland: up one side, along the top in three swags, down the other. */
       line = (k) => {
         const H = top(door),
-          W = i < shops.length ? HALF : 2.72;
+          W = i < shops.length ? HALF : 2.16;
         if (k < 0.24) return [-W, H * (k / 0.24), 0];
         if (k > 0.76) return [W, H * ((1 - k) / 0.24), 0];
         const x = (k - 0.24) / 0.52;
@@ -168,139 +181,92 @@ export function buildFronts(scene, shops, windows, shop, font) {
   spill.renderOrder = 2;
   scene.add(spill);
 
-  // ---- the ring that shows what is inside
-  const signs = document.createElement('canvas');
-  signs.width = 1024;
-  signs.height = 512;
-  const x = signs.getContext('2d'),
-    map = new THREE.CanvasTexture(signs);
-  map.minFilter = THREE.LinearFilter;
-  map.generateMipmaps = false;
-  const PW = 512,
-    PH = 128,
-    paint = (i, d) => {
-      const X = (i % 2) * PW,
-        Y = Math.floor(i / 2) * PH;
-      x.clearRect(X, Y, PW, PH);
-      x.fillStyle = '#14100c';
-      x.beginPath();
-      x.roundRect(X + 4, Y + 4, PW - 8, PH - 8, 58);
-      x.fill();
-      x.textAlign = 'center';
-      x.textBaseline = 'middle';
-      x.fillStyle = '#fff1d8';
-      x.font = `700 54px ${font}`;
-      x.fillText(ROOMS[i].name, X + PW / 2, Y + 46, PW - 60);
-      x.fillStyle = '#f4b45f';
-      x.font = `600 38px ${font}`;
-      x.fillText(d ? `from ${money(d.price)}` : '', X + PW / 2, Y + 94, PW - 60);
-    };
-  const FRESNEL = (col) =>
-    new THREE.ShaderMaterial({
-      uniforms: { ...U, col: { value: new THREE.Vector3(...col) }, on: { value: 1 } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexShader:
-        'varying vec2 vU; void main(){ vU=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader:
-        'uniform vec3 col; uniform float time, on, expo; varying vec2 vU; void main(){ float r=length(vU)/.56, a=atan(vU.y,vU.x); float line=smoothstep(.055,.0,abs(r-.86)); float run=.45+.9*pow(.5+.5*cos(a-time*1.6),6.)+.9*pow(.5+.5*cos(a-time*1.6+3.14),6.); float glow=exp(-abs(r-.86)*13.)*.5; float in_=smoothstep(.86,.2,r)*.10; gl_FragColor=vec4((col*(line*1.5+glow)*run+col*in_)*on*smoothstep(1.,.93,r)*expo,1.); }',
-    });
-  const rings = shops.map((s, i) => {
-    const g = new THREE.Group(),
-      list = s.items,
-      cheap = [...list].sort((a, b) => a.d.price - b.d.price)[0];
-    paint(i, cheap?.d);
-    g.position.copy(spot(s, -HALF - 0.8, -1.02, s.z + (i === 6 ? 1.95 : 2.12)));
-    scene.add(g);
-    const dark = new THREE.Mesh(
-      new THREE.CircleGeometry(0.47, 48),
-      new THREE.MeshBasicMaterial({ color: '#100c09', transparent: true, opacity: 0.86, depthWrite: false }),
-    );
-    dark.position.z = -0.04;
-    dark.renderOrder = 5;
-    g.add(dark);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.56, 48), FRESNEL(bloomOf(ROOMS[i])));
-    disc.position.z = -0.02;
-    disc.renderOrder = 6;
-    g.add(disc);
-    const pic = list.map((it) => {
-      const k = 0.62 / Math.max(it.w, it.h),
-        m = new THREE.Mesh(shop.plane(it.w * k, it.h * k, it.cell), shop.quadMat(shop.atlas, 0));
-      m.position.y = (-it.h * k) / 2;
-      m.renderOrder = 7;
-      m.visible = false;
-      g.add(m);
+  // ---- the sign over each opening: what it is, in one word and one picture
+  const SW = 1536,
+    ROW = 216,
+    c = Object.assign(document.createElement('canvas'), { width: SW, height: ROW * 7 }),
+    x = c.getContext('2d');
+  shops.forEach((s, i) => {
+    const room = ROOMS[i],
+      [r, g, b] = bloomOf(room).map((v) => Math.round(255 * Math.pow(Math.min(1, v * 0.9 + 0.1), 0.45)));
+    x.save();
+    x.translate(0, i * ROW);
+    x.textBaseline = 'middle';
+    x.font = `700 128px ${font}`;
+    const name = Math.min(700, x.measureText(room.name).width),
+      left = (SW - name - 170) / 2;
+    x.fillStyle = '#fff4de';
+    x.fillText(room.name, left + 170, 84, 700);
+    x.font = `600 58px ${font}`;
+    x.fillStyle = `rgb(${r},${g},${b})`;
+    x.fillText(room.what, left + 172, 172, 800);
+    x.translate(left, 36);
+    x.scale(5.6, 5.6);
+    x.lineWidth = 1.7;
+    x.lineCap = x.lineJoin = 'round';
+    x.strokeStyle = `rgb(${r},${g},${b})`;
+    x.stroke(new Path2D(ICONS[room.id as IconName] ?? ICONS.store));
+    x.restore();
+  });
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 4;
+  const NS = 14,
+    signs = shops.map((s, i) => {
+      const low = i === 6,
+        H = low ? 0.56 : 0.93,
+        W = (H * SW) / ROW / 2,
+        z0 = s.z + (low ? 2.6 : 3.02),
+        p = [],
+        uv = [],
+        ix = [];
+      for (let k = 0; k <= NS; k++) {
+        const e = k / NS,
+          a = s.a - ((e * 2 - 1) * W) / (RO - 0.24);
+        for (const y of [0, 1]) {
+          // leaning out a little at the top, towards the people below
+          const v = V(Math.cos(a) * (RO - 0.2 - y * 0.14), Math.sin(a) * (RO - 0.2 - y * 0.14), z0 + y * H);
+          p.push(v.x, v.y, v.z);
+          uv.push(e, 1 - (i + 1 - y) / 7);
+        }
+        if (k) {
+          const o = k * 2;
+          ix.push(o - 2, o, o - 1, o - 1, o, o + 1);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(ix);
+      const m = new THREE.Mesh(
+        g,
+        new THREE.ShaderMaterial({
+          uniforms: { ...U, map: { value: map }, col: { value: new THREE.Vector3(...bloomOf(ROOMS[i])) } },
+          side: THREE.DoubleSide,
+          vertexShader:
+            'varying vec2 vU; varying vec3 vP; void main(){ vU=uv; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+          fragmentShader: `uniform sampler2D map, noise; uniform vec3 col; uniform float time, wake[7]; varying vec2 vU; varying vec3 vP; ${FINISH} void main(){ float w=wake[${i}], y=fract(vU.y*7.); vec4 t=texture2D(map,vU); float slat=abs(fract(vU.x*46.)-.5)*2.; vec3 c=(vec3(.018,.015,.012)+col*.020)*(.45+.75*smoothstep(1.,.2,slat))*(.8+.5*texture2D(noise,vU*vec2(9.,3.)).r); float edge=smoothstep(.055,.02,y)+smoothstep(.945,.98,y); c+=col*edge*(.35+.65*w)*(.75+.25*sin(vU.x*9.-time*.8)); c+=col*exp(-y*5.)*.05*w; c=mix(c,pow(t.rgb,vec3(2.2))*(.62+.75*w),t.a); gl_FragColor=vec4(film(mist(c,vP)),1.); }`,
+        }),
+      );
+      m.frustumCulled = false;
+      m.renderOrder = 3;
+      m.userData.shop = i;
+      scene.add(m);
       return m;
     });
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.08, 0.27),
-      new THREE.ShaderMaterial({
-        uniforms: { ...U, map: { value: map } },
-        transparent: true,
-        side: THREE.DoubleSide,
-        vertexShader:
-          'varying vec2 vU; varying vec3 vP; void main(){ vU=uv; vec4 m=modelMatrix*vec4(position,1.); vP=m.xyz; gl_Position=projectionMatrix*viewMatrix*m; }',
-        fragmentShader: `uniform sampler2D map; varying vec2 vU; varying vec3 vP; ${FINISH} void main(){ vec4 t=texture2D(map,vU); if(t.a<.04) discard; gl_FragColor=vec4(film(mist(pow(t.rgb,vec3(2.2))*1.1,vP)),t.a); }`,
-      }),
-    );
-    const uv = plate.geometry.attributes.uv,
-      u0 = (i % 2) * 0.5,
-      v1 = 1 - Math.floor(i / 2) * 0.25;
-    for (let k = 0; k < 4; k++) uv.setXY(k, u0 + uv.getX(k) * 0.5, v1 - (1 - uv.getY(k)) * 0.25);
-    plate.position.set(0, -0.62, 0.03);
-    plate.renderOrder = 8;
-    g.add(plate);
-    const hit = new THREE.Mesh(
-      new THREE.BoxGeometry(1.15, 1.35, 0.3).translate(0, -0.05, 0),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    );
-    hit.userData.shop = i;
-    g.add(hit);
-    return { g, disc, pic, list, hit, at: i, t: i * 0.7, s, i, y: g.position.y };
-  });
-  map.needsUpdate = true;
 
-  let time = 0;
   return {
-    hits: rings.map((r) => r.hit),
-    /** The product a ring is showing right now. */
-    showing: (i) => rings[i].list[rings[i].at % rings[i].list.length],
-    step(dt, eye, calm) {
-      time += dt;
-      windows.forEach((w, k) => {
-        const i = shops.length + k,
-          want = clamp(1 - (w.it.pos.distanceTo(eye) - 3.6) / 5, 0, 1);
-        open[i] += (want - open[i]) * (1 - Math.exp(-dt * 2.5));
+    /** The signs, to tap on. */
+    hits: signs,
+    step(dt, eye) {
+      const ease = 1 - Math.exp(-dt * 2.5);
+      shops.forEach((s, i) => {
+        const d = Math.hypot(eye.x - Math.cos(s.a) * RO, eye.z + Math.sin(s.a) * RO, (eye.y - s.z - 1.6) * 1.5);
+        open[i] += (clamp(1.1 - (d - 2.5) / 9, 0.25, 1) - open[i]) * ease;
       });
-      for (const r of rings) {
-        const d = r.g.position.distanceTo(eye),
-          // the ring gives way when you are right under it
-          want = clamp(1 - (d - 3.2) / 5, 0, 1);
-        r.g.visible = d < 24 && r.list.length > 0;
-        open[r.i] += (want - open[r.i]) * (1 - Math.exp(-dt * 2.5));
-        if (!r.g.visible) continue;
-        r.g.rotation.y = Math.atan2(eye.x - r.g.position.x, eye.z - r.g.position.z);
-        r.g.position.y = r.y + (calm ? 0 : Math.sin(time * 0.9 + r.i) * 0.03);
-        // a little larger from afar, so you can tell from down the walkway what is sold here
-        r.g.scale.setScalar(clamp((d - 0.5) / 1.1, 0.001, 1) * clamp(0.75 + d / 14, 1, 1.45));
-        if ((r.t += dt) > 2.8 && !calm) {
-          r.t = 0;
-          r.at++;
-        }
-        const n = r.list.length;
-        r.pic.forEach((m, j) => {
-          const on = j === r.at % n;
-          m.visible = on;
-          if (!on) return;
-          const k = calm ? 1 : clamp(r.t / 0.45, 0, 1),
-            out = calm ? 1 : clamp((2.8 - r.t) / 0.3, 0, 1),
-            e = (1 - (1 - k) ** 3) * out;
-          m.scale.setScalar(Math.max(0.001, e));
-          m.position.y = (-r.list[j].h * (0.62 / Math.max(r.list[j].w, r.list[j].h)) * e) / 2;
-          m.material.uniforms.glow.value = 0.35;
-        });
-      }
+      windows.forEach((w, k) => {
+        const i = shops.length + k;
+        open[i] += (clamp(1 - (w.it.pos.distanceTo(eye) - 3.6) / 5, 0, 1) - open[i]) * ease;
+      });
     },
   };
 }

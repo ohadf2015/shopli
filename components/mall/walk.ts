@@ -16,13 +16,15 @@ const WALK = 3.5,
   UP = 1.35,
   DOWN = -1.25;
 
-export function createWalk({ me, beds, people, inShop, facing }) {
+export function createWalk({ me, beds, people, inShop, facing, counter }) {
   const joy = { x: 0, y: 0, on: false },
     keys = new Set<string>(),
     look = { on: false, x: 0, y: 0, vx: 0, vy: 0, idle: 9 },
     eye = { x: me.x, y: me.y, z: me.z };
 
-  let easy = false;
+  let easy = false,
+    /** At a table: 1 while you are being stopped in front of it, 2 once you let go there. */
+    stood = 0;
 
   /** Keeps you out of flower beds and benches. */
   function clear(s) {
@@ -206,6 +208,26 @@ export function createWalk({ me, beds, people, inShop, facing }) {
         ax = (me.x / r0) * inward;
         ay = (me.y / r0) * inward;
       }
+    }
+    // push once more after you stopped there, and you walk on into the shop
+    const at = counter();
+    if (!at) stood = 0;
+    else if (stood === 1 && !pushed) stood = 2;
+    if (at && stood < 2 && f > 0.2 && Math.abs(s) < 0.6 && Math.abs(angTo(me.yaw, at.face)) < 1.15) {
+      stood = 1;
+      const dx = at.x - me.x,
+        dy = at.y - me.y,
+        l = Math.hypot(dx, dy),
+        go = Math.min(l, 2.4 * dt, l * ease(5, dt));
+      me.vx = me.vy = me.w = me.fast = 0;
+      me.v = l < 0.12 ? 0 : 0.5;
+      if (l > 0.01) {
+        me.x += (dx / l) * go;
+        me.y += (dy / l) * go;
+      }
+      me.yaw += angTo(me.yaw, at.face) * ease(4, dt);
+      if (!two) me.pitch += (at.pitch - me.pitch) * ease(3, dt);
+      return;
     }
     me.w += (turn - me.w) * ease(11, dt);
     me.yaw += me.w * dt;

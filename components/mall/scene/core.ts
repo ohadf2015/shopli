@@ -7,12 +7,16 @@ export const TAU = Math.PI * 2,
   PITCH = 4.4,
   TH0 = (215 * Math.PI) / 180,
   UMAX = 7,
-  WALK_TOP = 2.47;
+  WALK_TOP = 1.84;
 export const FALL = (56 * Math.PI) / 180,
   FR = 7.4,
   GARDEN_U = (215 - 108) / 360,
-  DU = 3.4 / (TAU * RO);
-export const SHOP_U = [0, 1, 2, 3, 4, 5].map((k) => 0.42 + k / 3);
+  /** Half an opening, in turns. */
+  DU = 3.2 / (TAU * RO);
+/** The six shops, side by side round the ground floor. The gallery above has a show window over each. */
+export const SHOP_U = [0, 1, 2, 3, 4, 5].map((k) => 0.535 + k * 0.0815);
+/** Everything on the ground you can walk into. */
+const OPEN_U = [...SHOP_U, GARDEN_U];
 export const BRIDGE: [number, number] = [1.47, 1.71];
 export const th = (u) => TH0 - u * TAU,
   uAt = (x, y, near) => {
@@ -27,9 +31,7 @@ export const clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   lerp = (a, b, t) => a + (b - a) * t;
 export function h(u) {
   if (u < 0.37) return 4.4 * ((0.55 * u) / 0.37 + 0.45 * sm(0, 0.37, u));
-  const k = Math.floor((u - 0.37) * 3 + 1e-9),
-    f = u - 0.37 - k / 3;
-  return 4.4 + (PITCH / 3) * (k + 0.35 * clamp((f - 0.1) / (1 / 3 - 0.1), 0, 1) + 0.65 * sm(0.1, 1 / 3, f));
+  return 4.4 + PITCH * (u - 0.37);
 }
 export const V = (x, y, z) => new THREE.Vector3(x, z, -y);
 export const P = (r, u, z) => V(r * Math.cos(th(u)), r * Math.sin(th(u)), z);
@@ -84,14 +86,14 @@ export function step(s, dx, dy) {
       s.u = u;
       return s;
     }
-    const inShop = Math.abs(u - GARDEN_U) < DU * 0.86;
-    const max = u > 0 && u < 0.215 ? 9.5 : inShop ? RO + 3.4 : RO - 0.6;
+    const open = OPEN_U.find((c) => Math.abs(u - c) < DU * 0.9);
+    const max = u > 0 && u < 0.215 ? 9.5 : open ? RO + 3.4 : RO - 0.6;
     if (r > max) {
       x *= max / r;
       y *= max / r;
       r = max;
     }
-    if (inShop) [x, y] = room(x, y, GARDEN_U);
+    if (open) [x, y] = room(x, y, open);
     else if (r > RO - 0.6) {
       x *= (RO - 0.6) / r;
       y *= (RO - 0.6) / r;
@@ -152,8 +154,7 @@ export function step(s, dx, dy) {
     y = r * Math.sin(a);
     u = WALK_TOP;
   }
-  const k = SHOP_U.findIndex((c) => Math.abs(u - c) < DU * 0.86),
-    b = BRIDGE.find((q) => Math.abs(u - q) < 0.011);
+  const b = BRIDGE.find((q) => Math.abs(u - q) < 0.011);
   if (b !== undefined && r < RI + 0.7) {
     s.zone = 'bridge';
     const f = b === BRIDGE[0] ? 0.03 : 0.97;
@@ -164,22 +165,16 @@ export function step(s, dx, dy) {
     return s;
   }
   const lo = RI + 0.85,
-    hi = k >= 0 ? RO + 3.4 : RO - 0.45;
+    hi = RO - 0.45;
   if (r < lo || r > hi) {
     const c = clamp(r, lo, hi);
     x *= c / r;
     y *= c / r;
-    r = c;
-  }
-  if (k >= 0) [x, y] = room(x, y, SHOP_U[k]);
-  else if (r > RO - 0.45) {
-    x *= (RO - 0.45) / r;
-    y *= (RO - 0.45) / r;
   }
   s.x = x;
   s.y = y;
   s.u = uAt(x, y, s.u);
-  s.z = h(k >= 0 && r > RO - 0.3 ? SHOP_U[k] : s.u);
+  s.z = h(s.u);
   return s;
 }
 // inside a shop: keep to the walls and round the table
@@ -190,7 +185,7 @@ function room(x, y, u) {
   let q = x * er[0] + y * er[1],
     t = x * et[0] + y * et[1];
   if (q > RO - 0.5) {
-    if (q > RO) t = clamp(t, -3, 3);
+    if (q > RO - 0.35) t = clamp(t, -2.85, 2.85);
     q = Math.min(q, RO + 3.5);
     if (Math.abs(t) < 1.75 && q > RO + 0.72 && q < RO + 2.75) {
       const f = q - (RO + 0.72),

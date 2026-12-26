@@ -1,6 +1,6 @@
 // The well itself: daylight worked out in advance, live water, mist, leaves and reflections on top.
 import * as THREE from 'three';
-import { TAU, FALL, FR, PLINTH, V, P, h, poolR, clamp } from './core';
+import { TAU, FALL, FR, PLINTH, SHOP_U, V, P, h, poolR, clamp } from './core';
 export const U = {
   time: { value: 0 },
   expo: { value: 1 },
@@ -46,12 +46,14 @@ const TYPES = {
 };
 export const view = (buf, [o, n, t]) => new TYPES[t](buf, o, n);
 let base = '/';
+/** Browsers keep these files for a week. Raise this when they change, so nobody gets half of an older building. */
+const EDITION = '?v=2';
 /** The folder the scene's own files are served from. */
 export const setBase = (path) => {
   base = path.replace(/\/?$/, '/');
 };
 const get = async (f) => {
-  const res = await fetch(base + f);
+  const res = await fetch(base + f + EDITION);
   if (!res.ok) throw new Error(`${f}: ${res.status}`);
   return res;
 };
@@ -64,7 +66,7 @@ export const load = {
     return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   },
   json: async (f) => (await get(f)).json(),
-  tex: (f) => new THREE.TextureLoader().loadAsync(base + f),
+  tex: (f) => new THREE.TextureLoader().loadAsync(base + f + EDITION),
 };
 const prep = (t, wrap, aniso = 4) => {
   t.colorSpace = THREE.NoColorSpace;
@@ -96,7 +98,7 @@ const FLAT = {
   plaster: [0.78, 0.71, 0.6],
   deck: [0.28, 0.37, 0.34],
 };
-const VERT = /* glsl */ `attribute vec2 uv0; attribute vec2 uv1; uniform vec4 shopAt[7]; flat varying float vR; varying vec3 vS; varying vec2 vA, vB; varying vec3 vP, vN; void main(){ vA = uv0; vB = uv1; vP = position; vN = normal; vR = -1.; vS = vec3(0.); for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(position.x * q.y + position.z * q.x, position.y - q.z, position.x * q.x - position.z * q.y - 13.7); if (s.z > -.9 && s.z < 7. && abs(s.x) < 4.2 && s.y > -.5 && s.y < 3.9) { vR = float(i); vS = s; } } gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+const VERT = /* glsl */ `attribute vec2 uv0; attribute vec2 uv1; uniform vec4 shopAt[7]; flat varying float vR; varying vec3 vS; varying vec2 vA, vB; varying vec3 vP, vN; void main(){ vA = uv0; vB = uv1; vP = position; vN = normal; vR = -1.; vS = vec3(0.); float nearest = 4.2; for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(position.x * q.y + position.z * q.x, position.y - q.z, position.x * q.x - position.z * q.y - 13.7); if (s.z > -.9 && s.z < 7. && abs(s.x) < nearest && s.y > -.5 && s.y < 3.9) { nearest = abs(s.x); vR = float(i); vS = s; } } gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 function noiseTex() {
   const n = 256,
     d = new Uint8Array(n * n * 4),
@@ -163,7 +165,7 @@ const ROOM = /* glsl */ `uniform float wake[7], shopWall[7]; uniform vec3 shopLi
 /** Vines drawn into the wall of the ramp. They light up as you come near and go out behind you. */
 const VINES = /* glsl */ `uniform vec4 touch;
   float wave(vec3 p) { float d = distance(p, touch.xyz), k = d - touch.w * 4.2; return (smoothstep(1.6, 0., abs(k)) + .55 * smoothstep(0., 1.4, -k)) * smoothstep(4.2, 1.6, touch.w); }
-  float climb(float u) { if (u < .37) return 4.4 * (.55 * u / .37 + .45 * smoothstep(0., .37, u)); float k = floor((u - .37) * 3.), f = u - .37 - k / 3.; return 4.4 + 1.46667 * (k + .35 * clamp((f - .1) / .23333, 0., 1.) + .65 * smoothstep(.1, .33333, f)); }
+  float climb(float u) { if (u < .37) return 4.4 * (.55 * u / .37 + .45 * smoothstep(0., .37, u)); return 4.4 + 4.4 * (u - .37); }
   float leafShape(vec2 p, float l, float w) { float t = clamp(p.x / l, 0., 1.); float half_ = w * sin(3.1416 * pow(t, .72)) ; float d = abs(p.y) - half_; return p.x < 0. || p.x > l ? max(d, max(-p.x, p.x - l)) : d; }
   float vines(vec2 q) { // q: along the wall, up from the floor
     float a = 0., px = max(fwidth(q.x), fwidth(q.y)) * .9 + .004;
@@ -179,7 +181,7 @@ const VINES = /* glsl */ `uniform vec4 touch;
 /** Inside a shop: its own light, dark until you walk in, then switched on from one side to the other. */
 const IN_SHOP = (
   kind,
-) => /* glsl */ `${kind === 'floor' || kind === 'plaster' ? 'float vR = -1.; vec3 vS = vec3(0.); for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(vP.x * q.y + vP.z * q.x, vP.y - q.z, vP.x * q.x - vP.z * q.y - 13.7); if (s.z > -.42 && s.z < 5. && abs(s.x) < 3.5 && s.y > -.05 && s.y < 3.2) { vR = float(i); vS = s; } }' : ''} if (vR > -.5 && vS.z > ${kind === 'board' || kind === 'black' ? '.12' : '-.5'}) { int id = int(vR + .5); float w = wake[id]; int kd = int(shopWall[id] + .5);
+) => /* glsl */ `${kind === 'floor' || kind === 'plaster' ? 'float vR = -1., nearest = 3.22; vec3 vS = vec3(0.); for (int i = 0; i < 7; i++) { vec4 q = shopAt[i]; vec3 s = vec3(vP.x * q.y + vP.z * q.x, vP.y - q.z, vP.x * q.x - vP.z * q.y - 13.7); if (s.z > -.42 && s.z < 5. && abs(s.x) < nearest && s.y > -.05 && s.y < 3.2) { nearest = abs(s.x); vR = float(i); vS = s; } }' : ''} if (vR > -.5 && vS.z > ${kind === 'board' || kind === 'black' ? '.12' : '-.5'}) { int id = int(vR + .5); float w = wake[id]; int kd = int(shopWall[id] + .5);
     float x = (vS.x + 2.7) / 5.4 + vS.z * .05, k = clamp((w * 1.9 - x * .8) / .55, 0., 1.), edge = smoothstep(.0,.35,k) * smoothstep(1.,.45,k);
     vec3 glow = vec3(0.), nn = normalize(vN); float shine = 0.;
     ${kind === 'wood' ? 'if (abs(nn.y) < .3) { vec2 q = vec2(abs(nn.x * shopAt[id].x - nn.z * shopAt[id].y) > .6 ? vS.x : vS.z, vS.y); wall(kd, q, k, al, glow, shine); c = al * e; if (shine > .01) { vec3 v = normalize(vP - eye), n = dot(nn, v) > 0. ? -nn : nn; n = normalize(n + (texture2D(noise, vP.xz * .9 + vP.y).rgb - .5) * .16); vec3 r = reflect(v, n); c += (hall(vP, r, 2.5) * .10 + vec3(1.,.9,.75) * pow(max(r.y, 0.), 5.) * .10 * k) * shine; } }' : ''}
@@ -594,10 +596,8 @@ export function buildAir(scene, quality) {
   // warm glow from the shops up the ramp, and blue water light in the cave
   {
     const l = [];
-    for (let j = 0; j < 30; j++) {
-      const u = 0.42 + j / 6;
-      if (u < 5.4) l.push(P(13.4, u, h(u) + 1.6));
-    }
+    for (const u of SHOP_U) l.push(P(13.4, u, 1.6), P(13.4, u, h(u) + 1.6));
+    for (let u = 1.17; u < 5.4; u += 1 / 6) l.push(P(13.4, u, h(u) + 1.6));
     puff(l.length, (i) => [l[i].x, l[i].y, l[i].z, i % 2 ? 0.75 : 1], [1, 0.62, 0.3], 2.3, 0.16, -1, 4);
     for (const s of [-1, 1]) {
       const b = V(
@@ -692,7 +692,7 @@ export function buildAir(scene, quality) {
   specks.frustumCulled = false;
   q.add(specks);
   const dl = [];
-  for (let u = 0.32; u < 5.6; u += 0.026) dl.push(P(12, u, h(u + 1 > 7 ? u : u) - 0.47).toArray());
+  for (let u = 0.32; u < 5.6; u += 0.026) dl.push(P(12, u, h(u) - 0.47).toArray());
   const lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.Float32BufferAttribute(dl.flat(), 3));
   const spots = new THREE.Points(

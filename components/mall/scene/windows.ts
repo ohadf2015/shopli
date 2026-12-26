@@ -2,7 +2,8 @@
 // the reason it is there: the numbers Shopli recorded for it.
 import * as THREE from 'three';
 import { U, FINISH } from './world';
-import { RO, SHOP_U, V, h, th, clamp } from './core';
+import { RO, SHOP_U, V, h, th } from './core';
+import { product } from './product';
 import { STOCK, money } from './stock';
 
 const KIND = {
@@ -53,7 +54,7 @@ export function buildWindows(scene, shop, font) {
   map.generateMipmaps = false;
 
   const list = shown.map(({ d }, i) => {
-    const u = SHOP_U[i] + 1 / 6,
+    const u = SHOP_U[i],
       a = th(u),
       z = h(u),
       cos = Math.cos(a),
@@ -62,25 +63,13 @@ export function buildWindows(scene, shop, font) {
       face = Math.atan2(-cos, sin),
       cell = shop.cells[d.kind],
       col = KIND[d.tag].col,
-      S = 1.5,
-      w = cell[4] > 1 ? S : S * cell[4],
-      hh = cell[4] > 1 ? S / cell[4] : S,
+      { w, h: hh, mesh: m } = product(shop.atlas, cell, 1.5),
+      mt = m.material,
       g = new THREE.Group();
     g.position.copy(at(1.5, 0.62));
     g.rotation.y = face;
-    const mt = shop.quadMat(shop.atlas, 0),
-      m = new THREE.Mesh(shop.plane(w, hh, cell), mt),
-      spin = new THREE.Group();
-    m.renderOrder = 4;
+    const spin = new THREE.Group();
     spin.add(m);
-    if (cell[5] === 'frame') {
-      const f = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.07, hh + 0.07, 0.05),
-        new THREE.MeshBasicMaterial({ color: '#1b1510' }),
-      );
-      f.position.set(0, hh / 2, -0.03);
-      spin.add(f);
-    }
     const hit = new THREE.Mesh(
       new THREE.BoxGeometry(Math.max(1.3, w), 1.8, 0.4).translate(0, 0.7, 0),
       new THREE.MeshBasicMaterial({ visible: false }),
@@ -179,9 +168,7 @@ export function buildWindows(scene, shop, font) {
         for (const p of w.parts) p.visible = near;
         if (!near || calm) continue;
         w.it.g.position.y = w.y + 0.05 + 0.04 * Math.sin(time * 0.9 + w.u * 9);
-        // a frame cannot turn to you all the way, so it sways
-        if (w.it.cell[5] === 'frame')
-          w.it.g.rotation.y = w.it.face + clamp(Math.sin(time * 0.5 + w.u) * 0.3, -0.3, 0.3);
+        w.it.g.rotation.y = w.it.face + Math.sin(time * 0.5 + w.u) * 0.34;
       }
     },
   };

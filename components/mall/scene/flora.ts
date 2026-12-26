@@ -1,7 +1,7 @@
 // The flowers: closed buds that open on something true, and the ones you found, growing by the pool.
 import * as THREE from 'three';
 import { U, FINISH } from './world';
-import { TAU, RI, RO, SHOP_U, BRIDGE, WALK_TOP, FALL, V, P, th, h, uAt, poolR, clamp, step } from './core';
+import { TAU, RI, RO, SHOP_U, BRIDGE, WALK_TOP, FALL, V, th, h, uAt, poolR, clamp, step } from './core';
 import { STOCK, SYM, CHEAP } from './stock';
 const many = 80,
   few = 15,
@@ -297,10 +297,9 @@ function spots(info) {
       where: 'ramp',
     });
   };
-  for (let k = 0; k < 6; k++) {
-    const m = SHOP_U[k] + 1 / 6;
-    for (const d of [-0.028, 0.03]) if (m + d < WALK_TOP - 0.03) hang(m + d, RO - 0.8, false, 1.62 + R() * 0.16);
-  }
+  // between the show windows, and between the gardens further up
+  for (const u of [...SHOP_U.map((c) => c + 0.0407), 1.087, 1.255, 1.42, 1.587, 1.755])
+    hang(u, RO - 0.8, false, 1.62 + R() * 0.16);
   for (let u = 0.3; u < WALK_TOP - 0.05; u += 0.105) {
     const q = u + (R() - 0.5) * 0.03;
     if (BRIDGE.some((b) => Math.abs(q - b) < 0.05)) continue;
