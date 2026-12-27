@@ -1,5 +1,5 @@
 import { MISPRICED_FROM, MISPRICED_UNTIL, type PricePoint } from './verdict';
-import { mergeHistory, readSwept, recordSwept } from './swept-prices';
+import { ensureSweptTable, mergeHistory, readSwept, recordSwept } from './swept-prices';
 import { ttlMemo } from './memo';
 import { capped } from './api-cache';
 import type { SeedGroup } from './catalogue-seeds';
@@ -145,6 +145,39 @@ export async function readPriceHistory(
     histories.set(memoKey, history);
     return history;
   } catch {
+    return null;
+  }
+}
+
+/** The same histories for many products in one read. Null when it cannot be read. */
+export async function readPriceHistories(sql: any, ids: string[], region: string, windowDays = 60): Promise<Map<string, PricePoint[]> | null> {
+  if (!ids.length) return new Map();
+  try {
+    await ensureSweptTable(sql);
+    const [recorded, swept]: Array<Array<Record<string, any>>> = await Promise.all([
+      sql`
+        SELECT product_id, to_char(seen_on, 'YYYY-MM-DD') AS day, price, volume
+        FROM product_volume_snapshots
+        WHERE product_id = ANY(${ids}::text[])
+          AND region = ${region}
+          AND price IS NOT NULL
+          AND seen_on >= CURRENT_DATE - ${windowDays}::int
+          AND NOT (${region}::text <> 'us' AND seen_on >= ${MISPRICED_FROM}::date AND seen_on < ${MISPRICED_UNTIL}::date)`,
+      sql`
+        SELECT product_id, to_char(seen_on, 'YYYY-MM-DD') AS day, price, NULL AS volume
+        FROM swept_prices
+        WHERE product_id = ANY(${ids}::text[]) AND region = ${region} AND seen_on >= CURRENT_DATE - ${windowDays}::int`,
+    ]);
+    const byId = (rows: Array<Record<string, any>>) => {
+      const out = new Map<string, PricePoint[]>(ids.map((id) => [id, []]));
+      for (const r of rows) out.get(String(r.product_id))?.push({ day: String(r.day), price: Number(r.price), volume: r.volume == null ? null : Number(r.volume) });
+      return out;
+    };
+    const daily = byId(recorded);
+    const between = byId(swept);
+    return new Map(ids.map((id) => [id, mergeHistory(daily.get(id)!, between.get(id)!)]));
+  } catch (e) {
+    console.warn('price histories read failed', region, String(e).slice(0, 300));
     return null;
   }
 }

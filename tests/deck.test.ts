@@ -49,7 +49,7 @@ const row = (id: string, over: Partial<DeckRow> & { prices?: number[]; perDay?: 
 });
 
 const dropRow = (id: string, over: Partial<DeckRow> = {}) =>
-  row(id, { prices: [10, 10, 10, 10, 10, 10, 10, 7], perDay: DROP_MIN_PER_DAY + 2, ...over });
+  row(id, { prices: [...Array(10).fill(10), 7], perDay: DROP_MIN_PER_DAY + 2, ...over });
 
 test('a verified drop is a chip only with enough readings of our own, and a buyer behind it', () => {
   const [c] = buildDeckCards([dropRow('1')]);
@@ -62,12 +62,17 @@ test('a verified drop is a chip only with enough readings of our own, and a buye
   assert.ok(thin.every((x) => x.chip.kind !== 'drop'));
   assert.ok(thin.every((x) => x.hist.length === 0));
 
+  // Enough days, but it cost this little before: the product page calls that no drop, and neither does the chip.
+  const usual = snaps('5', [...Array(10).fill(10), 7], 6);
+  const cheapBefore = [{ day: day('2026-12-07', -40), price: 7, volume: null }, ...usual.map((s) => ({ day: s.seenOn, price: s.price!, volume: s.volume }))];
+  assert.ok(buildDeckCards([row('5', { snaps: usual, history: cheapBefore })]).every((x) => x.chip.kind !== 'drop'));
+
   // A cheaper price on something nobody buys is a clearance shelf, not a drop.
-  const idle = buildDeckCards([dropRow('3', { snaps: snaps('3', [10, 10, 10, 10, 10, 10, 10, 7], 0) })]);
+  const idle = buildDeckCards([dropRow('3', { snaps: snaps('3', [...Array(10).fill(10), 7], 0) })]);
   assert.ok(idle.every((x) => x.chip.kind !== 'drop'));
 
   // Under the pick's own minimum is rounding noise.
-  const small = buildDeckCards([row('4', { prices: [10, 10, 10, 10, 10, 10, 10, 10 - (DROP_MIN_PCT - 2) / 10], perDay: 6 })]);
+  const small = buildDeckCards([row('4', { prices: [...Array(10).fill(10), 10 - (DROP_MIN_PCT - 2) / 10], perDay: 6 })]);
   assert.ok(small.every((x) => x.chip.kind !== 'drop'));
 });
 

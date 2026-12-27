@@ -51,6 +51,8 @@ export const MISPRICED_UNTIL = '2026-12-15';
 
 /** Fewer readings than this and the price story is too thin to judge. */
 export const MIN_READINGS = 5;
+/** Fewer recorded days than this don't show what a product usually costs, so its price is never called low. */
+export const USUAL_MIN_DAYS = 10;
 /** Buyer rating (0–100 positive feedback) under which we warn rather than recommend. */
 export const MIXED_RATING = 88;
 /** A real move, not rounding noise. */
@@ -90,12 +92,12 @@ export function computeVerdict(input: {
     if (d > 0 && last.volume >= from.volume) perDay = Math.round((last.volume - from.volume) / d);
   }
 
-  if (readings < MIN_READINGS) {
-    return { kind: 'new', vsMedianPct: null, median: null, low: null, high: null, isLowest: false, perDay, readings, spanDays };
-  }
+  const unjudged: Verdict = { kind: 'new', vsMedianPct: null, median: null, low: null, high: null, isLowest: false, perDay, readings, spanDays };
+  if (readings < MIN_READINGS) return unjudged;
 
   const totals = { readings, spanDays, median: median(prices), low: Math.min(...prices), high: Math.max(...prices) };
-  return { ...judge(totals, input.priceNow, input.rating), perDay, readings, spanDays };
+  const judged = judge(totals, input.priceNow, input.rating);
+  return judged.kind === 'new' ? unjudged : { ...judged, perDay, readings, spanDays };
 }
 
 /** One product's recorded prices as totals: what a verdict needs when the daily readings themselves are not at hand. */
@@ -107,14 +109,14 @@ export interface PriceTotals {
   high: number;
 }
 
-/** The verdict on today's price against totals of at least MIN_READINGS readings. */
+/** The verdict on today's price against totals of at least MIN_READINGS readings. 'new' for one that looks low on fewer than USUAL_MIN_DAYS. */
 export function judge(t: PriceTotals, priceNow: number, rating: number) {
   const vsMedianPct = Math.round(((priceNow - t.median) / t.median) * 100);
   const isLowest = priceNow < t.median && priceNow <= t.low * 1.01;
 
   let kind: VerdictKind;
   if (rating > 0 && rating < MIXED_RATING) kind = 'mixed';
-  else if (vsMedianPct <= GOOD_BELOW_PCT || isLowest) kind = 'good';
+  else if (vsMedianPct <= GOOD_BELOW_PCT || isLowest) kind = t.readings < USUAL_MIN_DAYS ? 'new' : 'good';
   else if (vsMedianPct >= WAIT_ABOVE_PCT) kind = 'wait';
   else kind = 'fair';
 
@@ -142,35 +144,50 @@ export const SAME_PRICE_BAND = 0.02;
 export const shownListPrice = (p: { price: number; originalPrice?: number | null }): number | null =>
   p.originalPrice != null && p.originalPrice > p.price * (1 + SAME_PRICE_BAND) ? p.originalPrice : null;
 
+/** An earlier price has to be this recent. A price that fell long ago and stayed is the price now, not a drop. */
+export const DROP_NEWS_DAYS = 14;
+
 /**
- * Proof of a real price drop: today's price is at least DROP_MIN_PCT under a
- * price we recorded on two or more separate days (a single odd reading proves
- * nothing) and at least as far under its own median, so a short old spike is
- * not a drop once the price has settled. Of the qualifying earlier prices, the most
- * recent one wins, so "was" is what the buyer would have paid lately, not an old
- * spike. Null when we can't back it, and the page then claims no drop.
+ * Proof of a real price drop, the one rule behind every "dropped" on the site and in the Telegram channel. Today's
+ * price is at least DROP_MIN_PCT under a price we recorded on two or more days of the last DROP_NEWS_DAYS, and as
+ * far under the product's own median over at least USUAL_MIN_DAYS recorded days before today. That earlier price has
+ * to be what the product usually cost, not a few dear days; a price it already had before then is no drop; and an
+ * earlier price above the seller's own list price was most likely read from another option of the listing. Of the
+ * earlier prices that qualify the most recent one counts, so "was" is what the buyer would have paid lately. Null
+ * when we can't back it, and the page then claims no drop.
  */
-export function priceDropProof(input: { priceNow: number; history: PricePoint[] }): DropProof | null {
-  const h = input.history
-    .filter((p) => p.price > 0 && /^\d{4}-\d{2}-\d{2}$/.test(p.day))
+export function priceDropProof({ priceNow, history, today = new Date().toISOString().slice(0, 10), listPrice }: {
+  priceNow: number;
+  history: PricePoint[];
+  /** The day of priceNow. A reading of that day is not an earlier price. */
+  today?: string;
+  /** The seller's list price, as shownListPrice gives it. */
+  listPrice?: number | null;
+}): DropProof | null {
+  const before = history
+    .filter((p) => p.price > 0 && /^\d{4}-\d{2}-\d{2}$/.test(p.day) && p.day < today)
     .sort((a, b) => a.day.localeCompare(b.day));
-  if (h.length < MIN_READINGS || !(input.priceNow > 0)) return null;
-  const usual = median(h.map((p) => p.price));
-  if (Math.round((1 - input.priceNow / usual) * 100) < DROP_MIN_PCT) return null;
+  if (before.length < USUAL_MIN_DAYS || !(priceNow > 0)) return null;
+  const pctUnder = (price: number) => Math.round((1 - priceNow / price) * 100);
+  const usual = median(before.map((p) => p.price));
+  if (pctUnder(usual) < DROP_MIN_PCT) return null;
 
   let best: DropProof | null = null;
-  for (const c of h) {
-    const near = h.filter((p) => Math.abs(p.price - c.price) <= c.price * SAME_PRICE_BAND);
+  for (const c of before) {
+    const near = before.filter((p) => Math.abs(p.price - c.price) <= c.price * SAME_PRICE_BAND);
     if (near.length < 2) continue;
     const wasPrice = median(near.map((p) => p.price));
-    const pct = Math.round(((wasPrice - input.priceNow) / wasPrice) * 100);
+    const pct = pctUnder(wasPrice);
     if (pct < DROP_MIN_PCT) continue;
     const wasDay = near[near.length - 1].day;
     if (!best || wasDay > best.wasDay || (wasDay === best.wasDay && pct > best.pct)) {
       best = { wasPrice, fromDay: near[0].day, wasDay, seen: near.length, pct };
     }
   }
-  return best;
+  if (!best || daysBetween(best.wasDay, today) > DROP_NEWS_DAYS) return null;
+  if (best.wasPrice > usual * (1 + DROP_MIN_PCT / 100) || (listPrice && best.wasPrice > listPrice)) return null;
+  const { wasDay } = best;
+  return before.some((p) => p.day < wasDay && p.price <= priceNow * (1 + SAME_PRICE_BAND)) ? null : best;
 }
 
 /**

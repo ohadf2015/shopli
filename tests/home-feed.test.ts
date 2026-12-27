@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Pick } from '../lib/picks';
-import { MIN_READINGS } from '../lib/verdict';
+import { USUAL_MIN_DAYS } from '../lib/verdict';
 import { BESTSELLER_MIN_PER_DAY, DROP_MIN_PCT } from '../lib/picks';
 import { REGIONS } from '../lib/regions';
 import { feedCopy, FEED_LANGS } from '../lib/feed-copy';
@@ -55,7 +55,7 @@ function pick(over: Partial<Pick> = {}): Pick {
 }
 
 const drop = (over: Partial<Pick> = {}) =>
-  pick({ reason: 'price_drop', dropPct: 20, priceMedian: 25, price: 20, priceSeries: [25, 25, 25, 25, 25, 20], ...over });
+  pick({ reason: 'price_drop', dropPct: 20, priceMedian: 25, price: 20, priceSeries: [...Array(9).fill(25), 20], ...over });
 
 test('chip ids are a closed list, and anything else is not a chip', () => {
   assert.deepEqual(FEED_CHIPS, ['all', 'drops', 'fast', 'under', 'top']);
@@ -113,14 +113,14 @@ test('an empty candidate list is an empty pool', () => {
 
 test('price drops need a real drop, and a surging product with one counts', () => {
   const real = drop();
-  const surgingDrop = pick({ reason: 'surging', surge: 3, dropPct: DROP_MIN_PCT + 2, priceMedian: 22, price: 19, priceSeries: [22, 22, 22, 22, 22, 19] });
-  const thin = pick({ reason: 'surging', surge: 3, dropPct: 30, priceSeries: [20, 14] });
+  const surgingDrop = pick({ reason: 'surging', surge: 3, dropPct: DROP_MIN_PCT + 2, priceMedian: 22, price: 19 });
+  const unproven = pick({ reason: 'surging', surge: 3, dropPct: 0, priceMedian: null, price: 14 });
   const plain = pick();
   assert.ok(isRealDrop(real));
   assert.ok(isRealDrop(surgingDrop));
-  assert.ok(!isRealDrop(thin), 'under MIN_READINGS readings is not proof of a drop');
+  assert.ok(!isRealDrop(unproven));
   assert.ok(!isRealDrop(plain));
-  const cut = cutPool([plain, thin, surgingDrop, real], 'drops', 33);
+  const cut = cutPool([plain, unproven, surgingDrop, real], 'drops', 33);
   assert.deepEqual(cut.map((p) => p.productId).sort(), [real.productId, surgingDrop.productId].sort());
   assert.ok(cut[0].dropPct >= cut[1].dropPct, 'biggest drop first');
 });
@@ -158,23 +158,23 @@ test('a chip with almost nothing in it is hidden, and all is always there', () =
 });
 
 test('lowest-in-N-days only from enough readings, and only at the lowest price', () => {
-  const full = [30, 29, 28, 27, 26, 25];
-  assert.equal(full.length >= MIN_READINGS, true);
+  const full = [34, 33, 32, 31, 30, 29, 28, 27, 26, 25];
+  assert.equal(full.length, USUAL_MIN_DAYS);
   assert.equal(lowestReadings(25, full), full.length);
-  assert.equal(lowestReadings(20, [20, 20, 20, 20, 20, 20]), null, 'a flat line is not a low');
+  assert.equal(lowestReadings(20, Array(10).fill(20)), null, 'a flat line is not a low');
   assert.equal(lowestReadings(25.01, full), null);
-  assert.equal(lowestReadings(20, full.slice(0, MIN_READINGS - 1)), null, 'too few readings');
+  assert.equal(lowestReadings(20, full.slice(1)), null, 'too few readings');
   assert.equal(lowestReadings(20, undefined), null);
   assert.equal(lowestReadings(0, full), null);
 });
 
 test('a card says what the data shows, in the region language', () => {
-  const p = drop({ priceSeries: [26, 25, 25, 25, 25, 20], price: 20 });
+  const p = drop({ priceSeries: [26, ...Array(8).fill(25), 20], price: 20 });
   const he = toFeedCard(p, 'he', '₪', 'he-IL', 0);
   assert.equal(he.tone, 'drop');
   assert.equal(he.badge, '−20%');
   assert.equal(he.why, feedCopy('he').usually('₪25.00'));
-  assert.equal(he.note, feedCopy('he').lowest(6));
+  assert.equal(he.note, feedCopy('he').lowest(10));
   assert.equal(he.usual, 25);
   const en = toFeedCard(pick({ recentPerDay: 1234, reason: 'surging', surge: 3.5 }), 'en', '$', 'en-US', 4.6);
   assert.equal(en.tone, 'hot');
@@ -188,18 +188,18 @@ test('a card says what the data shows, in the region language', () => {
 });
 
 test('a card with no lowest reading carries no note', () => {
-  const p = drop({ priceSeries: [25, 25, 25, 25, 18, 20], price: 20 });
+  const p = drop({ priceSeries: [...Array(8).fill(25), 18, 20], price: 20 });
   assert.equal(toFeedCard(p, 'en', '€', 'en-IE', 0).note, undefined);
 });
 
 test('the live price re-measures the badge and can retire the card or its note', () => {
   const t = feedCopy('en');
-  const p = drop({ priceSeries: [25, 25, 25, 25, 25, 20] });
+  const p = drop();
   const card = toFeedCard(p, 'en', '€', 'en-IE', 0);
   assert.equal(settleCard({ ...card, price: 22.5 }, p.priceSeries, t)?.badge, '−10%');
   assert.equal(settleCard({ ...card, price: 22.5 }, p.priceSeries, t)?.note, undefined, 'no longer the lowest');
   assert.equal(settleCard({ ...card, price: 24 }, p.priceSeries, t), null, 'not a drop any more');
-  assert.equal(settleCard(card, p.priceSeries, t)?.note, t.lowest(6));
+  assert.equal(settleCard(card, p.priceSeries, t)?.note, t.lowest(10));
 });
 
 test('every language has every line, whole and non-empty', () => {

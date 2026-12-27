@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeVerdict, priceDropProof, sparklineSegments, verdictReason, type PricePoint } from '../lib/verdict';
+import { computeVerdict, DROP_NEWS_DAYS, priceDropProof, sparklineSegments, verdictReason, type PricePoint } from '../lib/verdict';
 
 function series(prices: number[], start = '2026-09-01', vol0 = 1000, perDay = 10): PricePoint[] {
   const t0 = Date.parse(start);
@@ -18,15 +18,23 @@ test('too few readings → new, no price claims', () => {
 });
 
 test('well under its own median → good', () => {
-  const v = computeVerdict({ priceNow: 8, rating: 97, history: series([12, 12, 13, 12, 11, 12, 9]) });
+  const v = computeVerdict({ priceNow: 8, rating: 97, history: series([12, 12, 13, 12, 11, 12, 12, 12, 12, 9]) });
   assert.equal(v.kind, 'good');
   assert.ok(v.vsMedianPct! <= -10);
 });
 
 test('lowest recorded price counts as good even if close to median', () => {
-  const v = computeVerdict({ priceNow: 9.9, rating: 95, history: series([10, 10, 10, 10, 10, 10]) });
+  const v = computeVerdict({ priceNow: 9.9, rating: 95, history: series(Array(10).fill(10)) });
   assert.equal(v.kind, 'good');
   assert.equal(v.isLowest, true);
+});
+
+test('a price is not called low before ten recorded days, however far it fell', () => {
+  // The wig of 27 December: three days at 79.90, then 10.49.
+  const v = computeVerdict({ priceNow: 10.49, rating: 97, history: series([79.9, 79.9, 79.9, 10.58, 10.49]) });
+  assert.deepEqual([v.kind, v.median, v.vsMedianPct, v.isLowest], ['new', null, null, false]);
+  const nine = computeVerdict({ priceNow: 8, rating: 97, history: series(Array(9).fill(12)) });
+  assert.equal(nine.kind, 'new');
 });
 
 test('a price that never moved is not a lowest price', () => {
@@ -69,7 +77,7 @@ test('unsorted input and junk rows are handled', () => {
 });
 
 test('reason text names the usual price', () => {
-  const v = computeVerdict({ priceNow: 8, rating: 97, history: series([12, 12, 13, 12, 11, 12, 12]) });
+  const v = computeVerdict({ priceNow: 8, rating: 97, history: series([12, 12, 13, 12, 11, 12, 12, 12, 12, 12]) });
   const s = verdictReason(v, 'en', (n) => `€${n.toFixed(2)}`);
   assert.match(s, /€12\.00/);
 });
@@ -88,44 +96,60 @@ test('sparkline breaks at a gap in the record instead of drawing a slide', () =>
   assert.ok(xs[1] - xs[0] < 5, 'consecutive days sit close together');
 });
 
+/** The proof on the last day of `prices`, one a day. */
+const proofOn = (prices: number[], listPrice?: number) => {
+  const history = series(prices);
+  const last = history[history.length - 1];
+  return priceDropProof({ priceNow: last.price, history, today: last.day, listPrice });
+};
+
 test('drop proof: a price we recorded on several days, now clearly lower', () => {
-  const h = series([20, 20, 20.2, 20, 19.9, 15, 15, 15]);
-  const d = priceDropProof({ priceNow: 15, history: h })!;
-  assert.ok(d);
-  assert.equal(d.wasPrice, 20);
-  assert.equal(d.pct, 25);
-  assert.equal(d.seen, 5);
-  assert.equal(d.wasDay, h[4].day);
+  const d = proofOn([20, 20, 20, 20.2, 20, 20, 20, 19.9, 15, 15, 15])!;
+  assert.deepEqual([d.wasPrice, d.pct, d.seen, d.wasDay], [20, 25, 8, '2026-09-08']);
+});
+
+test('drop proof: today counts as now, not as an earlier price', () => {
+  const history = series([...Array(10).fill(20), 15]);
+  assert.ok(priceDropProof({ priceNow: 15, history, today: '2026-09-11' }));
+  assert.equal(priceDropProof({ priceNow: 15, history: history.slice(1), today: '2026-09-11' }), null, 'nine days before today');
 });
 
 test('drop proof: one spike reading is not proof', () => {
-  assert.equal(priceDropProof({ priceNow: 10, history: series([10, 10, 10, 10, 30, 10, 10]) }), null);
+  assert.equal(proofOn([10, 10, 10, 10, 30, 10, 10, 10, 10, 10, 10]), null);
 });
 
 test('drop proof: a short old spike is no drop once the price has settled', () => {
-  const settled = [8.69, 8.59, 8.59, 8.49, 8.59, 8.59, 8.29, 8.29];
-  assert.equal(priceDropProof({ priceNow: 8.29, history: series([29.29, 29.69, 30.59, ...settled]) }), null);
-  assert.equal(priceDropProof({ priceNow: 8.29, history: series([29.29, 29.69, ...settled]) }), null);
+  assert.equal(proofOn([29.29, 29.69, 30.59, 8.69, 8.59, 8.59, 8.49, 8.59, 8.59, 8.29, 8.29, 8.29]), null);
 });
 
-test('drop proof: a drop days ago stays while today is still well under the usual price', () => {
-  const d = priceDropProof({ priceNow: 4.19, history: series([5.65, 5.65, 5.65, 5.65, 4.19, 4.19, 4.19, 4.19]) })!;
-  assert.equal(d.wasPrice, 5.65);
-  assert.equal(d.pct, 26);
+test('drop proof: a few dear days before today are not what it usually costs', () => {
+  assert.equal(proofOn([4.39, 4.39, 4.39, 4.39, 4.39, 4.39, 4.39, 4.39, 13.34, 13.34, 3.29]), null);
 });
 
-test('drop proof: no drop when the price is flat, up, or the history is thin', () => {
-  assert.equal(priceDropProof({ priceNow: 10, history: series([10, 10, 10, 10, 10, 10]) }), null);
-  assert.equal(priceDropProof({ priceNow: 12, history: series([10, 10, 10, 10, 10, 10]) }), null);
-  assert.equal(priceDropProof({ priceNow: 5, history: series([10, 10, 10]) }), null);
+test('drop proof: a price it already had before is no drop', () => {
+  assert.equal(proofOn([15, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 15]), null);
+});
+
+test('drop proof: an earlier price above the seller’s own list price does not count', () => {
+  const prices = [...Array(10).fill(20), 15];
+  assert.ok(proofOn(prices, 30));
+  assert.equal(proofOn(prices, 18), null);
+});
+
+test('drop proof: a drop stays for two weeks, then it is the price', () => {
+  const lowFor = (days: number) => proofOn([...Array(30).fill(5.65), ...Array(days).fill(4.19)]);
+  assert.equal(lowFor(DROP_NEWS_DAYS)!.pct, 26);
+  assert.equal(lowFor(DROP_NEWS_DAYS + 1), null);
+});
+
+test('drop proof: no drop when the price is flat, up, barely lower, or the record is thin', () => {
+  assert.equal(proofOn(Array(12).fill(10)), null);
+  assert.equal(proofOn([...Array(11).fill(10), 12]), null);
+  assert.equal(proofOn([...Array(11).fill(10), 9.4]), null);
+  assert.equal(proofOn([79.9, 79.9, 79.9, 10.58, 10.49]), null);
 });
 
 test('drop proof: the latest earlier price wins over an older, higher one', () => {
-  const d = priceDropProof({ priceNow: 10, history: series([30, 30, 20, 20, 20, 10, 10]) })!;
-  assert.equal(d.wasPrice, 20);
-  assert.equal(d.pct, 50);
-});
-
-test('drop proof: below 8% is noise', () => {
-  assert.equal(priceDropProof({ priceNow: 9.4, history: series([10, 10, 10, 10, 10, 9.4]) }), null);
+  const d = proofOn([30, 30, 30, 20, 20, 20, 20, 20, 20, 20, 10, 10])!;
+  assert.deepEqual([d.wasPrice, d.pct], [20, 50]);
 });

@@ -97,7 +97,7 @@ const readings = (p: Pick) => (p.priceSeries ?? []).filter((n) => n > 0);
 export function mallTag(p: Pick): MallTag | null {
   // Measured again here: the price on the shelf can be newer than the one the pick was scored with.
   const under = p.priceMedian ? (1 - p.price / p.priceMedian) * 100 : 0;
-  if (under >= DROP_MIN_PCT && p.recentPerDay >= DROP_MIN_PER_DAY && readings(p).length >= MIN_READINGS) return 'drop';
+  if (under >= DROP_MIN_PCT && p.dropPct >= DROP_MIN_PCT && p.recentPerDay >= DROP_MIN_PER_DAY) return 'drop';
   if (p.reason === 'surging') return 'trending';
   return p.recentPerDay >= BESTSELLER_MIN_PER_DAY ? 'best' : null;
 }

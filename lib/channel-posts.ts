@@ -1,12 +1,13 @@
 import { generatePromotionLinks, getOffers, type SearchProduct } from './aliexpress';
 import { getCleanTitles } from './clean-titles';
-import { CHANNEL_MIN_DAYS, confirmDrops, rankDrops, readDropCandidates } from './channel-drops';
+import { confirmDrops, rankDrops, readDropCandidates } from './channel-drops';
 import { getHebrewTitles } from './hebrew-titles';
 import { OFFERS_PER_CALL } from './join-lookups';
 import { channelPicks, readPickCandidates } from './picks';
 import { getRegion } from './regions';
 import { getProductReviews } from './review-store';
 import { buildDropPost, buildPickPost, buildQuietDayPost, type PickPost } from './telegram';
+import { USUAL_MIN_DAYS } from './verdict';
 
 export interface ChannelPost {
   productId: string;
@@ -46,7 +47,7 @@ export async function israelPosts(sent: Set<string>, count: number, today = new 
 
   const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
   const popular = (await readPickCandidates('il'))
-    .filter((p) => !sent.has(p.productId) && p.recentPerDay >= POPULAR_MIN_PER_DAY && p.asOf >= yesterday && (p.priceSeries?.length ?? 0) >= CHANNEL_MIN_DAYS)
+    .filter((p) => !sent.has(p.productId) && p.recentPerDay >= POPULAR_MIN_PER_DAY && p.asOf >= yesterday && (p.priceSeries?.length ?? 0) >= USUAL_MIN_DAYS)
     .sort((a, b) => b.recentPerDay - a.recentPerDay || a.productId.localeCompare(b.productId))
     .slice(0, OFFERS_PER_CALL);
   const quotes = await offersNow(popular.map((p) => p.productId), 'il');

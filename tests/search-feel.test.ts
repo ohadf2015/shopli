@@ -19,14 +19,15 @@ test('a price tag says what the product page says, and nothing for an ordinary o
   assert.deepEqual(dealTag(totals(), 23, 96), { kind: 'over', n: 15 });
   assert.equal(dealTag(totals(), 20.5, 96), null);
   assert.equal(dealTag(totals({ readings: 4 }), 10, 96), null, 'too few readings');
+  assert.equal(dealTag(totals({ readings: 9 }), 10, 96), null, 'too few days to call a price low');
   assert.equal(dealTag(totals(), 17.9, 80), null, 'badly rated');
   assert.equal(dealTag(undefined, 17.9, 96), null);
   assert.ok(isGoodPrice({ kind: 'low', n: 9 }) && isGoodPrice({ kind: 'under', n: 12 }));
   assert.ok(!isGoodPrice({ kind: 'over', n: 12 }) && !isGoodPrice(null));
 
-  const prices = [20, 21, 19, 24, 18, 20, 22];
-  const history: PricePoint[] = prices.map((price, i) => ({ day: `2026-12-${10 + i}`, price, volume: 100 + i }));
-  const t = totals({ readings: 7, spanDays: 6, median: 20, low: 18, high: 24 });
+  const prices = [20, 21, 19, 24, 18, 20, 22, 20, 20, 20];
+  const history: PricePoint[] = prices.map((price, i) => ({ day: `2026-12-${15 + i}`, price, volume: 100 + i }));
+  const t = totals({ readings: 10, spanDays: 9, median: 20, low: 18, high: 24 });
   for (const now of [15, 17.5, 18.1, 20, 22, 23]) {
     const v = computeVerdict({ priceNow: now, rating: 96, history });
     const tag = dealTag(t, now, 96);

@@ -10,15 +10,16 @@ import {
 import { dedupePicks } from './ranking';
 import { passesQualityGate, qualityTier, FEATURED_MIN_RATE } from './quality';
 import { DECK_MIN_READINGS, DECK_PER_KIND, type DeckCard, type DeckChip } from './deck';
+import type { PricePoint } from './verdict';
 
 /**
  * The server half of the deal deck: raw price and order readings in, cards out.
  * Pure, so every rule below is testable without a database.
  *
  * A card needs a title, a photo, a price and one honest chip. In priority order:
- *   drop   cheaper than its own usual price by at least a pick's minimum, on at
- *          least MIN_READINGS daily readings, and still selling (a discount on
- *          something nobody buys is a clearance shelf, not a deal);
+ *   drop   cheaper than its own usual price by at least a pick's minimum, a drop
+ *          the product page would confirm too (see aggregateSnapshots), and still
+ *          selling (a discount on something nobody buys is a clearance shelf);
  *   sold   orders per day lately, when that is at least a surging pick's floor;
  *   rated  the top quality tier: 96% positive feedback on 500+ orders.
  * Anything with none of the three is left out rather than shown with a vague line.
@@ -32,6 +33,8 @@ export interface DeckRow {
   rating: number;
   volume: number;
   snaps: PickSnapshot[];
+  /** Its longer price record, for a product whose price looks low. */
+  history?: PricePoint[];
 }
 
 /** Newest reading must be this close to the freshest reading in the region, or the listing is likely gone. */
@@ -62,7 +65,7 @@ export function chipFor(
 }
 
 export function buildDeckCards(rows: DeckRow[], perKind = DECK_PER_KIND): DeckCard[] {
-  const metrics = rows.map((r) => ({ r, m: aggregateSnapshots(r.snaps) }));
+  const metrics = rows.map((r) => ({ r, m: aggregateSnapshots(r.snaps, r.history) }));
   const newest = Math.max(0, ...metrics.map((x) => (x.m ? day(x.m.asOf) : 0)));
 
   const scored: Scored[] = [];

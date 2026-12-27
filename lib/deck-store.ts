@@ -4,7 +4,8 @@ import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
 import { withHebrewTitles } from './hebrew-titles';
 import { buildDeckCards, type DeckRow } from './deck-build';
 import { DECK_WINDOW_DAYS, type DeckCard } from './deck';
-import type { PickSnapshot } from './picks';
+import { looksDropped, type PickSnapshot } from './picks';
+import { readPriceHistories } from './trend-velocity';
 
 function db() {
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
@@ -63,6 +64,8 @@ export async function getDeckCards(region: string): Promise<DeckCard[]> {
     current.set(id, Number(r.price_now) || null);
   }
   for (const [id, row] of byProduct) row.snaps[row.snaps.length - 1].price ??= current.get(id) ?? null;
+  const histories = await readPriceHistories(sql, [...byProduct.values()].filter((r) => looksDropped(r.snaps)).map((r) => r.productId), region);
+  for (const [id, history] of histories ?? []) byProduct.get(id)!.history = history;
 
   return withHebrewTitles(region, buildDeckCards([...byProduct.values()]), (c) => c.id);
 }

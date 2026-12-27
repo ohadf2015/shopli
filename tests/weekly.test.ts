@@ -82,7 +82,7 @@ test('a reading from the other order-count API does not become the week\'s top s
 test('real drops are measured against the product\'s own median, not a list price', () => {
   // 30 days at 10, today 8: 20% under usual and the lowest recorded.
   const drop = daily(30, 20, (i) => (i === 29 ? 8 : 10));
-  // Under its median but it was cheaper last week: not its low.
+  // Under its median, but it was cheaper last week: back to a price it had, not a drop.
   const notLowest = daily(30, 20, (i) => (i === 29 ? 8.5 : i === 22 ? 7 : 10));
   // Only 5% under: not a real drop.
   const small = daily(30, 20, (i) => (i === 29 ? 9.5 : 10));
@@ -101,16 +101,13 @@ test('real drops are measured against the product\'s own median, not a list pric
     ['thin', meta('Hair dryer')],
   ]);
   const issue = buildWeeklyIssue('il', END, series, m);
-  assert.deepEqual(issue.drops.map((d) => d.id), ['drop', 'notlow']);
-  const [d, n] = issue.drops;
+  assert.deepEqual(issue.drops.map((d) => d.id), ['drop']);
+  const [d] = issue.drops;
   assert.equal(d.usual, 10);
   assert.equal(d.dropPct, 20);
   assert.equal(d.isLowest, true);
-  assert.equal(n.isLowest, false);
-  assert.equal(n.low, 7);
-  assert.equal(n.lowDay, addDays(END, -7));
   assert.equal(issue.stats.judged, 3);
-  assert.equal(issue.stats.realDrops, 2);
+  assert.equal(issue.stats.realDrops, 1);
 });
 
 test('a drop nobody buys, or with poor feedback, is not listed', () => {
