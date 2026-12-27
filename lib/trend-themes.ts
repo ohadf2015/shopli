@@ -71,7 +71,7 @@ export const OWNED_NAMES =
   /\b(harry|potter|hogwarts|gryffindor|slytherin|ravenclaw|hufflepuff|dumbledore|hobbit|gandalf|zelda|pokemon|pikachu|disney|marvel|anime|naruto|one piece|death note|sanrio|kuromi|cinnamoroll|my melody|hello kitty|labubu|lego|star wars|spider-?man|batman|minecraft|doctor who|tardis|genshin|ghibli|totoro|barbie|bluey|frozen|snoopy|nike|adidas|gucci|chanel|dior|louis vuitton|hermes|prada)\b/i;
 
 /** Listings whose photos copy a film or series though their titles do not say so, seen by eye. */
-const LOOKALIKES = ['3256807466457341', '3256809571828887', '3256809749816813', '3256807670753708', '3256811864066597', '3256813444426409'];
+const LOOKALIKES = ['3256807466457341', '3256809571828887', '3256809749816813', '3256807670753708', '1005007067537285', '3256811864066597', '3256813444426409'];
 const blocked = new Set(LOOKALIKES.flatMap((id) => [id, otherListingId(id)!]));
 
 /** What a listing needs to be shown in a slot: the right words, nobody else's name, and a sales record. */
@@ -88,7 +88,6 @@ const BOOK_NOOK_NOT = ['telephone', 'phone booth', 'magic house', 'christmas', '
 export const TREND_THEMES: TrendTheme[] = [
   {
     slug: 'wizard-style-gifts',
-    draft: true,
     from: '2026-12-27',
     until: '2027-03-31',
     readOn: '2026-12-27',
@@ -124,7 +123,7 @@ export const TREND_THEMES: TrendTheme[] = [
         key: 'candles',
         keywords: ['floating candles wand remote', 'led floating candles flameless'],
         match: ['floating candle', 'floating led candle', 'led floating candle', 'flying candle'],
-        not: ['pool', 'water', 'tealight', 'tea light', 'wick', 'paraffin'],
+        not: ['pool', 'water', 'tealight', 'tea light', 'wick', 'paraffin', 'wedding'],
         caption: { en: 'Floating candles', he: 'נרות מרחפים' },
         line: { en: 'Battery candles that hang from thin thread and switch on with a wand-shaped remote.', he: 'נרות על סוללות שתלויים על חוט דק ונדלקים בשלט בצורת שרביט.' },
         tip: { en: 'Each candle takes its own battery, so count the pack before you order. Many listings leave the batteries out. Keep small and button batteries away from children.', he: 'לכל נר יש סוללה משלו, אז כדאי לספור כמה נרות יש בחבילה לפני שמזמינים. בהרבה מודעות הסוללות לא כלולות. שמרו סוללות קטנות וסוללות כפתור הרחק מילדים.' },
@@ -185,7 +184,6 @@ export const TREND_THEMES: TrendTheme[] = [
   },
   {
     slug: 'lunar-new-year-2027',
-    draft: true,
     from: '2026-12-27',
     until: '2027-02-20',
     readOn: '2026-12-27',
@@ -214,8 +212,8 @@ export const TREND_THEMES: TrendTheme[] = [
         also: ['chinese', 'china', 'goat', 'sheep', 'spring festival', 'lunar'],
         not: ['balloon', 'christmas', 'xmas', 'gingerbread', 'elk', 'snowflake', 'santa', 'camping', 'solar', 'halloween', 'envelope', 'dress', 'qipao', 'hanfu', 'clothes', '2026', 'horse', 'dragon', 'snake', 'rabbit', 'tiger', 'brooch', 'keychain'],
         caption: { en: 'Decorations', he: 'קישוטים' },
-        line: { en: 'Lanterns, tassels and hangings in red and gold for the door and the table.', he: 'עששיות, גדילים ותליונים באדום ובזהב לדלת ולשולחן.' },
-        tip: { en: 'Read the animal and the year on the photo: 2027 is the goat, sometimes sold as the sheep. Paper lanterns come flat and need folding.', he: 'בדקו בתמונה את החיה ואת השנה: 2027 היא שנת העז, ולפעמים כותבים כבשה. עששיות נייר מגיעות שטוחות וצריך לפתוח אותן.' },
+        line: { en: 'Red and gold pieces for the door, the table and the car.', he: 'פריטים באדום ובזהב לדלת, לשולחן ולרכב.' },
+        tip: { en: 'Read the animal and the year on the photo: 2027 is the goat, sometimes sold as the sheep. If you add paper lanterns, they come flat and need folding.', he: 'בדקו בתמונה את החיה ואת השנה: 2027 היא שנת העז, ולפעמים כותבים כבשה. עששיות נייר מגיעות שטוחות וצריך לפתוח אותן.' },
       },
       {
         key: 'goat',
@@ -262,7 +260,6 @@ export const TREND_THEMES: TrendTheme[] = [
   },
   {
     slug: 'craft-night',
-    draft: true,
     from: '2026-12-27',
     until: '2027-12-31',
     readOn: '2026-12-27',
@@ -289,7 +286,7 @@ export const TREND_THEMES: TrendTheme[] = [
         key: 'diamond',
         keywords: ['diamond painting kit adults', '5d diamond painting full drill'],
         match: ['diamond painting', 'diamond art', 'diamond embroidery', 'diamond paint'],
-        not: ['pen', 'sealer', 'glue', 'tool', 'tray', 'storage', 'light pad', 'accessor', 'wax', 'halloween', 'roller'],
+        not: ['pen', 'sealer', 'glue', 'tool', 'tray', 'storage', 'light pad', 'accessor', 'wax', 'halloween', 'roller', 'custom', 'photo'],
         caption: { en: 'Diamond painting', he: 'ציור יהלומים' },
         line: { en: 'Press tiny coloured gems onto a printed canvas. It is slow, tidy and easy to share between two.', he: 'מדביקים אבנים קטנות וצבעוניות על בד מודפס. עבודה איטית, מסודרת וקלה לחלוקה בין שניים.' },
         tip: { en: 'Read the canvas size in centimetres and whether it is full or partial drill. The picture area is smaller than the canvas. Keep the gems away from small children.', he: 'קראו את גודל הבד בסנטימטרים ואם הוא מכוסה כולו או רק בחלקו. שטח התמונה קטן מהבד. שמרו את האבנים הרחק מילדים קטנים.' },
@@ -316,7 +313,8 @@ export const TREND_THEMES: TrendTheme[] = [
         key: 'crochet',
         keywords: ['crochet kit beginners', 'crochet animal kit starter'],
         match: ['crochet kit', 'crochet set', 'crochet animal', 'crocheting kit', 'crochet starter', 'amigurumi', 'diy crochet'],
-        not: ['finished', 'hat', 'dress', 'sweater', 'hook set', 'hooks set'],
+        also: ['kit', 'set', 'starter'],
+        not: ['finished', 'cute family', 'velvet yarn', 'polyester', 'hat', 'dress', 'sweater', 'hook set', 'hooks set'],
         caption: { en: 'Crochet for beginners', he: 'סריגה למתחילים' },
         line: { en: 'A small animal, the yarn, a hook and instructions in one bag.', he: 'חיה קטנה, חוט, מסרגה והוראות בשקית אחת.' },
         tip: { en: 'Check that the instructions are in a language you read, or that the listing mentions a video.', he: 'בדקו שההוראות בשפה שאתם קוראים, או שבמודעה מוזכר סרטון הדרכה.' },
@@ -338,7 +336,6 @@ export const TREND_THEMES: TrendTheme[] = [
   },
   {
     slug: 'hotel-at-home',
-    draft: true,
     from: '2026-12-27',
     until: '2027-12-31',
     readOn: '2026-12-27',
