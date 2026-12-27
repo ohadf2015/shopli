@@ -848,6 +848,25 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .gift-card { box-shadow: none; }
 .gift-card-line { opacity: 0.8; }
 
+/* Trend theme pages (components/TrendThemeView.tsx) reuse the gift edits' hero and sections. */
+.theme-jump { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 1.25rem; scrollbar-width: none; }
+.theme-jump::-webkit-scrollbar { display: none; }
+.theme-jump .gift-pill { flex: none; }
+@media (max-width: 899px) { .theme-hero .gift-hero-inner { gap: 1rem; padding-top: 1rem; padding-bottom: 1rem; } }
+.theme-kit { margin-top: 1.5rem; font-weight: 700; }
+.theme-about { display: grid; gap: 1.5rem; margin-top: 3rem; padding: 1.25rem; border-radius: 18px; background: var(--shopli-warm-card); border: 1px solid var(--shopli-line); line-height: 1.55; }
+@media (min-width: 900px) { .theme-about { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 1.75rem; } }
+.theme-about ul { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; gap: 0.6rem; }
+.theme-about h2 + p { margin-top: 0.5rem; }
+.theme-faq { display: grid; gap: 1rem; margin-top: 2.5rem; max-width: 46rem; line-height: 1.55; }
+.theme-tiles { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+@media (min-width: 640px) { .theme-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .theme-tiles { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); } }
+.theme-tile { display: flex; flex-direction: column; gap: 0.35rem; padding: 1.1rem 1.25rem; border-radius: 18px; color: #FFF8EC; background: linear-gradient(135deg, var(--gift-a), var(--gift-b)); }
+.theme-tile:hover .theme-tile-title { text-decoration: underline; text-underline-offset: 3px; }
+.theme-tile-title { font-size: 1.1rem; font-weight: 800; line-height: 1.25; }
+.theme-tile-line { font-size: 0.88rem; line-height: 1.4; }
+
 /* Directory badges stay (the listings ask for them) but sit quietly. */
 .featured-on img { filter: grayscale(1); opacity: 0.36; transition: opacity 0.15s ease, filter 0.15s ease; }
 .featured-on a:hover img, .featured-on a:focus-visible img { filter: none; opacity: 1; }

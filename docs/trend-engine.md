@@ -80,3 +80,7 @@ sleeping Mac stops new content and breaks nothing. `agy` gets no tool approval, 
   The AI Gateway writer in `runEngine` steps in only after three days without a new guide.
 
 Take a find down: `DELETE /api/admin/early?term=...`. Take a guide down: `POST /api/admin/trend-articles` with `retire`.
+
+## Themes
+
+Pages about a trend with several kinds of product (a series, a holiday) are written by hand: see `docs/trend-themes.md`.

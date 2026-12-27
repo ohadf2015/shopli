@@ -59,7 +59,7 @@ interface ProductCardProps {
   directAffiliate?: boolean;
   /** Rail name for the discovery beacon (lib/rail-beacon.ts). */
   rail?: string;
-  /** Price verdict stamp, only from recorded prices (e.g. "Lowest in 14 days"). */
+  /** Price verdict stamp, only from recorded prices (e.g. "Lowest in 14 days"), or "Our pick" on a trend theme. */
   stamp?: { label: string; tone: 'drop' | 'plain' } | null;
   /** The same verdict as a line under the price, where a stamp would not fit its words. */
   priceNote?: { label: string; tone: 'drop' | 'plain' } | null;
