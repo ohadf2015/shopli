@@ -166,6 +166,8 @@ const config = {
 // site was built; lib/landed-cost.ts holds the dated fallback.
 module.exports = async () => {
   const boi = await fetchBoiUsdIls();
-  return boi ? { ...config, env: { NEXT_PUBLIC_BOI_USD_ILS: String(boi.rate) } } : config;
+  // SITE_BUILD lets a page that a browser saved earlier notice that the site has moved on.
+  const env = { SITE_BUILD: process.env.VERCEL_GIT_COMMIT_SHA ?? '' };
+  return { ...config, env: boi ? { ...env, NEXT_PUBLIC_BOI_USD_ILS: String(boi.rate) } : env };
 };
 module.exports.base = config;

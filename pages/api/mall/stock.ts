@@ -12,7 +12,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { currency, currencySymbol } = getRegion(region);
   const day = await loadMall(region);
   cacheIfNotEmpty(res, day.items.length > 0, PRICE_PAGE_CACHE);
-  return res.status(200).json({ region, currency, symbol: currencySymbol, ...day });
+  return res.status(200).json({ region, currency, symbol: currencySymbol, build: process.env.SITE_BUILD ?? '', ...day });
 }
 
 export default tagged('mall', handler);
