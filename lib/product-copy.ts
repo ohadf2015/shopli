@@ -25,6 +25,26 @@ function db() {
   }
 }
 
+/**
+ * The fields a list needs from a copy, stored beside it as `card`. A body is about 2 KB kept out of line, so a
+ * region's list read from bodies pulled hundreds of MB through the database's memory every hour.
+ * Null on rows saved before the column existed, until their next price refresh; readers fall back to the body.
+ */
+export function cardOf(p: SearchProduct) {
+  const { title, originalTitle, price, currency, imageUrl, categoryPath, volume, rating } = p;
+  return { title, originalTitle, price, currency, imageUrl, categoryPath, volume, rating };
+}
+
+/** Runs a read of `card`; on a database that has no such column yet, adds it and reads again. */
+export async function withCards<T>(sql: any, read: () => Promise<T>): Promise<T> {
+  return read().catch(async (e: any) => {
+    if (e?.code !== '42703') throw e;
+    ensured = false;
+    await ensureCopiesTable(sql);
+    return read();
+  });
+}
+
 let ensured = false;
 export async function ensureCopiesTable(sql: any): Promise<void> {
   if (ensured) return;
@@ -36,8 +56,14 @@ export async function ensureCopiesTable(sql: any): Promise<void> {
       saved_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
       priced_at      TIMESTAMPTZ,
       price_tried_at TIMESTAMPTZ,
+      card       JSONB,
       PRIMARY KEY (product_id, region)
     )`;
+  // Looked up first: ALTER TABLE locks out every reader for a moment even when the column is already there.
+  const [column] = await sql`
+    SELECT 1 AS there FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'product_copies' AND column_name = 'card'`;
+  if (!column) await sql`ALTER TABLE product_copies ADD COLUMN IF NOT EXISTS card JSONB`;
   await sql`CREATE INDEX IF NOT EXISTS product_copies_region_saved_at ON product_copies (region, saved_at)`;
   ensured = true;
 }
@@ -53,9 +79,9 @@ export async function saveProductCopy(region: string, p: SearchProduct, sql: any
     (async () => {
       await ensureCopiesTable(sql);
       await sql`
-        INSERT INTO product_copies (product_id, region, body)
-        VALUES (${p.id}, ${region}, ${JSON.stringify(p)}::jsonb)
-        ON CONFLICT (product_id, region) DO UPDATE SET body = EXCLUDED.body, saved_at = now()
+        INSERT INTO product_copies (product_id, region, body, card)
+        VALUES (${p.id}, ${region}, ${JSON.stringify(p)}::jsonb, ${JSON.stringify(cardOf(p))}::jsonb)
+        ON CONFLICT (product_id, region) DO UPDATE SET body = EXCLUDED.body, card = EXCLUDED.card, saved_at = now()
         WHERE product_copies.saved_at < now() - interval '12 hours'`;
       savedHere.set(`${p.id}|${region}`, true);
       if (Math.random() < 0.01) {

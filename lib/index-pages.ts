@@ -105,8 +105,8 @@ export async function listIndexableProductPages(
         LIMIT ${limit}`,
       sql`
         SELECT c.product_id, c.region, c.saved_at, COALESCE(h.readings, 0)::int AS readings, h.changed_on,
-               jsonb_build_object('title', c.body->'title', 'originalTitle', c.body->'originalTitle', 'price', c.body->'price',
-                                  'rating', c.body->'rating', 'volume', c.body->'volume', 'imageUrl', c.body->'imageUrl') AS body
+               COALESCE(c.card, jsonb_build_object('title', c.body->'title', 'originalTitle', c.body->'originalTitle', 'price', c.body->'price',
+                                  'rating', c.body->'rating', 'volume', c.body->'volume', 'imageUrl', c.body->'imageUrl')) AS body
         FROM product_copies c
         JOIN watched_products w ON w.product_id = c.product_id AND w.region = c.region
         LEFT JOIN (

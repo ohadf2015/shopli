@@ -61,3 +61,11 @@ test('product page picks use only products with a current price', () => {
   const sets = pdpPicksFromCatalogue({ id: '9', title: 'bamboo spoon', price: 10, currency: 'USD', categoryPath: 'Home > Kitchen' }, catalogue, { now });
   assert.deepEqual([...sets.instead, ...sets.with, ...sets.surprise].map((p) => p.productId).sort(), ['1', '4']);
 });
+
+test('a price refresh moves the card with the price and fills a missing one from the body', async () => {
+  const { sql, calls } = recorder();
+  await savePrices(sql, 'de', [product('1', 5)]);
+  const update = calls.find((c) => c.text.includes('UPDATE product_copies'))!;
+  assert.match(update.text, /card = COALESCE\(c\.card, [\s\S]*\|\| t\.card::jsonb/);
+  assert.deepEqual(JSON.parse(update.values[2][0]), { price: 5, currency: 'EUR', rating: 95, volume: 200 });
+});

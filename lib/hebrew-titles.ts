@@ -1,5 +1,6 @@
 import { capped } from './api-cache';
 import { ttlMemo } from './memo';
+import { withCards } from './product-copy';
 
 /**
  * Natural Hebrew product titles.
@@ -142,13 +143,13 @@ export async function getProductsMissingHebrewTitles(limit = 30, sql: any = db()
   if (!(await ensureTable(sql))) return [];
   let visited: Queued[] = [];
   try {
-    const rows: Array<Record<string, any>> = await sql`
-      SELECT c.product_id, c.body->>'title' AS title, c.body->>'categoryPath' AS product_type
+    const rows: Array<Record<string, any>> = await withCards(sql, async () => sql`
+      SELECT c.product_id, COALESCE(c.card, c.body)->>'title' AS title, COALESCE(c.card, c.body)->>'categoryPath' AS product_type
       FROM product_copies c
       LEFT JOIN hebrew_titles h ON h.product_id = c.product_id
       WHERE c.region = 'il' AND h.product_id IS NULL
       ORDER BY c.saved_at DESC
-      LIMIT ${limit}`;
+      LIMIT ${limit}`);
     visited = rows.map(queued);
   } catch { /* no copies table yet: the catalogue below is the whole queue */ }
   try {

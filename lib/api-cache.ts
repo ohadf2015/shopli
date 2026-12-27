@@ -108,6 +108,16 @@ export async function writeApiMiss(key: string): Promise<void> {
   })(), undefined);
 }
 
+let expiryIndexed = false;
+/** Without the index each cleanup, over a thousand a day, read the whole table to find a handful of expired rows. */
+async function dropExpired(sql: any): Promise<void> {
+  if (!expiryIndexed) {
+    await sql`CREATE INDEX IF NOT EXISTS api_cache_expires_at ON api_cache (expires_at)`;
+    expiryIndexed = true;
+  }
+  await sql`DELETE FROM api_cache WHERE expires_at < now() - interval '1 day'`;
+}
+
 export async function writeApiCache(key: string, method: string, body: any): Promise<void> {
   const sql = db();
   if (!sql || !worthKeeping(body)) return;
@@ -118,7 +128,7 @@ export async function writeApiCache(key: string, method: string, body: any): Pro
       VALUES (${key}, ${JSON.stringify(body)}::jsonb, now() + make_interval(secs => ${TTL_SECONDS[method]}))
       ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, expires_at = EXCLUDED.expires_at`;
     freshAnswers.set(key, body, Date.now(), Date.now() + TTL_SECONDS[method] * 1000);
-    if (Math.random() < 0.01) await sql`DELETE FROM api_cache WHERE expires_at < now() - interval '1 day'`;
+    if (Math.random() < 0.01) await dropExpired(sql);
   })(), undefined);
 }
 
