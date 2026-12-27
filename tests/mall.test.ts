@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SearchProduct } from '../lib/aliexpress';
 import { CLEAN, cleanest, cutProduct } from '../lib/mall-cut';
+import { again, outdated, settled } from '../components/mall/again';
 import { covered, uncover } from '../components/mall/back';
 import type { Mode, SheetName } from '../components/mall/store';
 import { bestPhoto } from '../lib/mall-photo';
@@ -226,4 +228,52 @@ test('one step back closes what is open in the mall before it leaves the page', 
   for (const mode of ['walk', 'fly', 'sky', 'sit', 'intro'] as Mode[]) assert.ok(!covered({ mode, sheet: null }), mode);
   const mall = readFileSync(join(root, 'components/mall/Mall.tsx'), 'utf8');
   assert.match(mall, /backCloses\(/);
+});
+
+const tab = (online = true) => {
+  const kept = new Map<string, string>();
+  let loads = 0;
+  const w = {
+    navigator: { onLine: online },
+    location: { reload: () => void loads++ },
+    sessionStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) },
+  } as unknown as Window;
+  return { w, loads: () => loads };
+};
+
+test('a copy of the mall that a browser saved from an earlier build knows that it is old', () => {
+  assert.ok(outdated('aaa', 'bbb'));
+  assert.ok(!outdated('aaa', 'aaa'));
+  // Outside Vercel there is no build name to go by, and an old answer has none.
+  for (const [mine, live] of [['', 'bbb'], ['aaa', ''], ['aaa', undefined]] as const) assert.ok(!outdated(mine, live));
+});
+
+test('a mall that did not load loads itself again once, and never in a loop', () => {
+  const t = tab();
+  assert.ok(again(t.w));
+  assert.ok(!again(t.w));
+  assert.equal(t.loads(), 1);
+  settled(t.w);
+  assert.ok(again(t.w), 'a later visit gets its own try');
+  const off = tab(false);
+  assert.ok(!again(off.w), 'offline the browser would show its own error page');
+  assert.equal(off.loads(), 0);
+  const shut = { navigator: { onLine: true }, location: { reload: () => assert.fail() }, get sessionStorage(): Storage { throw new Error('blocked'); } };
+  assert.ok(!again(shut as unknown as Window));
+});
+
+test('the mall asks which build is live before it opens, and the page and the answer name theirs', () => {
+  const mall = readFileSync(join(root, 'components/mall/Mall.tsx'), 'utf8');
+  assert.ok(mall.indexOf('outdated(build, day.build)') > 0 && mall.indexOf('outdated(build, day.build)') < mall.indexOf('await loadMall('));
+  for (const f of [`pages${MALL_PATH}.tsx`, 'pages/api/mall/stock.ts']) assert.match(readFileSync(join(root, f), 'utf8'), /process\.env\.SITE_BUILD/, f);
+  assert.match(readFileSync(join(root, 'next.config.js'), 'utf8'), /SITE_BUILD: process\.env\.VERCEL_GIT_COMMIT_SHA/);
+});
+
+test('the files of the building get a new address whenever one of them changes', () => {
+  // Browsers keep them for a week. Old and new ones under one address do not fit together, and the mall does not open.
+  const dir = join(root, `public${MALL_PATH}`);
+  const sum = createHash('sha256');
+  for (const f of readdirSync(dir).sort()) sum.update(f).update(readFileSync(join(dir, f)));
+  const edition = readFileSync(join(root, 'components/mall/scene/world.ts'), 'utf8').match(/EDITION = '\?v=(\d+)'/)?.[1];
+  assert.deepEqual([edition, sum.digest('hex').slice(0, 12)], ['2', '5efd6169aed3'], 'raise EDITION in world.ts, then note both here');
 });

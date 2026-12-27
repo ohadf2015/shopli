@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { backCloses, type BackHold } from '../../lib/back-closes';
 import { MALL_PATH } from '../../lib/mall-path';
+import { trackConversion } from '../../lib/analytics';
 import { ALL_REGIONS } from '../../lib/regions';
 import { regionForVisitor } from '../../lib/visitor-region';
+import { again, outdated, settled } from './again';
 import { covered, uncover } from './back';
 import type { Sorry } from './Curtain';
 import Hud from './Hud';
@@ -29,7 +31,7 @@ function has3D(): boolean {
   }
 }
 
-export default function Mall({ font }: { font: string }) {
+export default function Mall({ font, build }: { font: string; build: string }) {
   const [kit, setKit] = useState<Kit>(null);
   const [queue, setQueue] = useState<{ ids: string[]; at: number; opened: boolean }>({ ids: [], at: 0, opened: false });
   const started = useRef(false);
@@ -42,9 +44,11 @@ export default function Mall({ font }: { font: string }) {
     (async () => {
       if (!has3D()) return setSorry('webgl');
       const region = shopperRegion();
-      const res = await fetch(`/api/mall/stock?region=${region}`);
+      const res = await fetch(`/api/mall/stock?region=${region}`, { cache: 'no-cache' });
       const day = res.ok ? await res.json() : null;
       if (!day) throw new Error(`stock: ${res.status}`);
+      // A phone can reopen a tab from a copy it saved days ago, whose files no longer fit together.
+      if (outdated(build, day.build) && again()) return;
       if (!day.items.length) return setSorry('empty');
       useMall.setState({ doors: day.shops });
       const built: Kit = await loadMall(day, {
@@ -59,12 +63,16 @@ export default function Mall({ font }: { font: string }) {
       );
       built.door = new URLSearchParams(window.location.search).get('shop');
       built.budgetMost = useMall.getState().budget * 4;
+      settled();
       setKit(built);
     })().catch((err) => {
       console.error('mall', err);
+      trackConversion('mall_load_failed', { reason: String(err?.message ?? err).slice(0, 120) });
+      if (again()) return;
+      settled();
       setSorry('load');
     });
-  }, [font]);
+  }, [font, build]);
 
   useEffect(() => {
     if (!kit) return;
