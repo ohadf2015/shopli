@@ -1,5 +1,6 @@
 import Document, { Html, Head, Main, NextScript, DocumentContext, DocumentInitialProps } from 'next/document';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
+import { FIRST_FONTS } from '../lib/fonts';
 import { PINTEREST_VERIFY } from '../lib/seo';
 import { CONSENT_DEFAULT_SCRIPT, NO_STORE_SCRIPT } from '../lib/consent';
 
@@ -48,8 +49,10 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
           {PINTEREST_VERIFY && <meta name="p:domain_verify" content={PINTEREST_VERIFY} />}
 
           {/* Performance: preconnect to external origins.
-              Fonts are self-hosted via next/font (see _app.tsx), so no
-              fonts.googleapis.com / fonts.gstatic.com hop to warm up. */}
+              Fonts are our own files (styles/fonts.css), so there is no font host to warm up. */}
+          {FIRST_FONTS.map((href) => (
+            <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />
+          ))}
           {/* Every product photo is served from here — this is the LCP origin.
               (It used to preconnect ae01.alicdn.com, which the site never hits.) */}
           <link rel="preconnect" href="https://ae-pic-a1.aliexpress-media.com" />

@@ -126,7 +126,7 @@ html:not([dir="rtl"]) .section-title {
 
 @layer base {
   .font-hebrew {
-    /* --font-assistant is set by next/font in _app.tsx. */
+    /* --font-assistant is set in fonts.css. */
     font-family: var(--font-assistant), system-ui, sans-serif;
   }
 }

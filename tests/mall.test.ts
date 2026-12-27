@@ -102,6 +102,8 @@ test('no part of the mall links straight to AliExpress', () => {
     for (const [, href] of code.matchAll(/href=(\{[^}]*\}|"[^"]*")/g)) {
       // the import tax note names its official source
       if (href === '{info.tax.source}') continue;
+      // its own font, from our own address
+      if (href === '{MALL_FONT_FILE}') continue;
       // and the way back to Shopli when the mall cannot open
       if (href === '"/"') continue;
       assert.match(href, /^\{\w+\.buy\}$/, `${f}: href=${href}`);
