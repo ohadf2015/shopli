@@ -114,7 +114,7 @@ const shareUrl = (region: string, productId: string, text: string) =>
 
 export interface PickPost {
   photo: string;
-  /** Sent when Telegram can't take the first picture. */
+  /** Set when `photo` is a picture we draw ourselves: the plain one to send if that fails. */
   sparePhoto?: string;
   caption: string;
   buttons: Array<{ text: string; url: string }>;
@@ -255,14 +255,18 @@ export function buildQuietDayPost(p: Pick, { buyLink, title }: { buyLink?: strin
  * into the same channel — nine posts in eight languages, once a day, on a live
  * public channel.
  */
-async function callTelegram(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; error?: string; result?: any; timedOut?: boolean }> {
+async function callTelegram(method: string, body: Record<string, unknown>, photo?: Blob): Promise<{ ok: boolean; error?: string; result?: any; timedOut?: boolean }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !body.chat_id) return { ok: false, error: 'TELEGRAM_BOT_TOKEN or chat id not set' };
+  const form = photo && new FormData();
+  if (form) {
+    for (const [key, value] of Object.entries(body)) form.set(key, typeof value === 'string' ? value : JSON.stringify(value));
+    form.set('photo', photo, 'post.png');
+  }
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      ...(form ? { body: form } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(20_000),
     });
     const json = await res.json();
@@ -272,14 +276,31 @@ async function callTelegram(method: string, body: Record<string, unknown>): Prom
   }
 }
 
-/** Sends the photo post, with the spare photo when Telegram refuses the first, and as text when it takes neither. */
+/** A picture of ours, fetched here and sent as a file: Telegram gives up on an address that takes a while to draw. */
+async function drawnPicture(url: string): Promise<Blob> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(25_000) });
+  if (!res.ok) throw new Error(`picture answered ${res.status}`);
+  return res.blob();
+}
+
+/** Sends the photo post, with the spare photo when the drawn one fails, and as text when Telegram takes neither. */
 export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok: boolean; error?: string; timedOut?: boolean }> {
   const reply_markup = { inline_keyboard: post.buttons.map((b) => [b]) };
+  const message = { chat_id: chatId, caption: post.caption, parse_mode: 'HTML', reply_markup };
   const errors: string[] = [];
-  for (const photo of [post.photo, post.sparePhoto]) {
-    if (!photo) continue;
-    const sent = await callTelegram('sendPhoto', { chat_id: chatId, photo, caption: post.caption, parse_mode: 'HTML', reply_markup });
-    // After a timeout the photo may still have gone out, so sending again could post it twice.
+  // After a timeout the photo may still have gone out, so sending again could post it twice.
+  if (post.sparePhoto) {
+    const sent = await drawnPicture(post.photo).then(
+      (file) => callTelegram('sendPhoto', message, file),
+      (e) => ({ ok: false, error: String(e?.message || e), timedOut: false })
+    );
+    if (sent.ok || sent.timedOut) return sent;
+    errors.push(sent.error || 'unknown');
+    console.warn('telegram drawn picture not sent', sent.error, post.photo);
+  }
+  const plain = post.sparePhoto || post.photo;
+  if (plain) {
+    const sent = await callTelegram('sendPhoto', { ...message, photo: plain });
     if (sent.ok || sent.timedOut) return sent;
     errors.push(sent.error || 'unknown');
   }

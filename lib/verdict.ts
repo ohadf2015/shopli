@@ -57,7 +57,7 @@ export const MIXED_RATING = 88;
 export const GOOD_BELOW_PCT = -10;
 export const WAIT_ABOVE_PCT = 10;
 
-function median(xs: number[]): number {
+export function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
