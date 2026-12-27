@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateSnapshots, buildPriceOptions, dedupePicks, diversifyPicks, pickReason, scorePick, DROP_MIN_PCT, type Pick, type PickReason, type PickSnapshot } from '../lib/picks';
+import { aggregateSnapshots, buildPriceOptions, dedupePicks, diversifyPicks, looksDropped, pickReason, scorePick, DROP_MIN_PCT, type Pick, type PickReason, type PickSnapshot } from '../lib/picks';
 
 function snaps(rows: Array<[string, number, number | null]>): PickSnapshot[] {
   return rows.map(([seenOn, volume, price]) => ({ productId: 'p1', seenOn, volume, price }));
 }
+
+/** Ten days at 100, then 70 today. */
+const fell = (perDay: number) => daily('2026-08-04', Array.from({ length: 11 }, (_, i) => 500 + i * perDay), 100).map((s, i) => (i === 10 ? { ...s, price: 70 } : s));
 
 function daily(start: string, volumes: number[], price: number | null = 10): PickSnapshot[] {
   return snaps(volumes.map((v, i) => [new Date(Date.parse(start) + i * 86400000).toISOString().slice(0, 10), v, price]));
@@ -57,12 +60,7 @@ test('a slow product selling one extra unit is not surging', () => {
 test('a discount is measured against the products OWN median price', () => {
   // AliExpress list prices are seller-controlled, so their "discount" means
   // nothing. Ours is the only honest one.
-  const m = aggregateSnapshots(snaps([
-    ['2026-08-11', 500, 100],
-    ['2026-08-12', 530, 100],
-    ['2026-08-13', 560, 100],
-    ['2026-08-14', 590, 70],
-  ]))!;
+  const m = aggregateSnapshots(fell(30))!;
   assert.equal(m.priceMedian, 100);
   assert.equal(m.dropPct, 30);
   assert.equal(pickReason(m), 'price_drop');
@@ -168,16 +166,26 @@ test('one category cannot eat the list', () => {
 });
 
 test('a discount on a product nobody buys is not a deal', () => {
-  const dead = aggregateSnapshots(snaps([
-    ['2026-08-11', 500, 100], ['2026-08-12', 500, 100], ['2026-08-13', 500, 100], ['2026-08-14', 500, 70],
-  ]))!;
+  const dead = aggregateSnapshots(fell(0))!;
   assert.equal(dead.dropPct, 30);
   assert.equal(pickReason(dead), null); // was 'price_drop'
 
-  const alive = aggregateSnapshots(snaps([
-    ['2026-08-11', 500, 100], ['2026-08-12', 520, 100], ['2026-08-13', 540, 100], ['2026-08-14', 560, 70],
-  ]))!;
+  const alive = aggregateSnapshots(fell(20))!;
   assert.equal(pickReason(alive), 'price_drop');
+});
+
+test('a low price our record does not back is no drop, and its usual price is unknown', () => {
+  // A back support listed as 44% off on 27 December, on three recorded prices.
+  const thin = aggregateSnapshots(snaps([['2026-12-13', 2430, 35.59], ['2026-12-20', 2460, 36.99], ['2026-12-26', 2488, null], ['2026-12-27', 2491, 20.09]]))!;
+  assert.deepEqual([thin.dropPct, thin.priceMedian], [0, null]);
+  assert.notEqual(pickReason(thin), 'price_drop');
+
+  // Two weeks look like a drop; the longer record the product page reads shows it cost this little before.
+  const record = fell(20).map((s) => ({ day: s.seenOn, price: s.price!, volume: s.volume }));
+  const before = { day: '2026-07-10', price: 70, volume: null };
+  assert.ok(looksDropped(fell(20)));
+  assert.equal(pickReason(aggregateSnapshots(fell(20), record)!), 'price_drop');
+  assert.notEqual(pickReason(aggregateSnapshots(fell(20), [before, ...record])!), 'price_drop');
 });
 
 test('a single-digit wobble is not a price drop', () => {

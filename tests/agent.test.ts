@@ -63,7 +63,7 @@ test('agent output never carries the raw tracked link', () => {
 });
 
 test('price check: verdict from history, watch called, not-found and bad input', async () => {
-  const history = ['2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23'].map((day) => ({ day, price: 100, volume: 1000 }));
+  const history = Array.from({ length: 10 }, (_, i) => ({ day: `2026-11-${14 + i}`, price: 100, volume: 1000 }));
   const watched: string[] = [];
   const deps = { getProduct: async () => product, getHistory: async () => history, watch: async (id: string) => { watched.push(id); } };
   const r = await priceCheck(`https://www.aliexpress.com/item/${ID}.html`, 'uk', deps);

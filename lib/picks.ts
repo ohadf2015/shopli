@@ -1,6 +1,7 @@
 import { passesQualityGate } from './quality';
 import { PRICE_FRESH_MS } from './recommend';
-import { MISPRICED_FROM, MISPRICED_UNTIL } from './verdict';
+import { MISPRICED_FROM, MISPRICED_UNTIL, priceDropProof, type PricePoint } from './verdict';
+import { readPriceHistories } from './trend-velocity';
 import { ensureFeedProductsTable } from './feed-store';
 import { PICK_WINDOW_DAYS, dedupePicks, rankPicks, scoreTerms, type PickReason } from './ranking';
 import { boostsFor, type Learned } from './discovery-learn';
@@ -26,7 +27,8 @@ import { recentAndUsualRate } from './daily-rate';
  *   surging     — selling far faster this week than it has been
  *   price_drop  — cheaper than its OWN median, which is the only honest
  *                 discount signal available; AliExpress "discounts" are quoted
- *                 against a list price the seller can set to anything
+ *                 against a list price the seller can set to anything. It has
+ *                 to pass the product page's own rule (priceDropProof)
  *   bestseller  — simply selling a lot, every day
  *
  * Deterministic: same snapshots in, same ranking out, ties broken by product id.
@@ -63,7 +65,11 @@ export interface PickMetrics {
   spanDays: number;
   priceNow: number | null;
   priceMedian: number | null;
-  /** Percent below its own median price. Negative means it got more expensive. */
+  /**
+   * Percent below its own median price. Negative means it got more expensive.
+   * From DROP_MIN_PCT up it is a claim, so it is 0, and the usual price unknown,
+   * when our record does not back a drop.
+   */
   dropPct: number;
   /** Date (YYYY-MM-DD) of the most recent snapshot behind these numbers. */
   asOf: string;
@@ -113,11 +119,7 @@ export const BESTSELLER_MIN_PER_DAY = 10;
  */
 const PICK_MIN_RATE = 94;
 
-/**
- * Collapse one product's snapshots into the numbers a pick is judged on.
- * Pure, so the thresholds are testable without a database.
- */
-export function aggregateSnapshots(snaps: PickSnapshot[]): PickMetrics | null {
+function measure(snaps: PickSnapshot[]): PickMetrics | null {
   const sorted = [...snaps].sort((a, b) => a.seenOn.localeCompare(b.seenOn));
   const first = sorted[0];
   const last = sorted[sorted.length - 1];
@@ -151,6 +153,23 @@ export function aggregateSnapshots(snaps: PickSnapshot[]): PickMetrics | null {
     asOf: last.seenOn,
     priceSeries: sorted.map((s) => s.price).filter((p): p is number => typeof p === 'number' && p > 0),
   };
+}
+
+/** True when the price looks low enough to call a drop, so its record is worth reading. */
+export function looksDropped(snaps: PickSnapshot[]): boolean {
+  return (measure(snaps)?.dropPct ?? 0) >= DROP_MIN_PCT;
+}
+
+/**
+ * Collapse one product's snapshots into the numbers a pick is judged on.
+ * `history` is its longer price record, when at hand; the snapshots themselves otherwise.
+ * Pure, so the thresholds are testable without a database.
+ */
+export function aggregateSnapshots(snaps: PickSnapshot[], history?: PricePoint[]): PickMetrics | null {
+  const m = measure(snaps);
+  if (!m || m.dropPct < DROP_MIN_PCT) return m;
+  const record = history ?? snaps.map((s) => ({ day: s.seenOn, price: s.price ?? 0, volume: null }));
+  return priceDropProof({ priceNow: m.priceNow!, history: record, today: m.asOf }) ? m : { ...m, dropPct: 0, priceMedian: null };
 }
 
 export function pickReason(m: PickMetrics): PickReason | null {
@@ -229,10 +248,14 @@ export async function readPickCandidates(
     });
   }
 
+  for (const { snaps, meta } of byProduct.values()) snaps[snaps.length - 1].price ??= Number(meta.price_now) || null;
+  // The same record the product page reads, so a list never calls a drop what its page does not.
+  const dropped = [...byProduct].filter(([, { snaps }]) => looksDropped(snaps)).map(([id]) => id);
+  const histories = await readPriceHistories(sql, dropped, region);
+
   const picks: Pick[] = [];
-  for (const { snaps, meta } of byProduct.values()) {
-    snaps[snaps.length - 1].price ??= Number(meta.price_now) || null;
-    const m = aggregateSnapshots(snaps);
+  for (const [id, { snaps, meta }] of byProduct) {
+    const m = aggregateSnapshots(snaps, histories?.get(id));
     if (!m) continue;
     const rating = Number(meta.rating || 0);
     const volume = snaps[snaps.length - 1].volume;

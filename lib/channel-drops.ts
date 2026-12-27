@@ -2,18 +2,13 @@ import { dedupePicks } from './ranking';
 import { ensureFeedProductsTable } from './feed-store';
 import { passesQualityGate } from './quality';
 import { ensureSweptTable, mergeHistory, SWEPT_KEEP_DAYS } from './swept-prices';
-import { DROP_MIN_PCT, median, MISPRICED_FROM, MISPRICED_UNTIL, priceDropProof, SAME_PRICE_BAND, shownListPrice, type DropProof, type PricePoint } from './verdict';
+import { MISPRICED_FROM, MISPRICED_UNTIL, priceDropProof, shownListPrice, type DropProof, type PricePoint } from './verdict';
 
 /**
  * What the Israeli Telegram channel posts: products whose price fell in the last two weeks, over every
- * stored product we price daily. It starts from the product page's proof (priceDropProof) and asks for more:
- * the channel picks the biggest drops out of everything, and those are where a mistaken reading ends up.
+ * stored product we price daily. What counts as a drop is the product page's own rule (priceDropProof).
  */
 
-/** The earlier price has to be this recent. A price that fell long ago and stayed is the price now, not a drop. */
-export const DROP_NEWS_DAYS = 14;
-/** Fewer recorded days than this don't show what a product usually costs. */
-export const CHANNEL_MIN_DAYS = 10;
 /** The showcase bar of lib/picks.ts. */
 const MIN_RATE = 94;
 
@@ -38,17 +33,11 @@ export interface ChannelDrop extends DropCandidate {
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
-/**
- * The drop as of `today` at `priceNow`, or null when our own readings don't back one. The earlier price has to be
- * what the product usually cost, not a few dear days, and a price it already had before those days is no drop.
- */
-export function channelDrop(c: DropCandidate, priceNow: number, today: string): ChannelDrop | null {
+/** The drop as of `today` at `priceNow`, or null when our own readings don't back one. */
+export function channelDrop(c: DropCandidate, priceNow: number, today: string, listPrice?: number | null): ChannelDrop | null {
+  const proof = priceDropProof({ priceNow, history: c.history, today, listPrice });
+  if (!proof) return null;
   const before = c.history.filter((p) => p.price > 0 && p.day < today);
-  if (before.length < CHANNEL_MIN_DAYS) return null;
-  const proof = priceDropProof({ priceNow, history: before });
-  if (!proof || daysBetween(proof.wasDay, today) > DROP_NEWS_DAYS) return null;
-  if (proof.wasPrice > median(before.map((p) => p.price)) * (1 + DROP_MIN_PCT / 100)) return null;
-  if (before.some((p) => p.day < proof.wasDay && p.price <= priceNow * (1 + SAME_PRICE_BAND))) return null;
   const history = [...before, { day: today, price: priceNow, volume: null }];
   return { ...c, history, price: priceNow, proof, isLowest: before.every((p) => p.price >= priceNow) };
 }
@@ -68,15 +57,13 @@ export function rankDrops(candidates: DropCandidate[], sent: Set<string>, today:
 
 /**
  * The drops that still hold at the price AliExpress quotes right now. A product it did not answer for is left out:
- * a post that says "now" needs a price from now. So is one whose earlier price is above the seller's own list
- * price: that reading was most likely of another option of the listing.
+ * a post that says "now" needs a price from now.
  */
 export function confirmDrops(drops: ChannelDrop[], live: Map<string, { price: number; originalPrice?: number | null }>, today: string): ChannelDrop[] {
   return drops.flatMap((d) => {
     const offer = live.get(d.productId);
-    const held = offer ? channelDrop(d, offer.price, today) : null;
-    const list = offer ? shownListPrice(offer) : null;
-    return held && !(list && held.proof.wasPrice > list) ? [held] : [];
+    const held = offer ? channelDrop(d, offer.price, today, shownListPrice(offer)) : null;
+    return held ? [held] : [];
   });
 }
 

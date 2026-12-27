@@ -5,7 +5,7 @@ import {
   DROP_MIN_PER_DAY,
   type Pick,
 } from './picks';
-import { MIN_READINGS } from './verdict';
+import { USUAL_MIN_DAYS } from './verdict';
 import { USD_TO_ILS_RATE } from './landed-cost';
 import { feedCopy, type FeedChipId, type FeedCopy, type FeedNumbers } from './feed-copy';
 import type { HomeCard } from './home-markdown';
@@ -61,11 +61,7 @@ export function underLimit(currency: string, usdIls: number = USD_TO_ILS_RATE): 
 /** True when the product is a real drop under our own history, not just a cheap one. */
 export function isRealDrop(p: Pick): boolean {
   if (p.reason === 'price_drop') return p.dropPct > 0;
-  return (
-    p.dropPct >= DROP_MIN_PCT &&
-    p.recentPerDay >= DROP_MIN_PER_DAY &&
-    (p.priceSeries?.length ?? 0) >= MIN_READINGS
-  );
+  return p.dropPct >= DROP_MIN_PCT && p.recentPerDay >= DROP_MIN_PER_DAY;
 }
 
 export function isSellingFast(p: Pick): boolean {
@@ -116,12 +112,12 @@ export interface FeedCard extends HomeCard {
 
 /**
  * "Lowest in N days": the shown price is at or under every daily reading we
- * hold, it is under at least one of them, and we hold at least MIN_READINGS
+ * hold, it is under at least one of them, and we hold at least USUAL_MIN_DAYS
  * readings (lib/verdict.ts), so a product we have barely watched, or one whose
  * price never moved, never gets the line.
  */
 export function lowestReadings(price: number, series: number[] | undefined): number | null {
-  if (!series || series.length < MIN_READINGS || !(price > 0)) return null;
+  if (!series || series.length < USUAL_MIN_DAYS || !(price > 0)) return null;
   // A flat line is not a low: the price has to sit under at least one earlier reading.
   return price <= Math.min(...series) + 1e-9 && Math.max(...series) > price ? series.length : null;
 }

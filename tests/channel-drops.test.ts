@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { CHANNEL_MIN_DAYS, channelDrop, confirmDrops, DROP_NEWS_DAYS, rankDrops, readDropCandidates, type DropCandidate } from '../lib/channel-drops';
+import { channelDrop, confirmDrops, rankDrops, readDropCandidates, type DropCandidate } from '../lib/channel-drops';
 import { decodePoints, encodePoints } from '../lib/drop-card';
 import { buildDropPost, buildQuietDayPost } from '../lib/telegram';
 import { DUTY_FREE_THRESHOLD_USD } from '../lib/landed-cost';
 import { goByIdPath } from '../lib/out-link';
-import type { PricePoint } from '../lib/verdict';
+import { DROP_NEWS_DAYS, USUAL_MIN_DAYS, type PricePoint } from '../lib/verdict';
 import dropCard from '../pages/api/og/drop';
 import photoRoute from '../pages/api/og/photo';
 import sharp from 'sharp';
@@ -41,8 +41,8 @@ test('no drop without a record, for a small change, or after one odd high readin
   assert.equal(channelDrop(product({ history: daily([20, 20, 15]) }), 15, TODAY), null);
   assert.equal(channelDrop(product({ history: daily(Array(12).fill(20)) }), 19, TODAY), null);
   assert.equal(channelDrop(product({ history: daily([15, 15, 15, 15, 15, 30, 15, 15, 15, 15, 15]) }), 15, TODAY), null);
-  assert.equal(channelDrop(product({ history: daily(Array(CHANNEL_MIN_DAYS - 1).fill(20)) }), 15, TODAY), null, 'one day short of a record');
-  assert.ok(channelDrop(product({ history: daily(Array(CHANNEL_MIN_DAYS).fill(20)) }), 15, TODAY));
+  assert.equal(channelDrop(product({ history: daily(Array(USUAL_MIN_DAYS - 1).fill(20)) }), 15, TODAY), null, 'one day short of a record');
+  assert.ok(channelDrop(product({ history: daily(Array(USUAL_MIN_DAYS).fill(20)) }), 15, TODAY));
 });
 
 test('a few dear days before today are not the earlier price', () => {

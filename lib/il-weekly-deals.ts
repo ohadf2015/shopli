@@ -188,13 +188,13 @@ export function ilDealsSummary(page: IlDealsPage): string[] {
       ? `מבצעים עלי אקספרס לשבוע ${range}: ${fmtInt(n, 'he')} מוצרים שמחירם השבוע נמוך ב-${DROP_MIN_PCT}% ומעלה מהמחיר הרגיל שלהם עצמם.`
       : !page.stats.judged
         ? `מבצעים עלי אקספרס לשבוע ${range}. ${noDropsNote(0, 'he')}`
-        : `מבצעים עלי אקספרס לשבוע ${range}: השבוע אף מוצר לא ירד ב-${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל שלו.`
+        : `מבצעים עלי אקספרס לשבוע ${range}: השבוע לא מצאנו ירידת מחיר אמיתית של ${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל.`
   );
   const { stats } = page;
   if (stats.judged > 0) {
     const pct = Math.round((stats.realDrops / stats.judged) * 100);
     out.push(
-      `בדקנו ${fmtInt(stats.judged, 'he')} מוצרים שיש לנו עליהם לפחות ${MIN_PRICE_READINGS} ימי מחיר, ורק ${fmtInt(stats.realDrops, 'he')} מהם (${pct}%) זולים באמת מהרגיל. "המחיר הרגיל" הוא החציון של המחירים שרשמנו ב-${PRICE_WINDOW_DAYS} הימים האחרונים.`
+      `בדקנו ${fmtInt(stats.judged, 'he')} מוצרים שיש לנו עליהם לפחות ${MIN_PRICE_READINGS} ימי מחיר, ורק אצל ${fmtInt(stats.realDrops, 'he')} מהם (${pct}%) המחיר באמת ירד. "המחיר הרגיל" הוא החציון של המחירים שרשמנו ב-${PRICE_WINDOW_DAYS} הימים האחרונים.`
     );
   }
   const deepest = page.drops[0];
@@ -231,7 +231,7 @@ export function ilDealsFaq(): Faq[] {
   return [
     {
       q: 'איך יודעים שמבצע עלי אקספרס הוא אמיתי?',
-      a: `אנחנו רושמים כל יום את המחיר של כל מוצר ומשווים את המחיר של השבוע לחציון של המחירים שרשמנו ב-${PRICE_WINDOW_DAYS} הימים האחרונים. רק מוצר שזול ב-${DROP_MIN_PCT}% ומעלה מהמחיר הזה נכנס לרשימת ירידות המחיר. אחוז ההנחה שכתוב ליד המוצר מחושב מול מחיר מחירון שהמוכר קובע, ולכן הוא לא אומר אם המוצר באמת זול עכשיו.`,
+      a: `אנחנו רושמים כל יום את המחיר של כל מוצר ומשווים את המחיר של השבוע לחציון של המחירים שרשמנו ב-${PRICE_WINDOW_DAYS} הימים האחרונים. רק מוצר שזול ב-${DROP_MIN_PCT}% ומעלה מהמחיר הזה נכנס לרשימת ירידות המחיר. מחיר שהמוצר כבר היה בו קודם, או כזה שנמוך רק לעומת כמה ימים יקרים, לא נספר כירידה. אחוז ההנחה שכתוב ליד המוצר מחושב מול מחיר מחירון שהמוכר קובע, ולכן הוא לא אומר אם המוצר באמת זול עכשיו.`,
     },
     {
       q: 'כל כמה זמן הדף מתעדכן?',
@@ -269,7 +269,7 @@ export function ilDealsMarkdown(page: IlDealsPage | null): string {
     }${buy ? `. [קנייה באליאקספרס](${SITE_URL}${buy})` : ''}`;
   };
   out.push(`## ירידות מחיר מאומתות`, '');
-  if (!page.drops.length) out.push(!page.stats.judged ? noDropsNote(0, 'he') : `השבוע אף מוצר לא ירד ב-${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל שלו.`);
+  if (!page.drops.length) out.push(!page.stats.judged ? noDropsNote(0, 'he') : `השבוע לא מצאנו ירידת מחיר אמיתית של ${DROP_MIN_PCT}% ומעלה מתחת למחיר הרגיל.`);
   for (const d of page.drops) {
     out.push(row(d, `במקום ${fmtMoney(d.usual, d.currency, 'he')} בדרך כלל, זול ב-${d.dropPct}% מהרגיל`));
   }

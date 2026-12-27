@@ -775,7 +775,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('
   );
 
   const verdict = computeVerdict({ priceNow: product.price, rating: product.rating, history });
-  const drop = priceDropProof({ priceNow: product.price, history });
+  const drop = priceDropProof({ priceNow: product.price, history, listPrice: shownListPrice(product) });
 
   const readings = family?.self?.readings ?? family?.regions?.find((r) => r.region === region)?.readings ?? recordedReadings(history);
   const indexDecision = pageIndexDecision(

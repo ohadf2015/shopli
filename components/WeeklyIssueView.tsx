@@ -197,8 +197,8 @@ export default function WeeklyIssueView({ region, config, issue, archive, latest
             </h2>
             <p className="text-sm mb-5" style={{ color: 'var(--shopli-warm-gray)' }}>
               {he
-                ? 'זול ב-10% ומעלה מהמחיר הרגיל של המוצר עצמו (החציון של 60 הימים האחרונים, לפחות 10 ימי מחיר), עם 90% משוב חיובי ומעלה ואנשים שבאמת קונים אותו.'
-                : "10% or more under the product's own usual price (its median over the last 60 days, at least 10 priced days), with 90%+ positive feedback and people actually buying it."}
+                ? 'זול ב-10% ומעלה מהמחיר הרגיל של המוצר עצמו (החציון של 60 הימים האחרונים, לפחות 10 ימי מחיר), עם 90% משוב חיובי ומעלה ואנשים שבאמת קונים אותו. מחיר שהמוצר כבר היה בו קודם, או כזה שנמוך רק לעומת כמה ימים יקרים, לא נספר כירידה.'
+                : "10% or more under the product's own usual price (its median over the last 60 days, at least 10 priced days), with 90%+ positive feedback and people actually buying it. A price it already had before, or one that is only low next to a few dear days, is not counted."}
             </p>
             {issue.drops.length === 0 ? (
               <p className="text-sm rounded-xl border border-dashed border-gray-300 p-4" style={{ color: 'var(--shopli-warm-gray)' }}>

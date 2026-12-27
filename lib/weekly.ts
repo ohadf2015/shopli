@@ -6,8 +6,8 @@
  * lifetime order count we record per product per day, lib/trend-velocity.ts)
  * and feed_products (title, image, rating). Nothing is quoted against a seller's
  * list price: a "price drop" here means cheaper than the product's OWN usual
- * price over the last 60 days, the same yardstick the PDP verdict uses
- * (lib/verdict.ts) and the picks use (lib/picks.ts).
+ * price over the last 60 days, and a drop the product page would confirm too
+ * (priceDropProof in lib/verdict.ts).
  *
  * An issue is a pure function of the snapshots up to its Sunday, so any past
  * issue can be rebuilt exactly from history. That is why there is no content
@@ -21,6 +21,7 @@
 
 import { titleTokenOverlap } from './similar';
 import { medianDailyRate } from './daily-rate';
+import { priceDropProof, USUAL_MIN_DAYS } from './verdict';
 
 /** Regions the weekly is written for: the two languages it has copy in. */
 export const WEEKLY_REGIONS = ['il', 'eu', 'us', 'uk'] as const;
@@ -36,7 +37,7 @@ export const FIRST_ISSUE = '2026-11-15';
 /** Price history the "usual price" is measured over. */
 export const PRICE_WINDOW_DAYS = 60;
 /** Fewer priced days than this and a product's "usual price" is not trustworthy. */
-export const MIN_PRICE_READINGS = 10;
+export const MIN_PRICE_READINGS = USUAL_MIN_DAYS;
 /** A real drop: at least this far under its own median. Matches lib/picks.ts. */
 export const DROP_MIN_PCT = 10;
 /** Within this of the lowest price we recorded counts as "its lowest". Matches lib/verdict.ts. */
@@ -127,7 +128,7 @@ export interface WeeklyIssue {
     priced: number;
     /** Of those, products with enough history to judge "usual". */
     judged: number;
-    /** Of those, products at least DROP_MIN_PCT under usual (before quality gates). */
+    /** Of those, products with a real drop of at least DROP_MIN_PCT under usual (before quality gates). */
     realDrops: number;
     /** Of those, products dearer than usual by DROP_MIN_PCT or more. */
     dearer: number;
@@ -278,7 +279,10 @@ export function buildWeeklyIssue(
         stats.judged++;
         const usual = median(priced.map((r) => r.price));
         const dropPct = Math.round((1 - now.price / usual) * 100);
-        if (dropPct >= DROP_MIN_PCT) stats.realDrops++;
+        const isDrop =
+          dropPct >= DROP_MIN_PCT &&
+          !!priceDropProof({ priceNow: now.price, history: priced.map((r) => ({ day: r.day, price: r.price, volume: r.volume })), today: asOf });
+        if (isDrop) stats.realDrops++;
         if (dropPct <= -DROP_MIN_PCT) stats.dearer++;
         const before = priced.filter((r) => r.day < asOf);
         let low = now.price;
@@ -292,7 +296,7 @@ export function buildWeeklyIssue(
         const priorLow = before.length ? Math.min(...before.map((r) => r.price)) : now.price;
         if (
           m &&
-          dropPct >= DROP_MIN_PCT &&
+          isDrop &&
           (m.rating === 0 || m.rating >= DROP_MIN_RATING) &&
           perDay >= DROP_MIN_PER_DAY
         ) {
@@ -457,8 +461,8 @@ export function weeklyInsights(issue: WeeklyIssue, lang: Lang): string[] {
     const pct = Math.round((stats.realDrops / stats.judged) * 100);
     out.push(
       he
-        ? `מתוך ${fmtInt(stats.judged, lang)} מוצרים שיש לנו עליהם לפחות ${MIN_PRICE_READINGS} ימי מחיר, רק ${fmtInt(stats.realDrops, lang)} (${pct}%) זולים היום ב-10% ומעלה מהמחיר הרגיל שלהם. מדבקת ה"הנחה" באליאקספרס נמדדת מול מחיר מחירון שהמוכר קובע, לא מול מה שהמוצר באמת עלה.`
-        : `Of the ${fmtInt(stats.judged, lang)} products we have at least ${MIN_PRICE_READINGS} days of prices for, only ${fmtInt(stats.realDrops, lang)} (${pct}%) are 10% or more under their own usual price today. AliExpress "discount" stickers are measured against a list price the seller sets, not against what the item actually cost.`
+        ? `מתוך ${fmtInt(stats.judged, lang)} מוצרים שיש לנו עליהם לפחות ${MIN_PRICE_READINGS} ימי מחיר, רק אצל ${fmtInt(stats.realDrops, lang)} (${pct}%) המחיר באמת ירד ב-10% ומעלה מהמחיר הרגיל. מדבקת ה"הנחה" באליאקספרס נמדדת מול מחיר מחירון שהמוכר קובע, לא מול מה שהמוצר באמת עלה.`
+        : `Of the ${fmtInt(stats.judged, lang)} products we have at least ${MIN_PRICE_READINGS} days of prices for, only ${fmtInt(stats.realDrops, lang)} (${pct}%) really fell to 10% or more under their own usual price. AliExpress "discount" stickers are measured against a list price the seller sets, not against what the item actually cost.`
     );
     if (stats.dearer > 0) {
       out.push(
