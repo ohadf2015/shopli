@@ -71,7 +71,7 @@ export const OWNED_NAMES =
   /\b(harry|potter|hogwarts|gryffindor|slytherin|ravenclaw|hufflepuff|dumbledore|hobbit|gandalf|zelda|pokemon|pikachu|disney|marvel|anime|naruto|one piece|death note|sanrio|kuromi|cinnamoroll|my melody|hello kitty|labubu|lego|star wars|spider-?man|batman|minecraft|doctor who|tardis|genshin|ghibli|totoro|barbie|bluey|frozen|snoopy|nike|adidas|gucci|chanel|dior|louis vuitton|hermes|prada)\b/i;
 
 /** Listings whose photos copy a film or series though their titles do not say so, seen by eye. */
-const LOOKALIKES = ['3256807466457341', '3256809571828887', '3256809749816813'];
+const LOOKALIKES = ['3256807466457341', '3256809571828887', '3256809749816813', '3256807670753708', '3256811864066597', '3256813444426409'];
 const blocked = new Set(LOOKALIKES.flatMap((id) => [id, otherListingId(id)!]));
 
 /** What a listing needs to be shown in a slot: the right words, nobody else's name, and a sales record. */
@@ -96,10 +96,10 @@ export const TREND_THEMES: TrendTheme[] = [
     title: { en: 'Wizard-style finds', he: 'מוצרים בסגנון קוסמים' },
     metaTitle: { en: 'Wizard-Style Gifts for Harry Potter Fans: Best Picks for 2027', he: 'מתנות בסגנון קוסמים לחובבי הארי פוטר: הבחירות ל-2027' },
     metaDesc: {
-      en: 'Floating candles, tiny libraries, leather journals, potion bottles and wax seals from AliExpress, with today’s prices and our pick of each. Not official merchandise.',
-      he: 'נרות מרחפים, ספריות מיניאטוריות, מחברות עור, בקבוקי שיקויים וחותמות שעווה מאליאקספרס, עם המחיר היום והבחירה שלנו. לא מוצרים רשמיים.',
+      en: 'Floating candles, tiny libraries, leather journals, potion labels and wax seals from AliExpress, with today’s prices and our pick of each. Not official merchandise.',
+      he: 'נרות מרחפים, ספריות מיניאטוריות, מחברות עור, תוויות שיקויים וחותמות שעווה מאליאקספרס, עם המחיר היום והבחירה שלנו. לא מוצרים רשמיים.',
     },
-    hub: { en: 'Floating candles, tiny libraries and potion bottles for fans of the new Harry Potter series', he: 'נרות מרחפים, ספריות מיניאטוריות ובקבוקי שיקויים לחובבי הסדרה החדשה של הארי פוטר' },
+    hub: { en: 'Floating candles, tiny libraries and wax seals for fans of the new Harry Potter series', he: 'נרות מרחפים, ספריות מיניאטוריות וחותמות שעווה לחובבי הסדרה החדשה של הארי פוטר' },
     h1: { en: 'Wizard-style finds for Harry Potter fans', he: 'מוצרים בסגנון קוסמים לחובבי הארי פוטר' },
     intro: {
       en: 'The new series is on, and these bring the mood home: candles that hang in the air, a library that fits between two books, and paper worth sealing with wax.',
@@ -151,12 +151,13 @@ export const TREND_THEMES: TrendTheme[] = [
       },
       {
         key: 'potions',
-        keywords: ['potion bottle decoration', 'potion bottle labels stickers'],
+        keywords: ['potion bottle labels stickers', 'apothecary label stickers'],
         match: ['potion', 'apothecary'],
+        also: ['label', 'sticker'],
         not: ['nail', 'mold', 'mould', 'necklace', 'earring', 'costume'],
-        caption: { en: 'Potion bottles and labels', he: 'בקבוקי שיקויים ותוויות' },
-        line: { en: 'Small corked bottles and old-style labels that turn any jar into a shelf of potions.', he: 'בקבוקונים עם פקק ותוויות בסגנון ישן שהופכים כל צנצנת למדף שיקויים.' },
-        tip: { en: 'Many bottles hold only a few millilitres, so read the size. They are decoration and not made for food or drink.', he: 'הרבה מהבקבוקים מכילים מיליליטרים בודדים, אז קראו את המידות. הם לקישוט ולא לאוכל או לשתייה.' },
+        caption: { en: 'Potion labels', he: 'תוויות שיקויים' },
+        line: { en: 'Old-style labels that turn the jars and bottles you already have into a shelf of potions.', he: 'תוויות בסגנון ישן שהופכות את הצנצנות והבקבוקים שיש בבית למדף שיקויים.' },
+        tip: { en: 'Compare the label size with your jars. Keep a jar marked as a potion or a poison away from food and medicine.', he: 'השוו את גודל התווית לצנצנות שלכם. צנצנת שמסומנת כשיקוי או כרעל שמים הרחק מאוכל ומתרופות.' },
       },
       {
         key: 'seals',
@@ -164,8 +165,8 @@ export const TREND_THEMES: TrendTheme[] = [
         match: ['wax seal', 'sealing wax', 'seal stamp', 'wax stamp'],
         not: ['logo', 'custom', 'remover', 'wedding'],
         caption: { en: 'Wax seals for letters', he: 'חותמות שעווה למכתבים' },
-        line: { en: 'Everything for a proper invitation: wax beads, a melting spoon and a stamp.', he: 'כל מה שצריך להזמנה כמו שצריך: חרוזי שעווה, כפית להמסה וחותמת.' },
-        tip: { en: 'Check that the set has a spoon and a stamp and not only wax. Melting wax needs a flame, so it is a job for an adult.', he: 'בדקו שיש בסט כפית וחותמת ולא רק שעווה. להמסת השעווה צריך אש, אז זו עבודה למבוגר.' },
+        line: { en: 'Melting stoves, spoons and stamps for closing a letter the old way.', he: 'כירות המסה, כפיות וחותמות לסגירת מכתב בדרך הישנה.' },
+        tip: { en: 'Read what is in the set: many leave out the wax beads or the stamp. Melting wax needs a flame, so it is a job for an adult.', he: 'קראו מה יש בסט: בהרבה מהם אין חרוזי שעווה או אין חותמת. להמסת השעווה צריך אש, אז זו עבודה למבוגר.' },
       },
       {
         key: 'orbs',
@@ -230,7 +231,7 @@ export const TREND_THEMES: TrendTheme[] = [
         key: 'envelopes',
         keywords: ['red envelope 2027', 'chinese new year red envelopes'],
         match: ['red envelope', 'red packet', 'hongbao', 'money envelope', 'lucky money'],
-        not: ['wedding', 'horse', '2026', 'dragon', 'snake', 'rabbit', 'tiger'],
+        not: ['wedding', 'children', 'horse', '2026', 'dragon', 'snake', 'rabbit', 'tiger'],
         caption: { en: 'Red envelopes', he: 'מעטפות אדומות' },
         line: { en: 'For lucky money, in packs for the whole family.', he: 'לכסף למזל, בחבילות לכל המשפחה.' },
         tip: { en: 'Check that your banknotes fit without folding: some envelopes are sized for smaller notes.', he: 'בדקו שהשטרות שלכם נכנסים בלי לקפל: חלק מהמעטפות מתאימות לשטרות קטנים יותר.' },
@@ -239,7 +240,7 @@ export const TREND_THEMES: TrendTheme[] = [
         key: 'tea',
         keywords: ['chinese tea set', 'gongfu tea set ceramic'],
         match: ['tea set', 'gaiwan', 'teaware', 'teapot', 'tea cup'],
-        not: ['kids', 'toy', 'pretend', 'matcha', 'whisk', 'spoon', 'doll', 'christmas'],
+        not: ['kids', 'toy', 'pretend', 'matcha', 'whisk', 'spoon', 'doll', 'christmas', 'coaster', 'strainer'],
         caption: { en: 'Tea sets', he: 'ערכות תה' },
         line: { en: 'A small pot and cups for the table, or a travel set as a gift.', he: 'קומקום קטן וספלים לשולחן, או ערכת נסיעות כמתנה.' },
         tip: { en: 'Cups in these sets are small, often under 100 ml. Ceramic can break on the way, so photograph the parcel when you open it.', he: 'הספלים בערכות האלה קטנים, לא פעם פחות מ-100 מ"ל. קרמיקה עלולה להישבר בדרך, אז צלמו את החבילה כשפותחים אותה.' },
@@ -250,8 +251,8 @@ export const TREND_THEMES: TrendTheme[] = [
         match: ['chopstick'],
         not: ['spoon', 'fork', 'training', 'trainer', 'kids', 'silicone', 'hair', 'disposable'],
         caption: { en: 'Chopsticks', he: 'מקלות אכילה' },
-        line: { en: 'Reusable wooden pairs for the family dinner.', he: 'זוגות עץ רב־פעמיים לארוחה המשפחתית.' },
-        tip: { en: 'Count pairs and not sticks, and wash lacquered wood by hand.', he: 'ספרו זוגות ולא מקלות, ושטפו עץ מצופה לכה ביד.' },
+        line: { en: 'Reusable pairs in wood or steel for the family dinner.', he: 'זוגות רב־פעמיים מעץ או מפלדה לארוחה המשפחתית.' },
+        tip: { en: 'Count pairs and not sticks, and wash wooden ones by hand.', he: 'ספרו זוגות ולא מקלות, ושטפו מקלות עץ ביד.' },
       },
     ],
     faq: [
@@ -306,7 +307,7 @@ export const TREND_THEMES: TrendTheme[] = [
         key: 'stickers',
         keywords: ['vintage scrapbook stickers', 'washi tape set'],
         match: ['washi', 'sticker'],
-        not: ['anime', 'cartoon', 'princess', 'car', 'laptop', 'nail', 'wall', 'christmas', 'tile', 'potion'],
+        not: ['anime', 'cartoon', 'princess', 'car ', 'laptop', 'nail', 'wall', 'christmas', 'tile', 'potion', 'kawaii'],
         caption: { en: 'Stickers and washi tape', he: 'מדבקות וסרטי וואשי' },
         line: { en: 'A cheap way to join in. One set does for the whole table.', he: 'דרך זולה להצטרף. סט אחד מספיק לכל השולחן.' },
         tip: { en: 'Washi rolls vary from 3 to 30 mm wide, and some are only two metres long. Both are in the description.', he: 'רוחב גלילי הוואשי נע בין 3 ל-30 מ"מ, וחלקם באורך שני מטרים בלבד. שני הנתונים מופיעים בתיאור.' },
@@ -322,8 +323,8 @@ export const TREND_THEMES: TrendTheme[] = [
       },
       {
         key: 'book-nook',
-        keywords: ['book nook kit', 'diy miniature house kit'],
-        match: ['book nook', 'booknook', 'miniature house', 'doll house', 'dollhouse'],
+        keywords: ['book nook kit', 'book nook shelf insert diy'],
+        match: ['book nook', 'booknook'],
         not: [...BOOK_NOOK_NOT, 'furniture only', 'light only', 'barrel'],
         caption: { en: 'Book nooks', he: 'חדרונים למדף הספרים' },
         line: { en: 'A tiny street or shop to build over a few evenings and keep between your books.', he: 'רחוב או חנות זעירים שבונים בכמה ערבים ושומרים בין הספרים.' },
@@ -361,10 +362,10 @@ export const TREND_THEMES: TrendTheme[] = [
     slots: [
       {
         key: 'lamp',
-        keywords: ['cordless touch table lamp rechargeable', 'bedside lamp touch rechargeable'],
+        keywords: ['cordless touch table lamp rechargeable', 'cordless table lamp restaurant'],
         match: ['table lamp', 'bedside lamp', 'desk lamp', 'night lamp', 'bedside light'],
         also: ['touch', 'cordless', 'rechargeable'],
-        not: ['rgb', 'color changing', 'colour changing', '16 color', '13 color', '7 color', 'clip', 'bulb', 'kids', 'cartoon', 'moon', 'projector', 'magnetic', 'mosquito'],
+        not: ['rgb', 'color changing', 'colour changing', '16 color', '13 color', '7 color', 'clip', 'bulb', 'kids', 'cartoon', 'moon', 'projector', 'magnetic', 'mosquito', 'foldable', 'folding', 'student', 'eye protection', 'phone', 'crystal'],
         caption: { en: 'Touch lamps for the bedside', he: 'מנורות מגע ליד המיטה' },
         line: { en: 'Cordless lamps you tap to dim, warm enough to read by and easy to carry to the table.', he: 'מנורות בלי כבל שמעמעמים בנגיעה, נעימות לקריאה וקלות להעברה לשולחן.' },
         tip: { en: 'Look for the battery size in mAh and the hours at full brightness. A charger is usually not included.', he: 'חפשו את גודל הסוללה ב-mAh ואת מספר השעות בעוצמה מלאה. מטען בדרך כלל לא כלול.' },
@@ -381,10 +382,10 @@ export const TREND_THEMES: TrendTheme[] = [
       },
       {
         key: 'towels',
-        keywords: ['cotton bath towel hotel', 'cotton hand towels absorbent'],
+        keywords: ['cotton bath towel hotel', 'cotton towel set bathroom'],
         match: ['towel'],
         also: ['cotton'],
-        not: ['compressed', 'disposable', 'beach', 'kids', 'baby', 'holder', 'rack', 'hair', 'paper', 'dish', 'cleaning', 'kitchen', 'christmas', 'car'],
+        not: ['compressed', 'disposable', 'printed', 'microfiber', 'sand', 'kids', 'baby', 'holder', 'rack', 'hair', 'paper', 'dish', 'cleaning', 'kitchen', 'car ', 'fishing', 'floor', 'mat ', 'mats', 'bath mat', 'golf', 'gym', 'sport', 'yoga', 'pet ', 'dog', 'bathrobe', 'turban'],
         caption: { en: 'Cotton towels', he: 'מגבות כותנה' },
         line: { en: 'Bath and hand towels in plain colours that look good folded.', he: 'מגבות גוף וידיים בצבעים חלקים שנראות טוב מקופלות.' },
         tip: { en: 'Weight tells you more than photos. Hotel towels are often 500 g per square metre or more, so look for the gsm figure.', he: 'המשקל אומר יותר מהתמונות. מגבות של מלון שוקלות לא פעם 500 גרם למ"ר ויותר, אז חפשו את הנתון gsm.' },
@@ -404,7 +405,7 @@ export const TREND_THEMES: TrendTheme[] = [
         keywords: ['vanity tray', 'bathroom tray decorative'],
         match: ['tray'],
         also: ['vanity', 'bathroom', 'perfume', 'jewelry', 'jewellery', 'cosmetic', 'decorative'],
-        not: ['ice', 'dragon', 'drawer', 'ash', 'paint', 'caddy', 'mold', 'mould', 'christmas', 'baking'],
+        not: ['ice', 'dragon', 'drawer', 'ash', 'paint', 'caddy', 'mold', 'mould', 'christmas', 'baking', 'drain', 'draining', 'suction', 'tier', 'corner'],
         caption: { en: 'Trays for the sink and dresser', he: 'מגשים לכיור ולשידה' },
         line: { en: 'Put the soap, perfume and rings on one tray and the clutter looks planned.', he: 'שימו סבון, בושם וטבעות על מגש אחד, והבלגן נראה מתוכנן.' },
         tip: { en: 'Measure the space first, since many of these are the size of a hand.', he: 'מדדו קודם את המקום, כי הרבה מהמגשים האלה בגודל של כף יד.' },
