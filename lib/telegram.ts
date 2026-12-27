@@ -3,6 +3,7 @@ import type { ChannelDrop } from './channel-drops';
 import type { PromoCode } from './promo-code';
 import { isLivePromo, promoCaveat, promoTerms } from './promo-code';
 import { dropCardUrl } from './drop-card';
+import { channelCardUrl } from './channel-card';
 import { SITE_URL } from './seo';
 import { DUTY_FREE_THRESHOLD_USD, IL_VAT_RATE, estimateLandedCost } from './landed-cost';
 import { isPromotionLink } from './aliexpress';
@@ -118,6 +119,8 @@ export interface PickPost {
   sparePhoto?: string;
   caption: string;
   buttons: Array<{ text: string; url: string }>;
+  /** Makes the post a quiz people answer with one tap. The caption goes with it as its description. */
+  quiz?: { question: string; options: string[]; correct: number; explanation: string };
 }
 
 /**
@@ -208,20 +211,22 @@ function vatLine(price: number, currency: string): string[] {
   return landed && !landed.dutyFree ? [`🇮🇱 מעל $${DUTY_FREE_THRESHOLD_USD}, ולכן יתווסף מע״מ של ${Math.round(IL_VAT_RATE * 100)}%.`] : [];
 }
 
-/** A drop on the Israeli channel: the price now, the price we recorded before it and until when. */
+const PRICE_NOTE = 'המחיר נבדק הבוקר, לפני משלוח. שופלי מרוויחה עמלה כשקונים דרך הקישורים.';
+const PRICES_NOTE = 'המחירים נבדקו הבוקר, לפני משלוח. שופלי מרוויחה עמלה כשקונים דרך הקישורים.';
+
+/** A drop on the Israeli channel: both prices in the first line, then what our record shows. */
 export function buildDropPost(d: ChannelDrop, { buyLink, title, promo }: { buyLink?: string; title?: string; promo?: PromoCode | null } = {}): PickPost {
   const name = shortTitle(title || d.title, 75);
   const lines = [
-    `📉 <b>${escapeHtml(name)}</b>`,
-    `<b>${shekels(d.price)}</b> במקום ${shekels(d.proof.wasPrice)}, ירידה של ${d.proof.pct}%`,
+    `📉 <b>${shekels(d.price)} במקום ${shekels(d.proof.wasPrice)}: ${escapeHtml(name)}</b>`,
     '',
-    `עד ${heDay(d.proof.wasDay)} המחיר היה ${shekels(d.proof.wasPrice)}.`,
+    `עד ${heDay(d.proof.wasDay)} המחיר היה ${shekels(d.proof.wasPrice)}, ומאז הוא ירד ב-${d.proof.pct}%.`,
   ];
   if (d.isLowest) lines.push(`זה המחיר הנמוך ביותר ב-${d.history.length} הימים שבהם רשמנו אותו.`);
   if (d.volume >= 1000) lines.push(`הוזמן באליאקספרס יותר מ-${(Math.floor(d.volume / 1000) * 1000).toLocaleString('he-IL')} פעמים.`);
   const terms = promo && isLivePromo(promo.endsAt) && promo.minSpend != null && promo.minSpend <= d.price ? promoTerms(promo, 'he') : null;
   if (terms) lines.push('', `🎟️ קוד: <code>${escapeHtml(promo!.code)}</code>, ${escapeHtml(terms)}. ${escapeHtml(promoCaveat('he'))}`);
-  lines.push(...vatLine(d.price, d.currency), '', 'המחיר נבדק הבוקר, לפני משלוח. שופלי מרוויחה עמלה כשקונים דרך הקישור.', '', `#${COPY.he.tags.price_drop} ${IL_TAG}`);
+  lines.push(...vatLine(d.price, d.currency), '', PRICE_NOTE, '', `#${COPY.he.tags.price_drop} ${IL_TAG}`);
   return {
     photo: dropCardUrl({ title: name, image: d.imageUrl, price: d.price, was: d.proof.wasPrice, pct: d.proof.pct, symbol: '₪', history: d.history }),
     sparePhoto: d.imageUrl,
@@ -230,23 +235,108 @@ export function buildDropPost(d: ChannelDrop, { buyLink, title, promo }: { buyLi
   };
 }
 
-/** The one post of a day without drops: a product people order a lot, said to be at its usual price. */
-export function buildQuietDayPost(p: Pick, { buyLink, title }: { buyLink?: string; title?: string } = {}): PickPost {
-  const name = shortTitle(title || p.title, 75);
-  const lines = [
-    'היום לא מצאנו ירידת מחיר ששווה לספר עליה.',
-    'במקום זה, מוצר שמזמינים עכשיו הרבה:',
-    '',
-    `🔥 <b>${escapeHtml(name)}</b>`,
-    `<b>${shekels(p.price)}</b>, המחיר הרגיל שלו`,
-    `כ-${Math.round(p.recentPerDay).toLocaleString('he-IL')} הזמנות ביום באליאקספרס.`,
-    ...vatLine(p.price, p.currency),
-    '',
-    'המחיר נבדק הבוקר, לפני משלוח. שופלי מרוויחה עמלה כשקונים דרך הקישור.',
-    '',
-    `#מבוקש_עכשיו ${IL_TAG}`,
-  ];
-  return { photo: p.imageUrl, caption: lines.join('\n'), buttons: israelButtons(p.productId, buyLink, `${name}: ${shekels(p.price)}`) };
+type Priced = { productId: string; title: string; imageUrl: string; price: number };
+type Moving = Priced & { recentPerDay: number };
+
+const orders = (n: number) => Math.round(n).toLocaleString('he-IL');
+const productLink = (p: Priced, max: number) =>
+  `<a href="${escapeHtml(shopliUrl('il', p.productId, 'channel'))}">${escapeHtml(shortTitle(p.title, max))}</a>`;
+
+/** Shares the channel itself: a quiz or a list is worth opening here, not on one product's page. */
+const shareChannel = (text: string) => ({
+  text: COPY.he.share,
+  url: `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${getRegion('il').tgChannel}`)}&text=${encodeURIComponent(text)}`,
+});
+
+/** A quiz: what does this cost? `options` holds the real price and its decoys (buildPriceOptions). */
+export function buildGuessPost(p: Moving, options: number[], { buyLink }: { buyLink?: string } = {}): PickPost {
+  const name = shortTitle(p.title, 75);
+  const question = `כמה זה עולה באלי אקספרס? ${name}`;
+  return {
+    photo: channelCardUrl({ kind: 'guess', image: p.imageUrl }),
+    sparePhoto: p.imageUrl,
+    caption: [
+      `יש למוצר הזה עכשיו כ-${orders(p.recentPerDay)} הזמנות ביום. נחשו את המחיר, והתשובה תופיע מיד.`,
+      '', PRICE_NOTE, '', `#חידון_מחיר ${IL_TAG}`,
+    ].join('\n'),
+    quiz: { question, options: options.map(shekels), correct: options.indexOf(p.price), explanation: `המחיר הבוקר: ${shekels(p.price)}, לפני משלוח.` },
+    buttons: [...israelButtons(p.productId, buyLink, '').slice(0, -1), shareChannel(question)],
+  };
+}
+
+/** A quiz: which of the two costs more? */
+export function buildVersusPost(pair: [Moving, Moving]): PickPost {
+  const names = pair.map((p) => shortTitle(p.title, 60));
+  const question = 'מה עולה יותר באלי אקספרס?';
+  return {
+    photo: channelCardUrl({ kind: 'versus', images: [pair[0].imageUrl, pair[1].imageUrl] }),
+    sparePhoto: pair[0].imageUrl,
+    caption: [
+      `שני מוצרים שמזמינים עכשיו הרבה, והפרש של ${shekels(Math.abs(pair[0].price - pair[1].price))} ביניהם. בחרו, והתשובה תופיע מיד.`,
+      '', PRICES_NOTE, '', `#חידון_מחיר ${IL_TAG}`,
+    ].join('\n'),
+    quiz: {
+      question,
+      options: [`א. ${names[0]}`, `ב. ${names[1]}`],
+      correct: pair[0].price > pair[1].price ? 0 : 1,
+      explanation: `${names[0]}: ${shekels(pair[0].price)}. ${names[1]}: ${shekels(pair[1].price)}.`,
+    },
+    buttons: [
+      ...pair.map((p, i) => ({ text: `📊 ${names[i]}`, url: shopliUrl('il', p.productId, 'channel') })),
+      shareChannel(`${question} ${names[0]} או ${names[1]}?`),
+    ],
+  };
+}
+
+/** A product whose orders a day jumped over what is usual for it. */
+export function buildJumpPost(p: Moving & { perDay: number; spanDays: number }, { buyLink }: { buyLink?: string } = {}): PickPost {
+  const name = shortTitle(p.title, 75);
+  const [usual, now] = [Math.round(p.perDay), Math.round(p.recentPerDay)];
+  return {
+    photo: channelCardUrl({ kind: 'jump', image: p.imageUrl, usual, now }),
+    sparePhoto: p.imageUrl,
+    caption: [
+      `🚀 <b>מ-${orders(usual)} ל-${orders(now)} הזמנות ביום: ${escapeHtml(name)}</b>`,
+      '',
+      `זה הקצב באליאקספרס בימים האחרונים, לעומת הקצב הרגיל ב-${p.spanDays} הימים שבדקנו.`,
+      `המחיר עכשיו: <b>${shekels(p.price)}</b>.`,
+      '', PRICE_NOTE, '', `#מבוקש_עכשיו ${IL_TAG}`,
+    ].join('\n'),
+    buttons: israelButtons(p.productId, buyLink, `${name}: מ-${orders(usual)} ל-${orders(now)} הזמנות ביום באליאקספרס`),
+  };
+}
+
+const numbered = (items: Priced[]) => items.map((p, i) => `${i + 1}. ${productLink(p, 60)}, <b>${shekels(p.price)}</b>`);
+
+/** The most ordered products under a round price. */
+export function buildListPost(items: Priced[], under: number): PickPost {
+  const title = `${items.length} דברים עד ₪${under}`;
+  return {
+    // The renderer's font has no shekel sign.
+    photo: channelCardUrl({ kind: 'list', title: `${items.length} דברים עד ${under} שקלים`, items: items.map((p) => ({ image: p.imageUrl, price: p.price })) }),
+    sparePhoto: items[0].imageUrl,
+    caption: [
+      `🛒 <b>${title} שמזמינים עכשיו הכי הרבה</b>`,
+      '', ...numbered(items), '',
+      'לפי ההזמנות ביום של המוצרים שאנחנו עוקבים אחריהם באליאקספרס.',
+      PRICES_NOTE, '', `#עד_${under}_שקל ${IL_TAG}`,
+    ].join('\n'),
+    buttons: [shareChannel(`${title} שמזמינים עכשיו הכי הרבה באליאקספרס`)],
+  };
+}
+
+/** A product type from one of our trend pages, with the prices of its listings now. */
+export function buildTrendPost(name: string, slug: string, items: Priced[]): PickPost {
+  const title = `${name}: מה נמכר וכמה זה עולה`;
+  return {
+    photo: channelCardUrl({ kind: 'list', title: name, items: items.map((p) => ({ image: p.imageUrl, price: p.price })) }),
+    sparePhoto: items[0].imageUrl,
+    caption: [`🔥 <b>${escapeHtml(title)}</b>`, '', ...numbered(items), '', PRICES_NOTE, '', `#טרנד ${IL_TAG}`].join('\n'),
+    buttons: [
+      { text: '📊 להשוואה המלאה בשופלי', url: `${SITE_URL}/il/trend/${slug}?utm_source=telegram&utm_medium=channel` },
+      shareChannel(title),
+    ],
+  };
 }
 
 /**
@@ -283,20 +373,17 @@ async function drawnPicture(url: string): Promise<Blob> {
   return res.blob();
 }
 
+type Sent = { ok: boolean; error?: string; timedOut?: boolean };
+
 /** Sends the photo post, with the spare photo when the drawn one fails, and as text when Telegram takes neither. */
-export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok: boolean; error?: string; timedOut?: boolean }> {
-  const reply_markup = { inline_keyboard: post.buttons.map((b) => [b]) };
-  const message = { chat_id: chatId, caption: post.caption, parse_mode: 'HTML', reply_markup };
+async function sendPhotoPost(post: PickPost, chat: Record<string, unknown>): Promise<Sent> {
   const errors: string[] = [];
+  const message = { ...chat, caption: post.caption, parse_mode: 'HTML', ...keyboard(post) };
   // After a timeout the photo may still have gone out, so sending again could post it twice.
   if (post.sparePhoto) {
-    const sent = await drawnPicture(post.photo).then(
-      (file) => callTelegram('sendPhoto', message, file),
-      (e) => ({ ok: false, error: String(e?.message || e), timedOut: false })
-    );
+    const sent = await withDrawnPicture(post, (file) => callTelegram('sendPhoto', message, file));
     if (sent.ok || sent.timedOut) return sent;
     errors.push(sent.error || 'unknown');
-    console.warn('telegram drawn picture not sent', sent.error, post.photo);
   }
   const plain = post.sparePhoto || post.photo;
   if (plain) {
@@ -304,14 +391,39 @@ export async function sendPickPost(post: PickPost, chatId: string): Promise<{ ok
     if (sent.ok || sent.timedOut) return sent;
     errors.push(sent.error || 'unknown');
   }
-  const text = await callTelegram('sendMessage', {
-    chat_id: chatId,
-    text: post.caption,
-    parse_mode: 'HTML',
-    disable_web_page_preview: true,
-    reply_markup,
-  });
+  const text = await callTelegram('sendMessage', { ...chat, text: post.caption, parse_mode: 'HTML', disable_web_page_preview: true, ...keyboard(post) });
   return text.ok ? text : { ok: false, error: `${errors.join('; ') || 'no image'}; text: ${text.error}`, timedOut: text.timedOut };
+}
+
+const keyboard = (post: PickPost) => ({ reply_markup: { inline_keyboard: post.buttons.map((b) => [b]) } });
+
+async function withDrawnPicture(post: PickPost, send: (file: Blob) => Promise<Sent>): Promise<Sent> {
+  const sent = await drawnPicture(post.photo).then(send, (e): Sent => ({ ok: false, error: String(e?.message || e) }));
+  if (!sent.ok && !sent.timedOut) console.warn('telegram drawn picture not sent', sent.error, post.photo);
+  return sent;
+}
+
+/** The picture and the quiz as one message, or, when Telegram does not take that, the picture and then the quiz. */
+async function sendQuiz(post: PickPost, quiz: NonNullable<PickPost['quiz']>, chat: Record<string, unknown>): Promise<Sent> {
+  const poll = {
+    ...chat, ...keyboard(post), type: 'quiz', question: quiz.question, options: quiz.options.map((text) => ({ text })),
+    correct_option_ids: [quiz.correct], explanation: quiz.explanation,
+  };
+  // The file goes along in the form field "photo" (callTelegram), which is what attach:// names.
+  const whole = await withDrawnPicture(post, (file) =>
+    callTelegram('sendPoll', { ...poll, description: post.caption, description_parse_mode: 'HTML', media: { type: 'photo', media: 'attach://photo' } }, file));
+  if (whole.ok || whole.timedOut) return whole;
+  const photo = await sendPhotoPost({ ...post, caption: `<b>${escapeHtml(quiz.question)}</b>\n\n${post.caption}`, buttons: [] }, { ...chat, disable_notification: true });
+  if (!photo.ok) return photo;
+  const asked = await callTelegram('sendPoll', poll);
+  // The picture is already in the channel, so the caller must not start over.
+  return asked.ok ? asked : { ok: false, timedOut: true, error: `quiz: ${asked.error}` };
+}
+
+/** `silent` posts without a sound, so a morning with several posts rings once. */
+export function sendPickPost(post: PickPost, chatId: string, { silent = false } = {}): Promise<Sent> {
+  const chat = { chat_id: chatId, ...(silent ? { disable_notification: true } : {}) };
+  return post.quiz ? sendQuiz(post, post.quiz, chat) : sendPhotoPost(post, chat);
 }
 
 /** The spare chat id belongs to the Israeli channel, so no other channel's post may fall back to it. */
@@ -321,11 +433,11 @@ export function fallbackChat(chatId: string, spare = process.env.TELEGRAM_CHANNE
 
 /** What people see on the channel's page and in Telegram search. */
 export const IL_CHANNEL_ABOUT =
-  'מוצרים מאלי אקספרס שהמחיר שלהם ירד בשבועיים האחרונים, לפי המחירים ששופלי רושמת כל יום. עד שלושה ביום. ביום בלי ירידות, מוצר מבוקש אחד במחיר הרגיל שלו. יש לנו עמלה על קניות דרך הקישורים. www.tryshopli.com/il';
+  'ירידות מחיר אמיתיות באלי אקספרס, לפי המחירים ששופלי רושמת כל יום, ובכל בוקר עוד פוסט אחד: חידון מחיר, מוצר שההזמנות שלו קפצו או רשימה של דברים זולים. עד שלושה פוסטים ביום. יש לנו עמלה על קניות דרך הקישורים. www.tryshopli.com/il';
 
 export const IL_CHANNEL_TITLE = 'דילים לאלי אקספרס: ירידות מחיר אמיתיות';
 const OLD_TITLES = ['עלי אקספרס דילים סודיים', 'קופונים ודילים לאלי אקספרס'];
-const OLD_ABOUT = ['מציאות בלעדיות', 'שבדקנו בקופה', 'שלוש המלצות ביום'];
+const OLD_ABOUT = ['מציאות בלעדיות', 'שבדקנו בקופה', 'שלוש המלצות ביום', 'מוצר מבוקש אחד במחיר הרגיל'];
 
 /** Which of the channel's texts are still the old ones. A text the owner wrote since is left alone. */
 export function staleChannelInfo(chat: { title?: string; description?: string }): { title?: string; description?: string } {

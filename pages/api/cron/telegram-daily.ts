@@ -71,17 +71,19 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
       const errors: string[] = [];
       let target = chatId;
-      for (const { post, productId } of posts) {
-        let sent = await sendPickPost(post, target);
+      for (const [i, { post, marks }] of posts.entries()) {
+        // Only the last post of the morning rings.
+        const silent = i < posts.length - 1;
+        let sent = await sendPickPost(post, target, { silent });
         // Whether @handle or the numeric id works depends on how the bot was added.
         const fallback = fallbackChat(target);
         if (!sent.ok && !sent.timedOut && fallback) {
-          const retry = await sendPickPost(post, fallback);
+          const retry = await sendPickPost(post, fallback, { silent });
           if (retry.ok) target = fallback;
           if (retry.ok || retry.timedOut) sent = retry;
         }
         // A post that timed out may be in the channel, so it counts as had, though the run still reports it.
-        if (sent.ok || sent.timedOut) await markSent(chatId, productId);
+        if (sent.ok || sent.timedOut) await Promise.all(marks.map((mark) => markSent(chatId, mark)));
         if (!sent.ok) errors.push(sent.error || 'unknown');
         // Telegram throttles a bot at roughly one message a second per chat.
         await new Promise((r) => setTimeout(r, 1500));

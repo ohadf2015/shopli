@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { channelDrop, confirmDrops, rankDrops, readDropCandidates, type DropCandidate } from '../lib/channel-drops';
 import { decodePoints, encodePoints } from '../lib/drop-card';
-import { buildDropPost, buildQuietDayPost } from '../lib/telegram';
+import { channelCardUrl, readChannelCard, type ChannelCard } from '../lib/channel-card';
+import { buildDropPost, buildGuessPost, buildJumpPost, buildListPost, buildTrendPost, buildVersusPost } from '../lib/telegram';
 import { DUTY_FREE_THRESHOLD_USD } from '../lib/landed-cost';
 import { goByIdPath } from '../lib/out-link';
 import { DROP_NEWS_DAYS, USUAL_MIN_DAYS, type PricePoint } from '../lib/verdict';
+import channelCard from '../pages/api/og/channel';
 import dropCard from '../pages/api/og/drop';
 import photoRoute from '../pages/api/og/photo';
 import sharp from 'sharp';
@@ -88,8 +90,8 @@ const drop = (over: Partial<DropCandidate> = {}, price = 15) => channelDrop(prod
 
 test('a drop post gives both prices, the day the earlier one ended and what the record shows', () => {
   const post = buildDropPost(drop(), { buyLink: LINK });
-  assert.match(post.caption, /<b>₪15\.00<\/b> במקום ₪20\.00, ירידה של 25%/);
-  assert.match(post.caption, /עד 23 בדצמבר המחיר היה ₪20\.00\./);
+  assert.match(post.caption, /^📉 <b>₪15\.00 במקום ₪20\.00: /);
+  assert.match(post.caption, /עד 23 בדצמבר המחיר היה ₪20\.00, ומאז הוא ירד ב-25%\./);
   assert.match(post.caption, /הנמוך ביותר ב-12 הימים/);
   assert.match(post.caption, /יותר מ-5,000 פעמים/);
   assert.match(post.caption, /עמלה/);
@@ -116,24 +118,66 @@ test('VAT is mentioned only above the exemption', () => {
   assert.match(buildDropPost(drop({ history: daily([...Array(10).fill(900), 700]) }, 700)).caption, over);
 });
 
-test('a day without drops says so and claims no discount', () => {
-  const pick = { productId: '1005007001234567', title: 'מעמד לטלפון', price: 9.29, currency: 'ILS', imageUrl: 'https://ae01.alicdn.com/x.jpg', recentPerDay: 142.4 } as any;
-  const post = buildQuietDayPost(pick, { buyLink: LINK });
-  assert.match(post.caption, /^היום לא מצאנו ירידת מחיר/);
-  assert.match(post.caption, /₪9\.29<\/b>, המחיר הרגיל שלו/);
+const item = (over = {}) => ({ productId: '1005007001234567', title: 'מעמד לטלפון', price: 9.29, imageUrl: 'https://ae01.alicdn.com/x.jpg', recentPerDay: 142.4, perDay: 20.2, spanDays: 14, ...over });
+
+test('the price quiz marks the real price and keeps it out of the text', () => {
+  const post = buildGuessPost(item(), [4.1, 9.29, 20], { buyLink: LINK });
+  assert.deepEqual(post.quiz!.options, ['₪4.10', '₪9.29', '₪20.00']);
+  assert.equal(post.quiz!.correct, 1);
+  assert.match(post.quiz!.explanation, /₪9\.29/);
+  assert.doesNotMatch(post.caption + post.quiz!.question + post.buttons.map((b) => decodeURIComponent(b.url)).join(), /9\.29/);
   assert.match(post.caption, /כ-142 הזמנות ביום/);
-  assert.doesNotMatch(post.caption, /📉|%|במקום ₪|#ירידת_מחיר/);
-  assert.equal(post.photo, 'https://ae01.alicdn.com/x.jpg');
   assert.equal(post.buttons.length, 3);
 });
 
-test('long names stay under the caption limit and are escaped', () => {
+test('the question about two products gives the gap, not which one is dearer', () => {
+  const post = buildVersusPost([item(), item({ productId: '2', title: 'מנורה', price: 15 })]);
+  assert.equal(post.quiz!.correct, 1);
+  assert.match(post.caption, /הפרש של ₪5\.71/);
+  assert.match(post.quiz!.explanation, /מעמד לטלפון: ₪9\.29\. מנורה: ₪15\.00\./);
+});
+
+test('a jump post, a list and a trend say what was counted and claim no discount', () => {
+  const jump = buildJumpPost(item());
+  assert.match(jump.caption, /^🚀 <b>מ-20 ל-142 הזמנות ביום: מעמד לטלפון<\/b>/);
+  const five = Array(5).fill(item());
+  const list = buildListPost(five, 10);
+  assert.match(list.caption, /^🛒 <b>5 דברים עד ₪10/);
+  assert.match(list.caption, /5\. <a href="https:\/\/www\.tryshopli\.com\/il\/product\/1005007001234567\?utm_source=telegram&amp;utm_medium=channel">מעמד לטלפון<\/a>, <b>₪9\.29<\/b>/);
+  const trend = buildTrendPost('מכונת תספורת', 'hair-clipper', five.slice(0, 3));
+  assert.match(trend.buttons[0].url, /\/il\/trend\/hair-clipper\?/);
+  for (const post of [jump, list, trend]) assert.doesNotMatch(post.caption, /📉|%|במקום ₪|#ירידת_מחיר/);
+});
+
+test('every post fits what Telegram takes, whatever the name', () => {
+  const long = item({ title: '<b>&'.repeat(200) });
   for (const post of [
     buildDropPost(drop({ title: '<b>&'.repeat(200) }), { buyLink: LINK }),
-    buildQuietDayPost({ productId: '1', title: '<b>&'.repeat(200), price: 5, currency: 'ILS', imageUrl: '', recentPerDay: 40 } as any),
+    buildGuessPost(long, [5, 9.29, 20]), buildVersusPost([long, { ...long, price: 12 }]), buildJumpPost(long),
+    buildListPost(Array(5).fill(long), 10), buildTrendPost('<b>&'.repeat(10), 'x', Array(5).fill(long)),
   ]) {
-    assert.ok(post.caption.length < 1024);
-    assert.doesNotMatch(post.caption.replace(/<\/?b>/g, ''), /[<>]/);
+    // Telegram counts the text people see, not the tags around it.
+    const text = post.caption.replace(/<\/?b>|<a href="[^"]*">|<\/a>/g, '');
+    assert.doesNotMatch(text, /[<>]/);
+    assert.ok(text.replace(/&(lt|gt|amp);/g, '&').length < 1024);
+    if (!post.quiz) continue;
+    assert.ok(post.quiz.question.length <= 300 && post.quiz.explanation.length <= 200);
+    assert.ok(post.quiz.options.every((o) => o.length <= 100));
+  }
+});
+
+test('a drawn card reads back from its address, and not when a part is missing', () => {
+  const cards: ChannelCard[] = [
+    { kind: 'guess', image: 'https://ae01.alicdn.com/a.jpg' },
+    { kind: 'versus', images: ['https://ae01.alicdn.com/a.jpg', 'https://ae01.alicdn.com/b.jpg'] },
+    { kind: 'jump', image: 'https://ae01.alicdn.com/a.jpg', usual: 11, now: 166 },
+    { kind: 'list', title: '3 דברים עד ₪10', items: [1, 2, 3].map((n) => ({ image: `https://ae01.alicdn.com/${n}.jpg`, price: n })) },
+  ];
+  for (const card of cards) {
+    const q = new URL(channelCardUrl(card)).searchParams;
+    assert.deepEqual(readChannelCard(q), card);
+    q.delete('image');
+    assert.equal(readChannelCard(q), null);
   }
 });
 
@@ -145,7 +189,7 @@ test('the prices survive the trip through the picture address, gaps included', (
   assert.equal(decodePoints('2026-12-15:5,1:-2,1.5:3,9999:4,2:6').length, 2);
 });
 
-test('the drop picture is drawn from the post’s own address, and is a 404 without the product photo', async () => {
+test('each picture is drawn from its post’s own address, and is a 404 without the product photo', async () => {
   const { photo } = buildDropPost(drop());
   assert.ok(photo.length < 2048);
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -161,6 +205,13 @@ test('the drop picture is drawn from the post’s own address, and is a 404 with
     assert.equal(Buffer.from(await ok.arrayBuffer()).subarray(1, 4).toString(), 'PNG');
     assert.equal((await dropCard(new NextRequest(photo.replace('was=20.00', 'was=10.00')))).status, 404);
     assert.equal((await dropCard(new NextRequest(photo.replace('ae01.alicdn.com', 'example.com')))).status, 404);
+    const five = Array(5).fill(item());
+    for (const post of [buildGuessPost(item(), [4.1, 9.29, 20]), buildVersusPost([item(), item({ price: 15 })]), buildJumpPost(item()), buildListPost(five, 10)]) {
+      const res = await channelCard(new NextRequest(post.photo));
+      assert.equal(res.status, 200);
+      assert.equal(Buffer.from(await res.arrayBuffer()).subarray(1, 4).toString(), 'PNG');
+      assert.equal((await channelCard(new NextRequest(post.photo.replace('ae01.alicdn.com', 'example.com')))).status, 404);
+    }
     online = false;
     assert.equal((await dropCard(new NextRequest(photo))).status, 404);
   } finally {

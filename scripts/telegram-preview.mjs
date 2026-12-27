@@ -51,7 +51,7 @@ const region = process.argv[2] || 'il';
 const count = parseInt(process.argv[3], 10) || 4;
 
 const print = (post) =>
-  console.log(`[photo] ${post.photo}\n${post.caption}\n${post.buttons.map((b) => `[${b.text}] ${b.url}`).join('\n')}\n`);
+  console.log(`[photo] ${post.photo}\n${post.quiz ? `[quiz] ${post.quiz.question}\n${post.quiz.options.map((o, i) => `${i === post.quiz.correct ? '(v)' : '( )'} ${o}`).join('\n')}\n[after a wrong answer] ${post.quiz.explanation}\n` : ''}${post.caption}\n${post.buttons.map((b) => `[${b.text}] ${b.url}`).join('\n')}\n`);
 
 const publicPicks = async () => {
   const res = await fetch(`https://www.tryshopli.com/api/products/picks?region=${region}&limit=12`);
