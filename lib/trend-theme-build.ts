@@ -27,7 +27,11 @@ export function onePerPhoto<T extends { imageUrl?: string }>(list: T[]): T[] {
 export function sectionFrom<T extends { id: string; title: string; price: number; imageUrl?: string; rating?: number; volume?: number }>(found: T[]): { pick: T; products: T[] } | null {
   const usable = distinct(onePerPhoto(found.filter((p) => p.price > 0)), 8);
   if (usable.length < MIN_PER_SECTION) return null;
-  const pick = pickTop(usable.map((p) => ({ ...p, reviews: null }))) ?? usable[0];
+  const prices = usable.map((p) => p.price).sort((a, b) => a - b);
+  const middle = prices[Math.floor(prices.length / 2)];
+  // Far below the middle price, a listing usually quotes one cup of the set in its photo.
+  const fair = usable.filter((p) => p.price >= middle / 2 && p.price <= middle * 2);
+  const pick = pickTop(fair.map((p) => ({ ...p, reviews: null }))) ?? fair[0];
   const top = usable.find((p) => p.id === pick.id)!;
   return { pick: top, products: [top, ...usable.filter((p) => p.id !== top.id)].slice(0, PER_SECTION + 1) };
 }

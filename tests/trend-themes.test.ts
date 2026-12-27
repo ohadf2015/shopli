@@ -86,7 +86,7 @@ test('slot words keep the product and drop the look-alikes', () => {
   const yes: Array<[string, string, string]> = [
     ['wizard-style-gifts', 'library', 'DIY Book Nook Kit Magic Library Wooden Bookshelf Insert'],
     ['wizard-style-gifts', 'journals', 'Retro Leather Journal Notebook Tree of Life'],
-    ['wizard-style-gifts', 'potions', '10pcs Mini Potion Bottles with Cork'],
+    ['wizard-style-gifts', 'potions', '50pcs Vintage Potion Bottle Labels Stickers'],
     ['lunar-new-year-2027', 'decor', '2027 Chinese New Year Decoration Hanging Tassel'],
     ['lunar-new-year-2027', 'goat', '2027 Year of the Goat Brooch'],
     ['craft-night', 'diamond', '5D DIY Diamond Painting Kit Ocean'],
@@ -100,6 +100,10 @@ test('slot words keep the product and drop the look-alikes', () => {
     ['lunar-new-year-2027', 'decor', '2026 Year of the Horse Chinese New Year Decoration'],
     ['lunar-new-year-2027', 'goat', 'Goat Milk Soap Year Supply'],
     ['craft-night', 'diamond', 'Diamond Painting Pen Tool Set'],
+    ['wizard-style-gifts', 'potions', 'Potion Bottle Necklace'],
+    ['craft-night', 'book-nook', 'Wooden Doll House Furniture Kit'],
+    ['hotel-at-home', 'towels', 'Portable Fishing Towel Absorbent Cotton'],
+    ['hotel-at-home', 'lamp', 'Foldable Student Desk Lamp Rechargeable Touch'],
     ['hotel-at-home', 'lamp', 'RGB Touch Bedside Lamp 16 Colors'],
   ];
   for (const [t, k, title] of yes) assert.ok(fitsTheme(slot(t, k), sold(title)), title);
@@ -132,6 +136,8 @@ test('a section leads with the best rated pick, one card per photo, and is left 
   assert.equal(s.products.length, PER_SECTION + 1);
   const dear = sectionFrom([listing(1), listing(2), listing(3, { price: 90, rating: 100 })])!;
   assert.notEqual(dear.pick.id, listing(3).id, 'a listing over twice the middle price is not the pick');
+  const cheap = sectionFrom([listing(1, { price: 3, rating: 100, volume: 9000 }), listing(2, { price: 27 }), listing(3, { price: 35 })])!;
+  assert.equal(cheap.pick.id, listing(2).id, 'nor is one under half of it, which is often a single piece of the set in the photo');
   assert.ok(MIN_PER_SECTION >= 2);
 });
 
