@@ -14,6 +14,7 @@ import { collectionsForBlog, collectionsForComparison } from './related-content'
 import { liveResults, recordedCards } from './search-live';
 import { headlineTitle } from './titles';
 import { isTrendRegion } from './trend-page';
+import { liveThemes, themeBySlug } from './trend-themes';
 import { getTrendPage } from './trend-page-store';
 import { isWeeklyRegion } from './weekly';
 import { isWinterGearRegion } from './winter-gear';
@@ -117,6 +118,7 @@ export async function matchInRegion(path: string, to: string, look: MatchLookups
       return c && comparisonServes(c, to) ? same : collection(collectionsForComparison(slug ?? ''), `${home}/compare`);
     }
     case 'trend':
+      if (slug && themeBySlug(slug)) return liveThemes(to).some((t) => t.slug === slug) ? same : `${home}/trend`;
       return slug && isTrendRegion(to) && (await ask(look.hasTrend(slug, to), false)) ? same : `${home}/trend`;
     case 'early':
       return isTrendRegion(to) ? same : `${home}/trend`;

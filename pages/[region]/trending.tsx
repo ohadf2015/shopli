@@ -25,6 +25,9 @@ import { productImage } from '../../lib/img';
 import { oneDecimal, shortCount } from '../../lib/page-format';
 import { isTrendRegion } from '../../lib/trend-page';
 import { trendCopy } from '../../lib/trend-page-copy';
+import { themeCopy } from '../../lib/trend-theme-copy';
+import { themeTiles, type ThemeTile } from '../../lib/trend-themes';
+import ThemeTiles from '../../components/ThemeTiles';
 import { tagged } from '../../lib/call-source';
 
 interface TrendingProduct extends SearchProduct {
@@ -43,6 +46,7 @@ interface TrendingPageProps {
   /** Live trend pages in this region; the hub link shows only when there is one. */
   trendPages: number;
   earlyPage: boolean;
+  themes: ThemeTile[];
   rtl: boolean;
   generatedAt: string;
 }
@@ -154,7 +158,7 @@ async function fetchTrendingProducts(region: string, limit = 30): Promise<Trendi
   return (await withProductPageOffers(shortlist, region)).slice(0, limit);
 }
 
-export default function TrendingPage({ region, config, products, risers, trendPages = 0, earlyPage = false, rtl, generatedAt }: TrendingPageProps) {
+export default function TrendingPage({ region, config, products, risers, trendPages = 0, earlyPage = false, themes = [], rtl, generatedAt }: TrendingPageProps) {
   const lang = config.lang || 'en';
   const pageUrl = `${SITE_URL}/${region}/trending`;
   const ogImage = getCollectionOgImage('trending', rtl ? 'מוצרים טרנדיים 2026' : 'Trending Products 2026', lang);
@@ -362,6 +366,7 @@ export default function TrendingPage({ region, config, products, risers, trendPa
           <p className="text-xs mt-2" style={{ color: 'var(--shopli-warm-gray)' }}>
             {t(copy.updated)} {generatedAt}
           </p>
+          <ThemeTiles region={region} tiles={themes} heading={themeCopy(config.lang).hubTitle} className="mt-5" />
           {trendPages > 0 && (
             <p className="text-sm font-semibold mt-3">
               <a href={`/${region}/trend`} className="underline underline-offset-2" style={{ color: 'var(--shopli-orange-text)' }}>
@@ -492,6 +497,7 @@ export const getServerSideProps: GetServerSideProps = tagged('trending', async (
       risers,
       trendPages,
       earlyPage: earlyIn.has(region),
+      themes: themeTiles(region, config.lang),
       rtl,
       generatedAt,
     },

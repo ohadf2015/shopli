@@ -15,6 +15,9 @@ import { sparklineSegments } from '../lib/verdict';
 import { earlyCopy } from '../lib/early-copy';
 import { trendCopy, trendHubDescription } from '../lib/trend-page-copy';
 import RailCard from './RailCard';
+import ThemeTiles from './ThemeTiles';
+import { themeCopy } from '../lib/trend-theme-copy';
+import type { ThemeTile } from '../lib/trend-themes';
 import { hubFallbackCopy, type HubFallback } from '../lib/starter-deals';
 import type { HomeCard } from '../lib/home-markdown';
 import { MIN_RATE_DAYS, pageFacts, rateShown, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
@@ -309,7 +312,7 @@ export function TrendGrid({ region, links }: { region: string; links: TrendLink[
   );
 }
 
-export function TrendHub({ region, links, early = false, fallback = null }: { region: string; links: TrendLink[]; early?: boolean; fallback?: { mode: HubFallback; cards: HomeCard[] } | null }) {
+export function TrendHub({ region, links, themes = [], early = false, fallback = null }: { region: string; links: TrendLink[]; themes?: ThemeTile[]; early?: boolean; fallback?: { mode: HubFallback; cards: HomeCard[] } | null }) {
   const config = getRegion(region);
   const t = trendCopy(config.lang);
   const fb = hubFallbackCopy(config.lang || 'en', fallback?.mode ?? 'empty');
@@ -337,6 +340,7 @@ export function TrendHub({ region, links, early = false, fallback = null }: { re
       <TrendLayout region={region}>
         <h1 className="text-4xl font-extrabold sm:text-5xl">{c.h1}</h1>
         <p className="mt-3 max-w-2xl text-lg">{c.intro}</p>
+        <ThemeTiles region={region} tiles={themes} heading={themeCopy(config.lang).hubTitle} className="mt-6" />
         {early && <p className="mt-3"><Link href={`/${region}/early`} className="font-semibold underline">{earlyCopy(config.lang).link}</Link></p>}
         {links.length > 0 && <div className="mt-8"><TrendGrid region={region} links={links} /></div>}
         {links.length > 0 && (

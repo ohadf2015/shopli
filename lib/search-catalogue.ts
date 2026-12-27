@@ -17,6 +17,7 @@ import { buildIndex, searchIndex, type SearchDoc, type SearchIndex } from './sea
 import { searchStoreOffers } from './store-search';
 import { listTrendPages } from './trend-page-store';
 import { db as trendDb } from './trend-store';
+import { liveThemes, themePath, tt } from './trend-themes';
 
 /**
  * What a search finds without asking AliExpress: the products we already record for a
@@ -143,7 +144,12 @@ async function pageIndex(region: string): Promise<PageIndex> {
     const title = t.body.name.charAt(0).toLocaleUpperCase() + t.body.name.slice(1);
     return { title, also: t.topic, hit: { kind: 'trend' as const, title, href: `/${region}/trend/${t.slug}` } };
   });
-  const index = buildIndex([...trend, ...staticPages(region, posts)]);
+  const themes = liveThemes(region).map((t) => ({
+    title: tt(t.title, getRegion(region).lang),
+    also: [tt(t.metaTitle, getRegion(region).lang), t.slug.replace(/-/g, ' '), ...t.slots.map((s) => s.keywords[0])].join(' , '),
+    hit: { kind: 'trend' as const, title: tt(t.title, getRegion(region).lang), href: themePath(region, t.slug) },
+  }));
+  const index = buildIndex([...themes, ...trend, ...staticPages(region, posts)]);
   const read = { index, whole: !!live, until: Date.now() + (live ? PAGES_MS : RETRY_MS) };
   pages.set(region, read);
   return read;
