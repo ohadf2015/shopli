@@ -7,11 +7,11 @@ const ago = (n: number) => new Date(Date.parse(TODAY) - n * 86_400_000).toISOStr
 const NAMES = ['מנורה', 'אוזניות', 'שעון', 'תיק', 'כבל'];
 const dropped = (id: number, price: number) => ({
   productId: String(id), title: NAMES[id - 1], imageUrl: `https://ae01.alicdn.com/kf/${id}.jpg`, currency: 'ILS', rating: 97, volume: 5000, category: '',
-  history: [8, 7, 6, 5, 4, 3, 2, 1].map((n) => ({ day: ago(n), price: n > 1 ? 20 : price, volume: null })),
+  history: [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => ({ day: ago(n), price: n > 1 ? 20 : price, volume: null })),
 });
 const popular = (id: number, over = {}) => ({
   productId: String(id), title: NAMES[id - 1], imageUrl: `https://ae01.alicdn.com/kf/${id}.jpg`, currency: 'ILS', price: 10, priceMedian: 10,
-  recentPerDay: 100, asOf: ago(0), reason: 'surging', priceSeries: Array(6).fill({ price: 10 }), ...over,
+  recentPerDay: 100, asOf: ago(0), reason: 'surging', priceSeries: Array(10).fill({ price: 10 }), ...over,
 });
 
 async function posts(data: { drops?: any[]; picks?: any[]; live?: Record<string, number> | null; sent?: string[] }, count = 3) {
@@ -49,7 +49,7 @@ test('a day without drops gets one post: the most ordered product at its usual p
     popular(2, { recentPerDay: 300, priceMedian: 8 }),
     popular(3, { recentPerDay: 90 }),
     popular(4, { recentPerDay: 200, asOf: ago(5) }),
-    popular(5, { recentPerDay: 250, priceSeries: [] }),
+    popular(5, { recentPerDay: 250, priceSeries: Array(9).fill({ price: 10 }) }),
   ];
   const live = { 1: 10, 2: 10, 3: 10, 4: 10, 5: 10 };
   const [post, ...rest] = await posts({ picks, live });

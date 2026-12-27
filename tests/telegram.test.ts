@@ -137,7 +137,7 @@ function quietIsraeliDay(): () => void {
   return () => { drops.readDropCandidates = saved.read; ali.getOffers = saved.offers; };
 }
 const usual = (over: Partial<Pick> = {}) =>
-  pick({ price: 10, priceMedian: 10, asOf: new Date().toISOString().slice(0, 10), priceSeries: Array(6).fill({ day: '2026-08-15', price: 10 }) as any, ...over });
+  pick({ price: 10, priceMedian: 10, asOf: new Date().toISOString().slice(0, 10), priceSeries: Array(10).fill({ day: '2026-08-15', price: 10 }) as any, ...over });
 
 test('a channel that refuses its posts neither stops the others nor spills into the Israeli one', async () => {
   const picks = require('../lib/picks');
@@ -235,25 +235,49 @@ test('a text send that times out after a refused photo is reported as timed out'
   }
 });
 
-test('when Telegram refuses the drawn picture the post goes out with the product photo', async () => {
-  const saved = { fetch: globalThis.fetch, token: process.env.TELEGRAM_BOT_TOKEN };
+test('our drawn picture is sent as a file, and the plain product photo when that fails', async () => {
+  const saved = { fetch: globalThis.fetch, token: process.env.TELEGRAM_BOT_TOKEN, warn: console.warn };
   process.env.TELEGRAM_BOT_TOKEN = 't';
+  const warned: string[] = [];
+  console.warn = (...parts: unknown[]) => { warned.push(parts.join(' ')); };
   const tried: string[] = [];
-  let answer = (photo: string): any => ({ ok: photo === 'plain', description: 'bad photo' });
+  let picture = () => new Response('png');
+  let answer = (_: string): any => ({ ok: true });
   globalThis.fetch = (async (url: string, init: any) => {
-    const body = JSON.parse(init.body);
-    tried.push(body.photo ?? 'text');
-    return { json: async () => answer(body.photo) };
+    if (!String(url).includes('api.telegram.org')) return picture();
+    const file = init.body instanceof FormData;
+    const photo = file ? 'file' : JSON.parse(init.body).photo ?? 'text';
+    if (file) {
+      assert.equal(init.headers, undefined, 'the form sets its own content type');
+      assert.equal(init.body.get('chat_id'), '@c');
+      assert.deepEqual(JSON.parse(init.body.get('reply_markup')), { inline_keyboard: [[{ text: 'b', url: 'u' }]] });
+      assert.equal(await init.body.get('photo').text(), 'png');
+    }
+    tried.push(photo);
+    return { json: async () => answer(photo) };
   }) as any;
-  const post = { photo: 'card', sparePhoto: 'plain', caption: 'c', buttons: [] };
+  const post = { photo: 'https://www.tryshopli.com/api/og/drop?x=1', sparePhoto: 'plain', caption: 'c', buttons: [{ text: 'b', url: 'u' }] };
   try {
     assert.equal((await sendPickPost(post, '@c')).ok, true);
-    assert.deepEqual(tried.splice(0), ['card', 'plain']);
+    assert.deepEqual(tried.splice(0), ['file']);
+    answer = (photo) => ({ ok: photo === 'plain', description: 'bad photo' });
+    assert.equal((await sendPickPost(post, '@c')).ok, true);
+    assert.deepEqual(tried.splice(0), ['file', 'plain']);
+    assert.match(warned.splice(0).join(), /bad photo/, 'the log says why the picture is missing');
+    picture = () => new Response('Not found', { status: 404 });
+    assert.equal((await sendPickPost(post, '@c')).ok, true);
+    assert.deepEqual(tried.splice(0), ['plain']);
+    assert.match(warned.splice(0).join(), /picture answered 404/);
+    picture = () => { throw timeout(); };
+    assert.equal((await sendPickPost(post, '@c')).ok, true, 'a slow picture is not a post that may have gone out');
+    tried.length = 0;
+    picture = () => new Response('png');
     answer = () => { throw timeout(); };
     assert.equal((await sendPickPost(post, '@c')).timedOut, true);
-    assert.deepEqual(tried, ['card'], 'a picture that may have gone out is not followed by a second post');
+    assert.deepEqual(tried, ['file'], 'a picture that may have gone out is not followed by a second post');
   } finally {
     globalThis.fetch = saved.fetch;
+    console.warn = saved.warn;
     if (saved.token === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
     else process.env.TELEGRAM_BOT_TOKEN = saved.token;
   }

@@ -28,7 +28,7 @@ export default async function handler(req: NextRequest) {
   const drop = Number(q.get('drop'));
   const symbol = q.get('symbol') || '₪';
   const history = decodePoints(q.get('points'));
-  const photo = await fetchImageAsDataUri(q.get('image'));
+  const photo = await fetchImageAsDataUri(q.get('image'), new URL(req.url).origin);
   if (!photo || !(price > 0) || !(was > price) || !(drop > 0 && drop < 100) || history.length < 2) {
     return new Response('Not found', { status: 404 });
   }
