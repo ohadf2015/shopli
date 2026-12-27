@@ -23,13 +23,15 @@ export function onePerPhoto<T extends { imageUrl?: string }>(list: T[]): T[] {
   return list.filter((p) => !!p.imageUrl && !seen.has(p.imageUrl) && !!seen.add(p.imageUrl));
 }
 
+const middlePrice = (list: { price: number }[]): number => list.map((p) => p.price).sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
+
 /** The section's cards with our pick first, or null when too few are left to compare. */
 export function sectionFrom<T extends { id: string; title: string; price: number; imageUrl?: string; rating?: number; volume?: number }>(found: T[]): { pick: T; products: T[] } | null {
-  const usable = distinct(onePerPhoto(found.filter((p) => p.price > 0)), 8);
+  const priced = found.filter((p) => p.price > 0);
+  // A fraction of the middle price is a new-buyer price or one cup of the set in the photo, not what the item costs.
+  const usable = distinct(onePerPhoto(priced.filter((p) => p.price >= middlePrice(priced) / 5)), 8);
   if (usable.length < MIN_PER_SECTION) return null;
-  const prices = usable.map((p) => p.price).sort((a, b) => a - b);
-  const middle = prices[Math.floor(prices.length / 2)];
-  // Far below the middle price, a listing usually quotes one cup of the set in its photo.
+  const middle = middlePrice(usable);
   const fair = usable.filter((p) => p.price >= middle / 2 && p.price <= middle * 2);
   const pick = pickTop(fair.map((p) => ({ ...p, reviews: null }))) ?? fair[0];
   const top = usable.find((p) => p.id === pick.id)!;

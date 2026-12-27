@@ -138,6 +138,8 @@ test('a section leads with the best rated pick, one card per photo, and is left 
   assert.notEqual(dear.pick.id, listing(3).id, 'a listing over twice the middle price is not the pick');
   const cheap = sectionFrom([listing(1, { price: 3, rating: 100, volume: 9000 }), listing(2, { price: 27 }), listing(3, { price: 35 })])!;
   assert.equal(cheap.pick.id, listing(2).id, 'nor is one under half of it, which is often a single piece of the set in the photo');
+  const bait = sectionFrom([listing(1, { price: 0.1 }), listing(2), listing(3), listing(4)])!;
+  assert.ok(!bait.products.some((p) => p.price < 1), 'a price at a small fraction of the middle one is not shown');
   assert.ok(MIN_PER_SECTION >= 2);
 });
 
