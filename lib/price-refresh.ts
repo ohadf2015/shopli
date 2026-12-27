@@ -1,5 +1,5 @@
 import type { SearchProduct } from './aliexpress';
-import { COPY_MAX_AGE_DAYS } from './product-copy';
+import { COPY_MAX_AGE_DAYS, ensureCopiesTable } from './product-copy';
 import { WANTED } from './wanted-prices';
 
 /** Re-read before PRICE_FRESH_MS (lib/recommend.ts) runs out, with room for a missed run and the page cache. */
@@ -69,13 +69,21 @@ export function offerOf(p: SearchProduct) {
   };
 }
 
-/** Writes the new prices. */
+/** Writes the new prices, and the card (see cardOf in lib/product-copy.ts) of a copy saved before cards were kept. */
 export async function savePrices(sql: any, region: string, priced: SearchProduct[]): Promise<void> {
   if (!priced.length) return;
   const ids = priced.map((p) => p.id);
+  await ensureCopiesTable(sql);
   await sql`
-    UPDATE product_copies c SET body = c.body || t.offer::jsonb, priced_at = now()
-    FROM UNNEST(${ids}::text[], ${priced.map((p) => JSON.stringify(offerOf(p)))}::text[]) AS t(id, offer)
+    UPDATE product_copies c SET body = c.body || t.offer::jsonb, priced_at = now(),
+      card = COALESCE(c.card, jsonb_strip_nulls(jsonb_build_object(
+        'title', c.body->'title', 'originalTitle', c.body->'originalTitle',
+        'imageUrl', c.body->'imageUrl', 'categoryPath', c.body->'categoryPath', 'currency', c.body->'currency',
+        'price', c.body->'price', 'rating', c.body->'rating', 'volume', c.body->'volume'))) || t.card::jsonb
+    FROM UNNEST(
+      ${ids}::text[], ${priced.map((p) => JSON.stringify(offerOf(p)))}::text[],
+      ${priced.map(({ price, currency, rating, volume }) => JSON.stringify({ price, currency, rating, volume }))}::text[]
+    ) AS t(id, offer, card)
     WHERE c.product_id = t.id AND c.region = ${region}`;
   await sql`
     UPDATE feed_products f SET price = t.price, currency = t.currency, rating = t.rating, volume = t.volume, priced_at = now()

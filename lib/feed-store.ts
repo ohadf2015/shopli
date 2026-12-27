@@ -1,7 +1,7 @@
 import type { GmcFeedItem } from './gmc-feed';
 import { getHebrewTitles } from './hebrew-titles';
 import { mergeCatalogue, PRICE_FRESH_MS, type CatalogueRow } from './recommend';
-import { COPY_MAX_AGE_DAYS } from './product-copy';
+import { COPY_MAX_AGE_DAYS, withCards } from './product-copy';
 import { isValidRegion } from './regions';
 
 /**
@@ -279,14 +279,14 @@ export function getRecommendationCatalogue(
             WHERE region = ${region}
               AND updated_at > now() - interval '14 days'
               AND (price_tried_at IS NULL OR price_tried_at < GREATEST(updated_at, priced_at))`,
-          sql`
-            SELECT product_id, body->>'title' AS title, body->>'price' AS price, body->>'currency' AS currency,
-                   body->>'imageUrl' AS image_url, body->>'categoryPath' AS category_path,
-                   body->>'volume' AS volume, body->>'rating' AS rating, GREATEST(saved_at, priced_at) AS updated_at
-            FROM product_copies
+          withCards(sql, async () => sql`
+            SELECT product_id, b.title, b.price, b.currency, b."imageUrl" AS image_url, b."categoryPath" AS category_path,
+                   b.volume, b.rating, GREATEST(saved_at, priced_at) AS updated_at
+            FROM product_copies, jsonb_to_record(COALESCE(card, body))
+              AS b(title text, price text, currency text, "imageUrl" text, "categoryPath" text, volume text, rating text)
             WHERE region = ${region}
               AND saved_at > now() - make_interval(days => ${COPY_MAX_AGE_DAYS})
-              AND (price_tried_at IS NULL OR price_tried_at < GREATEST(saved_at, priced_at))`,
+              AND (price_tried_at IS NULL OR price_tried_at < GREATEST(saved_at, priced_at))`),
         ])
       )
       .then(([feed, copies]: Array<Array<Record<string, any>>>) => {
