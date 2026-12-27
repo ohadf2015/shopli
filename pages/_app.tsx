@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Script from 'next/script';
 import Router, { useRouter } from 'next/router';
 import { useEffect } from 'react';
-import { Assistant, Space_Grotesk, Space_Mono } from 'next/font/google';
+import '../styles/fonts.css';
 import '../styles/globals.css';
 import '../styles/polish.css';
 import { organizationJsonLd } from '../lib/seo';
@@ -16,36 +16,6 @@ import { getRegion, isHebrewRootPath } from '../lib/regions';
 import Footer from '../components/Footer';
 import RouteProgress from '../components/RouteProgress';
 import WebMcp from '../components/WebMcp';
-
-// Self-hosted so there is no render-blocking round trip to fonts.googleapis.com,
-// and so Next can emit size-adjusted fallback metrics (swap without the shift).
-// Only Assistant: globals.css sets body to system-ui and uses Assistant for
-// Hebrew, so the Inter that used to load alongside it was never applied.
-const assistant = Assistant({
-  subsets: ['hebrew', 'latin'],
-  weight: ['400', '600', '700', '800'],
-  variable: '--font-assistant',
-  display: 'swap',
-});
-
-// Display face for headings in the neo-brutalist look (Latin regions only;
-// Hebrew keeps Assistant, which Space Grotesk has no glyphs for).
-const display = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-// Prices and the price-check receipt. Digits only need Latin; not preloaded
-// so it never competes with the hero image for the first paint.
-const mono = Space_Mono({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-mono',
-  display: 'swap',
-  preload: false,
-});
 
 if (typeof window !== 'undefined') skipPrefetchForCrawlers(Router, navigator.userAgent);
 
@@ -123,13 +93,6 @@ export default function ShopliApp({ Component, pageProps }: AppProps) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, '\\u003c') }}
         />
       </Head>
-      <style jsx global>{`
-        :root {
-          --font-assistant: ${assistant.style.fontFamily};
-          --font-display: ${display.style.fontFamily};
-          --font-mono: ${mono.style.fontFamily};
-        }
-      `}</style>
       <RouteProgress />
       <WebMcp region={regionFromPath(router.asPath, router.query?.region)} />
       <Component {...pageProps} />

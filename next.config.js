@@ -142,6 +142,8 @@ const config = {
         source: '/:region/product/:id(\\d+)',
         headers: [{ key: 'Link', value: `</:region/product/:id.md>; rel="alternate"; type="text/markdown", ${AGENT_LINKS}` }],
       },
+      // A font file's name carries its content, so a changed font has a new address.
+      { source: '/fonts/:file(.*\\.woff2)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '/mall/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }] },
       // The 3D mall itself: search engines are told to skip it and its files, and find /:region/mall instead.
       { source: '/jungle-:key', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
