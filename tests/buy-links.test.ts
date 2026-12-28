@@ -71,7 +71,8 @@ test('a guide saved before the change is served without commission or tracked li
 
 test('a live trend page is left alone when AliExpress calls were stopped', async () => {
   const real = globalThis.fetch;
-  globalThis.fetch = (async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => '' })) as unknown as typeof fetch;
+  let answer: unknown = { aliexpress_affiliate_product_query_response: { resp_result: { resp_code: 405 } } };
+  globalThis.fetch = (async () => ({ ok: true, status: 200, json: async () => answer, text: async () => '' })) as unknown as typeof fetch;
   const saves: unknown[][] = [];
   const sql = async (s: TemplateStringsArray, ...v: unknown[]) => {
     const q = s.join('?');
@@ -89,6 +90,11 @@ test('a live trend page is left alone when AliExpress calls were stopped', async
     assert.equal(saves.length, 0);
     await run(false);
     assert.ok(saves.length > 0, 'an ordinary run does re-check the page');
+    assert.equal(saves[0][3], 'retired', 'AliExpress answered that there are no such listings');
+    saves.length = 0;
+    answer = { error_response: { code: 'ApiCallLimit', msg: 'refused' } };
+    await run(false);
+    assert.equal(saves.length, 0, 'a refused search says nothing about the page');
   } finally {
     globalThis.fetch = real;
   }
