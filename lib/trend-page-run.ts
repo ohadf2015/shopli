@@ -15,7 +15,7 @@ import { SEEDS } from './trend-signals';
 import { regionKeywords } from './trend-store';
 import { buildTrendBody } from './trend-page-build';
 import { listTrendPages, saveTrendPage, type StoredTrendPage } from './trend-page-store';
-import { gateProblems, isDue, nextStatus, orderCandidates, roomLeft, topicProblems, trendSlug, type TrendPageStatus } from './trend-page';
+import { gateProblems, isDue, mayReturn, nextStatus, orderCandidates, roomLeft, topicProblems, trendSlug, type TrendPageStatus } from './trend-page';
 
 /** Pages re-read and new topics tried per region per run, to stay inside the function's time. */
 export const RECHECKS_PER_RUN = 4;
@@ -53,6 +53,7 @@ async function settleRegion(
   const today = new Date().toISOString().slice(0, 10);
   const out: RunOutcome[] = [];
   const pages = await listTrendPages(sql, region);
+  for (const p of pages) if (mayReturn(p, today)) p.status = 'held';
   const liveOn = pages.map((p) => p.liveOn);
   const live = () => pages.filter((p) => p.status === 'live');
   const others = (slug: string) => live().filter((p) => p.slug !== slug).map((p) => ({ slug: p.slug, topic: p.topic, ids: p.body.listings.map((l) => l.id) }));
@@ -65,7 +66,7 @@ async function settleRegion(
 
   const settle = async (prev: StoredTrendPage | null, slug: string, topic: string, source: StoredTrendPage['body']['source']) => {
     const body = await buildTrendBody(sql, { topic, region, source, gatewayToken: opts.gatewayToken, knownName: prev?.body.name, dry: opts.dry });
-    // No listings because AliExpress stopped answering is no reason to take a live page down.
+    // Reviews and prices read after AliExpress stopped answering are no reason to take a live page down.
     if (currentSweep()?.stopped) throw new Error('AliExpress calls stopped');
     const problems = gateProblems(body, lang, others(slug));
     const base = prev ?? { status: 'held' as const, createdOn: today, liveOn: null, refreshedOn: today };

@@ -229,6 +229,15 @@ export function nextStatus(
   return age >= HOLD_MAX_DAYS ? 'retired' : 'held';
 }
 
+/**
+ * True for a page that came down because not one listing was found. A refused AliExpress call used to
+ * read the same way, so such a page is checked again like a held one until HOLD_MAX_DAYS after it was made.
+ */
+export function mayReturn(page: StoredTrendPageLike & { problems: string[] }, today: string): boolean {
+  return page.status === 'retired' && !!page.liveOn && page.problems.some((p) => p.startsWith('listings: 0 of'))
+    && (Date.parse(today) - Date.parse(page.createdOn)) / DAY_MS < HOLD_MAX_DAYS;
+}
+
 /** Room left for new indexable pages, from the days pages in the region went live. */
 export function roomLeft(liveOn: Array<string | null>, today: string): { today: number; week: number } {
   const t = Date.parse(today);

@@ -7,6 +7,7 @@ import {
   isTrendRegion,
   topicProblems,
   localNameOk,
+  mayReturn,
   nextPages,
   nextStatus,
   orderCandidates,
@@ -321,6 +322,15 @@ test('a live page is judged on its gates, not on the keyword list', async () => 
   const fragment = await runRegion({ ...live, slug: 'electric-hair', topic: 'electric hair', refreshed_on: daysAgo(1) }, ['electric hair']);
   assert.deepEqual([fragment.calls, fragment.saved.map((p) => p.status)], [0, ['retired']]);
   assert.ok((await runRegion({ ...live, refreshed_on: daysAgo(8) }, [])).calls > 0);
+});
+
+test('a page that came down with no listings at all is checked again for 30 days, any other stays down', async () => {
+  const down = { status: 'retired', live_on: daysAgo(12), created_on: daysAgo(13), refreshed_on: daysAgo(1) };
+  const none = ['listings: 0 of 3', 'top-pick: no well rated listing with enough orders'];
+  assert.ok((await runRegion({ ...down, slug: 'hair-trimmer', topic: 'hair trimmer', problems: none }, [])).calls > 0);
+  assert.equal(mayReturn({ status: 'retired', liveOn: daysAgo(12), createdOn: daysAgo(31), refreshedOn: daysAgo(1), problems: none }, daysAgo(0)), false);
+  assert.equal(mayReturn({ status: 'retired', liveOn: null, createdOn: daysAgo(13), refreshedOn: daysAgo(1), problems: none }, daysAgo(0)), false);
+  assert.equal(mayReturn({ status: 'retired', liveOn: daysAgo(12), createdOn: daysAgo(13), refreshedOn: daysAgo(1), problems: ['listings: 2 of 3'] }, daysAgo(0)), false);
 });
 
 test('the sitemap lists live pages only, and the hub once it has three', () => {

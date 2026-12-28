@@ -89,14 +89,17 @@ export async function localName(topic: string, lang: string, gatewayToken?: stri
   return '';
 }
 
-/** Listings matched on English titles (they name the product the same way everywhere), then priced and titled for the region. */
+/**
+ * Listings matched on English titles (they name the product the same way everywhere), then priced and titled for the region.
+ * Throws when AliExpress gave no answer: read as "no listings", one refused call would take a live page down.
+ */
 async function topicListings(topic: string, region: string): Promise<SearchProduct[]> {
-  const found = (await searchAliExpress(topic, region, 40, 'EN').catch(() => [] as SearchProduct[]))
+  const found = (await searchAliExpress(topic, region, 40, 'EN', { throwOnFailure: true }))
     .filter(passesFeaturedGate)
     .filter((p) => listingsNaming(topic, [p]) === 1);
   const chosen = chooseListings(found, MAX_LISTINGS);
   if (!chosen.length) return [];
-  const local = await getProductsByIds(chosen.map((p) => p.id), region).catch(() => [] as SearchProduct[]);
+  const local = await getProductsByIds(chosen.map((p) => p.id), region, { throwOnFailure: true });
   const byId = new Map(local.map((p) => [p.id, p]));
   return chosen.map((p) => byId.get(p.id)).filter((p): p is SearchProduct => !!p && p.price > 0);
 }
