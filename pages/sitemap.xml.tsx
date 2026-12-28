@@ -13,7 +13,7 @@ import { capped } from '../lib/api-cache';
 import { activeCampaigns, parseCampaigns } from '../lib/campaigns';
 import { GOOGLE_HOW_TO, MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { isWeeklyRegion, issueDates } from '../lib/weekly';
-import { liveTrendPagesForSitemap, trendSitemapUrls } from '../lib/trend-page-sitemap';
+import { liveTrendPagesForSitemap, themeSitemapUrls, trendSitemapUrls } from '../lib/trend-page-sitemap';
 import { earlyListedRegions } from '../lib/early-store';
 import { listIndexableProductPages } from '../lib/index-pages';
 import { SALE_REPORT } from '../lib/sale-report';
@@ -177,7 +177,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       for (const kind of DESK_ROBOT_KINDS) urls.push({ loc: `${SITE_URL}${deskRobotPath(region, kind)}`, changefreq: 'daily', priority: 0.7 });
     }
     // Trend pages that passed their gates, and their hub once it lists three (lib/trend-page-sitemap.ts).
-    urls.push(...trendSitemapUrls(region, trendLive));
+    urls.push(...trendSitemapUrls(region, trendLive), ...themeSitemapUrls(region));
     if (earlyIn.has(region)) urls.push({ loc: `${SITE_URL}/${region}/early`, changefreq: 'daily', priority: 0.8 });
     // Gift edits are written in every site language, so every region lists them.
     if ((GIFT_REGIONS as readonly string[]).includes(region)) {

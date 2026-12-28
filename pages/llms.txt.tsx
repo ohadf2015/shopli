@@ -8,6 +8,7 @@ import { MARKETPLACE_HOW_TOS } from '../lib/landed-guide';
 import { IL_VAT_RATE, DUTY_FREE_THRESHOLD_USD } from '../lib/landed-cost';
 import { SHOPLI_MCP_TOOLS } from '../lib/shopli-mcp-tools';
 import { mallPageCopy, mallPagePath } from '../lib/mall-page';
+import { liveThemes } from '../lib/trend-themes';
 import { AI_CATALOG_PATH, MCP_CARD_PATH, MCP_PATH } from '../lib/agent-discovery';
 
 /**
@@ -87,6 +88,10 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     '## Comparisons',
     '',
     ...comparisons.filter((c) => comparisonServes(c, 'eu')).map((c: any) => `- [${en(c.title)}](${SITE_URL}/eu/compare/${c.slug})`),
+    '',
+    '## Trends right now',
+    '',
+    ...liveThemes('eu').map((t) => `- [${t.title.en}](${SITE_URL}/eu/trend/${t.slug}): ${t.metaDesc.en}`),
     '',
     '## Collections',
     '',

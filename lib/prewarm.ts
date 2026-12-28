@@ -4,6 +4,7 @@ import { comparisonServes, comparisons } from './comparisons';
 import { ALL_REGIONS } from './regions';
 import { COLLECTION_CONTENT } from './collection-content';
 import { liveGiftThemes } from './gifts';
+import { liveThemes } from './trend-themes';
 import { allBlogPostsLive, blogPostNativeRegions } from './blog';
 
 /**
@@ -31,7 +32,7 @@ export function prewarmPaths(): string[] {
   }
   paths.push('/deals');
   // Gift edits are each a few live searches; Israel is the market that earns, so only it is kept warm.
-  paths.push(...liveGiftThemes().map((t) => `/il/gifts/${t.slug}`));
+  paths.push(...liveGiftThemes().map((t) => `/il/gifts/${t.slug}`), ...liveThemes('il').map((t) => `/il/trend/${t.slug}`));
   paths.push(
     ...getAllMoodboardSlugs().map((s) => `/il/mood/${s}`),
     ...comparisons.filter((c) => comparisonServes(c, 'il')).map((c) => `/il/compare/${c.slug}`),
