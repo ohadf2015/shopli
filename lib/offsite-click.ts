@@ -74,20 +74,29 @@ function tappedInChat(headers: FetchHeaders, ua: string | undefined): boolean {
   return (ua_mobile || ua_browser === 'safari') && personFollowedLink({ ...headers, 'sec-fetch-user': '?1' });
 }
 
+/** A page on our domain, with or without www. */
+function ourAddress(referer: string): boolean {
+  try {
+    return /(^|\.)tryshopli\.com$/.test(new URL(referer).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Whether /api/go should record an offsite affiliate_click. An assistant acting for
  * a person and a link we shared with a `src` (the agent API) count as they are. Our
  * public Telegram posts are read by link checkers too, so there it has to look like a
- * tap (tappedInChat); anything else has to look like a person's click (personFollowedLink).
+ * tap (tappedInChat). A link with no `src` is only ever printed inside our own pages,
+ * where the page script records the click. Opened with no page behind it, or claiming
+ * a page of ours that did not record it, it is a copy someone scraped; on another
+ * site it has to look like a person's click (personFollowedLink).
  */
-export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: string | null; src: string | null; ua?: string; pageOnlyLink?: boolean }): boolean {
+export function countsAsOffsiteClick(headers: FetchHeaders, opts: { agent: string | null; src: string | null; ua?: string }): boolean {
   if (opts.agent) return true;
   if (opts.src === 'telegram') return tappedInChat(headers, opts.ua);
   if (opts.src) return true;
-  // A `u=` link with no product id is only ever printed inside our own pages, and a
-  // click on our page is recorded by the page script. Opened from outside with no
-  // page behind it, it is a copy someone scraped, so the click flag alone is not enough.
-  if (opts.pageOnlyLink && !headers.referer) return false;
+  if (!headers.referer || ourAddress(headers.referer)) return false;
   return personFollowedLink(headers);
 }
 
