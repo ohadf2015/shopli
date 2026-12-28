@@ -83,6 +83,7 @@ test('only the old channel name and description are replaced', () => {
   assert.deepEqual(staleChannelInfo({ title: 'עלי אקספרס דילים סודיים', description: 'דילים שווים של מציאות בלעדיות' }), { title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT });
   assert.deepEqual(staleChannelInfo({ title: 'קופונים ודילים לאלי אקספרס', description: 'ירידות מחיר באלי אקספרס. שלוש המלצות ביום.' }), { title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT });
   assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'קופונים שבדקנו בקופה' }), { description: IL_CHANNEL_ABOUT });
+  assert.deepEqual(staleChannelInfo({ title: IL_CHANNEL_TITLE, description: 'עד שלושה ביום. ביום בלי ירידות, מוצר מבוקש אחד במחיר הרגיל שלו.' }), { description: IL_CHANNEL_ABOUT });
   assert.deepEqual(staleChannelInfo({ title: IL_CHANNEL_TITLE, description: IL_CHANNEL_ABOUT }), {});
   assert.deepEqual(staleChannelInfo({ title: 'שם אחר', description: 'טקסט שלי' }), {});
 });
@@ -300,7 +301,7 @@ test('a post that timed out is not sent again, is remembered as sent, and still 
     }, {});
     const channels = [...new Set(Object.values(REGIONS).map((c) => c.tgChannel).filter(Boolean))].map((c) => `@${c}`);
     assert.deepEqual([...chats].sort(), [...channels].sort());
-    assert.deepEqual(marked, channels.map(() => '1005001'));
+    assert.deepEqual(marked.map((m) => m.replace('extra:', '')), channels.map(() => '1005001'));
     assert.equal(status, 500);
   } finally {
     restoreIsrael();
@@ -314,4 +315,59 @@ test('with the database down every region fails, not "no picks"', async () => {
   assert.equal(status, 500);
   assert.deepEqual(Object.keys(body.results).sort(), ['es', 'il', 'it']);
   for (const r of Object.values(body.results)) assert.match(String(r), /^failed: /);
+});
+
+const quizPost = {
+  photo: 'https://www.tryshopli.com/api/og/channel?kind=guess', sparePhoto: 'https://ae01.alicdn.com/x.jpg', caption: 'רמז',
+  buttons: [{ text: 'b', url: 'https://www.tryshopli.com' }], quiz: { question: 'כמה זה עולה?', options: ['₪1.00', '₪2.00'], correct: 1, explanation: '₪2.00' },
+};
+
+async function telegramCalls(refuse: (method: string, body: any) => boolean, run: () => Promise<any>) {
+  const [token, real, warn] = [process.env.TELEGRAM_BOT_TOKEN, globalThis.fetch, console.warn];
+  process.env.TELEGRAM_BOT_TOKEN = 't';
+  console.warn = () => {};
+  const calls: Array<{ method: string; body: any }> = [];
+  globalThis.fetch = (async (url: any, init: any) => {
+    if (!/api\.telegram\.org/.test(String(url))) return new Response(new Blob(['png']));
+    const method = String(url).split('/').pop()!;
+    const body = init.body instanceof FormData ? Object.fromEntries(init.body as any) : JSON.parse(init.body);
+    calls.push({ method, body });
+    return { json: async () => (refuse(method, body) ? { ok: false, description: 'no' } : { ok: true, result: {} }) };
+  }) as any;
+  try {
+    return { result: await run(), calls };
+  } finally {
+    globalThis.fetch = real;
+    console.warn = warn;
+    if (token === undefined) delete process.env.TELEGRAM_BOT_TOKEN; else process.env.TELEGRAM_BOT_TOKEN = token;
+  }
+}
+
+test('a quiz goes out as one message with its picture', async () => {
+  const { result, calls } = await telegramCalls(() => false, () => sendPickPost(quizPost, '@c'));
+  assert.ok(result.ok);
+  assert.deepEqual(calls.map((c) => c.method), ['sendPoll']);
+  const { body } = calls[0];
+  assert.equal(body.type, 'quiz');
+  assert.deepEqual(JSON.parse(body.correct_option_ids), [1]);
+  assert.deepEqual(JSON.parse(body.media), { type: 'photo', media: 'attach://photo' });
+  assert.ok(body.photo instanceof Blob);
+  assert.equal(body.description, 'רמז');
+});
+
+test('when Telegram refuses the picture in the quiz, the picture goes first and the quiz after it', async () => {
+  const { result, calls } = await telegramCalls((m, b) => m === 'sendPoll' && !!b.media, () => sendPickPost(quizPost, '@c'));
+  assert.ok(result.ok);
+  assert.deepEqual(calls.map((c) => c.method), ['sendPoll', 'sendPhoto', 'sendPoll']);
+  assert.match(calls[1].body.caption, /^<b>כמה זה עולה\?<\/b>/);
+  assert.equal(calls[2].body.media, undefined);
+  const refused = await telegramCalls((m) => m === 'sendPoll', () => sendPickPost(quizPost, '@c'));
+  assert.deepEqual([refused.result.ok, refused.result.timedOut], [false, true], 'the picture is out, so nobody starts over');
+});
+
+test('only a post marked silent goes out without a sound', async () => {
+  const quiet = await telegramCalls(() => false, () => sendPickPost({ ...quizPost, quiz: undefined }, '@c', { silent: true }));
+  assert.equal(quiet.calls[0].body.disable_notification, 'true');
+  const loud = await telegramCalls(() => false, () => sendPickPost({ ...quizPost, quiz: undefined }, '@c'));
+  assert.equal(loud.calls[0].body.disable_notification, undefined);
 });
