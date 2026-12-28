@@ -961,8 +961,7 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
 .page-hero-photos a:nth-child(2) { z-index: 1; margin-inline: -0.5rem; transform: translateY(0.6rem) rotate(2deg); }
 .page-hero-photos a:nth-child(3) { transform: rotate(7deg); }
 .page-hero-photos img { display: block; width: 100%; height: auto; border-radius: 11px; }
-.page-hero-photos span { position: absolute; bottom: -0.5rem; inset-inline-start: 50%; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--shopli-ink); color: var(--shopli-on-ink); font-size: 0.8rem; font-weight: 700; transform: translateX(-50%); }
-[dir='rtl'] .page-hero-photos span { transform: translateX(50%); }
+.page-hero-photos span { position: absolute; bottom: -0.5rem; left: 50%; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--shopli-ink); color: var(--shopli-on-ink); font-size: 0.8rem; font-weight: 700; transform: translateX(-50%); }
 .page-hero-photos a:focus-visible { z-index: 2; }
 @media (min-width: 768px) {
   .page-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); padding: 2rem 2.25rem; }
