@@ -24,10 +24,9 @@ test('the home row uses the page language', () => {
 });
 
 test('kit numbers are worded in the page language', async () => {
-  const { kitSummary, reasonLine } = await import('../lib/mood-facts');
+  const { kitSummary } = await import('../lib/mood-facts');
   const money = (n: number) => `€${n.toFixed(2)}`;
   const es = kitSummary('es', { pieces: 5, pickTotal: 26.14, cheapestTotal: 17.37, totalOrders: 12669 } as any, money);
   assert.match(es, /^5 piezas\. /);
   assert.match(es, /12\.669 pedidos/);
-  assert.equal(reasonLine('es', { kinds: ['cheapest'], stars: null, orders: 0, of: 3 }), 'Nuestra primera opción es la más barata de las 3 opciones de aquí.');
 });

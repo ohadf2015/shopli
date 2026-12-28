@@ -1,15 +1,16 @@
 import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
-import Icon from '../../../components/icons';
 import SeoHead from '../../../components/SeoHead';
 import ShareBar from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import KitAddBar from '../../../components/KitAddBar';
+import PageHero from '../../../components/PageHero';
+import Fold, { FaqFolds } from '../../../components/Fold';
 import ProductCard from '../../../components/ProductCard';
 import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads';
 import { getRegion, isValidRegion, RegionCode, type RegionConfig } from '../../../lib/regions';
 import { getMoodBoard, getMoodBoardsByTag, slotRules } from '../../../lib/moodboards';
-import { kitFacts, kitSummary, moodTitle, pickReason, reasonLine } from '../../../lib/mood-facts';
+import { formatOrders, kitFacts, kitSummary, moodTitle, pickReason, type PickReasonKind } from '../../../lib/mood-facts';
 import { collectionByline } from '../../../lib/collection-content';
 import { relatedForMood } from '../../../lib/related-content';
 import { collectionLinks } from '../../../lib/related-links';
@@ -17,6 +18,9 @@ import { getBlogPost, isBlogPostInRegion } from '../../../lib/blog';
 import { comparisonServes, getComparison } from '../../../lib/comparisons';
 import { articleJsonLd, breadcrumbJsonLd, itemListJsonLd, productJsonLd, SITE_URL } from '../../../lib/seo';
 import { kitUi } from '../../../lib/mood-i18n/ui';
+import { landingCopy } from '../../../lib/landing-copy';
+import { leadAndRest } from '../../../lib/lead';
+import { tileBg } from '../../../lib/tile';
 import { priceNote } from '../../../lib/price-note';
 import { cacheIfNotEmpty, PRICE_PAGE_CACHE, offersChecked } from '../../../lib/cache';
 import { tagged } from '../../../lib/call-source';
@@ -24,6 +28,8 @@ import { tagged } from '../../../lib/call-source';
 interface Product { id: string; title: string; price: number; originalPrice: number | null; currency: string; imageUrl: string; affiliateLink: string; rating: number; reviewCount: number; volume: number; shopName: string; discount: string; category?: string; }
 interface ItemGroup { caption: string; note: string; products: Product[]; }
 
+/** Which true claim about a slot's first card goes on its sticker, when there are several. */
+const STICKER_ORDER: PickReasonKind[] = ['top-rated', 'most-ordered', 'cheapest'];
 
 const PURIM: Record<RegionConfig['lang'], [string, string]> = {
   en: ['For Purim:', 'Every item in this board combines into one complete costume.'],
@@ -50,6 +56,8 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
   const name = get(board.h1);
   const byline = collectionByline(board.published, lang);
   const facts = kitFacts(itemGroups || []);
+  const words = landingCopy(textLang);
+  const [introLead, introRest] = leadAndRest(get(board.intro));
   const title = `${facts ? moodTitle(name, textLang, facts, money) : get(board.metaTitle)} | ${rtl ? 'שופלי' : 'Shopli'}`;
   const pdpUrl = (p: Product) => `${SITE_URL}/${region}/product/${encodeURIComponent(p.id)}`;
   // Default kit = first SKU in each slot, the same set the summary prices.
@@ -108,26 +116,28 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
       <Header currentRegion={region} dir={config?.direction} />
 
       <main className="pb-16" style={{ fontFamily: rtl ? "var(--font-assistant), system-ui, sans-serif" : undefined }}>
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-6 md:pt-12">
-          <nav className="flex items-center gap-2 text-xs mb-4" style={{ color: 'var(--shopli-warm-gray)' }} aria-label="Breadcrumb">
-            <a href={`/${region}`}>{ui.home}</a>
-            <span>/</span>
-            <span style={{ color: 'var(--shopli-navy)' }}>{name}</span>
-          </nav>
-          <h1 className="text-2xl md:text-4xl font-extrabold leading-tight mb-3" style={{ color: 'var(--shopli-navy)' }}>
-            {name}
-          </h1>
-          <p className="text-sm font-semibold mb-3" style={{ color: 'var(--shopli-warm-gray)' }}>
-            <time dateTime={byline.iso}>{byline.text}</time>
-          </p>
-          <p className="max-w-2xl text-base leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
-            {get(board.intro)}
-          </p>
-          {facts && (
-            <p className="max-w-2xl text-sm leading-relaxed mt-3 font-semibold" style={{ color: 'var(--shopli-navy)' }} data-mood-glance>
-              {kitSummary(textLang, facts, money)}
-            </p>
-          )}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-6">
+          <PageHero
+            region={region}
+            tone={board.slug}
+            crumbs={
+              <nav className="flex items-center gap-2 text-xs mb-3 flex-wrap" aria-label="Breadcrumb">
+                <a href={`/${region}`} className="hover:underline">{ui.home}</a>
+                <span>/</span>
+                <span>{name}</span>
+              </nav>
+            }
+            title={name}
+            line={introLead}
+            chips={facts ? [
+              words.pieces(facts.pieces),
+              words.setFrom(money(facts.cheapestTotal)),
+              facts.totalOrders > 0 && words.orders(formatOrders(facts.totalOrders)),
+            ] : []}
+            note={words.commission}
+            photos={leads}
+            money={money}
+          >
           <KitAddBar
             region={region}
             rtl={rtl}
@@ -135,6 +145,8 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
             currency={config?.currency || 'ILS'}
             skus={kitSkus}
           />
+            <p className="mt-3 text-xs font-semibold"><time dateTime={byline.iso}>{byline.text}</time></p>
+          </PageHero>
         </section>
 
         {board.tags?.includes('purim') && (
@@ -148,7 +160,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           {itemGroups.map((group: ItemGroup, i: number) => {
             const reason = pickReason(group.products);
-            const why = reason ? reasonLine(textLang, reason) : '';
+            const kind = reason && STICKER_ORDER.find((k) => reason.kinds.includes(k));
             return (
               <section key={i} className="mb-10">
                 <div className="flex items-center gap-2 mb-1">
@@ -158,13 +170,11 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
                   </span>
                   <h2 className="text-lg font-bold" style={{ color: 'var(--shopli-navy)' }}>{group.caption}</h2>
                 </div>
-                {(group.note || why) && (
-                  <p className="text-sm mb-3" style={{ color: 'var(--shopli-warm-gray)' }}>
-                    {[group.note && `${group.note}.`.replace(/\.\.$/, '.'), why].filter(Boolean).join(' ')}
-                  </p>
+                {group.note && (
+                  <p className="text-sm mb-3" style={{ color: 'var(--shopli-warm-gray)' }}>{group.note}</p>
                 )}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {group.products.slice(0, 4).map((p: Product) => (
+                  {group.products.slice(0, 4).map((p: Product, n: number) => (
                     <ProductCard
                       key={p.id}
                       product={p}
@@ -176,6 +186,8 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
                       category={group.caption}
                       compact
                       dealButton
+                      dutyOnPage
+                      stamp={n === 0 && kind ? { label: words.stickers[kind], tone: 'pick' } : null}
                     />
                   ))}
                 </div>
@@ -183,14 +195,14 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
             );
           })}
           {facts && (
-            <p className="text-xs max-w-3xl" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {ui.method} {priceNote(textLang)}
-            </p>
+            <Fold label={words.about}>
+              {introRest && <p>{introRest}</p>}
+              <p>{kitSummary(textLang, facts, money)}</p>
+              <p>{words.method}</p>
+              <p>{priceNote(textLang)}</p>
+            </Fold>
           )}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="text-xs font-semibold" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {ui.share}
-            </span>
+          <div className="mt-6 flex justify-center">
             <ShareBar
               title={name}
               url={pageUrl}
@@ -206,16 +218,11 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         </div>
 
         {board.faq?.length > 0 && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 mt-8 border-t border-[#141414]">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
             <h2 className="text-lg font-bold mb-4" style={{ color: 'var(--shopli-navy)' }}>
               {ui.faq}
             </h2>
-            {board.faq.map((item: any, i: number) => (
-              <details key={i} className="mb-2 border border-[#141414] rounded-lg overflow-hidden">
-                <summary className="p-3 cursor-pointer font-semibold text-sm" style={{ color: 'var(--shopli-navy)' }}>{get(item.q)}</summary>
-                <p className="p-3 pt-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>{get(item.a)}</p>
-              </details>
-            ))}
+            <FaqFolds items={board.faq.map((item: any) => ({ question: get(item.q), answer: get(item.a) }))} />
           </section>
         )}
 
@@ -224,18 +231,14 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         </div>
 
         {relatedBoards.length > 0 && (
-          <section className="border-t border-[#141414] py-8">
+          <section className="py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
-              <h2 className="text-sm font-semibold uppercase tracking-widest mb-4" style={{ color: 'var(--shopli-orange-text)' }}>
+              <h2 className="text-xl font-bold mb-4" style={{ color: 'var(--shopli-navy)' }}>
                 {ui.more}
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {relatedBoards.map((b: any) => (
-                  <a key={b.slug} href={`/${region}/mood/${b.slug}`}
-                    className="p-3 rounded-lg border border-[#141414] hover:border-orange-200 transition-all">
-                    <div className="font-semibold text-sm mb-1" style={{ color: 'var(--shopli-navy)' }}>{get(b.h1)}</div>
-                    <p className="text-xs leading-snug" style={{ color: 'var(--shopli-warm-gray)' }}>{get(b.metaDesc)}</p>
-                  </a>
+                  <a key={b.slug} href={`/${region}/mood/${b.slug}`} className="tile-link" style={{ background: tileBg(b.slug) }}>{get(b.h1)}</a>
                 ))}
               </div>
             </div>

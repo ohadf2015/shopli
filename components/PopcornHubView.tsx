@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from './Reveal';
+import { FaqFolds } from './Fold';
 import SeoHead from './SeoHead';
 import PopcornPickCard from './PopcornPick';
 import { PopcornPage, DemoVideo } from './PopcornPage';
@@ -87,12 +88,7 @@ export default function PopcornHubView({ region, pick, closest }: { region: stri
 
         <section className="mt-12 max-w-3xl">
           <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{t.faqTitle}</h2></Reveal>
-          {faq.map((f) => (
-            <Reveal key={f.question} className="pop-reveal mb-3 rounded-2xl bg-white p-4 border border-[color:var(--shopli-line)]">
-              <h3 className="font-bold">{f.question}</h3>
-              <p className="mt-1">{f.answer}</p>
-            </Reveal>
-          ))}
+          <FaqFolds items={faq} />
         </section>
       </PopcornPage>
     </>

@@ -7,10 +7,7 @@ export default function GiftEditsRow({ region, lang, rtl, openThemes }: { region
   return (
     <section aria-labelledby="gift-edits" className="flex flex-col gap-3">
       <div className="flex items-end justify-between gap-3">
-        <div>
-          <h2 id="gift-edits" className="text-xl sm:text-2xl font-bold m-0">{t.homeRow}</h2>
-          <p className="text-sm m-0" style={{ color: '#5C554C' }}>{t.homeRowSub}</p>
-        </div>
+        <h2 id="gift-edits" className="text-xl sm:text-2xl font-bold m-0">{t.homeRow}</h2>
         <a href={`/${region}/gifts`} className="text-sm font-bold underline underline-offset-4 whitespace-nowrap" style={{ color: 'var(--shopli-ink)' }}>
           {t.open} <span aria-hidden="true">{rtl ? '←' : '→'}</span>
         </a>

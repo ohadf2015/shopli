@@ -23,6 +23,8 @@ export interface ThemeSlot extends SlotRule {
   line: L;
   /** What to check on the listing before ordering. */
   tip: L;
+  /** A warning, which stays in view when the tip is folded. */
+  safety?: L;
 }
 
 export interface ThemeFact {
@@ -126,7 +128,8 @@ export const TREND_THEMES: TrendTheme[] = [
         not: ['pool', 'water', 'tealight', 'tea light', 'wick', 'paraffin', 'wedding'],
         caption: { en: 'Floating candles', he: 'נרות מרחפים' },
         line: { en: 'Battery candles that hang from thin thread and switch on with a wand-shaped remote.', he: 'נרות על סוללות שתלויים על חוט דק ונדלקים בשלט בצורת שרביט.' },
-        tip: { en: 'Each candle takes its own battery, so count the pack before you order. Many listings leave the batteries out. Keep small and button batteries away from children.', he: 'לכל נר יש סוללה משלו, אז כדאי לספור כמה נרות יש בחבילה לפני שמזמינים. בהרבה מודעות הסוללות לא כלולות. שמרו סוללות קטנות וסוללות כפתור הרחק מילדים.' },
+        tip: { en: 'Each candle takes its own battery, so count the pack before you order. Many listings leave the batteries out.', he: 'לכל נר יש סוללה משלו, אז כדאי לספור כמה נרות יש בחבילה לפני שמזמינים. בהרבה מודעות הסוללות לא כלולות.' },
+        safety: { en: 'Keep small and button batteries away from children.', he: 'שמרו סוללות קטנות וסוללות כפתור הרחק מילדים.' },
       },
       {
         key: 'library',
@@ -156,7 +159,8 @@ export const TREND_THEMES: TrendTheme[] = [
         not: ['nail', 'mold', 'mould', 'necklace', 'earring', 'costume'],
         caption: { en: 'Potion labels', he: 'תוויות שיקויים' },
         line: { en: 'Old-style labels that turn the jars and bottles you already have into a shelf of potions.', he: 'תוויות בסגנון ישן שהופכות את הצנצנות והבקבוקים שיש בבית למדף שיקויים.' },
-        tip: { en: 'Compare the label size with your jars. Keep a jar marked as a potion or a poison away from food and medicine.', he: 'השוו את גודל התווית לצנצנות שלכם. צנצנת שמסומנת כשיקוי או כרעל שמים הרחק מאוכל ומתרופות.' },
+        tip: { en: 'Compare the label size with your jars.', he: 'השוו את גודל התווית לצנצנות שלכם.' },
+        safety: { en: 'Keep a jar marked as a potion or a poison away from food and medicine.', he: 'צנצנת שמסומנת כשיקוי או כרעל שמים הרחק מאוכל ומתרופות.' },
       },
       {
         key: 'seals',
@@ -165,7 +169,8 @@ export const TREND_THEMES: TrendTheme[] = [
         not: ['logo', 'custom', 'remover', 'wedding'],
         caption: { en: 'Wax seals for letters', he: 'חותמות שעווה למכתבים' },
         line: { en: 'Melting stoves, spoons and stamps for closing a letter the old way.', he: 'כירות המסה, כפיות וחותמות לסגירת מכתב בדרך הישנה.' },
-        tip: { en: 'Read what is in the set: many leave out the wax beads or the stamp. Melting wax needs a flame, so it is a job for an adult.', he: 'קראו מה יש בסט: בהרבה מהם אין חרוזי שעווה או אין חותמת. להמסת השעווה צריך אש, אז זו עבודה למבוגר.' },
+        tip: { en: 'Read what is in the set: many leave out the wax beads or the stamp.', he: 'קראו מה יש בסט: בהרבה מהם אין חרוזי שעווה או אין חותמת.' },
+        safety: { en: 'Melting wax needs a flame, so it is a job for an adult.', he: 'להמסת השעווה צריך אש, אז זו עבודה למבוגר.' },
       },
       {
         key: 'orbs',
@@ -174,7 +179,8 @@ export const TREND_THEMES: TrendTheme[] = [
         not: ['photography', 'bracelet', 'necklace', 'chandelier'],
         caption: { en: 'Crystal ball lamps', he: 'מנורות כדור בדולח' },
         line: { en: 'A glass ball with a galaxy inside, or a plasma ball that answers your hand.', he: 'כדור זכוכית עם גלקסיה בפנים, או כדור פלזמה שמגיב למגע היד.' },
-        tip: { en: 'Look at the diameter in centimetres, because photos make them look larger. Keep a glass ball out of direct sun.', he: 'בדקו את הקוטר בסנטימטרים, כי בתמונות הכדור נראה גדול יותר. אל תשאירו כדור זכוכית בשמש ישירה.' },
+        tip: { en: 'Look at the diameter in centimetres, because photos make them look larger.', he: 'בדקו את הקוטר בסנטימטרים, כי בתמונות הכדור נראה גדול יותר.' },
+        safety: { en: 'Keep a glass ball out of direct sun.', he: 'אל תשאירו כדור זכוכית בשמש ישירה.' },
       },
     ],
     faq: [
@@ -289,7 +295,8 @@ export const TREND_THEMES: TrendTheme[] = [
         not: ['pen', 'sealer', 'glue', 'tool', 'tray', 'storage', 'light pad', 'accessor', 'wax', 'halloween', 'roller', 'custom', 'photo'],
         caption: { en: 'Diamond painting', he: 'ציור יהלומים' },
         line: { en: 'Press tiny coloured gems onto a printed canvas. It is slow, tidy and easy to share between two.', he: 'מדביקים אבנים קטנות וצבעוניות על בד מודפס. עבודה איטית, מסודרת וקלה לחלוקה בין שניים.' },
-        tip: { en: 'Read the canvas size in centimetres and whether it is full or partial drill. The picture area is smaller than the canvas. Keep the gems away from small children.', he: 'קראו את גודל הבד בסנטימטרים ואם הוא מכוסה כולו או רק בחלקו. שטח התמונה קטן מהבד. שמרו את האבנים הרחק מילדים קטנים.' },
+        tip: { en: 'Read the canvas size in centimetres and whether it is full or partial drill. The picture area is smaller than the canvas.', he: 'קראו את גודל הבד בסנטימטרים ואם הוא מכוסה כולו או רק בחלקו. שטח התמונה קטן מהבד.' },
+        safety: { en: 'Keep the gems away from small children.', he: 'שמרו את האבנים הרחק מילדים קטנים.' },
       },
       {
         key: 'junk-journal',
@@ -443,7 +450,7 @@ export function themeWords(t: TrendTheme, region: string, lang: string) {
     notice: t.notice ? tt(t.notice, lang) : null,
     facts: factsFor(t, region).map((f) => ({ text: tt(f.text, lang), source: f.source })),
     faq: t.faq.map((f) => ({ question: tt(f.question, lang), answer: tt(f.answer, lang) })),
-    slots: Object.fromEntries(t.slots.map((s) => [s.key, { caption: tt(s.caption, lang), line: tt(s.line, lang), tip: tt(s.tip, lang) }])) as Record<string, { caption: string; line: string; tip: string }>,
+    slots: Object.fromEntries(t.slots.map((s) => [s.key, { caption: tt(s.caption, lang), line: tt(s.line, lang), tip: tt(s.tip, lang), ...(s.safety ? { safety: tt(s.safety, lang) } : {}) }])) as Record<string, { caption: string; line: string; tip: string; safety?: string }>,
   };
 }
 export type ThemeWords = ReturnType<typeof themeWords>;

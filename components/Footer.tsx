@@ -3,6 +3,8 @@ import { popcornPath } from '../lib/popcorn-path';
 import { NAV_LABELS } from '../lib/nav-labels';
 import Link from 'next/link';
 import { getRegion, RegionCode } from '../lib/regions';
+import Fold from './Fold';
+import { leadAndRest } from '../lib/lead';
 import { BRAND_PROFILES } from '../lib/seo';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
@@ -197,7 +199,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
               Shopli
             </Link>
             <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {region.meta.description}
+              {leadAndRest(region.meta.description)[0]}
             </p>
           </div>
 
@@ -217,12 +219,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
           </nav>
 
           <div>
-            <h2 className="text-sm font-bold mb-3" style={{ color: 'var(--shopli-navy)' }}>
-              {t.how}
-            </h2>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {METHOD[lang] || METHOD.en}
-            </p>
+            <Fold label={t.how}><p>{METHOD[lang] || METHOD.en}</p></Fold>
           </div>
         </div>
 

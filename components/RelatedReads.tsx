@@ -10,6 +10,7 @@ const T: Record<string, Record<Lang, string>> = {
 };
 
 import type { RelatedLink } from '../lib/related-links';
+import { tileBg } from '../lib/tile';
 
 export type { RelatedLink };
 
@@ -35,7 +36,7 @@ export default function RelatedReads({
   const sib = siblings || [];
   if (links.length === 0 && sib.length === 0) return null;
   return (
-    <section className="py-8 border-t border-[#141414]" data-related-reads>
+    <section className="py-8" data-related-reads>
       {links.length > 0 && (
         <>
           <h2 className="text-xl font-bold mb-4" style={{ color: 'var(--shopli-navy)' }}>
@@ -46,15 +47,14 @@ export default function RelatedReads({
               <a
                 key={r.href}
                 href={r.href}
-                className="block rounded-lg border border-[#141414] bg-white p-4 hover:bg-orange-50/40 transition-colors"
+                className="tile-link"
+                style={{ background: tileBg(r.href) }}
                 data-related-kind={r.kind}
               >
-                <span className="block text-[0.65rem] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--shopli-orange-text)' }}>
+                <span className="block text-xs font-semibold mb-1">
                   {T[r.kind][l]}
                 </span>
-                <span className="block text-sm font-semibold" style={{ color: 'var(--shopli-navy)' }}>
-                  {r.title}
-                </span>
+                {r.title}
               </a>
             ))}
           </div>
@@ -70,7 +70,7 @@ export default function RelatedReads({
               <li key={s.slug}>
                 <a
                   href={`/${region}/collection/${s.slug}`}
-                  className="inline-block text-xs font-semibold px-3 py-1.5 rounded-full border border-[#141414] bg-white hover:bg-orange-50/40"
+                  className="inline-block text-xs font-semibold px-3 py-1.5 rounded-full border border-[color:var(--shopli-line)] bg-white hover:underline"
                   style={{ color: 'var(--shopli-navy)' }}
                 >
                   {s.name}

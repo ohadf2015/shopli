@@ -6,6 +6,7 @@ import { productImage, cdnImage } from '../lib/img';
 import type { Closest } from '../lib/closest';
 import ClosestProducts from './ClosestProducts';
 import PhotoButton from './PhotoButton';
+import Fold from './Fold';
 
 /** The single recommended set, with only the things that were actually looked up. */
 export default function PopcornPickCard({ pick, closest, placement, region }: { pick: PopcornPick | null; closest: Closest | null; placement: string; region: string }) {
@@ -93,10 +94,10 @@ export default function PopcornPickCard({ pick, closest, placement, region }: { 
           <p className="mt-2 text-xs text-[color:var(--shopli-warm-gray)]">{t.reviewsSource}</p>
         </div>
       )}
-      <p className="text-sm md:col-span-2">
-        <strong>{t.how}</strong> {t.howBody}{' '}
-        <strong>{t.notChecked}</strong> {t.notCheckedBody}
-      </p>
+      <Fold label={t.how} className="md:col-span-2">
+        <p>{t.howBody}</p>
+        <p><strong>{t.notChecked}</strong> {t.notCheckedBody}</p>
+      </Fold>
     </article>
   );
 }

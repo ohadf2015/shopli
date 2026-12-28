@@ -36,9 +36,6 @@ test('no deal CTA uses a text-arrow glyph; outbound buttons use the external ico
   assert.match(card, /<Icon name="external" size=\{16\} rtl=\{rtl\} \/>/);
   assert.match(card, /whitespace-nowrap/);
 
-  const glance = readFileSync(join(ROOT, 'components/CollectionGlance.tsx'), 'utf8');
-  assert.match(glance, /<Icon name="external"/);
-
   const pdp = readFileSync(join(ROOT, 'pages/[region]/product/[id].tsx'), 'utf8');
   assert.match(pdp, /data-cta="pdp_sticky"[\s\S]*<Icon name="external" size=\{16\} rtl=\{rtl\} \/>/);
   assert.match(pdp, /data-cta="pdp_main"[\s\S]*<Icon name="external" size=\{16\} rtl=\{rtl\} \/>/);

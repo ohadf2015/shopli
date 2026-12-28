@@ -55,7 +55,7 @@ export interface FeedCopy {
 const COPY: Record<FeedLang, FeedCopy> = {
   en: {
     heading: 'Explore today’s deals',
-    sub: 'Filter by what matters to you. Every price comes from our own daily records.',
+    sub: 'Every price comes from our own daily records.',
     group: 'Filter deals',
     chips: { all: 'All', drops: 'Price drops', fast: 'Selling fast', top: 'Top rated' },
     under: (a) => `Under ${a}`,
@@ -81,7 +81,7 @@ const COPY: Record<FeedLang, FeedCopy> = {
   },
   he: {
     heading: 'גלו את הדילים של היום',
-    sub: 'סננו לפי מה שחשוב לכם. כל מחיר מגיע מהתיעוד היומי שלנו.',
+    sub: 'כל מחיר מגיע מהתיעוד היומי שלנו.',
     group: 'סינון דילים',
     chips: { all: 'הכול', drops: 'ירידות מחיר', fast: 'נמכרים מהר', top: 'דירוג גבוה' },
     under: (a) => `עד ${a}`,
@@ -107,7 +107,7 @@ const COPY: Record<FeedLang, FeedCopy> = {
   },
   fr: {
     heading: 'Explorez les offres du jour',
-    sub: 'Filtrez selon ce qui compte pour vous. Chaque prix vient de nos relevés quotidiens.',
+    sub: 'Chaque prix vient de nos relevés quotidiens.',
     group: 'Filtrer les offres',
     chips: { all: 'Tout', drops: 'Baisses de prix', fast: 'Se vendent vite', top: 'Mieux notés' },
     under: (a) => `Moins de ${a}`,
@@ -133,7 +133,7 @@ const COPY: Record<FeedLang, FeedCopy> = {
   },
   de: {
     heading: 'Die heutigen Angebote entdecken',
-    sub: 'Filtern Sie nach dem, was Ihnen wichtig ist. Jeder Preis stammt aus unseren täglichen Aufzeichnungen.',
+    sub: 'Jeder Preis stammt aus unseren täglichen Aufzeichnungen.',
     group: 'Angebote filtern',
     chips: { all: 'Alle', drops: 'Preissenkungen', fast: 'Gehen schnell weg', top: 'Bestbewertet' },
     under: (a) => `Unter ${a}`,
@@ -159,7 +159,7 @@ const COPY: Record<FeedLang, FeedCopy> = {
   },
   es: {
     heading: 'Explora las ofertas de hoy',
-    sub: 'Filtra por lo que te importa. Cada precio sale de nuestros registros diarios.',
+    sub: 'Cada precio sale de nuestros registros diarios.',
     group: 'Filtrar ofertas',
     chips: { all: 'Todo', drops: 'Bajadas de precio', fast: 'Se venden rápido', top: 'Mejor valorados' },
     under: (a) => `Menos de ${a}`,
@@ -185,7 +185,7 @@ const COPY: Record<FeedLang, FeedCopy> = {
   },
   it: {
     heading: 'Scopri le offerte di oggi',
-    sub: 'Filtra in base a ciò che conta per te. Ogni prezzo viene dalle nostre rilevazioni quotidiane.',
+    sub: 'Ogni prezzo viene dalle nostre rilevazioni quotidiane.',
     group: 'Filtra le offerte',
     chips: { all: 'Tutte', drops: 'Cali di prezzo', fast: 'Si vendono in fretta', top: 'Più votate' },
     under: (a) => `Sotto ${a}`,
@@ -211,7 +211,7 @@ const COPY: Record<FeedLang, FeedCopy> = {
   },
   ru: {
     heading: 'Предложения на сегодня',
-    sub: 'Фильтруйте по тому, что важно вам. Каждая цена взята из наших ежедневных записей.',
+    sub: 'Каждая цена взята из наших ежедневных записей.',
     group: 'Фильтр предложений',
     chips: { all: 'Все', drops: 'Снижение цены', fast: 'Быстро раскупают', top: 'Высокий рейтинг' },
     under: (a) => `Дешевле ${a}`,
