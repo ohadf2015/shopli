@@ -215,8 +215,8 @@ const PRICE_NOTE = 'המחיר נבדק הבוקר, לפני משלוח. שופ�
 const PRICES_NOTE = 'המחירים נבדקו הבוקר, לפני משלוח. שופלי מרוויחה עמלה כשקונים דרך הקישורים.';
 
 /** A drop on the Israeli channel: both prices in the first line, then what our record shows. */
-export function buildDropPost(d: ChannelDrop, { buyLink, title, promo }: { buyLink?: string; title?: string; promo?: PromoCode | null } = {}): PickPost {
-  const name = shortTitle(title || d.title, 75);
+export function buildDropPost(d: ChannelDrop, { buyLink, promo }: { buyLink?: string; promo?: PromoCode | null } = {}): PickPost {
+  const name = shortTitle(d.title, 75);
   const lines = [
     `📉 <b>${shekels(d.price)} במקום ${shekels(d.proof.wasPrice)}: ${escapeHtml(name)}</b>`,
     '',

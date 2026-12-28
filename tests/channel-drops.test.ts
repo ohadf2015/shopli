@@ -253,3 +253,28 @@ test('a photo that comes as WebP is turned into a JPEG, so its picture is drawn 
     globalThis.fetch = saved;
   }
 });
+
+test('the smaller copy of a photo is asked for first, so a very large original is drawn too, and the original when there is none', async () => {
+  const big = new Uint8Array(3 * 1024 * 1024 + 1).fill(1);
+  const jpeg = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#f08000' } }).jpeg().toBuffer();
+  const saved = globalThis.fetch;
+  const run = async (small: boolean, original: Uint8Array) => {
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: any) => {
+      const at = String(url);
+      if (!at.includes('alicdn.com')) throw new Error('offline');
+      asked.push(at.split('/').pop()!);
+      const sized = at.endsWith('_960x960.jpg');
+      const res = sized && !small ? new Response('', { status: 404 }) : new Response((sized ? jpeg : original) as BodyInit);
+      return Object.defineProperty(res, 'url', { value: at });
+    }) as any;
+    return { status: (await dropCard(new NextRequest(buildDropPost(drop()).photo))).status, asked };
+  };
+  try {
+    assert.deepEqual(await run(true, big), { status: 200, asked: ['a.jpg_960x960.jpg'] });
+    assert.deepEqual(await run(false, jpeg), { status: 200, asked: ['a.jpg_960x960.jpg', 'a.jpg'] });
+    assert.equal((await run(false, big)).status, 404);
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
