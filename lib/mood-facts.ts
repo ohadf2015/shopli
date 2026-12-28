@@ -66,7 +66,6 @@ export interface PickReason {
   stars: string | null;
   orders: number;
   /** How many listings the claim is measured against. */
-  of: number;
 }
 
 /** Why the slot's first listing leads: only claims the shown listings back up. */
@@ -84,7 +83,6 @@ export function pickReason(products: KitProduct[]): PickReason | null {
     kinds,
     stars: (lead.rating || 0) > 0 ? ((lead.rating || 0) / 20).toFixed(1) : null,
     orders: lead.volume || 0,
-    of: list.length,
   };
 }
 
@@ -99,60 +97,36 @@ const KIT_WORDS: Record<'fr' | 'de' | 'es' | 'it' | 'ru', {
   same: (pieces: number, total: string) => string;
   range: (pieces: number, pick: string, cheapest: string) => string;
   orders: (orders: string) => string;
-  pickStats: (stars: string | null, orders: string | null) => string;
-  claims: Record<'most-ordered' | 'top-rated' | 'cheapest', string>;
-  and: string;
-  of: (list: string, n: number) => string;
 }> = {
   fr: {
     title: (name, n, from) => `${name} : ${n} pièces dès ${from}`,
     same: (n, t) => `${n} pièces. Notre premier choix dans chaque catégorie est aussi le moins cher, et l’ensemble coûte ${t} aujourd’hui.`,
     range: (n, p, c) => `${n} pièces. Avec notre premier choix dans chaque catégorie, l’ensemble coûte ${p} aujourd’hui, ou ${c} si vous prenez l’option la moins chère partout.`,
     orders: (o) => `Les annonces de cette page cumulent ${o} commandes sur AliExpress.`,
-    pickStats: (s, o) => [s && `est noté ${s} sur 5`, o && `compte ${o} commandes`].filter(Boolean).join(' et '),
-    claims: { 'most-ordered': 'le plus commandé', 'top-rated': 'le mieux noté', cheapest: 'le moins cher' },
-    and: ' et ',
-    of: (list, n) => `${list} des ${n} options proposées ici`,
   },
   de: {
     title: (name, n, from) => `${name}: ${n} Teile ab ${from}`,
     same: (n, t) => `${n} Teile. Unsere erste Wahl ist in jeder Kategorie auch die günstigste, und das Set kostet heute ${t}.`,
     range: (n, p, c) => `${n} Teile. Mit unserer ersten Wahl in jeder Kategorie kostet das Set heute ${p}, mit der jeweils günstigsten Option ${c}.`,
     orders: (o) => `Die Angebote auf dieser Seite haben zusammen ${o} Bestellungen auf AliExpress.`,
-    pickStats: (s, o) => [s && `hat ${s} von 5 Sternen`, o && `${o} Bestellungen`].filter(Boolean).join(' und '),
-    claims: { 'most-ordered': 'die meistbestellte', 'top-rated': 'die bestbewertete', cheapest: 'die günstigste' },
-    and: ' und ',
-    of: (list, n) => `${list} der ${n} Optionen hier`,
   },
   es: {
     title: (name, n, from) => `${name}: ${n} piezas desde ${from}`,
     same: (n, t) => `${n} piezas. Nuestra primera opción en cada apartado es también la más barata, y el conjunto cuesta hoy ${t}.`,
     range: (n, p, c) => `${n} piezas. Con nuestra primera opción en cada apartado el conjunto cuesta hoy ${p}, o ${c} si eliges la opción más barata en todos.`,
     orders: (o) => `Los anuncios de esta página suman ${o} pedidos en AliExpress.`,
-    pickStats: (s, o) => [s && `tiene una valoración de ${s} sobre 5`, o && `${o} pedidos`].filter(Boolean).join(' y '),
-    claims: { 'most-ordered': 'la más pedida', 'top-rated': 'la mejor valorada', cheapest: 'la más barata' },
-    and: ' y ',
-    of: (list, n) => `${list} de las ${n} opciones de aquí`,
   },
   it: {
     title: (name, n, from) => `${name}: ${n} pezzi da ${from}`,
     same: (n, t) => `${n} pezzi. La nostra prima scelta in ogni voce è anche la più economica, e il set oggi costa ${t}.`,
     range: (n, p, c) => `${n} pezzi. Con la nostra prima scelta in ogni voce il set oggi costa ${p}, oppure ${c} se prendi l’opzione più economica ovunque.`,
     orders: (o) => `Le inserzioni di questa pagina hanno in tutto ${o} ordini su AliExpress.`,
-    pickStats: (s, o) => [s && `ha un voto di ${s} su 5`, o && `${o} ordini`].filter(Boolean).join(' e '),
-    claims: { 'most-ordered': 'la più ordinata', 'top-rated': 'la più votata', cheapest: 'la più economica' },
-    and: ' e ',
-    of: (list, n) => `${list} tra le ${n} opzioni qui`,
   },
   ru: {
     title: (name, n, from) => `${name}: ${n} предметов от ${from}`,
     same: (n, t) => `Предметов: ${n}. Наш первый выбор в каждом пункте оказался и самым дешёвым, и весь набор сегодня стоит ${t}.`,
     range: (n, p, c) => `Предметов: ${n}. С нашим первым выбором в каждом пункте набор сегодня стоит ${p}, а с самым дешёвым вариантом везде ${c}.`,
     orders: (o) => `У товаров на этой странице вместе ${o} заказов на AliExpress.`,
-    pickStats: (s, o) => [s && `оценка ${s} из 5`, o && `заказов: ${o}`].filter(Boolean).join(', '),
-    claims: { 'most-ordered': 'самый заказываемый', 'top-rated': 'с самой высокой оценкой', cheapest: 'самый дешёвый' },
-    and: ' и ',
-    of: (list, n) => `${list} из ${n} вариантов здесь`,
   },
 };
 
@@ -190,43 +164,4 @@ export function kitSummary(lang: string, facts: KitFacts, money: (n: number) => 
     ? `${facts.pieces} pieces. Our first pick in each slot is also the cheapest, and the set costs ${money(facts.pickTotal)} today.`
     : `${facts.pieces} pieces. With our first pick in each slot the set costs ${money(facts.pickTotal)} today, or ${money(facts.cheapestTotal)} if you take the cheapest option in every slot.`;
   return facts.totalOrders > 0 ? `${cost} The listings on this page have ${orders} orders between them on AliExpress.` : cost;
-}
-
-/** Short reason line shown under a slot's heading. */
-export function reasonLine(lang: string, r: PickReason): string {
-  if (langOf(lang) === 'he') {
-    const stats = [
-      r.stars && `דירוג ${r.stars} מתוך 5`,
-      r.orders > 0 && `${r.orders.toLocaleString('en-US')} הזמנות`,
-    ].filter(Boolean).join(', ');
-    const claims = r.kinds.map((k) => ({ 'most-ordered': 'הכי נמכר', 'top-rated': 'עם הדירוג הכי גבוה', cheapest: 'הכי זול' })[k]);
-    const lead = stats ? `הבחירה הראשונה: ${stats}.` : '';
-    const tail = claims.length ? ` זה המוצר ${claims.join(' ו')} מבין ${r.of} האפשרויות כאן.` : '';
-    return `${lead}${tail}`.trim();
-  }
-  const l = langOf(lang);
-  if (l !== 'en') {
-    const w = KIT_WORDS[l];
-    const stats = w.pickStats(r.stars ? r.stars.replace('.', ',') : null, r.orders > 0 ? num(r.orders, l) : null);
-    const claims = r.kinds.map((k) => w.claims[k]);
-    const list = claims.length > 1 ? `${claims.slice(0, -1).join(', ')}${w.and}${claims[claims.length - 1]}` : claims[0];
-    const first = { fr: 'Notre premier choix', de: 'Unsere erste Wahl', es: 'Nuestra primera opción', it: 'La nostra prima scelta', ru: 'Наш первый выбор' }[l];
-    const is = { fr: 'est', de: 'ist', es: 'es', it: 'è', ru: '—' }[l];
-    const it = { fr: 'C’est', de: 'Sie ist', es: 'Es', it: 'È', ru: 'Это' }[l];
-    const lead = stats ? (l === 'ru' ? `${first}: ${stats}.` : `${first} ${stats}.`) : '';
-    const tail = list ? (stats ? `${it} ${w.of(list, r.of)}.` : `${first} ${is} ${w.of(list, r.of)}.`) : '';
-    return [lead, tail].filter(Boolean).join(' ');
-  }
-  const stats =
-    r.stars && r.orders > 0
-      ? `is rated ${r.stars} out of 5 with ${formatOrders(r.orders)} orders`
-      : r.stars
-        ? `is rated ${r.stars} out of 5`
-        : r.orders > 0
-          ? `has ${formatOrders(r.orders)} orders`
-          : '';
-  const claims = r.kinds.map((k) => ({ 'most-ordered': 'the most ordered', 'top-rated': 'the highest rated', cheapest: 'the cheapest' })[k]);
-  const list = claims.length > 1 ? `${claims.slice(0, -1).join(', ')} and ${claims[claims.length - 1]}` : claims[0];
-  if (!stats) return list ? `Our first pick is ${list} of the ${r.of} options here.` : '';
-  return list ? `Our first pick ${stats}, ${list} of the ${r.of} options here.` : `Our first pick ${stats}.`;
 }

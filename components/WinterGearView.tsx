@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from './Reveal';
+import Fold, { FaqFolds } from './Fold';
 import SeoHead from './SeoHead';
 import { PopcornPage as Layout } from './PopcornPage';
 import { getRegion, type RegionCode } from '../lib/regions';
@@ -198,7 +199,7 @@ export function WinterGearPage({ region, data }: { region: string; data: WinterK
             </div>
           </section>
         )}
-        <p className="mt-4 max-w-3xl text-sm"><strong>{t.ui.how}</strong> {t.ui.howBody}</p>
+        <Fold label={t.ui.how} className="mt-4 max-w-3xl"><p>{t.ui.howBody}</p></Fold>
 
         <section className="mt-12 max-w-3xl">
           <H2>{t.ui.whatReviewsSay}</H2>
@@ -227,12 +228,7 @@ export function WinterGearPage({ region, data }: { region: string; data: WinterK
 
         <section className="mt-12 max-w-3xl">
           <H2>{t.ui.faqTitle}</H2>
-          {faq.map((f) => (
-            <Reveal key={f.question} className="pop-reveal mb-3 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-4">
-              <h3 className="font-bold">{f.question}</h3>
-              <p className="mt-1">{f.answer}</p>
-            </Reveal>
-          ))}
+          <FaqFolds items={faq} />
         </section>
 
         <section className="mt-12">

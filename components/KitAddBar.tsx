@@ -66,13 +66,14 @@ export default function KitAddBar({ region, rtl, lang, currency, skus }: KitAddB
 
   return (
     <div
-      className="mt-6 rounded-xl border border-[#141414] bg-white p-4 sm:p-5"
+      className="mt-4 flex flex-col items-start gap-3"
       data-kit-add-bar=""
     >
       {region === 'il' && (
         <LandedCostBadge
           variant="full"
           scope="kit"
+          onlyWithVat
           skus={kitSkus.map((s) => ({
             price: s.price,
             currency: s.currency || currency || 'ILS',
@@ -103,7 +104,7 @@ export default function KitAddBar({ region, rtl, lang, currency, skus }: KitAddB
           type="button"
           onClick={addKit}
           data-kit-sku-count={kitSkus.length}
-          className="inline-flex items-center justify-center gap-2 text-sm font-bold px-4 py-2.5 rounded-lg transition-opacity hover:opacity-90"
+          className="inline-flex items-center justify-center gap-2 text-sm font-bold px-5 py-2.5 rounded-full transition-opacity hover:opacity-90"
           style={{ background: 'var(--shopli-orange)', color: 'var(--shopli-on-orange)' }}
         >
           <Icon name="heart" size={16} />

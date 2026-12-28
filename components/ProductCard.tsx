@@ -59,8 +59,10 @@ interface ProductCardProps {
   directAffiliate?: boolean;
   /** Rail name for the discovery beacon (lib/rail-beacon.ts). */
   rail?: string;
-  /** Price verdict stamp, only from recorded prices (e.g. "Lowest in 14 days"), or "Our pick" on a trend theme. */
-  stamp?: { label: string; tone: 'drop' | 'plain' } | null;
+  /** Price verdict stamp, only from recorded prices (e.g. "Lowest in 14 days"), or with the 'pick' tone what sets this card apart in its list. */
+  stamp?: { label: string; tone: 'drop' | 'plain' | 'pick' } | null;
+  /** The page already says that small orders are free of VAT and customs, so the card speaks up only when VAT is added. */
+  dutyOnPage?: boolean;
   /** The same verdict as a line under the price, where a stamp would not fit its words. */
   priceNote?: { label: string; tone: 'drop' | 'plain' } | null;
 }
@@ -99,6 +101,7 @@ export default function ProductCard({
   directAffiliate = false,
   rail,
   stamp = null,
+  dutyOnPage = false,
   priceNote = null,
 }: ProductCardProps) {
   const [saved, setSaved] = useState(false);
@@ -262,6 +265,7 @@ export default function ProductCard({
             price={price}
             currency={product.currency || 'ILS'}
             freeShipping={product.freeShipping}
+            onlyWithVat={dutyOnPage}
           />
         )}
 

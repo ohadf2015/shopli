@@ -7,6 +7,7 @@ import MoodBoardsRow from '../../components/MoodBoardsRow';
 import SeasonalGuides from '../../components/SeasonalGuides';
 import VideoHero from '../../components/VideoHero';
 import SaleReportPromo from '../../components/SaleReportPromo';
+import Fold from '../../components/Fold';
 import FeaturedOn from '../../components/FeaturedOn';
 import { isValidRegion, RegionCode } from '../../lib/regions';
 import type { RegionConfig } from '../../lib/regions';
@@ -448,11 +449,9 @@ export default function HomePage({ region, config, rtl, drops, sellers, chips, m
         <PersonalRails region={region} lang={config.lang} rtl={rtl} sym={sym} pool={[...drops, ...sellers]} />
 
         <section
-          className="flex flex-col gap-2 pt-6 max-w-3xl"
-          style={{ borderTop: '1px solid var(--shopli-line-strong)' }}
+          className="max-w-3xl"
         >
-          <h2 className="text-lg sm:text-xl font-bold m-0">{t.howTitle}</h2>
-          <p className="text-sm sm:text-base leading-relaxed m-0" style={{ color: 'var(--shopli-warm-gray)' }}>{t.how}</p>
+          <Fold label={t.howTitle} heading><p>{t.how}</p></Fold>
         </section>
       </main>
 

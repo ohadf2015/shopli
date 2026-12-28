@@ -12,6 +12,7 @@ import { cacheIfNotEmpty, offersChecked, PRICE_PAGE_CACHE } from '../../../lib/c
 import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import { WINTER_GEAR_KINDS, WINTER_GEAR_SLOT, isWinterGearRegion, winterGearPath } from '../../../lib/winter-gear';
 import { winterGearCopy } from '../../../lib/winter-gear-copy';
+import { dutyFreeLine } from '../../../lib/landing-copy';
 import { tagged } from '../../../lib/call-source';
 
 const art = (key: string) => `/winter/${key}.webp`;
@@ -88,6 +89,7 @@ export default function WinterPage({ region, config, sections }: any) {
             <div className="max-w-xl">
               <h1 className="text-4xl sm:text-6xl font-extrabold leading-tight">{t.h1}</h1>
               <p className="mt-3 text-base sm:text-lg">{t.intro}</p>
+              {dutyFreeLine(region) && <p className="gift-cap">{dutyFreeLine(region)}</p>}
               <a href="#hands" className="btn-primary mt-5">{t.cta}</a>
               <nav aria-label={t.pick} className="winter-picker">
                 {sections.map((s: any) => (
@@ -144,6 +146,7 @@ export default function WinterPage({ region, config, sections }: any) {
                           category={`winter_${key}`}
                           compact
                           dealButton
+                          dutyOnPage
                         />
                       ))}
                     </div>

@@ -11,6 +11,9 @@ import type { ThemeData } from '../lib/trend-theme-build';
 import { THEME_REGIONS, themeCopy } from '../lib/trend-theme-copy';
 import type { ThemeTile, ThemeWords } from '../lib/trend-themes';
 import ThemeTiles from './ThemeTiles';
+import Fold, { FaqFolds } from './Fold';
+import { dutyFreeLine } from '../lib/landing-copy';
+import JumpPill from './JumpPill';
 
 export default function TrendThemeView({ region, words, data, others }: { region: string; words: ThemeWords; data: ThemeData; others: ThemeTile[] }) {
   const { slug } = words;
@@ -47,7 +50,8 @@ export default function TrendThemeView({ region, words, data, others }: { region
       category={`theme_${slug}`}
       compact={compact}
       dealButton
-      stamp={stamp ? { label: stamp, tone: 'plain' } : null}
+      dutyOnPage
+      stamp={stamp ? { label: stamp, tone: 'pick' } : null}
     />
   );
 
@@ -81,6 +85,7 @@ export default function TrendThemeView({ region, words, data, others }: { region
               <nav aria-label="breadcrumb" className="gift-crumbs"><a href={`/${region}/trend`}>{trendCopy(lang).hubH1}</a></nav>
               <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">{words.h1}</h1>
               <p className="mt-3 text-base sm:text-lg">{words.intro}</p>
+              {dutyFreeLine(region) && <p className="gift-cap">{dutyFreeLine(region)}</p>}
               {words.notice && <p className="mt-2 text-sm opacity-90">{words.notice}</p>}
             </div>
             {lead && (
@@ -92,7 +97,7 @@ export default function TrendThemeView({ region, words, data, others }: { region
           </div>
           {sections.length > 0 && (
             <nav aria-label={c.sections} className="theme-jump max-w-7xl mx-auto px-4 sm:px-6">
-              {sections.map((s) => <a key={s.key} href={`#${s.key}`} className="gift-pill">{s.slot.caption}</a>)}
+              {sections.map((s) => <JumpPill key={s.key} to={s.key} photo={s.products[0]?.imageUrl} label={s.slot.caption} />)}
             </nav>
           )}
         </section>
@@ -111,37 +116,25 @@ export default function TrendThemeView({ region, words, data, others }: { region
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 content-start">
                 {shown(s).map((p) => card(p, true, p.id === s.pickId ? c.pick : undefined))}
               </div>
-              <p className="gift-tip"><strong>{c.check}:</strong> {s.slot.tip}</p>
+              {s.slot.safety && <p className="mt-3 text-sm font-semibold">{s.slot.safety}</p>}
+              <Fold label={c.check} hint={s.slot.caption} className="fold--bare mt-1"><p>{s.slot.tip}</p></Fold>
             </section>
           ))}
 
-          <div className="theme-about">
-            <section aria-labelledby="why-h">
-              <h2 id="why-h" className="text-xl font-extrabold">{c.why}</h2>
-              <ul>
+          <div className="grid gap-2 mt-12">
+            <Fold label={c.why} heading>
+              <ul className="grid gap-2">
                 {words.facts.map((f) => (
                   <li key={f.source.url}>
                     {f.text} <a href={f.source.url} target="_blank" rel="noopener nofollow" className="underline whitespace-nowrap">{c.source}: {f.source.name}</a>
                   </li>
                 ))}
               </ul>
-              <p className="text-sm opacity-80">{c.readOn(when(`${words.readOn}T12:00:00Z`))}</p>
-            </section>
-            <section aria-labelledby="how-h">
-              <h2 id="how-h" className="text-xl font-extrabold">{c.how}</h2>
-              <p>{c.howBody}</p>
-            </section>
+              <p>{c.readOn(when(`${words.readOn}T12:00:00Z`))}</p>
+            </Fold>
+            <Fold label={c.how} heading><p>{c.howBody}</p></Fold>
+            <FaqFolds items={faq} />
           </div>
-
-          <section className="theme-faq" aria-labelledby="faq-h">
-            <h2 id="faq-h" className="text-xl font-extrabold">{c.faq}</h2>
-            {faq.map((f) => (
-              <div key={f.question}>
-                <h3 className="font-bold">{f.question}</h3>
-                <p>{f.answer}</p>
-              </div>
-            ))}
-          </section>
 
           <p className="gift-note">{c.note}</p>
           <ThemeTiles region={region} tiles={others} heading={c.more} className="gift-more" />

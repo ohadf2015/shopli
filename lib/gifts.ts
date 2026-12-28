@@ -578,7 +578,7 @@ export const GIFT_COPY: Record<GiftLang, {
   nav: string; hubTitle: string; hubMeta: string; hubH1: string; hubIntro: string; open: string; home: string;
   start: string; mostOrdered: (n: string) => string; orders: string; empty: string; retry: string; more: string;
   check: string; sections: string; note: string; capNote: (amount: string) => string; winter: string; collections: string;
-  homeRow: string; homeRowSub: string;
+  homeRow: string;
 }> = {
   en: {
     nav: NAV_LABELS.gifts.en,
@@ -601,7 +601,6 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Heated winter gear',
     collections: 'All collections',
     homeRow: 'Gift edits',
-    homeRowSub: 'Themed pages with live AliExpress picks',
   },
   he: {
     nav: NAV_LABELS.gifts.he,
@@ -624,7 +623,6 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'ציוד חימום לחורף',
     collections: 'כל הקולקציות',
     homeRow: 'מתנות לפי נושא',
-    homeRowSub: 'דפי נושא עם בחירות חיות מאליאקספרס',
   },
   fr: {
     nav: NAV_LABELS.gifts.fr,
@@ -647,7 +645,6 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Équipement chauffant d’hiver',
     collections: 'Toutes les collections',
     homeRow: 'Idées cadeaux par thème',
-    homeRowSub: 'Des pages thématiques avec des sélections AliExpress en direct',
   },
   de: {
     nav: NAV_LABELS.gifts.de,
@@ -670,7 +667,6 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Beheizte Wintersachen',
     collections: 'Alle Kollektionen',
     homeRow: 'Geschenkideen',
-    homeRowSub: 'Themenseiten mit aktuellen AliExpress-Auswahlen',
   },
   es: {
     nav: NAV_LABELS.gifts.es,
@@ -693,7 +689,6 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Equipo con calefacción para el invierno',
     collections: 'Todas las colecciones',
     homeRow: 'Ideas de regalo',
-    homeRowSub: 'Páginas temáticas con elecciones en directo de AliExpress',
   },
   it: {
     nav: NAV_LABELS.gifts.it,
@@ -716,7 +711,6 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Attrezzatura riscaldata per l’inverno',
     collections: 'Tutte le collezioni',
     homeRow: 'Idee regalo',
-    homeRowSub: 'Pagine tematiche con scelte live da AliExpress',
   },
   ru: {
     nav: NAV_LABELS.gifts.ru,
@@ -739,7 +733,6 @@ export const GIFT_COPY: Record<GiftLang, {
     winter: 'Вещи с подогревом на зиму',
     collections: 'Все коллекции',
     homeRow: 'Идеи подарков',
-    homeRowSub: 'Тематические страницы с актуальными подборками AliExpress',
   },
 };
 

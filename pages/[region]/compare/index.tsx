@@ -401,9 +401,6 @@ export default function ProductComparePage({
                         <span className="price-mono mx-2 text-sm font-bold opacity-70">{tr('vs', 'מול')}</span>
                         {two}
                       </span>
-                      <span className="mt-2 block text-sm leading-snug opacity-80">
-                        {a.title[l] || a.title.en}
-                      </span>
                     </a>
                   </li>
                 );

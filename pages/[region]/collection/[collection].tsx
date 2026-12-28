@@ -3,16 +3,19 @@ import { hideCollectionFromGoogle } from '../../../lib/index-policy';
 import { GetServerSideProps } from 'next';
 import { useState } from 'react';
 import Header from '../../../components/Header';
-import Icon from '../../../components/icons';
 import ProductCard from '../../../components/ProductCard';
 import SortBar from '../../../components/SortBar';
 import { sortProducts, type SortKey } from '../../../lib/sort-products';
 import ShareBar from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
-import CollectionGlance from '../../../components/CollectionGlance';
+import PageHero from '../../../components/PageHero';
+import Fold, { FaqFolds } from '../../../components/Fold';
+import { landingCopy } from '../../../lib/landing-copy';
+import { leadAndRest } from '../../../lib/lead';
+import { priceNote } from '../../../lib/price-note';
 import MallGlance from '../../../components/MallGlance';
 import RelatedReads, { type RelatedLink } from '../../../components/RelatedReads';
-import { collectionFacts } from '../../../lib/collection-facts';
+import { collectionFacts, formatOrders } from '../../../lib/collection-facts';
 import { focusDescription, focusIntro, focusTitle } from '../../../lib/collection-focus';
 import { moodsForCollection, relatedForCollection } from '../../../lib/related-content';
 import { getMoodBoard } from '../../../lib/moodboards';
@@ -65,15 +68,15 @@ const PICKS_TITLE: Record<string, (name: string, n: number, from: string) => str
 
 const CATEGORIES: Record<RegionConfig['lang'], string> = { en: 'Categories', he: 'קטגוריות', fr: 'Catégories', de: 'Kategorien', es: 'Categorías', it: 'Categorie', ru: 'Категории' };
 
-/** The line over the share buttons, and the title that goes into the shared message. */
-const SHARE: Record<RegionConfig['lang'], { line: string; title: (name: string) => string }> = {
-  en: { line: 'Like this collection? Share it with friends', title: (n) => `${n} collection — Shopli` },
-  he: { line: 'אהבתם את האוסף? שתפו עם חברים', title: (n) => `אוסף ${n} — שופלי` },
-  fr: { line: 'Cette sélection vous plaît ? Partagez-la avec vos amis', title: (n) => `${n}, la sélection Shopli` },
-  de: { line: 'Gefällt dir die Auswahl? Teile sie mit Freunden', title: (n) => `${n}, ausgewählt von Shopli` },
-  es: { line: '¿Te gusta esta selección? Compártela con tus amigos', title: (n) => `${n}, la selección de Shopli` },
-  it: { line: 'Ti piace questa selezione? Condividila con gli amici', title: (n) => `${n}, la selezione di Shopli` },
-  ru: { line: 'Понравилась подборка? Поделитесь с друзьями', title: (n) => `${n}: подборка Shopli` },
+/** The title that goes into the shared message. */
+const SHARE_TITLE: Record<RegionConfig['lang'], (name: string) => string> = {
+  en: (n) => `${n} collection — Shopli`,
+  he: (n) => `אוסף ${n} — שופלי`,
+  fr: (n) => `${n}, la sélection Shopli`,
+  de: (n) => `${n}, ausgewählt von Shopli`,
+  es: (n) => `${n}, la selección de Shopli`,
+  it: (n) => `${n}, la selezione di Shopli`,
+  ru: (n) => `${n}: подборка Shopli`,
 };
 
 export default function CollectionPage({ region, config, collection, content, sections, rtl, noindex, byline, error, related }: any) {
@@ -96,7 +99,9 @@ export default function CollectionPage({ region, config, collection, content, se
       ? get(collection.metaTitle)
       : collection.name;
   const allProducts = (sections || []).flatMap((s: any) => s.products || []);
-  const facts = content ? null : collectionFacts(allProducts);
+  // A guide is read section by section, so only the plain collections rank their whole list.
+  const listed = collectionFacts(allProducts);
+  const facts = content ? null : listed;
   const sym = config?.currencySymbol || '€';
   const factsTitle =
     facts && !collection.metaTitle
@@ -114,6 +119,15 @@ export default function CollectionPage({ region, config, collection, content, se
         : collection.desc);
   const mallShop = shopForCollection(collection.slug);
   const headline = content ? get(content.h1) : collection.name;
+  const words = landingCopy(lang);
+  const money = (n: number) => `${sym}${n.toFixed(2)}`;
+  const [introLead, introRest] = leadAndRest(content ? get(content.intro) : focusIntroText || collection.desc || '');
+  const stickers = new Map<string, string>(
+    ([[facts?.topRated, 'top-rated'], [facts?.mostOrdered, 'most-ordered'], [facts?.cheapest, 'cheapest']] as const)
+      .flatMap(([p, kind]): [string, string][] => (p ? [[p.id, words.stickers[kind]]] : []))
+  );
+  const marked = allProducts.filter((p: any) => stickers.has(p.id));
+  const heroPhotos = [...marked, ...allProducts.filter((p: any) => !stickers.has(p.id))];
   const ogImage = getCollectionOgImage(collection.slug, metaTitleBase, lang);
 
   const structuredData: Record<string, unknown>[] = [];
@@ -195,92 +209,64 @@ export default function CollectionPage({ region, config, collection, content, se
         className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16"
         style={{ fontFamily: rtl ? "var(--font-assistant), system-ui, sans-serif" : undefined }}
       >
-        <nav
-          className="flex items-center gap-2 text-xs mb-4 flex-wrap"
-          style={{ color: 'var(--shopli-warm-gray)' }}
-          aria-label="Breadcrumb"
+        <PageHero
+          region={region}
+          tone={collection.slug}
+          crumbs={
+            <nav className="flex items-center gap-2 text-xs mb-3 flex-wrap" aria-label="Breadcrumb">
+              <a href={`/${region}`} className="hover:underline">{kitUi(lang).home}</a>
+              <span>/</span>
+              <a href={`/${region}#categories`} className="hover:underline">{CATEGORIES[lang]}</a>
+              <span>/</span>
+              <span>{collection.name}</span>
+            </nav>
+          }
+          title={headline}
+          line={introLead}
+          chips={listed ? [
+            words.picks(listed.count),
+            words.range(money(listed.minPrice), money(listed.maxPrice)),
+            listed.totalOrders > 0 && words.orders(formatOrders(listed.totalOrders)),
+          ] : []}
+          note={words.commission}
+          photos={heroPhotos}
+          money={money}
         >
-          <a href={`/${region}`} className="hover:underline">
-            {kitUi(lang).home}
-          </a>
-          <span>/</span>
-          <a href={`/${region}#categories`} className="hover:underline">
-            {CATEGORIES[lang]}
-          </a>
-          <span>/</span>
-          <span style={{ color: 'var(--shopli-navy)' }}>{collection.name}</span>
-        </nav>
-
-        <h1
-          className="text-2xl md:text-4xl font-extrabold mb-4"
-          style={{ color: 'var(--shopli-navy)' }}
-        >
-          {headline}
-        </h1>
-        {byline && (
-          <p className="text-sm font-semibold mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-            <time dateTime={byline.iso}>{byline.text}</time>
-          </p>
-        )}
-        {content && (
-          <p
-            className="max-w-2xl text-base leading-relaxed mb-8"
-            style={{ color: 'var(--shopli-warm-gray)' }}
-          >
-            {get(content.intro)}
-          </p>
-        )}
-        {!content && collection.desc && (
-          <p
-            className="max-w-2xl text-base leading-relaxed mb-8"
-            style={{ color: 'var(--shopli-warm-gray)' }}
-          >
-            {focusIntroText || collection.desc}
-          </p>
-        )}
+          {byline && <p className="mt-3 text-xs font-semibold"><time dateTime={byline.iso}>{byline.text}</time></p>}
+        </PageHero>
 
         {(collection.slug === 'heated-gear' || collection.slug === 'cozy-winter-wear') && (
-          <a href={`/${region}/winter`} className="winter-tile flex items-center gap-3 p-2 pe-4 mb-6 font-bold w-fit">
+          <a href={`/${region}/winter`} className="winter-tile flex items-center gap-3 p-2 pe-4 mt-6 font-bold w-fit">
             <img src="/winter/hands.webp" alt="" width={56} height={56} style={{ width: 56 }} className="rounded-xl" />
             {winterCopy(lang).nav}
           </a>
         )}
 
-        {!content && (
-          <CollectionGlance
-            products={allProducts}
-            name={collection.name}
-            lang={lang}
-            currencySymbol={sym}
-            region={region}
-          />
-        )}
-
-        {sections.map((section: any, i: number) => (
+        {sections.map((section: any, i: number) => {
+          const [lead, rest] = leadAndRest(section.body || '');
+          return (
           <section
             key={i}
             className={`py-8 ${i % 2 === 1 ? 'bg-white' : 'bg-[#FFF4E4]/50'} -mx-4 sm:-mx-6 px-4 sm:px-6`}
           >
             <div className="max-w-7xl mx-auto">
-              <div className={content ? 'grid md:grid-cols-2 gap-6 items-start' : ''}>
-                <div className={content ? '' : 'mb-4'}>
+              <div>
+                <div className="mb-4">
                   <h2
                     className="text-xl font-bold mb-2"
                     style={{ color: 'var(--shopli-navy)' }}
                   >
                     {section.heading}
                   </h2>
-                  {section.body && (
-                    <p
-                      className="text-sm leading-relaxed"
-                      style={{ color: 'var(--shopli-warm-gray)' }}
-                    >
-                      {section.body}
+                  {lead && (
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
+                      {lead}
                     </p>
                   )}
+                  {rest && <Fold label={words.readMore} hint={section.heading} className="fold--bare"><p>{rest}</p></Fold>}
                 </div>
                 {!content && section.products.length > 3 && <SortBar value={sort} onChange={setSort} lang={lang} />}
-                <div className={content ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}>
+                <div className={`grid grid-cols-2 gap-3 ${content ? 'md:grid-cols-4' : 'sm:grid-cols-3 lg:grid-cols-4'}`}>
                   {sortProducts(section.products.slice(0, content ? 4 : 12), content ? 'default' : sort).map((p: any) => (
                     <ProductCard
                       key={p.id}
@@ -291,18 +277,26 @@ export default function CollectionPage({ region, config, collection, content, se
                       fallbackUrl={pageUrl}
                       region={region}
                       category={section.heading}
-                      showShare
-                      showCompareLink
                       compact
                       dealButton
+                      dutyOnPage
+                      stamp={stickers.has(p.id) ? { label: stickers.get(p.id)!, tone: 'pick' } : null}
                     />
                   ))}
                 </div>
               </div>
             </div>
           </section>
-        ))}
+          );
+        })}
 
+        {allProducts.length > 0 && (
+          <Fold label={words.about} className="mt-6">
+            {introRest && <p>{introRest}</p>}
+            <p>{words.method}</p>
+            <p>{priceNote(lang)}</p>
+          </Fold>
+        )}
 
         {mallShop && <MallGlance region={region} placement="collection" shop={mallShop} className="my-6" />}
 
@@ -311,22 +305,7 @@ export default function CollectionPage({ region, config, collection, content, se
             <h2 className="text-xl font-bold mb-4" style={{ color: 'var(--shopli-navy)' }}>
               {kitUi(lang).faq}
             </h2>
-            {content.faq.map((item: any, i: number) => (
-              <details
-                key={i}
-                className="border border-[#141414] rounded-lg mb-2 overflow-hidden"
-              >
-                <summary
-                  className="p-3 cursor-pointer font-semibold text-sm"
-                  style={{ color: 'var(--shopli-navy)' }}
-                >
-                  {get(item.q)}
-                </summary>
-                <p className="p-3 pt-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>
-                  {get(item.a)}
-                </p>
-              </details>
-            ))}
+            <FaqFolds items={content.faq.map((item: any) => ({ question: get(item.q), answer: get(item.a) }))} />
           </section>
         )}
 
@@ -357,13 +336,10 @@ export default function CollectionPage({ region, config, collection, content, se
           />
         )}
 
-        <section className="py-6 border-t border-[#141414]">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-sm font-medium" style={{ color: 'var(--shopli-warm-gray)' }}>
-              {SHARE[lang].line}
-            </p>
+        <section className="py-6">
+          <div className="flex justify-center">
             <ShareBar
-              title={SHARE[lang].title(collection.name)}
+              title={SHARE_TITLE[lang](collection.name)}
               url={pageUrl}
               description={description}
               pageType="collection"

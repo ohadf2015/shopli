@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kitFacts, kitSummary, moodTitle, pickReason, reasonLine } from '../lib/mood-facts';
+import { kitFacts, kitSummary, moodTitle, pickReason } from '../lib/mood-facts';
 import { MOOD_BOARDS } from '../lib/moodboards';
 
 const p = (id: string, price: number, rating = 0, volume = 0) => ({ id, title: id, price, rating, volume });
@@ -23,11 +23,8 @@ test('fewer than three filled slots is no kit', () => {
 test('a pick reason claims only what is true across the shown listings', () => {
   const r = pickReason([p('a', 5, 96, 1200), p('b', 3, 98, 50)]);
   assert.deepEqual(r?.kinds, ['most-ordered']);
-  assert.equal(reasonLine('en', r!), 'Our first pick is rated 4.8 out of 5 with 1.2k orders, the most ordered of the 2 options here.');
   const solo = pickReason([p('a', 5, 0, 40)]);
   assert.deepEqual(solo?.kinds, []);
-  assert.equal(reasonLine('en', solo!), 'Our first pick has 40 orders.');
-  assert.match(reasonLine('he', r!), /הכי נמכר מבין 2 האפשרויות/);
 });
 
 test('title and summary use the live totals', () => {

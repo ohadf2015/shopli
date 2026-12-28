@@ -1,6 +1,7 @@
 import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import ProductCard from '../../../components/ProductCard';
+import JumpPill from '../../../components/JumpPill';
 import ShareBar from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import SeoHead from '../../../components/SeoHead';
@@ -11,6 +12,7 @@ import { breadcrumbJsonLd, itemListJsonLd, SITE_URL } from '../../../lib/seo';
 import {
   GIFT_REGIONS, giftCopy, giftThemeBySlug, giftThemeOpen, giftThemesBySlugs, gt, isGiftLang, liveGiftThemes, mostOrdered, priceCapFor, recordedFirst, withinCap,
 } from '../../../lib/gifts';
+import { dutyFreeLine } from '../../../lib/landing-copy';
 import { tagged } from '../../../lib/call-source';
 
 export default function GiftThemePage({ region, config, slug, sections, cap, top, openThemes }: any) {
@@ -62,10 +64,11 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
               <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">{gt(theme.h1, lang)}</h1>
               <p className="mt-3 text-base sm:text-lg">{gt(theme.intro, lang)}</p>
               {cap != null && <p className="gift-cap">{t.capNote(`\u2066${sym}${cap}\u2069`)}</p>}
+              {dutyFreeLine(region) && <p className="gift-cap">{dutyFreeLine(region)}</p>}
               {sections.some((s: any) => s.products.length > 0) && (
                 <nav aria-label={t.sections} className="gift-jump">
                   {sections.filter((s: any) => s.products.length > 0).map((s: any) => (
-                    <a key={s.key} href={`#${s.key}`} className="gift-pill">{s.caption}</a>
+                    <JumpPill key={s.key} to={s.key} photo={s.products[0]?.imageUrl} label={s.caption} />
                   ))}
                 </nav>
               )}
@@ -82,6 +85,7 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
                   region={region}
                   category={`gift_${slug}`}
                   dealButton
+                  dutyOnPage
                 />
                 <p className="gift-pick-note">{t.mostOrdered((top.volume || 0).toLocaleString('en-US'))}</p>
               </div>
@@ -112,6 +116,7 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
                     category={`gift_${slug}`}
                     compact
                     dealButton
+                    dutyOnPage
                   />
                 ))}
               </div>

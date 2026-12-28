@@ -18,6 +18,8 @@ interface LandedCostBadgeProps {
   scope?: 'product' | 'kit';
   /** When set, the items are summed and tested against $75 as one parcel. */
   skus?: LandedCostInput[];
+  /** Show nothing for a duty-free price. */
+  onlyWithVat?: boolean;
   /** Customs shekels per dollar; defaults to the site-wide rate. */
   usdIls?: number;
 }
@@ -33,6 +35,7 @@ export default function LandedCostBadge({
   variant = 'chip',
   scope = 'product',
   skus,
+  onlyWithVat = false,
   usdIls = USD_TO_ILS_RATE,
 }: LandedCostBadgeProps) {
   const kit = scope === 'kit' || (skus != null && skus.length > 0);
@@ -40,7 +43,7 @@ export default function LandedCostBadge({
     skus && skus.length > 0
       ? estimateKitLandedCost(skus, usdIls)
       : estimateLandedCost({ price: price ?? 0, currency, freeShipping, shippingIls }, usdIls);
-  if (!est) return null;
+  if (!est || (onlyWithVat && est.dutyFree)) return null;
 
   const shipsFree = skus && skus.length > 0 ? skus.every((k) => k.freeShipping) : !!freeShipping;
   const vatPct = Math.round(IL_VAT_RATE * 100);
