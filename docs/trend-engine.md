@@ -37,6 +37,8 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 - the "Trending now" RSS feed (above);
 - YouTube's most popular videos per country, only with `TREND_YOUTUBE=1` and `YOUTUBE_API_KEY` set (`lib/youtube-trends.ts`). Off by default, since the key is a new secret.
 
+**Is a feed working?** Each run of the Google feed and the TikTok search is noted in `trend_source_runs` (`lib/source-runs.ts`): when it ran, how much it read, how much became readings, and why it failed. The daily email judges those runs, not finds. Google's feed lists 10 searches a country, nearly all sport, people and news, so days without a match are normal. TikTok is read on the owner's Mac at 19:30 (`social/run.sh`), so the site only hears from it when the Mac is on.
+
 **Model calls**: every AI Gateway call tries several models in turn, since the free tier answers 5 requests a minute per model. An answer that misses any item counts as no answer. When no model answers, `trend-sources` keeps the stored keywords, logs `[TREND-SOURCES] FAILED` and returns 502; after two days without landing keywords the daily email says so.
 
 **Daily rate**: `medianDailyRate` (`lib/daily-rate.ts`) is never negative. AliExpress's order count falls for many listings, and falls stay in the median: leaving them out would print sales for a listing whose count is going down.

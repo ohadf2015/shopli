@@ -10,6 +10,7 @@ import { passesFeaturedGate } from '../../../lib/quality';
 import { saveProductCopy } from '../../../lib/product-copy';
 import { watchProduct } from '../../../lib/trend-velocity';
 import { listingsNaming } from '../../../lib/trending-now';
+import { recordRun } from '../../../lib/source-runs';
 import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 240_000;
@@ -38,19 +39,28 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const geos = FEED_GEOS.includes(forced) ? [forced] : FEED_GEOS;
   const read: Array<Signal & { starting: boolean }> = [];
   const errors: Record<string, string> = {};
+  const items: Record<string, number> = {};
 
   for (const geo of geos) {
     try {
-      const items = await fetchTrendingNow(geo);
+      const feed = await fetchTrendingNow(geo);
+      items[geo] = feed.length;
       const keywords = [...SEEDS, ...(await discoveredKeywords(sql, geo, 200).catch(() => [] as string[]))];
       const history: Array<Signal & { seenOn: string }> = (
         await sql`SELECT geo, keyword, level::float AS level, growth::float AS growth, seen_on::text AS seen_on FROM trend_signals
           WHERE geo = ${geo} AND seen_on >= CURRENT_DATE - 9 AND seen_on < CURRENT_DATE`
       ).map((r: any) => ({ geo: r.geo, keyword: r.keyword, level: r.level, growth: r.growth, seenOn: r.seen_on }));
-      for (const s of rssSignals(geo, items, keywords, history)) read.push({ ...s, starting: rssStarting(s, history, today) });
+      for (const s of rssSignals(geo, feed, keywords, history)) read.push({ ...s, starting: rssStarting(s, history, today) });
     } catch (e) {
       errors[geo] = String((e as Error).message).slice(0, 80);
     }
+  }
+
+  // Most days no search in the feed names a product. That is a good run with nothing found, not a silent feed.
+  const searches = Object.values(items).reduce((n, x) => n + x, 0);
+  if (!dry && !forced) {
+    const failed = geos.filter((g) => !items[g]).map((g) => `${g}: ${errors[g] ?? 'empty feed'}`);
+    await recordRun(sql, 'google-trends', { ok: searches > 0, read: searches, found: read.length, note: failed.join(', ') });
   }
 
   if (!dry && read.length) {
@@ -72,7 +82,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     pages.push({ geo: s.geo, keyword: s.keyword, saved: found.length });
   }
 
-  console.log('[GOOGLE-TRENDS]', JSON.stringify({ geos, read: read.length, starting: read.filter((r) => r.starting).map((s) => `${s.geo}:${s.keyword}`), errors }));
+  console.log('[GOOGLE-TRENDS]', JSON.stringify({ geos, items, read: read.length, starting: read.filter((r) => r.starting).map((s) => `${s.geo}:${s.keyword}`), errors }));
   res.status(200).json({ dry, geos, read, errors, pages, ms: Date.now() - started });
 }
 

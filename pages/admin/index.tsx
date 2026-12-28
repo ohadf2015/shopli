@@ -301,7 +301,7 @@ function TrendsPanel() {
           )}
           <h3 className="mt-4 font-semibold">Sources</h3>
           <table className="w-full"><tbody>
-            {data.sources.map((s) => <tr key={s.source} className="border-t border-gray-100"><td className="py-1">{s.source}</td><td className="text-right">{s.last ?? 'never'}</td><td className="text-right pl-2">{s.lastDay} / day</td><td className="text-right pl-2">{s.lastWeek} / week</td></tr>)}
+            {data.sources.map((s) => <tr key={s.source} className="border-t border-gray-100"><td className="py-1">{s.source}</td><td className="text-right pl-2 text-gray-500">{s.run ? `ran ${s.run.ranAt.slice(0, 10)}, read ${s.run.read}` : ''}</td><td className="text-right pl-2">last find {s.last ?? 'never'}</td><td className="text-right pl-2">{s.lastDay} / day</td><td className="text-right pl-2">{s.lastWeek} / week</td></tr>)}
           </tbody></table>
           <h3 className="mt-4 font-semibold">Rising on TikTok this week</h3>
           {data.rising.length ? <ul className="mt-1">{data.rising.slice(0, 15).map((r) => <li key={r.keyword}><a className="underline" href={r.url} rel="noreferrer" target="_blank">{r.keyword}</a> <span className="text-gray-500">{r.viewsPerDay.toLocaleString('en-US')} views a day</span></li>)}</ul> : <p className="text-gray-500">None recorded.</p>}

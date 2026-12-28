@@ -9,6 +9,7 @@ import { addKeyword, db, ensureTrendTables } from '../../../lib/trend-store';
 import { listingsNaming, looksLikeProduct, MIN_NAMED_LISTINGS } from '../../../lib/trending-now';
 import { askProductTypes } from '../../../lib/name-types';
 import { productTypeContent, risingVideos, type TikTokVideo } from '../../../lib/tiktok-signals';
+import { recordRun, type RunResult } from '../../../lib/source-runs';
 import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 120, api: { bodyParser: { sizeLimit: '8mb' } } };
@@ -21,7 +22,8 @@ const DEADLINE_MS = 100_000;
  * POST { videos: TikTokVideo[] } from the local social runner. Keeps videos from the last week gaining
  * views fast, names the product in each, and adds a product type as a 'tiktok' trend keyword for every
  * country when AliExpress has listings naming it; those listings are saved and watched so their daily
- * readings start today. `?dry=1` answers without saving.
+ * readings start today. A run that could not read TikTok sends { failed: why } instead, so the daily email
+ * can tell it from a Mac that was off. `?dry=1` answers without saving.
  */
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!authorized(req)) return res.status(401).json({ error: 'unauthorized' });
@@ -33,14 +35,28 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!key) return res.status(503).json({ error: 'no AI Gateway token' });
   const started = Date.now();
   const dry = req.query.dry === '1';
+  const note = async (r: RunResult) => {
+    console[r.ok ? 'log' : 'error']('[tiktok-signals] run', JSON.stringify(r));
+    if (!dry) await recordRun(sql, 'tiktok', r);
+  };
+  if (typeof req.body?.failed === 'string') {
+    await note({ ok: false, read: 0, found: 0, note: req.body.failed });
+    return res.status(200).json({ noted: true });
+  }
+  // Every video read today, new or old: a day with none from the last week is still a good run.
+  const read = Math.max(Number(req.body?.read) || 0, Array.isArray(req.body?.videos) ? req.body.videos.length : 0);
   const videos: TikTokVideo[] = Array.isArray(req.body?.videos) ? req.body.videos : [];
   const rising = risingVideos(videos, Date.now() / 1000).slice(0, MAX_VIDEOS);
-  if (!rising.length) return res.status(200).json({ received: videos.length, rising: 0, kept: [], rejected: [] });
+  if (!rising.length) {
+    await note({ ok: read > 0, read, found: 0, note: read ? null : 'no videos were sent' });
+    return res.status(200).json({ received: videos.length, rising: 0, kept: [], rejected: [] });
+  }
 
   let types: string[];
   try {
     types = await askProductTypes(productTypeContent(rising), rising.length, key);
   } catch (e) {
+    await note({ ok: false, read, found: 0, note: `no model named the products: ${String((e as Error).message)}` });
     return res.status(502).json({ error: String((e as Error).message) });
   }
   const byType = new Map<string, typeof rising>();
@@ -70,6 +86,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       await watchProduct('us', { id: p.id, volume: p.volume, price: p.price }, 'search').catch(() => false);
     }
   }
+  await note({ ok: true, read, found: kept.length });
   console.log('[tiktok-signals]', JSON.stringify({ received: videos.length, rising: rising.length, kept: kept.map((k) => k.keyword), rejected }));
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({ received: videos.length, rising: rising.length, kept, rejected, ms: Date.now() - started });
