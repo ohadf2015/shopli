@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { addsNothingNew, cleanGeneratedTitle, getProductsMissingHebrewTitles, parseGeneratedTitles, withHebrewTitles } from '../lib/hebrew-titles';
+import { addsNothingNew, cleanGeneratedTitle, getHebrewTitles, getProductsMissingHebrewTitles, namesTheHost, parseGeneratedTitles, withHebrewTitles, wrongHebrewName } from '../lib/hebrew-titles';
 
 test('cleanGeneratedTitle accepts a short natural Hebrew title', () => {
   assert.equal(cleanGeneratedTitle('מטחנת קפה חשמלית', 'garbled source'), 'מטחנת קפה חשמלית');
@@ -74,4 +74,31 @@ test('the title queue takes visited products first, once each, and works without
   const ids = async (c: () => unknown[]) => (await getProductsMissingHebrewTitles(10, sql(c))).map((q) => q.id);
   assert.deepEqual(await ids(() => [{ product_id: '9', title: 'v' }, { product_id: '2', title: 'b' }]), ['9', '2', '1']);
   assert.deepEqual(await ids(() => { throw new Error('no table'); }), ['1', '2']);
+});
+
+test('an accessory is not called by the thing it goes with', () => {
+  const mat = 'HODRGEAR PaperLite Tyvek Tent Vestibule Mat 35g Ultralight Ground Sheet Tent Foortprint Waterproof Tent Footprint';
+  assert.equal(namesTheHost('אוהל HODRGEAR PaperLite', mat), true);
+  assert.equal(namesTheHost('מחצלת לאוהל HODRGEAR PaperLite', mat), false);
+  assert.equal(namesTheHost('שעון ספורט', 'Silicone Watch Band for Women'), true);
+  for (const [he, en] of [
+    ['אוהל קמפינג אולטרה-קל', 'Ultralight Camping Tent 1-2 Person with Carry Bag'],
+    ['אוזניות TWS אלחוטיות', 'New F9 Bluetooth Headphones 9D Stereo with Charging Case'],
+    ['מצלמת אבטחה', 'Security Camera Outdoor WiFi with Night Light'],
+    ['מנורת שולחן', 'Desk Lamp LED'],
+    ['אוהל', ''],
+  ]) assert.equal(namesTheHost(he, en), false, en);
+  assert.equal(cleanGeneratedTitle('אוהל HODRGEAR PaperLite', 'src', mat), null);
+  assert.equal(cleanGeneratedTitle('מחצלת לאוהל HODRGEAR', 'src', mat), 'מחצלת לאוהל HODRGEAR');
+});
+
+test('slang that machine translation writes for a tumbler is refused, a real shot glass is not', () => {
+  assert.equal(wrongHebrewName('צעצועי כוסיות מיני'), true);
+  assert.equal(wrongHebrewName('סט כוסיות שוט'), false);
+  assert.equal(wrongHebrewName('כוס תרמית'), false);
+});
+
+test('the two names put right by hand reach every page, with or without a database', async () => {
+  const names = await getHebrewTitles(['1005010706963195', '1005013255285817', '1']);
+  assert.deepEqual([...names.values()], ['מחצלת לאוהל HODRGEAR PaperLite', 'צעצועי נחום תקום קטנים']);
 });

@@ -35,6 +35,37 @@ function db() {
   }
 }
 
+/** Names put right by hand: the listing's machine translation led the writer to another product, or to slang. */
+const CORRECTED = new Map([
+  ['1005010706963195', 'מחצלת לאוהל HODRGEAR PaperLite'],
+  ['1005013255285817', 'צעצועי נחום תקום קטנים'],
+]);
+
+/** Machine translation turned "tumbler toys" into this slang for women. As a glass it comes with its drink. */
+const SLANG = /כוסי(ת|ות)(?!.*(יין|שוט|ליקר|וודקה|ויסקי|זכוכית))/;
+
+/** A thing in Hebrew, and in the English title, that listings of its accessories also name. */
+const HOSTS: Array<[RegExp, string]> = [
+  [/^אוהל/, 'tents?'], [/^(טלפון|סמארטפון|אייפון)/, '(?:cell |mobile )?phones?|smartphones?|iphone'], [/^מצלמ/, 'cameras?'],
+  [/^אופני/, 'bikes?|bicycles?'], [/^שעון/, 'watch(?:es)?'], [/^(רכב|מכונית)/, 'cars?'], [/^(מחשב|לפטופ)/, 'laptops?|computers?|notebooks?'],
+  [/^אוזני/, 'headphones?|earphones?|earbuds?|headsets?'], [/^(מיטה|מיטת)/, 'beds?'], [/^שולחן/, 'tables?|desks?'],
+  [/^(כיסא|כסא)/, 'chairs?'], [/^(דלת|דלתות)/, 'doors?'], [/^גיטרה/, 'guitars?'],
+];
+const PARTS = 'mats?|footprints?|ground ?sheets?|pads?|cases?|covers?|sleeves?|bags?|pouch(?:es)?|holders?|stands?|mounts?|brackets?|hangers?|straps?|bands?|stakes?|pegs?|poles?|ropes?|chargers?|cables?|protectors?|films?|hooks?|clips?|lights?|lamps?|stickers?|cleaners?|brush(?:es)?|legs?';
+
+/**
+ * Whether a Hebrew name calls an accessory by the thing it goes with: "tent" for a "Tent Vestibule Mat". Seen from the
+ * English title, where the first mention of the thing runs into the accessory within two words.
+ */
+export function namesTheHost(hebrew: string, english: string): boolean {
+  const host = HOSTS.find(([he]) => he.test(hebrew.trim()))?.[1];
+  const first = host && english.toLowerCase().match(new RegExp(`\\b(?:${host})\\b((?:[\\s-]+[a-z]+){0,2})`));
+  return !!first && new RegExp(`\\b(?:${PARTS})\\b`).test(first[1].split(/\b(?:with|and|for)\b/)[0]);
+}
+
+/** A Hebrew name that may not be shown for the product, going by the seller's English title when there is one. */
+export const wrongHebrewName = (hebrew: string, english = ''): boolean => SLANG.test(hebrew) || namesTheHost(hebrew, english);
+
 let ensured = false;
 async function ensureTable(sql: any): Promise<boolean> {
   if (ensured) return true;
@@ -65,7 +96,7 @@ export async function getHebrewTitles(ids: string[]): Promise<Map<string, string
   const clean = [...new Set(ids.map((id) => String(id || '').trim()).filter(Boolean))];
   const missing: string[] = [];
   for (const id of clean) {
-    const t = knownTitles.get(id);
+    const t = CORRECTED.get(id) ?? knownTitles.get(id);
     if (t === undefined) missing.push(id);
     else if (t) out.set(id, t);
   }
@@ -169,9 +200,10 @@ export async function getProductsMissingHebrewTitles(limit = 30, sql: any = db()
 /**
  * Validate one LLM-generated title before it can reach a page. Rejects
  * anything that would look as broken as what we are replacing: no Hebrew,
- * a near-copy of the source, or keyword-stuffing length.
+ * a near-copy of the source, keyword-stuffing length, slang, or an
+ * accessory called by the thing it goes with.
  */
-export function cleanGeneratedTitle(raw: unknown, sourceTitle: string): string | null {
+export function cleanGeneratedTitle(raw: unknown, sourceTitle: string, englishTitle = ''): string | null {
   if (typeof raw !== 'string') return null;
   const title = raw.replace(/\s+/g, ' ').replace(/^["'`]+|["'`]+$/g, '').trim();
   if (!/[א-ת]/.test(title)) return null;
@@ -179,6 +211,7 @@ export function cleanGeneratedTitle(raw: unknown, sourceTitle: string): string |
   const words = title.split(' ').length;
   if (words < 2 || words > 8) return null;
   if (sourceTitle && title === sourceTitle.trim()) return null;
+  if (wrongHebrewName(title, englishTitle)) return null;
   // No sizes / model-number junk the prompt told the model to drop.
   if (/\d\s?(מ"מ|מיליליטר|אונקיה|ml|oz|V\b|W\b)/i.test(title)) return null;
   return title;

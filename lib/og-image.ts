@@ -1,4 +1,5 @@
 import { sniffImageType } from './image-sniff';
+import { cdnImage } from './img';
 
 const MAX_BYTES = 3 * 1024 * 1024;
 
@@ -12,9 +13,20 @@ function isAllowedImageUrl(raw: string): boolean {
   }
 }
 
-/** A product photo's bytes, from the photo hosts of AliExpress only. Null on any failure. */
+/** The widest a drawn card shows a photo, and the largest copy the photo host makes. */
+const CARD_PHOTO = 960;
+
+/**
+ * A product photo's bytes, from the photo hosts of AliExpress only. Null on any failure. Sellers upload originals of
+ * several megabytes, too large to draw, so the host's own smaller copy is asked for first.
+ */
 export async function fetchPhoto(url: string | null): Promise<Uint8Array | null> {
   if (!url || !isAllowedImageUrl(url)) return null;
+  const small = cdnImage(url, CARD_PHOTO);
+  return (await photoBytes(small)) ?? (small === url ? null : photoBytes(url));
+}
+
+async function photoBytes(url: string): Promise<Uint8Array | null> {
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(4000),

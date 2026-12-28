@@ -18,7 +18,7 @@ const trendPage = (slug: string, liveOn: string, ids: number[]) => ({
   slug, liveOn, body: { name: 'מכונת תספורת', listings: ids.map((id) => ({ id: String(id), title: NAMES[id - 1], imageUrl: `https://ae01.alicdn.com/kf/${id}.jpg` })) },
 });
 
-type Data = { drops?: any[]; picks?: any[]; trends?: any[]; live?: Record<string, number> | null; sent?: string[]; today?: string };
+type Data = { drops?: any[]; picks?: any[]; trends?: any[]; live?: Record<string, number> | null; sent?: string[]; today?: string; english?: Record<string, string> | null };
 
 async function posts(data: Data, count = 3) {
   const drops = require('../lib/channel-drops');
@@ -29,7 +29,10 @@ async function posts(data: Data, count = 3) {
   const saved = [drops.readDropCandidates, picks.readPickCandidates, ali.getOffers, ali.generatePromotionLinks, he.getHebrewTitles, trends.liveTrendPages];
   drops.readDropCandidates = async () => data.drops ?? [];
   picks.readPickCandidates = async () => data.picks ?? [];
-  ali.getOffers = async (ids: string[]) => data.live === null ? null : ids.filter((id) => data.live?.[id]).map((id) => ({ id, price: data.live![id] }));
+  ali.getOffers = async (ids: string[], region: string) => {
+    if (region === 'us') return data.english === null ? null : ids.map((id) => ({ id, title: data.english?.[id] ?? '' }));
+    return data.live === null ? null : ids.filter((id) => data.live?.[id]).map((id) => ({ id, price: data.live![id] }));
+  };
   ali.generatePromotionLinks = async () => new Map();
   he.getHebrewTitles = async () => new Map();
   trends.liveTrendPages = async () => data.trends ?? [];
@@ -105,4 +108,15 @@ test('nothing is posted when nothing fits, and a run without live prices fails',
   assert.deepEqual(await posts({ picks: [popular(1)], live: { 1: 13 } }), []);
   await assert.rejects(posts({ drops: [dropped(1, 15)], live: null }), /no prices/);
   await assert.rejects(posts({ picks: [popular(1)], live: null }), /no prices/);
+});
+
+test('a product its Hebrew name misnames stays out, and a failed look at the English names stops nothing', async () => {
+  const tent = { title: 'אוהל PaperLite' };
+  const english = { 1: 'PaperLite Tent Vestibule Mat', 3: 'PaperLite Tent Vestibule Mat' };
+  const drops = [{ ...dropped(1, 12), ...tent }, dropped(2, 15)];
+  const now = { 1: 12, 2: 15, 3: 20, 5: 8 };
+  assert.deepEqual(marks(await posts({ drops, live: now, english })), ['2']);
+  assert.deepEqual(marks(await posts({ drops, live: now, english: null })), ['1', '2']);
+  const picks = [popular(3, { ...tent, price: 20, priceMedian: 20 }), popular(5, { price: 8, priceMedian: 8 })];
+  assert.deepEqual(marks(await posts({ picks, live: now, english })), ['extra:5']);
 });

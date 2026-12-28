@@ -1,7 +1,7 @@
 import { generatePromotionLinks, getOffers, type SearchProduct } from './aliexpress';
 import { getCleanTitles } from './clean-titles';
 import { confirmDrops, rankDrops, readDropCandidates } from './channel-drops';
-import { getHebrewTitles } from './hebrew-titles';
+import { getHebrewTitles, wrongHebrewName } from './hebrew-titles';
 import { OFFERS_PER_CALL } from './join-lookups';
 import { LIST_MAX } from './channel-card';
 import { estimateLandedCost } from './landed-cost';
@@ -47,6 +47,13 @@ async function offersNow(ids: string[], region: string): Promise<Map<string, Sea
   return new Map(found.filter((p) => p.price > 0).map((p) => [p.id, p]));
 }
 
+/** Leaves out what its Hebrew name misnames, going by the seller's English title. Without an answer the names stand. */
+async function wellNamed<T extends { productId: string; title: string }>(items: T[]): Promise<T[]> {
+  const found = items.length ? await getOffers(items.map((i) => i.productId), 'us').catch(() => null) : null;
+  const english = new Map<string, string>((found ?? []).map((p) => [p.id, p.title]));
+  return items.filter((i) => !NOT_HERE.test(i.title) && !wrongHebrewName(i.title, english.get(i.productId)));
+}
+
 const daysBefore = (day: string, n: number) => new Date(Date.parse(day) - n * 86_400_000).toISOString().slice(0, 10);
 const dutyFree = (p: { price: number; currency: string }) => estimateLandedCost(p)?.dutyFree === true;
 
@@ -54,7 +61,7 @@ const dutyFree = (p: { price: number; currency: string }) => estimateLandedCost(
 export function popularPicks(picks: Pick[], today: string): Pick[] {
   return picks
     .filter((p) => p.recentPerDay >= POPULAR_MIN_PER_DAY && p.asOf >= daysBefore(today, 1) && p.priceMedian
-      && (p.priceSeries?.length ?? 0) >= USUAL_MIN_DAYS && !NOT_HERE.test(p.title) && dutyFree(p))
+      && (p.priceSeries?.length ?? 0) >= USUAL_MIN_DAYS && dutyFree(p))
     .sort((a, b) => b.recentPerDay - a.recentPerDay || a.productId.localeCompare(b.productId));
 }
 
@@ -76,10 +83,10 @@ async function extraOfKind(kind: ExtraKind, picks: Pick[], sent: Set<string>, to
   // Prices are the ones quoted now; a product that is dearer than usual this morning is left out.
   const pricedNow = async (list: Pick[]) => {
     const quotes = await offersNow(list.slice(0, OFFERS_PER_CALL).map((p) => p.productId), 'il');
-    return list.flatMap((p) => {
+    return wellNamed(list.flatMap((p) => {
       const price = quotes.get(p.productId)?.price;
       return price && price <= p.priceMedian! * USUAL_BAND ? [{ ...p, price }] : [];
-    });
+    }));
   };
   const buyLink = async (p: Pick) => (await generatePromotionLinks([p.productId]).catch(none)).get(p.productId);
   const unseen = (p: Pick) => !sent.has(`extra:${p.productId}`);
@@ -91,12 +98,12 @@ async function extraOfKind(kind: ExtraKind, picks: Pick[], sent: Set<string>, to
   if (kind === 'trend') {
     for (const page of await liveTrendPages('il')) {
       if (sent.has(`trend:${page.slug}`) || !page.liveOn || page.liveOn < daysBefore(today, TREND_MAX_DAYS)) continue;
-      const listings = page.body.listings.filter((l) => l.imageUrl && !NOT_HERE.test(l.title)).slice(0, LIST_MAX);
+      const listings = page.body.listings.filter((l) => l.imageUrl).slice(0, LIST_MAX);
       const quotes = await offersNow(listings.map((l) => l.id), 'il');
-      const items = listings.flatMap((l) => {
+      const items = await wellNamed(listings.flatMap((l) => {
         const price = quotes.get(l.id)?.price;
         return price ? [{ productId: l.id, title: l.title, imageUrl: l.imageUrl, price }] : [];
-      });
+      }));
       if (items.length >= 3) return { post: buildTrendPost(page.body.name, page.slug, items), marks: [`trend:${page.slug}`] };
     }
     return null;
@@ -136,15 +143,16 @@ export async function israelExtra(sent: Set<string>, today: string): Promise<Cha
 }
 
 async function israelDrops(sent: Set<string>, count: number, today: string): Promise<ChannelPost[]> {
-  const ranked = rankDrops((await readDropCandidates('il')).filter((d) => !NOT_HERE.test(d.title)), sent, today).slice(0, OFFERS_PER_CALL);
+  const ranked = rankDrops(await readDropCandidates('il'), sent, today).slice(0, OFFERS_PER_CALL);
   const offers = await offersNow(ranked.map((d) => d.productId), 'il');
-  const drops = confirmDrops(ranked, offers, today).slice(0, count);
-  const ids = drops.map((d) => d.productId);
-  if (!ids.length) return [];
-  const [links, titles] = await Promise.all([generatePromotionLinks(ids).catch(none), getHebrewTitles(ids).catch(none)]);
+  const confirmed = confirmDrops(ranked, offers, today);
+  if (!confirmed.length) return [];
+  const titles = await getHebrewTitles(confirmed.map((d) => d.productId)).catch(none);
+  const drops = (await wellNamed(confirmed.map((d) => ({ ...d, title: titles.get(d.productId) ?? d.title })))).slice(0, count);
+  const links = await generatePromotionLinks(drops.map((d) => d.productId)).catch(none);
   return drops.map((d) => ({
     marks: [d.productId],
-    post: buildDropPost(d, { buyLink: links.get(d.productId), title: titles.get(d.productId), promo: offers.get(d.productId)?.promoCode }),
+    post: buildDropPost(d, { buyLink: links.get(d.productId), promo: offers.get(d.productId)?.promoCode }),
   }));
 }
 
