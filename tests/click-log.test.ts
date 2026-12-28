@@ -49,15 +49,15 @@ test('a Telegram buy link counts when a person tapped it, not when a checker fol
   assert.equal(counts(opened), false);
 });
 
-test('a pid-less page link opened from outside with no page behind it is not counted, even with a click flag', () => {
+test('a buy link copied off our pages is not a click when nothing stands behind it', () => {
   const click = { 'sec-fetch-mode': 'navigate', 'sec-fetch-user': '?1' };
-  assert.equal(countsAsOffsiteClick(click, { agent: null, src: null, pageOnlyLink: true }), false);
-  // The same link with a page behind it, or one we shared, or an assistant, still counts.
-  assert.equal(countsAsOffsiteClick({ ...click, referer: 'https://www.reddit.com/' }, { agent: null, src: null, pageOnlyLink: true }), true);
-  assert.equal(countsAsOffsiteClick(click, { agent: null, src: 'telegram', pageOnlyLink: true }), true);
-  assert.equal(countsAsOffsiteClick({}, { agent: 'claude', src: null, pageOnlyLink: true }), true);
-  // Links that carry a product id keep the person's-click rule.
-  assert.equal(countsAsOffsiteClick(click, { agent: null, src: null, pageOnlyLink: false }), true);
+  const bare = { agent: null, src: null };
+  assert.equal(countsAsOffsiteClick(click, bare), false, 'opened from nowhere, click flag and all');
+  assert.equal(countsAsOffsiteClick({ ...click, referer: 'https://tryshopli.com/' }, bare), false, 'claims a page of ours; that address only redirects to www');
+  assert.equal(countsAsOffsiteClick({ ...click, referer: 'https://www.reddit.com/' }, bare), true, 'someone posted it on another site');
+  assert.equal(countsAsOffsiteClick({ ...click, referer: 'https://nottryshopli.com/' }, bare), true);
+  for (const src of ['agent', 'telegram', 'mall', 'tiktok', 'coupons']) assert.equal(countsAsOffsiteClick(click, { agent: null, src }), true, src);
+  assert.equal(countsAsOffsiteClick({}, { agent: 'claude', src: null }), true);
 });
 
 test('parseClick keeps a plausible click and drops bots and junk', () => {
