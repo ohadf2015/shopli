@@ -30,14 +30,35 @@ function meta(url) {
   }
 }
 
-const now = Date.now() / 1000;
-const urls = [...new Set(Object.values(searchTikTok(QUERIES, 12)).flat())];
-console.error(`${urls.length} videos from ${QUERIES.length} searches`);
-const videos = [];
-for (const u of urls) {
-  const m = meta(u);
-  if (m && now - m.postedAt <= MAX_AGE_SEC) videos.push(m);
+const post = (body, headers = { 'x-admin-token': token(), 'Content-Type': 'application/json' }) =>
+  fetch(`${SITE}/api/admin/tiktok-signals${DRY ? '?dry=1' : ''}`, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(150000) });
+
+/** Tells the site why today has no videos, so the daily email names the cause, then ends the run. */
+async function fail(why) {
+  console.error(why);
+  await post({ failed: why.slice(0, 200) }).then((r) => { if (!r.ok) console.error(`not reported: ${r.status}`); }, (e) => console.error(`not reported: ${e.message}`));
+  process.exit(1);
 }
+
+/** The browser sometimes loses its first page, so an empty or failed search gets one more try. */
+async function search() {
+  let why = 'TikTok search showed no videos';
+  for (let i = 0; i < 2; i++) {
+    if (i) await new Promise((done) => setTimeout(done, 30000));
+    try {
+      const found = [...new Set(Object.values(searchTikTok(QUERIES, 12)).flat())];
+      if (found.length) return found;
+    } catch (e) { why = `TikTok search failed: ${String(e.message).replace(/\s+/g, ' ').slice(-150)}`; }
+  }
+  return fail(why);
+}
+
+const now = Date.now() / 1000;
+const urls = await search();
+console.error(`${urls.length} videos from ${QUERIES.length} searches`);
+const measured = urls.map(meta).filter(Boolean);
+if (!measured.length) await fail(`yt-dlp could not read any of the ${urls.length} videos found; it may need an update`);
+const videos = measured.filter((m) => now - m.postedAt <= MAX_AGE_SEC);
 console.error(`${videos.length} posted in the last 7 days`);
 // The cover picture shows the product when the caption only says "this belongs in every kitchen".
 const coverDir = join(OUT_ROOT, 'tiktok-signals', 'covers');
@@ -57,7 +78,7 @@ mkdirSync(join(OUT_ROOT, 'tiktok-signals'), { recursive: true });
 writeFileSync(join(OUT_ROOT, 'tiktok-signals', `${day}.json`), JSON.stringify(videos.map(({ cover, ...v }) => v), null, 1));
 
 const headers = { 'x-admin-token': token(), 'Content-Type': 'application/json' };
-const r = await fetch(`${SITE}/api/admin/tiktok-signals${DRY ? '?dry=1' : ''}`, { method: 'POST', headers, body: JSON.stringify({ videos }), signal: AbortSignal.timeout(150000) });
+const r = await post({ videos, read: measured.length }, headers);
 const out = await r.json().catch(() => ({}));
 if (!r.ok) { console.error(`tiktok-signals ${r.status}: ${JSON.stringify(out).slice(0, 300)}`); process.exit(1); }
 console.log(JSON.stringify({ signals: { received: out.received, rising: out.rising, kept: out.kept, rejected: out.rejected } }));
