@@ -76,6 +76,7 @@ test('nobody else is moved, and no check is made for them', async () => {
   await none(`/eu/product/${ODD}`, 'FR');
   await none(tagged, 'NL');
   await none(tagged, 'US');
+  await none(tagged, 'GB');
   await none(tagged, 'FR', { 'user-agent': 'Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)' });
   await none(tagged, 'FR', { 'x-nextjs-data': '1' });
   // They chose the English page from the French one, whose address still carries the ChatGPT tag.
@@ -89,6 +90,6 @@ test('an assistant is read from the tag or the site that sent the visit, never f
   assert.equal(assistantFrom(null, 'https://www.perplexity.ai/', host), 'perplexity');
   assert.equal(assistantFrom(null, 'https://www.google.com/', host), null);
   assert.equal(assistantFrom(null, `https://${host}/eu?utm_source=chatgpt.com`, host), null);
-  assert.equal(homeRegion('GB', 'eu', ODD), 'uk');
+  assert.equal(homeRegion('IT', 'eu', ODD), 'it');
   assert.equal(homeRegion(null, 'eu', ODD), null);
 });

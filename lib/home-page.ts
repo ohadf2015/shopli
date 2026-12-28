@@ -15,7 +15,7 @@ export function assistantFrom(utmSource: string | null, referer: string | null, 
 }
 
 /** Countries whose shoppers have a page of their own with their price and language. */
-const HOME: Partial<Record<string, RegionCode>> = { FR: 'fr', DE: 'de', ES: 'es', IT: 'it', GB: 'uk' };
+const HOME: Partial<Record<string, RegionCode>> = { FR: 'fr', DE: 'de', ES: 'es', IT: 'it' };
 
 /** Marks a visit we moved, so its buy clicks can be set beside the ones we left where they landed. */
 export const MOVED_TAG = 'home_page';
