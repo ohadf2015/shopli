@@ -2,7 +2,7 @@ import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import ProductCard from '../../../components/ProductCard';
 import JumpPill from '../../../components/JumpPill';
-import ShareBar from '../../../components/ShareBar';
+import { ShareButtons } from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
@@ -58,9 +58,12 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
           <div className="gift-orbs" aria-hidden="true"><span /><span /><span /></div>
           <div className="gift-hero-inner max-w-7xl mx-auto px-4 sm:px-6">
             <div className="gift-hero-copy">
-              <nav aria-label="breadcrumb" className="gift-crumbs">
-                <a href={`/${region}/gifts`}>{t.nav}</a>
-              </nav>
+              <div className="hero-top">
+                <nav aria-label="breadcrumb" className="gift-crumbs">
+                  <a href={`/${region}/gifts`}>{t.nav}</a>
+                </nav>
+                <ShareButtons title={gt(theme.title, lang)} url={pageUrl} pageType="collection" region={region} locale={lang} />
+              </div>
               <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">{gt(theme.h1, lang)}</h1>
               <p className="mt-3 text-base sm:text-lg">{gt(theme.intro, lang)}</p>
               {cap != null && <p className="gift-cap">{t.capNote(`\u2066${sym}${cap}\u2069`)}</p>}
@@ -143,7 +146,6 @@ export default function GiftThemePage({ region, config, slug, sections, cap, top
               <a href={`/${region}/winter`} className="underline underline-offset-4">{t.winter}</a>
               <a href={`/${region}/collections`} className="underline underline-offset-4">{t.collections}</a>
             </span>
-            <ShareBar title={gt(theme.title, lang)} url={pageUrl} description={gt(theme.metaDesc, lang)} pageType="collection" region={region} locale={lang} rtl={rtl} size="md" />
           </div>
           <DealAlertsForm source="collection" rtl={rtl} />
         </div>

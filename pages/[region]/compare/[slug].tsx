@@ -109,9 +109,21 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
         </div>
 
         <h1 className="text-2xl md:text-4xl font-extrabold mb-4" style={{ color: 'var(--shopli-navy)' }}>{t(c.title)}</h1>
-        <p className="text-sm font-semibold mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>
-          <time dateTime={byline.iso}>{byline.text}</time>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <p className="text-sm font-semibold" style={{ color: 'var(--shopli-warm-gray)' }}>
+            <time dateTime={byline.iso}>{byline.text}</time>
+          </p>
+          <ShareBar
+            title={t(c.title)}
+            url={pageUrl}
+            description={description}
+            pageType="compare"
+            region={region}
+            locale={lang}
+            rtl={rtl}
+            googleFavorites
+          />
+        </div>
         <section
           className="mb-6 rounded-xl border border-orange-100 bg-gradient-to-r from-orange-50 to-amber-50 p-4 sm:p-5"
           aria-label={tr('Quick pick', 'בחירה מהירה')}
@@ -185,19 +197,7 @@ export default function ComparisonPage({ region, config, comparison, prod1Items,
           )}
         </section>
 
-        <p className="max-w-3xl text-base leading-relaxed mb-4" style={{ color: 'var(--shopli-warm-gray)' }}>{t(c.intro)}</p>
-        <div className="mb-6">
-          <ShareBar
-            title={t(c.title)}
-            url={pageUrl}
-            description={description}
-            pageType="compare"
-            region={region}
-            locale={lang}
-            rtl={rtl}
-            googleFavorites
-          />
-        </div>
+        <p className="max-w-3xl text-base leading-relaxed mb-6" style={{ color: 'var(--shopli-warm-gray)' }}>{t(c.intro)}</p>
 
         {/* Side-by-side comparison */}
         <div id="listings" className="grid md:grid-cols-2 gap-6 mb-10 scroll-mt-24">

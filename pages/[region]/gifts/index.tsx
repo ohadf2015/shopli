@@ -1,6 +1,6 @@
 import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
-import ShareBar from '../../../components/ShareBar';
+import { ShareButtons } from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
@@ -43,6 +43,7 @@ export default function GiftsHub({ region, config, openThemes, thumbs = {} }: an
             <div className="gift-hero-copy">
               <h1 className="text-4xl sm:text-6xl font-extrabold leading-tight">{t.hubH1}</h1>
               <p className="mt-3 text-base sm:text-lg">{t.hubIntro}</p>
+              <ShareButtons title={t.hubH1} url={pageUrl} pageType="collection" region={region} locale={lang} className="mt-4" />
             </div>
           </div>
         </section>
@@ -73,7 +74,6 @@ export default function GiftsHub({ region, config, openThemes, thumbs = {} }: an
               <a href={`/${region}/winter`} className="underline underline-offset-4">{t.winter}</a>
               <a href={`/${region}/collections`} className="underline underline-offset-4">{t.collections}</a>
             </span>
-            <ShareBar title={t.hubH1} url={pageUrl} description={t.hubMeta} pageType="collection" region={region} locale={lang} rtl={rtl} size="md" />
           </div>
           <DealAlertsForm source="collection" rtl={rtl} />
         </div>

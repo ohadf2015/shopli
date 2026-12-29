@@ -122,6 +122,7 @@ export default function WeeklyIssueView({ region, config, issue, archive, latest
                 : `The latest data in this issue is from ${formatDay(issue.asOf, lang)}.`}
             </p>
           )}
+          <ShareBar url={pageUrl} title={title} description={description} pageType="blog" region={region} locale={lang} rtl={rtl} googleFavorites className="mt-4" />
         </header>
 
         {!hasContent && (
@@ -299,10 +300,6 @@ export default function WeeklyIssueView({ region, config, issue, archive, latest
               : 'Everything is computed from the price and order count we record for each product once a day. "Orders per day" is the change in AliExpress\'s order counter from the start of the week to the end, divided by the days between. "Usual price" is the median of the prices we recorded over the last 60 days. Listings that share one order counter are counted once. Prices move all the time, so check the product page before you buy. Links to AliExpress are affiliate links: we may earn a commission at no extra cost to you.'}
           </p>
         </section>
-
-        <div className="mb-12">
-          <ShareBar url={pageUrl} title={title} description={description} pageType="blog" region={region} locale={lang} rtl={rtl} googleFavorites />
-        </div>
 
         <section className="mb-12">
           <DealAlertsForm source="weekly" rtl={rtl} />

@@ -10,6 +10,8 @@ interface PageHeroProps {
   /** Picks the colour, so a page keeps its own. */
   tone: string;
   crumbs?: ReactNode;
+  /** Drawn in the top corner. */
+  share?: ReactNode;
   title: string;
   line?: string;
   chips: (string | null | undefined | false)[];
@@ -20,13 +22,13 @@ interface PageHeroProps {
 }
 
 /** The coloured top of a shopping page: its name, one line, the facts as chips, and three of its products as tilted photos. */
-export default function PageHero({ region, tone, crumbs, title, line, chips, note, photos, money, children }: PageHeroProps) {
+export default function PageHero({ region, tone, crumbs, share, title, line, chips, note, photos, money, children }: PageHeroProps) {
   const shown = photos.filter((p) => p?.id && p.imageUrl).slice(0, 3);
   const all = [...chips, dutyFreeLine(region)].filter((c): c is string => !!c);
   return (
     <section className="page-hero" style={{ background: tileBg(tone) }}>
       <div className="page-hero-copy">
-        {crumbs}
+        {share ? <div className="hero-top">{crumbs}{share}</div> : crumbs}
         <h1>{title}</h1>
         {line && <p className="page-hero-line">{line}</p>}
         {all.length > 0 && (

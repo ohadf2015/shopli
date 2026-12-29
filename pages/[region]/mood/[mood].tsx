@@ -1,7 +1,7 @@
 import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
-import ShareBar from '../../../components/ShareBar';
+import { GoogleFavoriteLink, ShareButtons } from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import KitAddBar from '../../../components/KitAddBar';
 import PageHero from '../../../components/PageHero';
@@ -128,6 +128,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
               </nav>
             }
             title={name}
+            share={<ShareButtons title={name} url={pageUrl} pageType="mood" region={region} locale={lang} />}
             line={introLead}
             chips={facts ? [
               words.pieces(facts.pieces),
@@ -203,17 +204,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
             </Fold>
           )}
           <div className="mt-6 flex justify-center">
-            <ShareBar
-              title={name}
-              url={pageUrl}
-              description={get(board.metaDesc)}
-              pageType="mood"
-              region={region}
-              locale={lang}
-              rtl={rtl}
-              size="md"
-              googleFavorites
-            />
+            <GoogleFavoriteLink pageType="mood" region={region} locale={lang} />
           </div>
         </div>
 
