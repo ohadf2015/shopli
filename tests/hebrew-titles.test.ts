@@ -98,7 +98,7 @@ test('slang that machine translation writes for a tumbler is refused, a real sho
   assert.equal(wrongHebrewName('כוס תרמית'), false);
 });
 
-test('the two names put right by hand reach every page, with or without a database', async () => {
-  const names = await getHebrewTitles(['1005010706963195', '1005013255285817', '1']);
-  assert.deepEqual([...names.values()], ['מחצלת לאוהל HODRGEAR PaperLite', 'צעצועי נחום תקום קטנים']);
+test('the names put right by hand reach every page, with or without a database', async () => {
+  const names = await getHebrewTitles(['1005010706963195', '1005013255285817', '1005007171289073', '3256806984974321', '1']);
+  assert.deepEqual([...names.values()], ['מחצלת לאוהל HODRGEAR PaperLite', 'צעצועי נחום תקום קטנים', 'רפידות חימום USB לכפפות', 'רפידות חימום USB לכפפות']);
 });

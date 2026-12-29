@@ -39,6 +39,9 @@ function db() {
 const CORRECTED = new Map([
   ['1005010706963195', 'מחצלת לאוהל HODRGEAR PaperLite'],
   ['1005013255285817', 'צעצועי נחום תקום קטנים'],
+  // One listing under its two numbers.
+  ['1005007171289073', 'רפידות חימום USB לכפפות'],
+  ['3256806984974321', 'רפידות חימום USB לכפפות'],
 ]);
 
 /** Machine translation turned "tumbler toys" into this slang for women. As a glass it comes with its drink. */
