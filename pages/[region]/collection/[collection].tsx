@@ -6,7 +6,7 @@ import Header from '../../../components/Header';
 import ProductCard from '../../../components/ProductCard';
 import SortBar from '../../../components/SortBar';
 import { sortProducts, type SortKey } from '../../../lib/sort-products';
-import ShareBar from '../../../components/ShareBar';
+import { GoogleFavoriteLink, ShareButtons } from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import PageHero from '../../../components/PageHero';
 import Fold, { FaqFolds } from '../../../components/Fold';
@@ -222,6 +222,7 @@ export default function CollectionPage({ region, config, collection, content, se
             </nav>
           }
           title={headline}
+          share={<ShareButtons title={SHARE_TITLE[lang](collection.name)} url={pageUrl} pageType="collection" region={region} locale={lang} />}
           line={introLead}
           chips={listed ? [
             words.picks(listed.count),
@@ -338,17 +339,7 @@ export default function CollectionPage({ region, config, collection, content, se
 
         <section className="py-6">
           <div className="flex justify-center">
-            <ShareBar
-              title={SHARE_TITLE[lang](collection.name)}
-              url={pageUrl}
-              description={description}
-              pageType="collection"
-              region={region}
-              locale={lang}
-              rtl={rtl}
-              size="md"
-              googleFavorites
-            />
+            <GoogleFavoriteLink pageType="collection" region={region} locale={lang} />
           </div>
         </section>
 

@@ -3,7 +3,7 @@ import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import ProductCard from '../../../components/ProductCard';
 import MallGlance from '../../../components/MallGlance';
-import ShareBar from '../../../components/ShareBar';
+import { ShareButtons } from '../../../components/ShareBar';
 import DealAlertsForm from '../../../components/DealAlertsForm';
 import SeoHead from '../../../components/SeoHead';
 import { getRegion, isValidRegion, RegionCode } from '../../../lib/regions';
@@ -90,7 +90,10 @@ export default function WinterPage({ region, config, sections }: any) {
               <h1 className="text-4xl sm:text-6xl font-extrabold leading-tight">{t.h1}</h1>
               <p className="mt-3 text-base sm:text-lg">{t.intro}</p>
               {dutyFreeLine(region) && <p className="gift-cap">{dutyFreeLine(region)}</p>}
-              <a href="#hands" className="btn-primary mt-5">{t.cta}</a>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <a href="#hands" className="btn-primary">{t.cta}</a>
+                <ShareButtons title={t.title} url={pageUrl} pageType="collection" region={region} locale={config.lang} />
+              </div>
               <nav aria-label={t.pick} className="winter-picker">
                 {sections.map((s: any) => (
                   <a key={s.key} href={`#${s.key}`} className="winter-chip">
@@ -163,7 +166,6 @@ export default function WinterPage({ region, config, sections }: any) {
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-8">
             <a href={`/${region}/collection/heated-gear`} className="font-bold underline underline-offset-4">{t.more}</a>
-            <ShareBar title={t.title} url={pageUrl} description={t.metaDesc} pageType="collection" region={region} locale={config.lang} rtl={rtl} size="md" />
           </div>
           <DealAlertsForm source="collection" rtl={rtl} />
         </div>

@@ -126,6 +126,7 @@ export function trafficSource(ctx: { landing_referrer_host?: string; utm_source?
     for (const [re, name] of SOURCE_HOSTS) if (re.test(utm) || utm === name) return name;
     if (utm === 'openai' || utm.includes('chatgpt')) return 'chatgpt';
     if (utm === 'tg') return 'telegram';
+    if ((ctx.utm_medium || '').toLowerCase() === 'share') return 'share';
     if ((ctx.utm_medium || '').toLowerCase() === 'social') return 'social';
     if ((ctx.utm_medium || '').toLowerCase() === 'email' || utm === 'newsletter') return 'email';
   }
@@ -329,7 +330,7 @@ export function trackTrendingClick(props: {
 // ------------------------------------------------------------------
 
 export type SharePageType = 'mood' | 'collection' | 'compare' | 'blog' | 'product';
-export type ShareNetwork = 'whatsapp' | 'telegram' | 'native' | 'google_favorites';
+export type ShareNetwork = 'whatsapp' | 'telegram' | 'native' | 'copy' | 'google_favorites';
 
 export function trackShareClick(props: {
   page_type: SharePageType;

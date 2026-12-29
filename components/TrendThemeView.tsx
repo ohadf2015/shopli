@@ -1,6 +1,6 @@
 import Header from './Header';
 import ProductCard from './ProductCard';
-import ShareBar from './ShareBar';
+import { ShareButtons } from './ShareBar';
 import DealAlertsForm from './DealAlertsForm';
 import SeoHead from './SeoHead';
 import { getRegion, type RegionCode } from '../lib/regions';
@@ -82,7 +82,10 @@ export default function TrendThemeView({ region, words, data, others }: { region
         <section className="gift-hero theme-hero">
           <div className="gift-hero-inner max-w-7xl mx-auto px-4 sm:px-6">
             <div className="gift-hero-copy">
-              <nav aria-label="breadcrumb" className="gift-crumbs"><a href={`/${region}/trend`}>{trendCopy(lang).hubH1}</a></nav>
+              <div className="hero-top">
+                <nav aria-label="breadcrumb" className="gift-crumbs"><a href={`/${region}/trend`}>{trendCopy(lang).hubH1}</a></nav>
+                <ShareButtons title={words.title} url={url} pageType="collection" region={region} locale={lang} />
+              </div>
               <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">{words.h1}</h1>
               <p className="mt-3 text-base sm:text-lg">{words.intro}</p>
               {dutyFreeLine(region) && <p className="gift-cap">{dutyFreeLine(region)}</p>}
@@ -138,9 +141,6 @@ export default function TrendThemeView({ region, words, data, others }: { region
 
           <p className="gift-note">{c.note}</p>
           <ThemeTiles region={region} tiles={others} heading={c.more} className="gift-more" />
-          <div className="flex justify-end py-8">
-            <ShareBar title={words.title} url={url} description={words.metaDesc} pageType="collection" region={region} locale={lang} rtl={rtl} size="md" />
-          </div>
           <DealAlertsForm source="collection" rtl={rtl} />
         </div>
       </main>

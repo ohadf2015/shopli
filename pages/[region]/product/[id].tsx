@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
 import Icon from '../../../components/icons';
-import ShareBar from '../../../components/ShareBar';
+import { ShareButtons } from '../../../components/ShareBar';
 import ProductGallery from '../../../components/ProductGallery';
 import PdpRail from '../../../components/PdpRail';
 import PdpPicks, { hasPdpPicks } from '../../../components/PdpPicks';
@@ -256,9 +256,10 @@ export default function ProductPage({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 fade-in">
           <ProductGallery key={product.id} photos={photos} title={product.title} region={region} productId={product.id} rtl={rtl} labels={copy.photos}>
               <SaveButton product={product} region={region} lang={lang} priceIsCurrent={!priceDay} />
+              <ShareButtons title={product.title} url={pageUrl} pageType="product" region={region} locale={lang} className="absolute top-4 end-4 z-10" />
               {drop && (
                 <span
-                  className="price-stamp price-stamp--drop absolute top-4 end-4"
+                  className="price-stamp price-stamp--drop absolute bottom-4 end-4"
                   style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem' }}
                 >
                   <span dir="ltr">−{drop.pct}%</span> · {copy.verified}
@@ -454,17 +455,6 @@ export default function ProductPage({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 mb-2">
-              <ShareBar
-                title={product.title}
-                url={pageUrl}
-                pageType="product"
-                region={region}
-                locale={lang}
-                rtl={rtl}
-                size="md"
-              />
-            </div>
           </div>
         </div>
 

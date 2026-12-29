@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './icons';
 import { trackShareClick, SharePageType, ShareNetwork } from '../lib/analytics';
+import { chatFor, chatShareUrl, shareLink } from '../lib/share-link';
 
 interface ShareBarProps {
   /** Page/product title used in the shared message */
@@ -85,9 +86,8 @@ export default function ShareBar({
     }
   }, []);
 
-  const text = description ? `${title} — ${description}\n\n${url}` : `${title}\n\n${url}`;
-  const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-  const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
+  const waUrl = chatShareUrl('whatsapp', title, url, description);
+  const tgUrl = chatShareUrl('telegram', title, url);
 
   const sizeClasses = size === 'sm' ? 'text-xs px-3 py-1.5 gap-1.5' : 'text-sm px-4 py-2 gap-2';
   const base =
@@ -100,7 +100,7 @@ export default function ShareBar({
   const onNativeShare = async () => {
     track('native');
     try {
-      await (navigator as any).share({ title, text: description ? `${title} — ${description}` : title, url });
+      await (navigator as any).share({ title, text: description ? `${title} — ${description}` : title, url: shareLink(url, 'native') });
     } catch {
       /* user dismissed the sheet — not an error */
     }
@@ -159,5 +159,79 @@ export default function ShareBar({
         </a>
       )}
     </div>
+  );
+}
+
+const COPIED: Record<string, string> = {
+  he: 'הקישור הועתק',
+  en: 'Link copied',
+  fr: 'Lien copié',
+  de: 'Link kopiert',
+  es: 'Enlace copiado',
+  it: 'Link copiato',
+  ru: 'Ссылка скопирована',
+};
+
+/**
+ * Two round buttons for the top of a page: the reader's chat app, and the phone's own share sheet.
+ * A browser without a share sheet copies the link instead.
+ */
+export function ShareButtons({ title, url, pageType, region, locale = 'en', className = '' }: Pick<ShareBarProps, 'title' | 'url' | 'pageType' | 'region' | 'locale' | 'className'>) {
+  const labels = LABELS[locale] || LABELS.en;
+  const chat = chatFor(locale);
+  const [copied, setCopied] = useState(false);
+  const track = (network: ShareNetwork) => trackShareClick({ page_type: pageType, network, region });
+
+  const share = async () => {
+    if (typeof navigator.share === 'function') {
+      track('native');
+      await navigator.share({ title, text: title, url: shareLink(url, 'native') }).catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(shareLink(url, 'copy'));
+      track('copy');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      /* clipboard blocked: nothing was copied, so nothing is claimed */
+    }
+  };
+
+  return (
+    <div className={`share-buttons ${className}`} role="group" aria-label={labels.native}>
+      <a
+        href={chatShareUrl(chat, title, url)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={labels[chat]}
+        title={labels[chat]}
+        style={{ background: chat === 'telegram' ? '#229ED9' : '#25D366', color: '#fff' }}
+        onClick={() => track(chat)}
+      >
+        {chat === 'telegram' ? <Icon name="telegram" size={20} /> : WA_ICON}
+      </a>
+      <button type="button" aria-label={labels.native} title={labels.native} onClick={share}>
+        <Icon name={copied ? 'check' : 'share'} size={20} />
+      </button>
+      <span role="status" className={copied ? 'share-copied' : 'sr-only'}>{copied ? COPIED[locale] || COPIED.en : ''}</span>
+    </div>
+  );
+}
+
+/** Google's "add to favorites" link on its own, for pages whose share buttons sit at the top. */
+export function GoogleFavoriteLink({ pageType, region, locale = 'en' }: Pick<ShareBarProps, 'pageType' | 'region' | 'locale'>) {
+  return (
+    <a
+      href={GOOGLE_FAVORITES_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-2 rounded-full border border-[#141414] bg-white px-4 py-2 text-sm font-medium"
+      style={{ color: 'var(--shopli-navy)' }}
+      onClick={() => trackShareClick({ page_type: pageType, network: 'google_favorites', region })}
+    >
+      {GOOGLE_G_ICON}
+      {(LABELS[locale] || LABELS.en).favorites}
+    </a>
   );
 }
