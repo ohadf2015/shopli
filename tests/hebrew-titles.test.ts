@@ -81,7 +81,10 @@ test('an accessory is not called by the thing it goes with', () => {
   assert.equal(namesTheHost('אוהל HODRGEAR PaperLite', mat), true);
   assert.equal(namesTheHost('מחצלת לאוהל HODRGEAR PaperLite', mat), false);
   assert.equal(namesTheHost('שעון ספורט', 'Silicone Watch Band for Women'), true);
+  assert.equal(namesTheHost('כפפות מחממות נטענות', 'USB Rechargeable Heated Gloves Accessory Carbon Fiber Thermal Heating Hand Warmers'), true);
   for (const [he, en] of [
+    ['כפפות מחממות', 'Heated Gloves with Battery Case'],
+    ['כפפות חורף', 'Winter Gloves Bike Accessories Touch Screen'],
     ['אוהל קמפינג אולטרה-קל', 'Ultralight Camping Tent 1-2 Person with Carry Bag'],
     ['אוזניות TWS אלחוטיות', 'New F9 Bluetooth Headphones 9D Stereo with Charging Case'],
     ['מצלמת אבטחה', 'Security Camera Outdoor WiFi with Night Light'],

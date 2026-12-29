@@ -80,6 +80,14 @@ test('a drop is posted at the price quoted now, or not at all', () => {
   assert.equal(confirmDrops(drops, new Map([[id, { price: 15, originalPrice: 15 }]]), TODAY).length, 1, 'no list price to compare with');
 });
 
+test('a drop post counts orders as the product page does, not by the stored count', () => {
+  const drops = rankDrops([product({ volume: 4000 })], new Set(), TODAY);
+  const caption = (volume?: number) => buildDropPost(confirmDrops(drops, new Map([[drops[0].productId, { price: 14, volume }]]), TODAY)[0]).caption;
+  assert.match(caption(2300), /יותר מ-2,000 פעמים/);
+  assert.doesNotMatch(caption(487), /הוזמן/);
+  assert.doesNotMatch(caption(), /הוזמן/);
+});
+
 test('a database that cannot be read is an error, not a day without drops', async () => {
   const none = (() => Promise.reject(new Error('down'))) as any;
   await assert.rejects(readDropCandidates('il', null));

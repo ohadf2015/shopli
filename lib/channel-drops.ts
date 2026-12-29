@@ -57,13 +57,14 @@ export function rankDrops(candidates: DropCandidate[], sent: Set<string>, today:
 
 /**
  * The drops that still hold at the price AliExpress quotes right now. A product it did not answer for is left out:
- * a post that says "now" needs a price from now.
+ * a post that says "now" needs a price from now. The order count comes with the quote, as on the product page: the
+ * stored one can be from AliExpress's search, which counts the same product differently.
  */
-export function confirmDrops(drops: ChannelDrop[], live: Map<string, { price: number; originalPrice?: number | null }>, today: string): ChannelDrop[] {
+export function confirmDrops(drops: ChannelDrop[], live: Map<string, { price: number; originalPrice?: number | null; volume?: number }>, today: string): ChannelDrop[] {
   return drops.flatMap((d) => {
     const offer = live.get(d.productId);
     const held = offer ? channelDrop(d, offer.price, today, shownListPrice(offer)) : null;
-    return held ? [held] : [];
+    return held ? [{ ...held, volume: offer!.volume ?? 0 }] : [];
   });
 }
 

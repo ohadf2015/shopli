@@ -52,9 +52,10 @@ const HOSTS: Array<[RegExp, string]> = [
   [/^אוהל/, 'tents?'], [/^(טלפון|סמארטפון|אייפון)/, '(?:cell |mobile )?phones?|smartphones?|iphone'], [/^מצלמ/, 'cameras?'],
   [/^אופני/, 'bikes?|bicycles?'], [/^שעון/, 'watch(?:es)?'], [/^(רכב|מכונית)/, 'cars?'], [/^(מחשב|לפטופ)/, 'laptops?|computers?|notebooks?'],
   [/^אוזני/, 'headphones?|earphones?|earbuds?|headsets?'], [/^(מיטה|מיטת)/, 'beds?'], [/^שולחן/, 'tables?|desks?'],
-  [/^(כיסא|כסא)/, 'chairs?'], [/^(דלת|דלתות)/, 'doors?'], [/^גיטרה/, 'guitars?'],
+  [/^(כיסא|כסא)/, 'chairs?'], [/^(דלת|דלתות)/, 'doors?'], [/^גיטרה/, 'guitars?'], [/^כפפ/, 'gloves?|mittens?'],
 ];
-const PARTS = 'mats?|footprints?|ground ?sheets?|pads?|cases?|covers?|sleeves?|bags?|pouch(?:es)?|holders?|stands?|mounts?|brackets?|hangers?|straps?|bands?|stakes?|pegs?|poles?|ropes?|chargers?|cables?|protectors?|films?|hooks?|clips?|lights?|lamps?|stickers?|cleaners?|brush(?:es)?|legs?';
+// "Accessories" is a word sellers add to anything; "accessory" says what the product is.
+const PARTS = 'accessory|mats?|footprints?|ground ?sheets?|pads?|cases?|covers?|sleeves?|bags?|pouch(?:es)?|holders?|stands?|mounts?|brackets?|hangers?|straps?|bands?|stakes?|pegs?|poles?|ropes?|chargers?|cables?|protectors?|films?|hooks?|clips?|lights?|lamps?|stickers?|cleaners?|brush(?:es)?|legs?';
 
 /**
  * Whether a Hebrew name calls an accessory by the thing it goes with: "tent" for a "Tent Vestibule Mat". Seen from the
