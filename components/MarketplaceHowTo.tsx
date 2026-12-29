@@ -86,8 +86,8 @@ export default function MarketplaceHowTo({ marketplace }: { marketplace: Marketp
               Three orders, worked out
             </h2>
             <p className="text-sm mb-4" style={{ color: GRAY }}>
-              Free shipping assumed, converted at {USD_TO_ILS_RATE.toFixed(2)} shekels to the dollar, which is the
-              Bank of Israel rate plus the 0.5% customs adds.
+              These examples assume free shipping. We converted the prices at {USD_TO_ILS_RATE.toFixed(2)} shekels to the dollar.
+              We got that rate by adding the 0.5% customs markup to the Bank of Israel rate.
             </p>
             <div className="overflow-x-auto relative rounded-2xl border border-[#141414] bg-white">
               <table className="w-full text-sm text-left">
