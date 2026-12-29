@@ -1005,3 +1005,4 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
 /* A page's breadcrumb with the share buttons at the other end of the row. */
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
 .hero-top > nav { margin: 0; min-width: 0; }
+.hero-top > .share-buttons { margin-block: -0.75rem; }
