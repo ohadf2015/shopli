@@ -12,7 +12,7 @@
     { "path": "/api/cron/hebrew-titles", "schedule": "30 3 * * *" },
     { "path": "/api/cron/clean-titles", "schedule": "50 5 * * *" },
     { "path": "/api/cron/telegram-daily", "schedule": "0 6 * * *" },
-    { "path": "/api/cron/telegram-correction", "schedule": "*/10 7-10 30 12 *" },
+    { "path": "/api/cron/telegram-correction", "schedule": "5 8 30 12 *" },
     { "path": "/api/cron/bluesky-daily", "schedule": "10 6 * * *" },
     { "path": "/api/cron/price-drop", "schedule": "0 7 * * *" },
     { "path": "/api/cron/prewarm", "schedule": "*/15 * * * *" },
