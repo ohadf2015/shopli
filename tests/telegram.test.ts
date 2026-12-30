@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import { goByIdPath } from '../lib/out-link';
 import assert from 'node:assert/strict';
+import { editPhotoPost } from '../lib/telegram';
+import type { NextApiRequest, NextApiResponse } from 'next';
+import correctionRoute from '../pages/api/cron/telegram-correction';
+import { CORRECTION } from '../lib/channel-correction';
 import { IL_CHANNEL_ABOUT, IL_CHANNEL_TITLE, staleChannelInfo, buildPickPost, escapeHtml, fallbackChat, sendPickPost, hashtag } from '../lib/telegram';
 import { shortTitle } from '../lib/titles';
 import { channelPicks, type Pick, type PickReason } from '../lib/picks';
@@ -370,4 +374,41 @@ test('only a post marked silent goes out without a sound', async () => {
   assert.equal(quiet.calls[0].body.disable_notification, 'true');
   const loud = await telegramCalls(() => false, () => sendPickPost({ ...quizPost, quiz: undefined }, '@c'));
   assert.equal(loud.calls[0].body.disable_notification, undefined);
+});
+
+test('a correction edits the text and buttons of the post in place, and an edit already made counts as made', async (t) => {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN = 't';
+  t.after(() => { if (token === undefined) delete process.env.TELEGRAM_BOT_TOKEN; else process.env.TELEGRAM_BOT_TOKEN = token; });
+  const calls: Array<{ url: string; body: any }> = [];
+  let answer: object = { ok: true, result: {} };
+  t.mock.method(globalThis, 'fetch', async (url: any, init: any) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(JSON.stringify(answer));
+  });
+  const { messageId, post } = CORRECTION;
+  assert.equal((await editPhotoPost('@c', messageId, post)).ok, true);
+  assert.match(calls[0].url, /\/editMessageCaption$/);
+  assert.equal(calls[0].body.message_id, 191);
+  assert.equal(calls[0].body.caption, post.caption);
+  assert.equal(calls[0].body.reply_markup.inline_keyboard.length, 3, 'an edit without the buttons would take them off');
+  answer = { ok: false, description: 'Bad Request: message is not modified: specified new message content is the same' };
+  assert.equal((await editPhotoPost('@c', messageId, post)).ok, true);
+  answer = { ok: false, description: 'Bad Request: message to edit not found' };
+  assert.equal((await editPhotoPost('@c', messageId, post)).ok, false);
+});
+
+test('the correction job turns away a caller without the secret, before Telegram hears of it', async (t) => {
+  const secret = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = 's';
+  t.after(() => { if (secret === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = secret; });
+  const fetched = t.mock.method(globalThis, 'fetch', async () => new Response('{"ok":true}'));
+  const run = async (authorization?: string) => {
+    let status = 0;
+    const res: any = { setHeader() {}, status(c: number) { status = c; return res; }, json() { return res; } };
+    await correctionRoute({ headers: { authorization }, query: {} } as unknown as NextApiRequest, res as NextApiResponse);
+    return status;
+  };
+  assert.equal(await run(), 401);
+  assert.equal(fetched.mock.callCount(), 0);
 });
