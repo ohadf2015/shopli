@@ -6,21 +6,20 @@ import type { PickPost } from './telegram';
  */
 const ID = '1005013255285817';
 const NAME = 'צעצועי נחום תקום קטנים';
+/** Written as code points: the build folds a list of plain strings into one and turns the emoji in it into "\\uD83D" text. */
+const emoji = (...points: number[]) => String.fromCodePoint(...points);
 const PAGE = `https://www.tryshopli.com/il/product/${ID}`;
-
-/** Shopli's logo, in place of a picture with AliExpress's name on it. */
-export const CHANNEL_PICTURE = 'https://www.tryshopli.com/telegram-channel.jpg';
 
 export const CORRECTION: { messageId: number; post: Pick<PickPost, 'caption' | 'buttons'> } = {
   messageId: 179,
   post: {
     caption: [
-      '🚀 <b>מזנק עכשיו</b>',
+      `${emoji(0x1f680)} <b>מזנק עכשיו</b>`,
       `<b>${NAME}</b>`,
       '',
-      '💰 <b>₪12.39</b>',
-      '🔥 138 נמכרים ביום במקום 13 בדרך כלל',
-      '🇮🇱 עד $75, בלי מע״מ ומכס',
+      `${emoji(0x1f4b0)} <b>₪12.39</b>`,
+      `${emoji(0x1f525)} 138 נמכרים ביום במקום 13 בדרך כלל`,
+      `${emoji(0x1f1ee, 0x1f1f1)} עד $75, בלי מע״מ ומכס`,
       '',
       'שופלי מרוויחה עמלה כשקונים דרך הקישורים.',
       '',

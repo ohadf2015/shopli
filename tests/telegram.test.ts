@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { goByIdPath } from '../lib/out-link';
 import assert from 'node:assert/strict';
-import { editPhotoPost, setChannelPicture } from '../lib/telegram';
+import { editPhotoPost } from '../lib/telegram';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import correctionRoute from '../pages/api/cron/telegram-correction';
 import { CORRECTION } from '../lib/channel-correction';
@@ -391,18 +391,12 @@ test('a correction edits the text and buttons of the post in place, and an edit 
   assert.match(calls[0].url, /\/editMessageCaption$/);
   assert.equal(calls[0].body.message_id, 179);
   assert.equal(calls[0].body.caption, post.caption);
+  assert.ok(post.caption.startsWith('🚀 <b>מזנק עכשיו</b>\n<b>צעצועי נחום תקום קטנים</b>'));
   assert.equal(calls[0].body.reply_markup.inline_keyboard.length, 3, 'an edit without the buttons would take them off');
   answer = { ok: false, description: 'Bad Request: message is not modified: specified new message content is the same' };
   assert.equal((await editPhotoPost('@c', messageId, post)).ok, true);
   answer = { ok: false, description: 'Bad Request: message to edit not found' };
   assert.equal((await editPhotoPost('@c', messageId, post)).ok, false);
-});
-
-test('the channel picture goes to Telegram as a file', async () => {
-  const { result, calls } = await telegramCalls(() => false, () => setChannelPicture('@c', 'https://www.tryshopli.com/telegram-channel.jpg'));
-  assert.equal(result.ok, true);
-  assert.deepEqual(calls.map((c) => c.method), ['setChatPhoto']);
-  assert.ok(calls[0].body.photo instanceof Blob);
 });
 
 test('the correction job turns away a caller without the secret, before Telegram hears of it', async (t) => {
