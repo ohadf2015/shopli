@@ -102,6 +102,6 @@ test('slang that machine translation writes for a tumbler is refused, a real sho
 });
 
 test('the names put right by hand reach every page, with or without a database', async () => {
-  const names = await getHebrewTitles(['1005010706963195', '1005013255285817', '1005007171289073', '3256806984974321', '1']);
-  assert.deepEqual([...names.values()], ['מחצלת לאוהל HODRGEAR PaperLite', 'צעצועי נחום תקום קטנים', 'רפידות חימום USB לכפפות', 'רפידות חימום USB לכפפות']);
+  const names = await getHebrewTitles(['1005010706963195', '1005013255285817', '1005007171289073', '3256806984974321', '1005007038413195', '3256806852098443', '1']);
+  assert.deepEqual([...names.values()], ['מחצלת לאוהל HODRGEAR PaperLite', 'צעצועי נחום תקום קטנים', 'רפידות חימום USB לכפפות', 'רפידות חימום USB לכפפות', 'מועך וכף ערבוב לקוקטיילים LMETJMA', 'מועך וכף ערבוב לקוקטיילים LMETJMA']);
 });

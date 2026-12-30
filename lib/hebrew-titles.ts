@@ -35,13 +35,15 @@ function db() {
   }
 }
 
-/** Names put right by hand: the listing's machine translation led the writer to another product, or to slang. */
+/** Names put right by hand: the listing's machine translation led the writer to another product, to half of it, or to slang. */
 const CORRECTED = new Map([
   ['1005010706963195', 'מחצלת לאוהל HODRGEAR PaperLite'],
   ['1005013255285817', 'צעצועי נחום תקום קטנים'],
-  // One listing under its two numbers.
+  // From here on, one listing under its two numbers.
   ['1005007171289073', 'רפידות חימום USB לכפפות'],
   ['3256806984974321', 'רפידות חימום USB לכפפות'],
+  ['1005007038413195', 'מועך וכף ערבוב לקוקטיילים LMETJMA'],
+  ['3256806852098443', 'מועך וכף ערבוב לקוקטיילים LMETJMA'],
 ]);
 
 /** Machine translation turned "tumbler toys" into this slang for women. As a glass it comes with its drink. */
