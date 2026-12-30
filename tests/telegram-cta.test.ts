@@ -115,3 +115,11 @@ test('only regions with a channel and copy in their language invite to Telegram'
     assert.doesNotMatch(Object.values(invite).join(' '), /[\u0590-\u05FF]/);
   }
 });
+
+test('every Hebrew page invites to the channel in its footer, and no other language does', () => {
+  const withInvite = Object.keys(REGIONS).filter((code) =>
+    renderToStaticMarkup(createElement(Footer, { currentRegion: code })).includes('footer_telegram_invite'));
+  assert.deepEqual(withInvite, ['il']);
+  const html = renderToStaticMarkup(createElement(Footer, { currentRegion: 'il' }));
+  assert.match(html, /href="https:\/\/t\.me\/shoppingisraelnew"/);
+});

@@ -1,12 +1,19 @@
 import type { RegionConfig } from './regions';
 
-interface InviteCopy { home: string; product: string; join: string }
+interface InviteCopy {
+  home: string;
+  product: string;
+  /** For the footer of every page. Hebrew only for now. */
+  footer?: string;
+  join: string;
+}
 
 /** By page language. Russian has none: its region shares the Hebrew channel. */
 const COPY: Partial<Record<RegionConfig['lang'], InviteCopy>> = {
   he: {
     home: 'כל בוקר אנחנו מחפשים באלי אקספרס מוצרים שהמחיר שלהם ירד, ומפרסמים אותם בטלגרם עם המחיר הקודם והמחיר של היום בשקלים.',
     product: 'כל בוקר אנחנו מחפשים באלי אקספרס מוצרים שהמחיר שלהם ירד, ומפרסמים אותם בטלגרם.',
+    footer: 'ירידות מחיר שבדקנו באלי אקספרס וחידוני מחיר, כל בוקר בטלגרם.',
     join: 'הצטרפו לערוץ',
   },
   es: {
