@@ -426,20 +426,6 @@ export function sendPickPost(post: PickPost, chatId: string, { silent = false } 
   return post.quiz ? sendQuiz(post, post.quiz, chat) : sendPhotoPost(post, chat);
 }
 
-/** Rewrites the text and the buttons under a photo post that is already in the channel. The picture stays. */
-export async function editPhotoPost(chatId: string, messageId: number, { caption, buttons }: { caption: string; buttons: PickPost['buttons'] }): Promise<Sent> {
-  const edited = await callTelegram('editMessageCaption', {
-    chat_id: chatId, message_id: messageId, caption, parse_mode: 'HTML', reply_markup: { inline_keyboard: buttons.map((b) => [b]) },
-  });
-  // Telegram's answer to an edit that was already made.
-  return /message is not modified/i.test(edited.error ?? '') ? { ok: true } : edited;
-}
-
-/** Puts a new picture on the channel. Needs the bot's "change channel info" right. */
-export async function setChannelPicture(chatId: string, url: string): Promise<Sent> {
-  return drawnPicture(url).then((file) => callTelegram('setChatPhoto', { chat_id: chatId }, file), (e): Sent => ({ ok: false, error: String(e?.message || e) }));
-}
-
 /** The spare chat id belongs to the Israeli channel, so no other channel's post may fall back to it. */
 export function fallbackChat(chatId: string, spare = process.env.TELEGRAM_CHANNEL_ID): string | null {
   return spare && spare !== chatId && chatId === `@${getRegion('il').tgChannel}` ? spare : null;

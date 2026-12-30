@@ -6,6 +6,8 @@ import { getRegion, RegionCode } from '../lib/regions';
 import Fold from './Fold';
 import { leadAndRest } from '../lib/lead';
 import { BRAND_PROFILES } from '../lib/seo';
+import { telegramInvite } from '../lib/telegram-invite';
+import Icon from './icons';
 
 type Lang = 'he' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ru';
 
@@ -163,6 +165,7 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
   const rtl = region.direction === 'rtl';
   const t = T[lang] || T.en;
   const base = `/${region.code}`;
+  const invite = telegramInvite(region);
 
   const links = [
     { href: `${base}/winter`, label: NAV_LABELS.winter[lang] },
@@ -201,6 +204,17 @@ export default function Footer({ currentRegion }: { currentRegion: RegionCode | 
             <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
               {leadAndRest(region.meta.description)[0]}
             </p>
+            {invite?.footer && (
+              <div className="mt-4 flex flex-col items-start gap-2 text-sm">
+                <p className="m-0 leading-relaxed" style={{ color: 'var(--shopli-warm-gray)' }}>
+                  {invite.footer}
+                </p>
+                <a href={invite.url} target="_blank" rel="noopener" data-cta="footer_telegram_invite" className="btn-secondary">
+                  <Icon name="telegram" size={16} />
+                  {invite.join}
+                </a>
+              </div>
+            )}
           </div>
 
           <nav aria-label={t.explore}>
