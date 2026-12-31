@@ -1,4 +1,5 @@
 import type { BlogPost } from '../blog';
+import { post as aliexpressPriceDropAlertNoAccount } from './aliexpress-price-drop-alert-no-account';
 import { post as aliexpressStockingStuffersUnder20 } from './aliexpress-stocking-stuffers-under-20';
 import { post as aliexpressValentinesGifts2027 } from './aliexpress-valentines-gifts-2027';
 import { post as bestUsbPodcastMicrophoneAliexpress } from './best-usb-podcast-microphone-aliexpress';
@@ -32,6 +33,7 @@ import { post as bestDashCam70maiGuide } from './best-dash-cam-70mai-guide';
 
 /** One file per post. */
 export const regionalPosts: BlogPost[] = [
+  aliexpressPriceDropAlertNoAccount,
   aliexpressStockingStuffersUnder20,
   aliexpressValentinesGifts2027,
   bestUsbPodcastMicrophoneAliexpress,
