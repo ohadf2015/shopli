@@ -106,7 +106,7 @@ class MemStore implements NewsletterStore {
     return true;
   }
   async claimMail(m: MailClaim) {
-    if (this.full() || this.log.filter((l) => l.sender === m.sender).length >= SENDER_PER_HOUR) return 'full';
+    if (this.full() || (m.owner && this.log.filter((l) => l.sender === m.sender).length >= SENDER_PER_HOUR)) return 'full';
     const mine = this.log.filter((l) => l.email === m.email);
     if (mine.filter((l) => l.sender === m.sender && l.kind === m.kind && !(m.since && older(l.at, m.since))).length >= MAILS_PER_DAY[m.kind]) return null;
     if (!m.owner && mine.length >= MAILS_PER_DAY.address) return null;
@@ -587,4 +587,24 @@ test('a new item first in the request does not reset the price of an item alread
   const reset = f.seeded.filter((s) => s[3] === true).flatMap((s) => (s[2] as Array<{ id: string }>).map((p) => p.id));
   const kept = f.seeded.filter((s) => s[3] === false).flatMap((s) => (s[2] as Array<{ id: string }>).map((p) => p.id));
   assert.deepEqual([reset, kept], [['1000009'], [WIG]]);
+});
+
+test('what an owner hears about their own mail says nothing about an address somebody asked about in between', async () => {
+  const run = async (email: string) => {
+    const f = forms({});
+    f.store.rows.push(stored({ ...OWNED, id: 2, email: 'known@example.com' }));
+    await f.post(deals);
+    await f.follow(f.mails[0]);
+    f.store.log = [];
+    const startAgain = () => { f.store.rows[0].unsubscribed_at = new Date(); return answer(f, deals); };
+    const heard = [];
+    for (let i = 0; i < SENDER_PER_HOUR - 1; i++) heard.push(await startAgain());
+    heard.push(await answer(f, { ...alertFor(WIG), email }));
+    for (let i = 0; i < 2; i++) heard.push(await startAgain());
+    heard.push(await answer(f, { ...alertFor(WIG), email }));
+    return heard;
+  };
+  const known = await run('known@example.com');
+  assert.deepEqual(known, [...Array(SENDER_PER_HOUR + 1).fill('sent'), 'not_sent', 'sent']);
+  assert.deepEqual(await run('new@example.com'), known);
 });
