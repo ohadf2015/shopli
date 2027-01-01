@@ -91,6 +91,7 @@ export interface Family {
 
 export interface RegionReadings {
   region: string;
+  /** Days we hold a price for, from the daily record and the hourly price sweeps. */
   readings: number;
 }
 
@@ -118,10 +119,13 @@ export function decideIndexing(self: IndexRow, family: IndexRow[]): IndexDecisio
   return best.id === self.id ? { index: true, canonicalId: null } : { index: true, canonicalId: best.id };
 }
 
-/** The sitemap's test for one product: real data, and the canonical page of its family (`siblings` as in decideIndexing). */
-export function inSitemap(self: IndexRow, siblings: IndexRow[]): boolean {
+/**
+ * The sitemap's test for one product: real data, and the canonical page of its family (`siblings` as in
+ * decideIndexing). `open`: Google may index it, which already asks for a longer price history.
+ */
+export function inSitemap(self: IndexRow, siblings: IndexRow[], open = false): boolean {
   const d = decideIndexing(self, siblings);
-  return d.index && d.canonicalId === null && self.readings >= SITEMAP_MIN_READINGS;
+  return d.index && d.canonicalId === null && (open || self.readings >= SITEMAP_MIN_READINGS);
 }
 
 /** Identity of a row within a region, for grouping listings. */
@@ -183,9 +187,9 @@ export function familyIndex<T extends IndexRow>(rows: T[]): Map<string, T[]> {
  * Every product the sitemap should list, from one batch of rows (all regions):
  * real data, enough readings, and the single canonical page of its family.
  */
-export function selectSitemapProducts<T extends IndexRow>(rows: T[]): T[] {
+export function selectSitemapProducts<T extends IndexRow>(rows: T[], open: (r: T) => boolean = () => false): T[] {
   const families = familyIndex(rows);
-  return rows.filter((r) => inSitemap(r, families.get(rowKey(r)) || []));
+  return rows.filter((r) => inSitemap(r, families.get(rowKey(r)) || [], open(r)));
 }
 
 /**
