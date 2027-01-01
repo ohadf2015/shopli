@@ -1,6 +1,6 @@
 # Shopli
 
-Next.js 14 Pages Router site. Nine regions under `pages/[region]/`; Israel-only tools and guides live at the root (`/landed`, `/how-to-<store>-israel`). All copy is in TypeScript: there are no translation or markdown files.
+Next.js 15 Pages Router site. Nine regions under `pages/[region]/`; Israel-only tools and guides live at the root (`/landed`, `/how-to-<store>-israel`). All copy is in TypeScript: there are no translation or markdown files.
 
 ## Commands
 
