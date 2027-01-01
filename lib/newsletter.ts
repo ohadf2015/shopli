@@ -62,6 +62,8 @@ export interface MailClaim {
   kind: 'confirm' | 'change';
   /** The browser proved it reads this inbox. */
   owner: boolean;
+  /** Mails before this do not count: the inbox's owner unsubscribed then, and is starting over. */
+  since: When;
 }
 
 export interface NewsletterStore {
@@ -199,7 +201,7 @@ export async function signup(
 /** Sends one mail within the caps: true when it went out, false when it failed, null when a cap is reached. */
 async function sendCapped(store: NewsletterStore, row: StoredRow, input: SignupInput, deps: MailDeps, mail: Omit<MailInput, 'to'>): Promise<boolean | null> {
   const sender = createHmac('sha256', deps.secret).update(`newsletter sender:${deps.from ?? ''}`).digest('base64url');
-  const claim = await store.claimMail({ email: row.email, sender, kind: mail.kind as MailClaim['kind'], owner: !!input.owner });
+  const claim = await store.claimMail({ email: row.email, sender, kind: mail.kind as MailClaim['kind'], owner: !!input.owner, since: row.unsubscribed_at });
   if (!claim) return null;
   let sent = false;
   try {
@@ -383,7 +385,7 @@ export async function openNewsletterStore(): Promise<NewsletterStore | null> {
         [...values(r), was.id, was.version],
       ));
     },
-    async claimMail({ email, sender, kind, owner }) {
+    async claimMail({ email, sender, kind, owner, since }) {
       await ensureMailLog(sql);
       const address = createHash('sha256').update(email.toLowerCase()).digest('base64url');
       // One claim at a time, each counting what the one before it wrote.
@@ -393,7 +395,7 @@ export async function openNewsletterStore(): Promise<NewsletterStore | null> {
         sql`
           INSERT INTO shopli_mail_log (address, sender, kind)
           SELECT ${address}, ${sender}, ${kind}
-          WHERE (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sender = ${sender} AND kind = ${kind} AND sent_at > now() - interval '24 hours') < ${MAILS_PER_DAY[kind]}
+          WHERE (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sender = ${sender} AND kind = ${kind} AND sent_at > GREATEST(now() - interval '24 hours', ${since}::timestamptz)) < ${MAILS_PER_DAY[kind]}
             AND (${owner}::boolean OR (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sent_at > now() - interval '24 hours') < ${MAILS_PER_DAY.address})
             AND (SELECT count(*) FROM shopli_mail_log WHERE sent_at > now() - interval '1 hour') < ${CONFIRMS_PER_HOUR}
           RETURNING id::text`,

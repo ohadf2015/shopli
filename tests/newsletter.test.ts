@@ -71,7 +71,8 @@ const older = (a: unknown, b: unknown) => new Date(a as string) <= new Date(b as
 /** In-memory store with exactly the methods the real code calls, and the same rules as its SQL. */
 class MemStore implements NewsletterStore {
   rows: StoredRow[] = [];
-  log: Array<MailClaim & { id: string }> = [];
+  log: Array<MailClaim & { id: string; at: number }> = [];
+  clock = 0;
   elsewhere = 0;
   confirmed: string[] = [];
   async find(email: string, region: string) {
@@ -98,10 +99,10 @@ class MemStore implements NewsletterStore {
   }
   async claimMail(m: MailClaim) {
     const mine = this.log.filter((l) => l.email === m.email);
-    if (mine.filter((l) => l.sender === m.sender && l.kind === m.kind).length >= MAILS_PER_DAY[m.kind]) return null;
+    if (mine.filter((l) => l.sender === m.sender && l.kind === m.kind && !(m.since && older(l.at, m.since))).length >= MAILS_PER_DAY[m.kind]) return null;
     if ((!m.owner && mine.length >= MAILS_PER_DAY.address) || this.log.length + this.elsewhere >= CONFIRMS_PER_HOUR) return null;
     const id = `c${Math.random()}`;
-    this.log.push({ ...m, id });
+    this.log.push({ ...m, id, at: new Date(NOW).getTime() + this.clock });
     return id;
   }
   async releaseMail(claim: string) {
@@ -527,4 +528,18 @@ test('a stranger cannot use up the mails an address needs to confirm or change i
   const pending = forms({ confirmed_at: null });
   await pending.post(alertFor('1000009'));
   assert.equal(pending.mails.length, 1, 'somebody else asked first: the owner still gets a mail');
+});
+
+test('coming back the same day after unsubscribing gets a new confirmation', async () => {
+  const store = new MemStore();
+  const { sent, send } = sender();
+  const ask = (ms: number) => signup(store, ALERT, { send, secret: 's', from: '1.1.1.1', now: new Date(new Date(NOW).getTime() + ms) });
+  await ask(0);
+  await store.confirm('1', null);
+  store.rows[0].unsubscribed_at = new Date(new Date(NOW).getTime() + 1000).toISOString();
+  store.clock = 2000;
+  assert.equal((await ask(2000))?.confirmation, 'sent');
+  assert.equal(store.rows[0].confirmed_at, null);
+  assert.equal((await ask(3000))?.confirmation, 'pending');
+  assert.equal(sent.length, 2);
 });
