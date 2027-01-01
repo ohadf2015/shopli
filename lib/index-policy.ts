@@ -227,8 +227,8 @@ const GOOGLE_REGION_ORDER = ['eu', 'us', 'uk', 'de', 'fr', 'es', 'it', 'ru', 'il
 export const GOOGLE_MIN_READINGS = 7;
 /** Visits from assistants, price checks and buy clicks, over all regions. */
 export const GOOGLE_MIN_ASKED = 3;
-/** Lifetime orders that stand in for people asking: the products that earned Google clicks in 2026 and have recorded sales all had more than 11,000. */
-export const GOOGLE_MIN_ORDERS = 10_000;
+/** Lifetime orders that stand in for people asking: the products that earned Google clicks in 2026 have between 2,300 and 37,800. */
+export const GOOGLE_MIN_ORDERS = 2_000;
 /** The day these rules last changed. The sitemap never dates a product page earlier, so Google comes back and reads the new tag. */
 export const GOOGLE_RULES_SINCE = '2027-01-01';
 
