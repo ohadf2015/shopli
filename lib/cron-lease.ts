@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
-import { functions } from '../vercel.json';
+import vercel from '../vercel.json';
 import { authorized } from './admin-auth';
 
 const MARGIN_S = 30;
@@ -9,7 +9,7 @@ const TAKE_MS = 5000;
 
 /** How long a job may hold its lease: a little over the time Vercel lets it run, so a crashed run frees it. */
 export function leaseSeconds(job: string): number {
-  return ((functions as Record<string, { maxDuration: number }>)[`pages/api/cron/${job}.ts`]?.maxDuration ?? 300) + MARGIN_S;
+  return ((vercel.functions as Record<string, { maxDuration: number }>)[`pages/api/cron/${job}.ts`]?.maxDuration ?? 300) + MARGIN_S;
 }
 
 function db() {
