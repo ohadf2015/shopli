@@ -49,8 +49,8 @@ test('the sitemap lists swept products with real data once per family, and keeps
     ],
   });
   assert.deepEqual(await listIndexableProductPages(14, 100, sql), [
-    { region: 'de', productId: '1', imageUrl: 'https://img/s.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true },
-    { region: 'es', productId: '9', imageUrl: 'https://img/9.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true },
+    { region: 'de', productId: '1', imageUrl: 'https://img/s.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true, hidden: true },
+    { region: 'es', productId: '9', imageUrl: 'https://img/9.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true, hidden: true },
   ]);
 });
 
@@ -83,11 +83,14 @@ test('the family lookup separates the product from its twins, and a failure is n
   assert.equal((await getFamily('1', 'de', 14, down))?.self?.id, '1', 'a read from the last hour answers without the database');
 });
 
-test('a product Google may show keeps its own price-change date', async () => {
+test('one English page per product is open to Google, and a later price change moves its date', async () => {
   const sql = fakeSql({
-    feed: [feedRow('1', { region: 'eu', readings: GOOGLE_MIN_READINGS }), feedRow('1', { region: 'de', readings: GOOGLE_MIN_READINGS })],
+    feed: [
+      feedRow('1', { region: 'eu', readings: GOOGLE_MIN_READINGS, changed_on: '2027-02-03' }),
+      feedRow('1', { region: 'uk', readings: GOOGLE_MIN_READINGS }),
+    ],
     asked: [{ product_id: '1', asked: GOOGLE_MIN_ASKED }],
   });
-  const dates = Object.fromEntries((await listIndexableProductPages(14, 100, sql)).map((p) => [p.region, p.seenOn]));
-  assert.deepEqual(dates, { eu: '2026-12-06', de: GOOGLE_RULES_SINCE });
+  const pages = Object.fromEntries((await listIndexableProductPages(14, 100, sql)).map((p) => [p.region, [p.hidden, p.seenOn]]));
+  assert.deepEqual(pages, { eu: [false, '2027-02-03'], uk: [true, GOOGLE_RULES_SINCE] });
 });

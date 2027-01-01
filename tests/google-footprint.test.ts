@@ -1,25 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GOOGLE_MIN_ASKED, GOOGLE_MIN_READINGS, hideCollectionFromGoogle, hideProductFromGoogle } from '../lib/index-policy';
+import { GOOGLE_MIN_ASKED, GOOGLE_MIN_ORDERS, GOOGLE_MIN_READINGS, hideCollectionFromGoogle, hideProductFromGoogle } from '../lib/index-policy';
 import { getSeoHead, isEnglishCopy } from '../lib/seo';
 
 const inAll = ['il', 'us', 'uk', 'eu', 'de', 'fr', 'es', 'it', 'ru'].map((region) => ({ region, readings: GOOGLE_MIN_READINGS }));
-const shown = (rows: typeof inAll, asked = GOOGLE_MIN_ASKED) => rows.filter((r) => !hideProductFromGoogle(r.region, rows, asked)).map((r) => r.region);
+const shown = (rows: typeof inAll, asked = GOOGLE_MIN_ASKED, orders = 0) => rows.filter((r) => !hideProductFromGoogle(r.region, rows, asked, orders)).map((r) => r.region);
 
-test('Google gets a product once per text language', () => {
-  assert.deepEqual(shown(inAll), ['il', 'eu']);
+test('Google gets a product once per page language', () => {
+  assert.deepEqual(shown(inAll), ['il', 'eu', 'de', 'fr', 'es', 'it', 'ru']);
 });
 
 test('more readings elsewhere never move a product to another region', () => {
-  assert.deepEqual(shown([{ region: 'eu', readings: 30 }, { region: 'de', readings: 60 }]), ['eu']);
-  assert.deepEqual(shown([{ region: 'eu', readings: 2 }, { region: 'de', readings: 60 }]), ['de']);
+  assert.deepEqual(shown([{ region: 'eu', readings: 30 }, { region: 'us', readings: 60 }]), ['eu']);
+  assert.deepEqual(shown([{ region: 'eu', readings: 2 }, { region: 'us', readings: 60 }]), ['us']);
 });
 
 test('a short history or nobody asking hides a product; a failed lookup never does', () => {
   assert.deepEqual(shown([{ region: 'eu', readings: GOOGLE_MIN_READINGS - 1 }]), []);
   assert.deepEqual(shown(inAll, GOOGLE_MIN_ASKED - 1), []);
-  assert.equal(hideProductFromGoogle('us', undefined, undefined), false);
+  assert.equal(hideProductFromGoogle('us', undefined, undefined, 0), false);
+});
+
+test('a best seller is shown before anyone asked for it here', () => {
+  assert.deepEqual(shown([{ region: 'ru', readings: GOOGLE_MIN_READINGS }], 0, GOOGLE_MIN_ORDERS), ['ru']);
+  assert.deepEqual(shown([{ region: 'ru', readings: GOOGLE_MIN_READINGS }], 0, GOOGLE_MIN_ORDERS - 1), []);
+  assert.deepEqual(shown([{ region: 'ru', readings: GOOGLE_MIN_READINGS - 1 }], 0, GOOGLE_MIN_ORDERS), []);
+});
+
+test('the sitemap Google reads leaves out what it is told to skip; Bing and agents get the full list', () => {
+  const src = readFileSync('pages/sitemap.xml.tsx', 'utf8');
+  assert.match(src, /filter\(\(u\) => all \|\| !hiddenFromGoogle\(u\)\)/);
+  for (const f of ['pages/api/cron/indexnow.ts', 'pages/sitemap.md.tsx']) assert.match(readFileSync(f, 'utf8'), /\/sitemap\.xml\?all=1`/, f);
 });
 
 test('US and UK copies are out of Google; their home, trend and product pages are not decided by this rule', () => {

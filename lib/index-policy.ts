@@ -1,6 +1,7 @@
 import { passesQualityGate } from './quality';
 import { MIN_READINGS } from './verdict';
 import { DECK_PATH } from './deck-nav';
+import { REGIONS } from './regions';
 
 /**
  * Which product pages Google is invited to index, and which it is told to skip.
@@ -215,26 +216,28 @@ export const TOOL_PAGES: readonly string[] = [DECK_PATH];
 
 export const toolPageIndexable = (slug: string): boolean => !TOOL_PAGES.includes(slug);
 
-/** Product page text exists in Hebrew and in English, so the other eight regions show one text with another price. */
-const textLanguage = (region: string) => (region === 'il' ? 'he' : 'en');
+/** Regions that share a page language show one text with another price. */
+const textLanguage = (region: string) => REGIONS[region]?.lang ?? 'en';
 const GOOGLE_REGION_ORDER = ['eu', 'us', 'uk', 'de', 'fr', 'es', 'it', 'ru', 'il'];
-/** A month of our own daily prices: history the seller's page does not show. */
-export const GOOGLE_MIN_READINGS = 28;
+/** A week of our own daily prices: history the seller's page does not show. */
+export const GOOGLE_MIN_READINGS = 7;
 /** Visits from assistants, price checks and buy clicks, over all regions. */
 export const GOOGLE_MIN_ASKED = 3;
-/** The day these rules last changed. The sitemap gives it to hidden pages so Google comes back and reads the tag. */
-export const GOOGLE_RULES_SINCE = '2026-12-19';
+/** Lifetime orders that stand in for people asking: the products that earned Google clicks in 2026 and have recorded sales all had more than 11,000. */
+export const GOOGLE_MIN_ORDERS = 10_000;
+/** The day these rules last changed. The sitemap never dates a product page earlier, so Google comes back and reads the new tag. */
+export const GOOGLE_RULES_SINCE = '2027-01-01';
 
 /**
  * Pages Google is told to skip while Bing and the AI assistants keep them. Google judges the site
  * as a whole, and thousands of listings that mostly repeat the seller's text read as a copied shop.
- * Google gets a product once per text language, in a fixed region order so the choice never flips
- * from day to day, and only with a month of our own prices and people who asked for it. An unread
- * family or region list changes nothing.
+ * Google gets a product once per page language, in a fixed region order so the choice never flips
+ * from day to day, and only with a week of our own prices and either people who asked for it or
+ * enough buyers that others search for it by name. An unread family or region list changes nothing.
  */
-export function hideProductFromGoogle(region: string, regions: RegionReadings[] | undefined, asked: number | undefined): boolean {
+export function hideProductFromGoogle(region: string, regions: RegionReadings[] | undefined, asked: number | undefined, orders: number): boolean {
   if (!regions || asked === undefined) return false;
-  if (asked < GOOGLE_MIN_ASKED) return true;
+  if (asked < GOOGLE_MIN_ASKED && orders < GOOGLE_MIN_ORDERS) return true;
   const shown = regions
     .filter((r) => textLanguage(r.region) === textLanguage(region) && r.readings >= GOOGLE_MIN_READINGS)
     .sort((a, b) => GOOGLE_REGION_ORDER.indexOf(a.region) - GOOGLE_REGION_ORDER.indexOf(b.region))[0];
