@@ -1,9 +1,11 @@
 import { ensureWatchedTable } from './trend-velocity';
 import { ensureFeedProductsTable } from './feed-store';
 import { ttlMemo } from './memo';
+import { ensureSweptTable } from './swept-prices';
 import { COPY_MAX_AGE_DAYS, ensureCopiesTable } from './product-copy';
 import { PRICE_SERIES_START, SAME_PRICE_BAND } from './verdict';
 import {
+  GOOGLE_MIN_ORDERS,
   GOOGLE_RULES_SINCE,
   hideProductFromGoogle,
   LISTED_WITHIN_DAYS,
@@ -66,6 +68,8 @@ export interface IndexablePage {
   seenOn: string;
   /** Someone asked for this page (a ChatGPT visit, a buy click, a price check). */
   demand: boolean;
+  /** Google is told to skip it. */
+  hidden: boolean;
 }
 
 /**
@@ -82,7 +86,8 @@ export async function listIndexableProductPages(
   try {
     await ensureCopiesTable(sql);
     await ensureWatchedTable(sql);
-    const [catalogue, demand, askedRows]: Array<Array<Record<string, any>>> = await Promise.all([
+    await ensureSweptTable(sql).catch(() => {});
+    const [catalogue, demand, askedRows, sweptRows]: Array<Array<Record<string, any>>> = await Promise.all([
       sql`
         SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url, f.updated_at,
                COALESCE(h.readings, 0)::int AS readings, h.changed_on
@@ -126,6 +131,21 @@ export async function listIndexableProductPages(
         ORDER BY w.checks DESC, c.saved_at DESC
         LIMIT ${limit}`,
       sql`SELECT product_id, SUM(checks)::int AS asked FROM watched_products GROUP BY product_id`,
+      // Best sellers outside the daily record still have a price a day from the sweeps.
+      sql`
+        SELECT s.product_id, s.region, COUNT(*)::int AS swept
+        FROM swept_prices s
+        JOIN feed_products f ON f.product_id = s.product_id AND f.region = s.region
+        WHERE f.volume >= ${GOOGLE_MIN_ORDERS}::int
+          AND f.updated_at > now() - make_interval(days => ${maxAgeDays})
+          AND s.seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+          AND NOT EXISTS (
+            SELECT 1 FROM product_volume_snapshots d
+            WHERE d.product_id = s.product_id AND d.region = s.region AND d.seen_on = s.seen_on AND d.price IS NOT NULL)
+        GROUP BY s.product_id, s.region`.catch((e: unknown) => {
+        console.warn('swept price days not read', String(e).slice(0, 200));
+        return [];
+      }),
     ]);
 
     type Row = IndexRow & { seenOn: string; demand: boolean };
@@ -168,14 +188,18 @@ export async function listIndexableProductPages(
     }
     const asked = new Map(askedRows.map((r) => [String(r.product_id), num(r.asked)]));
     const regions = new Map<string, RegionReadings[]>();
-    for (const r of rows.values()) regions.set(r.id, [...(regions.get(r.id) || []), { region: r.region, readings: r.readings }]);
-    const hidden = (r: Row) => hideProductFromGoogle(r.region, regions.get(r.id), asked.get(r.id) ?? 0);
-    return selectSitemapProducts([...rows.values()]).map((r) => ({
+    const swept = new Map(sweptRows.map((r) => [`${r.region}|${r.product_id}`, num(r.swept)]));
+    for (const r of rows.values()) {
+      regions.set(r.id, [...(regions.get(r.id) || []), { region: r.region, readings: r.readings + (swept.get(`${r.region}|${r.id}`) ?? 0) }]);
+    }
+    const hidden = (r: Row) => hideProductFromGoogle(r.region, regions.get(r.id), asked.get(r.id) ?? 0, r.volume);
+    return selectSitemapProducts([...rows.values()], (r) => !hidden(r)).map((r) => ({
       region: r.region,
       productId: r.id,
       imageUrl: r.imageUrl,
-      seenOn: hidden(r) && r.seenOn < GOOGLE_RULES_SINCE ? GOOGLE_RULES_SINCE : r.seenOn,
+      seenOn: r.seenOn < GOOGLE_RULES_SINCE ? GOOGLE_RULES_SINCE : r.seenOn,
       demand: r.demand,
+      hidden: hidden(r),
     }));
   } catch (e) {
     console.warn('indexable product pages not listed', String(e).slice(0, 300));
@@ -224,6 +248,7 @@ export async function getFamily(
   try {
     await ensureLookupIndexes(sql);
     await ensureWatchedTable(sql);
+    await ensureSweptTable(sql).catch(() => {});
     const [rows, regions, askedRows]: Array<Array<Record<string, any>>> = await Promise.all([sql`
       WITH RECURSIVE recent AS (
         SELECT f.product_id, f.region, f.title, f.price, f.rating, f.volume, f.image_url,
@@ -252,10 +277,16 @@ export async function getFamily(
       LIMIT 200`,
       sql`
       SELECT region, COUNT(*)::int AS readings
-      FROM product_volume_snapshots
-      WHERE product_id = ${productId} AND price IS NOT NULL
-        AND seen_on >= ${PRICE_SERIES_START}::date
-        AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+      FROM (
+        SELECT region, seen_on FROM product_volume_snapshots
+        WHERE product_id = ${productId} AND price IS NOT NULL
+          AND seen_on >= ${PRICE_SERIES_START}::date
+          AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+        UNION
+        SELECT region, seen_on FROM swept_prices
+        WHERE product_id = ${productId}
+          AND seen_on >= CURRENT_DATE - ${READINGS_WINDOW_DAYS}::int
+      ) priced
       GROUP BY region
       HAVING MAX(seen_on) >= CURRENT_DATE - ${maxAgeDays}::int`,
       sql`SELECT COALESCE(SUM(checks), 0)::int AS asked FROM watched_products WHERE product_id = ${productId}`,

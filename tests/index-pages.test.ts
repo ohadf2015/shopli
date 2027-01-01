@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GOOGLE_MIN_ASKED, GOOGLE_MIN_READINGS, GOOGLE_RULES_SINCE } from '../lib/index-policy';
+import { GOOGLE_MIN_ASKED, GOOGLE_MIN_ORDERS, GOOGLE_MIN_READINGS, GOOGLE_RULES_SINCE } from '../lib/index-policy';
 import { getFamily, listIndexableProductPages } from '../lib/index-pages';
 
 type Sql = (s: TemplateStringsArray, ...v: unknown[]) => Promise<Array<Record<string, unknown>>>;
@@ -18,11 +18,12 @@ const feedRow = (id: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function fakeSql(tables: { feed?: Array<Record<string, unknown>>; demand?: Array<Record<string, unknown>>; family?: Array<Record<string, unknown>>; asked?: Array<Record<string, unknown>> }): Sql {
+function fakeSql(tables: { feed?: Array<Record<string, unknown>>; demand?: Array<Record<string, unknown>>; family?: Array<Record<string, unknown>>; asked?: Array<Record<string, unknown>>; swept?: Array<Record<string, unknown>> }): Sql {
   return async (s) => {
     const q = s.join('?');
     if (q.includes('FROM feed_products f') && q.includes('LIMIT')) return q.includes('is_self') ? tables.family || [] : tables.feed || [];
     if (q.includes('FROM product_copies c')) return tables.demand || [];
+    if (q.includes('FROM swept_prices s')) return tables.swept || [];
     if (q.includes('GROUP BY product_id') && q.includes('AS asked')) return tables.asked || [];
     return [];
   };
@@ -49,8 +50,8 @@ test('the sitemap lists swept products with real data once per family, and keeps
     ],
   });
   assert.deepEqual(await listIndexableProductPages(14, 100, sql), [
-    { region: 'de', productId: '1', imageUrl: 'https://img/s.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true },
-    { region: 'es', productId: '9', imageUrl: 'https://img/9.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true },
+    { region: 'de', productId: '1', imageUrl: 'https://img/s.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true, hidden: true },
+    { region: 'es', productId: '9', imageUrl: 'https://img/9.jpg', seenOn: GOOGLE_RULES_SINCE, demand: true, hidden: true },
   ]);
 });
 
@@ -83,11 +84,28 @@ test('the family lookup separates the product from its twins, and a failure is n
   assert.equal((await getFamily('1', 'de', 14, down))?.self?.id, '1', 'a read from the last hour answers without the database');
 });
 
-test('a product Google may show keeps its own price-change date', async () => {
+test('one English page per product is open to Google, and a later price change moves its date', async () => {
   const sql = fakeSql({
-    feed: [feedRow('1', { region: 'eu', readings: GOOGLE_MIN_READINGS }), feedRow('1', { region: 'de', readings: GOOGLE_MIN_READINGS })],
+    feed: [
+      feedRow('1', { region: 'eu', readings: GOOGLE_MIN_READINGS, changed_on: '2027-02-03' }),
+      feedRow('1', { region: 'uk', readings: GOOGLE_MIN_READINGS }),
+    ],
     asked: [{ product_id: '1', asked: GOOGLE_MIN_ASKED }],
   });
-  const dates = Object.fromEntries((await listIndexableProductPages(14, 100, sql)).map((p) => [p.region, p.seenOn]));
-  assert.deepEqual(dates, { eu: '2026-12-06', de: GOOGLE_RULES_SINCE });
+  const pages = Object.fromEntries((await listIndexableProductPages(14, 100, sql)).map((p) => [p.region, [p.hidden, p.seenOn]]));
+  assert.deepEqual(pages, { eu: [false, '2027-02-03'], uk: [true, GOOGLE_RULES_SINCE] });
+});
+
+test('a best seller outside the daily record is listed and open to Google on a week of swept prices', async () => {
+  const sql = fakeSql({
+    feed: [
+      feedRow('1', { region: 'ru', readings: 0, volume: String(GOOGLE_MIN_ORDERS) }),
+      feedRow('2', { region: 'ru', readings: 0, volume: String(GOOGLE_MIN_ORDERS) }),
+    ],
+    swept: [
+      { product_id: '1', region: 'ru', swept: GOOGLE_MIN_READINGS },
+      { product_id: '2', region: 'ru', swept: GOOGLE_MIN_READINGS - 1 },
+    ],
+  });
+  assert.deepEqual((await listIndexableProductPages(14, 100, sql)).map((p) => [p.productId, p.hidden]), [['1', false]]);
 });

@@ -3,7 +3,7 @@ import { SITE_URL } from './seo';
 /**
  * sitemap.md: the XML sitemap as a Markdown list, grouped by region and kind of
  * page, for agents that read Markdown and would otherwise parse XML. Built from
- * sitemap.xml itself, so the two can never list different pages.
+ * sitemap.xml?all=1 itself, so the two can never list different pages.
  */
 
 export interface SitemapEntry {
@@ -69,7 +69,7 @@ export function sitemapMarkdown(entries: SitemapEntry[], siteUrl: string = SITE_
   const out: string[] = [
     '# Shopli sitemap',
     '',
-    `Every indexable page on ${siteUrl}, grouped by region. The same pages are in [sitemap.xml](${siteUrl}/sitemap.xml); [llms.txt](${siteUrl}/llms.txt) explains the site and its agent endpoints.`,
+    `Every indexable page on ${siteUrl}, grouped by region. The same pages are in [sitemap.xml](${siteUrl}/sitemap.xml?all=1); [llms.txt](${siteUrl}/llms.txt) explains the site and its agent endpoints.`,
     '',
     `Product pages here are a sample. Each product page also exists as Markdown (add \`.md\`), and the MCP server and APIs return an affiliate \`buyUrl\` for every product.`,
     '',
@@ -85,7 +85,7 @@ export function sitemapMarkdown(entries: SitemapEntry[], siteUrl: string = SITE_
       if (!list?.length) continue;
       const shown = seg === 'product' ? list.slice(0, PRODUCTS_PER_REGION) : list;
       out.push('', `### ${title}`, '', ...shown.map(line));
-      if (shown.length < list.length) out.push(`- ${list.length - shown.length} more product pages: see [sitemap.xml](${siteUrl}/sitemap.xml)`);
+      if (shown.length < list.length) out.push(`- ${list.length - shown.length} more product pages: see [sitemap.xml](${siteUrl}/sitemap.xml?all=1)`);
     }
     out.push('');
   }

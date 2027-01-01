@@ -2144,14 +2144,14 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       "he": {
         "name": "קורא אלקטרוני (כמו קינדל)",
         "pros": [
-          "בלי סנוור, כמו קריאה מנייר",
+          "קל לקרוא בשמש, כמו מנייר",
           "סוללה שמחזיקה שבועות",
           "קל (160-230 גרם)",
           "יש דגמים עמידים למים",
           "הספרייה מסונכרנת בין המכשירים"
         ],
         "cons": [
-          "דפדוף איטי",
+          "גלילה וחיפוש איטיים",
           "רוב הדגמים בלי צבע",
           "מעט אפליקציות",
           "לא נוח לקריאת PDF",
@@ -2161,14 +2161,14 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       "es": {
         "name": "Lector de tinta electrónica (tipo Kindle)",
         "pros": [
-          "Sin reflejos, se lee como el papel",
+          "Se lee a pleno sol, como el papel",
           "Semanas de batería",
           "Ligero (160-230 g)",
           "Hay modelos resistentes al agua",
           "Biblioteca sincronizada entre dispositivos"
         ],
         "cons": [
-          "Pasar de página es lento",
+          "Desplazarse y buscar es lento",
           "Sin color (en su mayoría)",
           "Pocas aplicaciones",
           "Los PDF se leen mal",
@@ -2178,14 +2178,14 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       "fr": {
         "name": "Liseuse à encre électronique (type Kindle)",
         "pros": [
-          "Aucun reflet, une lecture proche du papier",
+          "Lisible en plein soleil, comme le papier",
           "Des semaines d'autonomie",
           "Légère (160-230 g)",
           "Modèles étanches disponibles",
           "Bibliothèque synchronisée entre appareils"
         ],
         "cons": [
-          "Changement de page lent",
+          "Défilement et recherche lents",
           "Pas de couleur (en général)",
           "Applications limitées",
           "Lecture des PDF peu confortable",
@@ -2195,14 +2195,14 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       "de": {
         "name": "E-Book-Reader (wie Kindle)",
         "pros": [
-          "Keine Spiegelungen, liest sich wie Papier",
+          "In der Sonne lesbar, wie Papier",
           "Wochenlange Akkulaufzeit",
           "Leicht (160-230 g)",
           "Wasserdichte Modelle erhältlich",
           "Bibliothek auf allen Geräten synchron"
         ],
         "cons": [
-          "Langsames Umblättern",
+          "Scrollen und Suchen sind langsam",
           "Meist keine Farbe",
           "Kaum Apps",
           "PDFs lassen sich schlecht lesen",
@@ -2212,14 +2212,14 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       "it": {
         "name": "E-reader E-Ink (tipo Kindle)",
         "pros": [
-          "Zero riflessi, si legge come su carta",
+          "Si legge in pieno sole, come la carta",
           "Batteria che dura settimane",
           "Leggero (160-230 g)",
           "Disponibile anche impermeabile",
           "Libreria sincronizzata tra i dispositivi"
         ],
         "cons": [
-          "Cambio pagina lento",
+          "Scorrimento e ricerca lenti",
           "Niente colori (quasi sempre)",
           "Poche app",
           "I PDF si leggono male",
@@ -2229,14 +2229,14 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
       "ru": {
         "name": "Электронная книга E-Ink (типа Kindle)",
         "pros": [
-          "Нет бликов, читается как бумага",
+          "Читается на солнце, как бумага",
           "Заряда хватает на недели",
           "Лёгкий (160-230 г)",
           "Есть водонепроницаемые модели",
           "Библиотека синхронизируется между устройствами"
         ],
         "cons": [
-          "Медленно листает страницы",
+          "Медленная прокрутка и поиск",
           "Почти всегда чёрно-белый",
           "Мало приложений",
           "С PDF работает плохо",
@@ -2255,7 +2255,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
           "מכשיר אחד לכל דבר"
         ],
         "cons": [
-          "העיניים מתעייפות אחרי 30-60 דקות",
+          "מסך בהיר בחדר חשוך",
           "מסנוור בשמש",
           "סוללה ל-4-10 שעות",
           "כבד (400-600 גרם)",
@@ -2272,7 +2272,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
           "Un solo dispositivo para todo"
         ],
         "cons": [
-          "Cansa la vista tras 30-60 min",
+          "Pantalla brillante en una habitación a oscuras",
           "Reflejos con el sol",
           "Batería de 4-10 horas",
           "Pesada (400-600 g)",
@@ -2289,7 +2289,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
           "Un seul appareil pour tout faire"
         ],
         "cons": [
-          "Fatigue visuelle après 30-60 min",
+          "Écran lumineux dans une pièce sombre",
           "Reflets en plein soleil",
           "4 à 10 heures d'autonomie",
           "Lourde (400-600 g)",
@@ -2306,7 +2306,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
           "Ein Gerät für alles"
         ],
         "cons": [
-          "Ermüdete Augen nach 30-60 Min.",
+          "Heller Bildschirm im dunklen Zimmer",
           "Spiegelt in der Sonne",
           "Nur 4-10 Stunden Akkulaufzeit",
           "Schwer (400-600 g)",
@@ -2323,7 +2323,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
           "Un solo dispositivo per tutto"
         ],
         "cons": [
-          "Occhi affaticati dopo 30-60 min",
+          "Schermo luminoso in una stanza buia",
           "Riflessi alla luce del sole",
           "Batteria da 4-10 ore",
           "Pesante (400-600 g)",
@@ -2340,7 +2340,7 @@ export const localizedSides: Record<string, { product1: Localized; product2: Loc
           "Одно устройство на все случаи"
         ],
         "cons": [
-          "Глаза устают через 30-60 минут",
+          "Яркий экран в тёмной комнате",
           "Блики на солнце",
           "Батареи хватает на 4-10 часов",
           "Тяжёлый (400-600 г)",

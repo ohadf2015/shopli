@@ -1,3 +1,4 @@
+import { purimNote } from '../../../lib/purim';
 import { GetServerSideProps } from 'next';
 import Header from '../../../components/Header';
 import SeoHead from '../../../components/SeoHead';
@@ -41,7 +42,7 @@ const PURIM: Record<RegionConfig['lang'], [string, string]> = {
   ru: ['На Пурим:', 'все вещи из этого набора вместе составляют полный костюм.'],
 };
 
-export default function MoodPage({ region, config, board, itemGroups, related, links, rtl, error }: any) {
+export default function MoodPage({ region, config, board, itemGroups, related, links, purim, rtl, error }: any) {
   if (error) return <div className="p-20 text-center" style={{ color: 'var(--shopli-warm-gray)' }}>Error: {error}</div>;
   const lang = config?.lang || 'en';
   const get = (o: any) => o?.[lang] || o?.en || '';
@@ -153,7 +154,7 @@ export default function MoodPage({ region, config, board, itemGroups, related, l
         {board.tags?.includes('purim') && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-6">
             <div className="rounded-xl p-4 text-sm" style={{ background: 'oklch(90% 0.08 25)', color: 'oklch(30% 0.1 25)' }}>
-              <strong>{PURIM[textLang][0]}</strong> {PURIM[textLang][1]}
+              <strong>{PURIM[textLang][0]}</strong> {PURIM[textLang][1]}{purim && ` ${purim}`}
             </div>
           </div>
         )}
@@ -304,6 +305,7 @@ export const getServerSideProps: GetServerSideProps = tagged('mood', async ({ pa
         board: JSON.parse(JSON.stringify(board)),
         itemGroups, related: JSON.parse(JSON.stringify(relatedBoards)),
         links: buildMoodLinks(slug, region, config.lang),
+        purim: config.lang === 'he' && board.tags.includes('purim') ? purimNote() : null,
         rtl, error: null,
       },
     };

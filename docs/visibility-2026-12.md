@@ -1,19 +1,21 @@
 # Visibility, engagement and buy intent (2026-12-05)
 
-## Why Google and Bing send almost nothing (checked 2026-12-14)
-Search Console (www property), 90 days to 2026-12-12:
-- From 5 to 31 October Googlebot got a server error on about 191,000 requests, 80% of all its crawling. No deploy happened that month. The last error was on 31 October.
-- Google then cut crawling to a few hundred pages a day. 4,538 pages still sit under "Server error (5xx)": their last crawl was 31 October, and the fix validation started 29 November. 5,930 pages are indexed.
-- Impressions fell from 30-44 a week in September and October to 5-16 a week afterwards. Black Friday week was the exception, at 119. Average position is 50 to 95.
-- The Links report shows 0 external links. Google has no reason to rank a new site with no links above the stores it copies prices from.
-- Bing has crawled 568 pages. IndexNow has offered all of them since 2026-12-08.
-- Vercel answered 0 requests with 500, 502, 503 or 504 in the 24 hours to 2026-12-13 22:27 UTC.
+## Why Google sends almost nothing (checked 2027-01-01)
+Search Console history starts 27 July 2026. The best stretch was 30 July to 20 August: about 110 impressions a day and 18 of the 24 clicks Google has ever sent. Four things happened since.
+- **21 August:** impressions fell from 89 to 12 in one day, as the August spam update finished. Every page type fell together. No manual action was ever sent.
+- **3 to 31 October:** the Vercel project was paused through its API, so every page answered 503 for four weeks. Google dropped from 10,359 to 5,512 indexed pages and filed 4,523 as "Server error (5xx)". The pages sampled there were last crawled in October. The fix validation has run since 29 November.
+- **15 and 19 December:** our own rules hid all but about 170 product pages from Google, and indexed pages fell to 3,377. Product pages had earned 19 of the 24 clicks. The rules took German, French, Spanish, Italian and Russian product pages for copies of the English one, which stopped being true on 22 December when they got their own text. The page with the most Google clicks, a Russian foot cream page, was one crawl away from being dropped.
+- **Since then** Google reads about 84 pages a day, and 59 of 200 sampled sitemap addresses were pages it is told to skip.
 
-What helps, in order:
-1. Keep server errors at zero so Google raises its crawl rate again.
-2. Earn links and mentions: directories, Reddit answers that cite our own price history, and a citable monthly price-drop dataset.
-3. Stop asking Google to index pages that say noindex. The non-Israel popcorn hubs were in the sitemap and have been removed.
-4. Translate the product page text after the PDP grading ends on 2026-12-20. German, French and other product pages still show English labels.
+Changed on 1 January 2027:
+- A product page is open to Google once per page language, with a week of our own prices and either three people asking or 2,000 orders. The products that earned Google clicks have between 2,300 and 37,800 orders.
+- `/sitemap.xml` lists only what Google may index. `/sitemap.xml?all=1` has every page, for IndexNow, `/sitemap.md` and agents.
+
+What shows whether it worked, in Search Console: "Server error (5xx)" going down, "Excluded by noindex" no longer growing with product pages, then product page impressions. Expect weeks, because Google sets the crawl rate.
+
+What still helps, in order:
+1. Keep the site up. A pause or an outage of more than a few days costs months.
+2. Earn links and mentions: the Links report showed none on 14 December. Directories, answers that cite our own price history, a citable monthly price-drop dataset.
 
 Commands used: Search Console Crawl stats, Pages and Links reports; `growth-radar get_search_performance projectSlug=shopli days=90`; `growth-radar get_site_issues projectSlug=shopli`; `npx vercel logs requests --environment production --since 24h --json --query 'httpStatus:500'` (also run for 502, 503 and 504).
 

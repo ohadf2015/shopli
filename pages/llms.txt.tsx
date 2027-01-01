@@ -51,7 +51,7 @@ function buildLlmsTxt(extra: BlogPost[] = []): string {
     'These let an assistant look up a product for the shopper it is helping. They are not meant for bulk collection or republishing.',
     '',
     `- [Full text of every guide, comparison and collection](${SITE_URL}/llms-full.txt): one Markdown file.`,
-    `- [Sitemap](${SITE_URL}/sitemap.xml): every indexable URL across all regions.`,
+    `- [Sitemap](${SITE_URL}/sitemap.xml?all=1): every indexable URL across all regions.`,
     `- [Sitemap as Markdown](${SITE_URL}/sitemap.md): the same pages grouped by region and kind, as a readable list.`,
     `- [Product feed](${SITE_URL}/products-feed.xml): current products in XML.`,
     `- [MCP server](${SITE_URL}${MCP_PATH}): Streamable HTTP, no sign-in. Tools: ${SHOPLI_MCP_TOOLS.map((t) => t.name).join(', ')}. Add it with \`claude mcp add --transport http shopli ${SITE_URL}${MCP_PATH}\` or any MCP client. [Server card](${SITE_URL}${MCP_CARD_PATH}), [setup page](${SITE_URL}/agents).`,

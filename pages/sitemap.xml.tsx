@@ -6,7 +6,7 @@ import { GetServerSideProps } from 'next';
 import { REGIONS } from '../lib/regions';
 import { cacheIfNotEmpty } from '../lib/cache';
 import { SITE_URL, getCollectionOgImage, isEnglishCopy } from '../lib/seo';
-import { GOOGLE_RULES_SINCE, hideCollectionFromGoogle } from '../lib/index-policy';
+import { hideCollectionFromGoogle } from '../lib/index-policy';
 import { COLLECTION_CONTENT, listedCollections } from '../lib/collection-content';
 import { getFeaturedPromos } from '../lib/aliexpress';
 import { capped } from '../lib/api-cache';
@@ -56,15 +56,16 @@ ${u.lastmod ? `    <lastmod>${u.lastmod}</lastmod>\n` : ''}    <changefreq>${u.c
   </url>`;
 }
 
-/** A page Google was told to drop changed on the day it got the tag, and Google has to come back to see it. */
-function withGoogleDate(u: SitemapUrl): SitemapUrl {
-  const hidden = u.hidden ?? isEnglishCopy(new URL(u.loc).pathname);
-  return hidden && (u.lastmod ?? '') < GOOGLE_RULES_SINCE ? { ...u, lastmod: GOOGLE_RULES_SINCE } : u;
-}
+const hiddenFromGoogle = (u: SitemapUrl) => u.hidden ?? isEnglishCopy(new URL(u.loc).pathname);
 
 const READ_CAP_MS = 4000;
 
-export const getServerSideProps: GetServerSideProps = async ({ res }) => {
+/**
+ * /sitemap.xml lists the pages Google may index, so its few daily visits go to them.
+ * /sitemap.xml?all=1 adds the pages kept for Bing and the AI assistants.
+ */
+export const getServerSideProps: GetServerSideProps = async ({ res, query }) => {
+  const all = query.all === '1';
   const { getAllCollections } = await import('../lib/collections').catch(() => ({
     getAllCollections: () => [] as Array<{ slug: string; name?: Record<string, string>; image?: string }>,
   }));
@@ -318,6 +319,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       priority: p.demand ? 0.8 : 0.6,
       lastmod: p.seenOn,
       images: p.imageUrl ? [p.imageUrl] : [],
+      hidden: p.hidden,
     });
   }
 
@@ -339,7 +341,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${urls.map((u) => buildUrlEntry(withGoogleDate(u))).join('\n')}
+${urls.filter((u) => all || !hiddenFromGoogle(u)).map(buildUrlEntry).join('\n')}
 </urlset>`;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

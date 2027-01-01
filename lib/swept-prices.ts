@@ -25,7 +25,7 @@ export function ensureSweptTable(sql: any): Promise<void> {
 
 /**
  * Keeps today's price for listings outside the daily record (product_volume_snapshots). A table of its own because
- * that record also decides which pages Google is offered. Never throws: the prices themselves are already saved.
+ * that record also feeds the sales figures, and these prices carry no order count. Never throws: the prices themselves are already saved.
  */
 export async function recordSwept(sql: any, region: string, products: Array<{ id: string; price: number }>): Promise<boolean> {
   const rows = [...new Map(products.filter((p) => p.id && p.price > 0).map((p) => [p.id, p])).values()];
@@ -70,5 +70,5 @@ export function mergeHistory(recorded: PricePoint[], swept: PricePoint[]): Price
   return [...recorded, ...swept.filter((p) => !days.has(p.day))].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Readings in the daily record alone: what the Google and sitemap rules count. */
+/** Readings in the daily record alone: what the sitemap rule counts for pages Google is not offered. */
 export const recordedReadings = (history: PricePoint[]): number => history.filter((p) => p.volume !== null).length;
