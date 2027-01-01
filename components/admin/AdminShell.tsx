@@ -51,32 +51,53 @@ export function LoadState({ error, loading, hasData, reload }: { error: string |
   return loading && !hasData ? <p role="status" className="mt-4 text-sm text-gray-600">Loading</p> : null;
 }
 
-function SignIn() {
+const INPUT = 'mt-1 w-full min-h-[44px] border border-gray-400 rounded-lg px-3 text-base';
+
+function SignIn({ down }: { down?: boolean }) {
   const [token, setToken] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [error, setError] = useState<string | null>(down ? 'Could not check whether you are signed in. Reload the page.' : null);
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
-      if (res.ok) return window.location.reload();
+      const res = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(codeSent ? { code } : { token }) });
       const body = await res.json().catch(() => ({}));
-      setError(res.status === 429 ? 'Too many tries. Wait half a minute and try again.' : body.error || `Sign-in failed (${res.status}).`);
+      if (body.signedIn) return window.location.reload();
+      if (body.codeSent) {
+        setToken('');
+        setCodeSent(true);
+      } else {
+        setError(body.error === 'slow down' ? 'Too many tries. Wait half a minute and try again.' : body.error || `Sign-in failed (${res.status}).`);
+      }
     } catch {
       setError('Could not reach the site. Check your connection and try again.');
     }
     setBusy(false);
   };
+  const shared = { autoFocus: true, required: true, 'aria-describedby': error ? 'sign-in-error' : undefined, className: INPUT };
   return (
     <main className="max-w-sm mx-auto px-5 pt-24">
       <form onSubmit={submit} className={CARD}>
         <h1 className="text-xl font-extrabold">Shopli admin</h1>
-        <label htmlFor="admin-token" className="mt-4 block text-sm font-medium">Admin token</label>
-        <input id="admin-token" type="password" autoComplete="current-password" autoFocus required value={token} onChange={(e) => setToken(e.target.value)} aria-describedby={error ? 'sign-in-error' : undefined} className="mt-1 w-full min-h-[44px] border border-gray-400 rounded-lg px-3 text-base" />
+        {codeSent ? (
+          <>
+            <p role="status" className="mt-2 text-sm text-gray-600">A code is on its way to the owner&apos;s inbox. It works for 10 minutes.</p>
+            <label htmlFor="admin-code" className="mt-4 block text-sm font-medium">Code from the email</label>
+            <input key="code" id="admin-code" inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={code} onChange={(e) => setCode(e.target.value)} {...shared} />
+          </>
+        ) : (
+          <>
+            <label htmlFor="admin-token" className="mt-4 block text-sm font-medium">Admin token</label>
+            <input key="token" id="admin-token" type="password" autoComplete="current-password" value={token} onChange={(e) => setToken(e.target.value)} {...shared} />
+          </>
+        )}
         {error && <p id="sign-in-error" role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-        <button type="submit" disabled={!token || busy} className={`mt-4 w-full ${BUTTON}`}>{busy ? 'Signing in' : 'Sign in'}</button>
+        <button type="submit" disabled={busy || !(codeSent ? code : token)} className={`mt-4 w-full ${BUTTON}`}>{busy ? 'Checking' : codeSent ? 'Sign in' : 'Email me a code'}</button>
+        {codeSent && <button type="button" onClick={() => { setCodeSent(false); setCode(''); setError(null); }} className="mt-2 min-h-[44px] text-sm underline">Start again</button>}
       </form>
     </main>
   );
@@ -89,18 +110,18 @@ function SignOut() {
     if (ok) window.location.assign('/admin');
     else setFailed(true);
   };
-  return <button onClick={signOut} className="min-h-[44px] text-sm underline whitespace-nowrap">{failed ? 'Still signed in. Try again' : 'Sign out'}</button>;
+  return <button onClick={signOut} className="min-h-[44px] text-sm underline whitespace-nowrap">{failed ? 'Still signed in. Try again' : 'Sign out everywhere'}</button>;
 }
 
 /** Plain links between pages on purpose: a full load keeps the public site's trackers out of the admin. */
-export default function AdminShell({ signedIn, current, title, children }: { signedIn: boolean; current: string; title: string; children: ReactNode }) {
+export default function AdminShell({ signedIn, down, current, title, children }: { signedIn: boolean; down?: boolean; current: string; title: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-[#FFF4E4] gr-no-record rr-mask" data-gr-no-capture="" style={{ fontFamily: 'system-ui, -apple-system, sans-serif', color: '#1e293b' }}>
       <Head>
         <title>{signedIn ? `${title} | Shopli admin` : 'Shopli admin'}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      {!signedIn ? <SignIn /> : (
+      {!signedIn ? <SignIn down={down} /> : (
         <>
           <header className="bg-white border-b border-[#141414]">
             <div className="max-w-5xl mx-auto px-5 pt-2 flex items-center justify-between gap-4">

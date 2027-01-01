@@ -82,6 +82,6 @@ function Signups() {
   );
 }
 
-export default function SignupsPage({ signedIn }: AdminPageProps) {
-  return <AdminShell signedIn={signedIn} current="/admin/signups" title="Sign-ups and price alerts"><Signups /></AdminShell>;
+export default function SignupsPage({ signedIn, down }: AdminPageProps) {
+  return <AdminShell signedIn={signedIn} down={down} current="/admin/signups" title="Sign-ups and price alerts"><Signups /></AdminShell>;
 }

@@ -29,7 +29,8 @@ A page has one job and the visitor should be able to do it without scrolling. Re
 ## Admin
 
 - A page under `/admin` exports `getServerSideProps = adminPage`, renders inside `AdminShell`, and reads its data from `/api/admin/*`. Signed-out visitors get the sign-in form and no data.
-- An API route the admin pages call checks `adminAllowed` (token header or signed-in browser). Cron and script-only routes keep `authorized` (token header only), so a browser session can never start a job.
+- Only the owner gets in: the admin token, then a code emailed to `ADMIN_EMAIL`. Sessions are random ids kept in the database, so the token alone can neither open nor forge one.
+- An API route with private data checks `ownerOnly`, which refuses the bare token. Cron and script routes keep `authorized` (token header) and return no private data; a browser session never starts a job.
 - Admin pages show shoppers' addresses. They load no analytics and their content policy allows this site only.
 
 ## Content that updates itself

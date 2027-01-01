@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { adminAllowed } from '../../../lib/admin-session';
+import { ownerOnly } from '../../../lib/admin-session';
 import { ensureNewsletterTable } from '../../../lib/newsletter';
 import { loadSignups } from '../../../lib/signups-admin';
 
@@ -7,7 +7,7 @@ import { loadSignups } from '../../../lib/signups-admin';
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (!process.env.ADMIN_TOKEN) return res.status(503).json({ error: 'ADMIN_TOKEN not configured' });
-  if (!adminAllowed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  if (!(await ownerOnly(req))) return res.status(401).json({ error: 'Unauthorized' });
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
   if (!url) return res.status(503).json({ error: 'DATABASE_URL not configured' });
   try {

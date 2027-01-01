@@ -11,6 +11,7 @@ import watch from '../pages/api/products/watch';
 import go from '../pages/api/go';
 import adminCalls from '../pages/api/admin/ali-calls';
 import AdminCallsPage from '../pages/admin/aliexpress-calls';
+import { SESSION_COOKIE } from '../lib/admin-session';
 import { PRICE_PAGE_CACHE } from '../lib/cache';
 import { batchByRegion, pricesDue } from '../lib/price-refresh';
 import { priceCheckedLine } from '../lib/stored-page';
@@ -44,7 +45,8 @@ function neonAnswer(query: string, params: any[]) {
     if (c) rows = [{ body: JSON.stringify(c.body), saved_at: new Date(c.savedAt).toISOString(), priced_at: new Date(c.pricedAt).toISOString() }];
   } else if (query.includes('INSERT INTO wanted_prices')) {
     wantedWrites.push({ id: params[2], region: params[3], rank: Number(params[4]) });
-  } else if (query.includes('FROM hebrew_titles')) rows = [{ product_id: '1005000000000061', title: 'כותש שום' }];
+  } else if (query.includes('FROM admin_sign_ins')) rows = [{ ok: 1 }];
+  else if (query.includes('FROM hebrew_titles')) rows = [{ product_id: '1005000000000061', title: 'כותש שום' }];
   const names = Object.keys(rows[0] ?? {});
   return {
     command: 'SELECT', rowCount: rows.length, rowAsArray: true,
@@ -243,7 +245,8 @@ test('the admin page and its data refuse a caller without the token, with no num
   }
   assert.deepEqual(queries, [], 'nothing is read before the check');
   assert.doesNotMatch(html(AdminCallsPage, { signedIn: false }), /<table|refused|productdetail/i);
-  const allowed = await call(adminCalls, { headers: { 'x-admin-token': 'admin-secret' } });
+  assert.equal((await call(adminCalls, { headers: { 'x-admin-token': 'admin-secret' } })).status, 401, 'the token alone is not enough');
+  const allowed = await call(adminCalls, { headers: {}, cookies: { [SESSION_COOKIE]: 'a'.repeat(43) } });
   assert.equal(allowed.status, 200);
   assert.equal(JSON.parse(allowed.body).days.length, 2);
 });

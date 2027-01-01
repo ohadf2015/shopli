@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import fs from 'fs';
 import path from 'path';
-import { adminAllowed } from '../../../lib/admin-session';
+import { ownerOnly } from '../../../lib/admin-session';
 
 // Shared validation core (plain JS, no build step needed)
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -18,8 +18,8 @@ function existingSlugs(): string[] {
   }
 }
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (!adminAllowed(req)) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!(await ownerOnly(req))) {
     res.status(401).json({ error: 'Unauthorized' });
     return;
   }
@@ -53,21 +53,16 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
   };
 
   if (commit && valid.length > 0) {
-    if (adminAllowed(req)) {
-      try {
-        const src = fs.readFileSync(COLLECTIONS_PATH, 'utf8');
-        const next = appendToCollectionsSource(src, valid);
-        fs.writeFileSync(COLLECTIONS_PATH, next);
-        response.committed = true;
-        response.commitMessage = `Appended ${valid.length} collections to lib/collections.ts`;
-      } catch (e: any) {
-        // Serverless FS is read-only — fall back to snippet
-        response.committed = false;
-        response.commitError = `Server-side write unavailable (${e?.code || e?.message}). Apply the snippet below via the CLI importer instead.`;
-        response.snippet = renderCollectionsTS(valid);
-      }
-    } else {
-      response.commitError = 'Server-side commit disabled (no valid x-admin-token). Apply the snippet below via: node scripts/import-collections.js <file.csv> --commit';
+    try {
+      const src = fs.readFileSync(COLLECTIONS_PATH, 'utf8');
+      const next = appendToCollectionsSource(src, valid);
+      fs.writeFileSync(COLLECTIONS_PATH, next);
+      response.committed = true;
+      response.commitMessage = `Appended ${valid.length} collections to lib/collections.ts`;
+    } catch (e: any) {
+      // Serverless FS is read-only — fall back to snippet
+      response.committed = false;
+      response.commitError = `Server-side write unavailable (${e?.code || e?.message}). Apply the snippet below via the CLI importer instead.`;
       response.snippet = renderCollectionsTS(valid);
     }
   }

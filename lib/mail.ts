@@ -144,7 +144,7 @@ export function buildMessage(input: MailInput, env: MailEnv) {
   };
 }
 
-/** The only way the site sends email. Refuses, with a reason, whenever a rule is not met. */
+/** The only way the site emails shoppers. Refuses, with a reason, whenever a rule is not met. */
 export async function sendMail(
   input: MailInput,
   deps: { fetch?: MailFetch; env?: MailEnv } = {},
@@ -175,6 +175,27 @@ export async function sendMail(
     const body = err instanceof Error ? err.message : String(err);
     console.error(`[MAIL] ${input.kind} to subscriber ${input.to.id}: ${body}`);
     return { ok: false, reason: 'send_failed', status: 0, body };
+  }
+}
+
+/** A plain note to the site's owner, such as a sign-in code. Shoppers only ever get mail through sendMail. */
+export async function sendOwnerMail(to: string, subject: string, text: string, env: MailEnv = process.env as MailEnv, doFetch: MailFetch = fetch): Promise<boolean> {
+  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
+    console.error('[MAIL] owner mail: not configured');
+    return false;
+  }
+  try {
+    const res = await doFetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [to], subject, text }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) console.error(`[MAIL] owner mail: resend ${res.status}`);
+    return res.ok;
+  } catch (err) {
+    console.error(`[MAIL] owner mail: ${err instanceof Error ? err.message : err}`);
+    return false;
   }
 }
 

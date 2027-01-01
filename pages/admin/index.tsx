@@ -85,6 +85,6 @@ function Overview() {
   );
 }
 
-export default function AdminPage({ signedIn }: AdminPageProps) {
-  return <AdminShell signedIn={signedIn} current="/admin" title="Overview"><Overview /></AdminShell>;
+export default function AdminPage({ signedIn, down }: AdminPageProps) {
+  return <AdminShell signedIn={signedIn} down={down} current="/admin" title="Overview"><Overview /></AdminShell>;
 }

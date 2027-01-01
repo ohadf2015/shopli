@@ -66,6 +66,6 @@ function LearningPanel() {
   );
 }
 
-export default function RankingPage({ signedIn }: AdminPageProps) {
-  return <AdminShell signedIn={signedIn} current="/admin/ranking" title="What the homepage ranking learned"><LearningPanel /></AdminShell>;
+export default function RankingPage({ signedIn, down }: AdminPageProps) {
+  return <AdminShell signedIn={signedIn} down={down} current="/admin/ranking" title="What the homepage ranking learned"><LearningPanel /></AdminShell>;
 }

@@ -101,6 +101,6 @@ function EarningsPanel() {
   );
 }
 
-export default function EarningsPage({ signedIn }: AdminPageProps) {
-  return <AdminShell signedIn={signedIn} current="/admin/earnings" title="Earnings"><EarningsPanel /></AdminShell>;
+export default function EarningsPage({ signedIn, down }: AdminPageProps) {
+  return <AdminShell signedIn={signedIn} down={down} current="/admin/earnings" title="Earnings"><EarningsPanel /></AdminShell>;
 }

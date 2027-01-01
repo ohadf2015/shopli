@@ -35,6 +35,6 @@ function TrendsPanel() {
   );
 }
 
-export default function TrendsPage({ signedIn }: AdminPageProps) {
-  return <AdminShell signedIn={signedIn} current="/admin/trends" title="Trends"><TrendsPanel /></AdminShell>;
+export default function TrendsPage({ signedIn, down }: AdminPageProps) {
+  return <AdminShell signedIn={signedIn} down={down} current="/admin/trends" title="Trends"><TrendsPanel /></AdminShell>;
 }

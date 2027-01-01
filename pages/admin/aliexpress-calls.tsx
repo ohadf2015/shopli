@@ -86,6 +86,6 @@ function Calls() {
   );
 }
 
-export default function AliexpressCallsPage({ signedIn }: AdminPageProps) {
-  return <AdminShell signedIn={signedIn} current="/admin/aliexpress-calls" title="AliExpress calls"><Calls /></AdminShell>;
+export default function AliexpressCallsPage({ signedIn, down }: AdminPageProps) {
+  return <AdminShell signedIn={signedIn} down={down} current="/admin/aliexpress-calls" title="AliExpress calls"><Calls /></AdminShell>;
 }

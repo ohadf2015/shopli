@@ -216,6 +216,6 @@ function ImportCollections() {
   );
 }
 
-export default function AdminImportPage({ signedIn }: AdminPageProps) {
-  return <AdminShell signedIn={signedIn} current="/admin/import" title="Import collections"><ImportCollections /></AdminShell>;
+export default function AdminImportPage({ signedIn, down }: AdminPageProps) {
+  return <AdminShell signedIn={signedIn} down={down} current="/admin/import" title="Import collections"><ImportCollections /></AdminShell>;
 }
