@@ -1,12 +1,15 @@
 import Document, { Html, Head, Main, NextScript, DocumentContext, DocumentInitialProps } from 'next/document';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
 import { FIRST_FONTS } from '../lib/fonts';
+import { isAdminPath } from '../lib/admin-path';
 import { PINTEREST_VERIFY } from '../lib/seo';
 import { CONSENT_DEFAULT_SCRIPT, NO_STORE_SCRIPT } from '../lib/consent';
 
 interface ShopliDocumentProps extends DocumentInitialProps {
   lang: string;
   dir: string;
+  /** Admin pages load no analytics. */
+  admin: boolean;
 }
 
 export default class ShopliDocument extends Document<ShopliDocumentProps> {
@@ -30,11 +33,11 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
     const lang = config?.lang || 'en';
     const dir = config?.direction || 'ltr';
 
-    return { ...initialProps, lang, dir };
+    return { ...initialProps, lang, dir, admin: isAdminPath(ctx.pathname) };
   }
 
   render() {
-    const { lang, dir } = this.props;
+    const { lang, dir, admin } = this.props;
     const gaId = process.env.NEXT_PUBLIC_GA4_ID || process.env.NEXT_PUBLIC_GA_ID;
 
     return (
@@ -84,6 +87,8 @@ export default class ShopliDocument extends Document<ShopliDocumentProps> {
 
           <script dangerouslySetInnerHTML={{ __html: NO_STORE_SCRIPT }} />
 
+          {!admin && (
+            <>
           {/* PostHog analytics (EU project 151059, shared across products, split by $host).
               The stub queues events at once; array.js (and the recorder it pulls in) loads when the
               browser is idle after the page has loaded, so it never competes with the first paint. */}
@@ -111,6 +116,8 @@ posthog.init("phc_m3X2YeaZ89r7m8yQYXfc6afyrygXmJG7TegJco5H9skD",{api_host:"/inge
                   `,
                 }}
               />
+            </>
+          )}
             </>
           )}
         </Head>

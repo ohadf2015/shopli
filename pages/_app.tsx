@@ -13,6 +13,7 @@ import { installSamePageLinks } from '../lib/same-page';
 import { warmProductLinks } from '../lib/warm-links';
 import { skipPrefetchForCrawlers } from '../lib/crawler-prefetch';
 import { getRegion, isHebrewRootPath } from '../lib/regions';
+import { isAdminPath } from '../lib/admin-path';
 import Footer from '../components/Footer';
 import RouteProgress from '../components/RouteProgress';
 import WebMcp from '../components/WebMcp';
@@ -32,7 +33,12 @@ function regionFromPath(asPath?: string, query?: unknown): string {
 
 const GA_ID = process.env.NEXT_PUBLIC_GA4_ID || process.env.NEXT_PUBLIC_GA_ID;
 
-export default function ShopliApp({ Component, pageProps }: AppProps) {
+/** The admin holds shoppers' addresses: no analytics, no public footer, nothing from another company. */
+export default function ShopliApp(props: AppProps) {
+  return isAdminPath(props.router.pathname) ? <props.Component {...props.pageProps} /> : <PublicApp {...props} />;
+}
+
+function PublicApp({ Component, pageProps }: AppProps) {
   const router = useRouter();
 
   // Revenue analytics: one delegated listener fires affiliate_click for every

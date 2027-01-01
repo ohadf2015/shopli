@@ -15,6 +15,12 @@ const CSP = [
   "form-action 'self'",
 ].join('; ');
 
+// The admin shows shoppers' addresses: it may only talk to this site.
+const ADMIN_CSP = CSP.split('; ').map((rule) => {
+  if (rule.startsWith('script-src')) return "script-src 'self' 'unsafe-inline'";
+  return /^(connect|img|media|frame)-src/.test(rule) ? `${rule.split(' ')[0]} 'self' data: blob:` : rule;
+}).join('; ');
+
 // Markdown listed before any text/html and not q=0: what wantsMarkdown accepts, as one header regex.
 const HOME_MARKDOWN_ACCEPT = '(?!.*text/markdown\\s*;\\s*q=0(?:\\.0*)?\\s*(?:,|$))(?:(?!text/html).)*text/markdown.*';
 
@@ -141,6 +147,13 @@ const config = {
       {
         source: '/:region/product/:id(\\d+)',
         headers: [{ key: 'Link', value: `</:region/product/:id.md>; rel="alternate"; type="text/markdown", ${AGENT_LINKS}` }],
+      },
+      {
+        source: '/admin/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: ADMIN_CSP },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
       },
       // A font file's name carries its content, so a changed font has a new address.
       { source: '/fonts/:file(.*\\.woff2)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },

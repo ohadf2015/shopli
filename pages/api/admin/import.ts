@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import fs from 'fs';
 import path from 'path';
-import { authorized } from '../../../lib/admin-auth';
+import { adminAllowed } from '../../../lib/admin-session';
 
 // Shared validation core (plain JS, no build step needed)
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -19,7 +19,7 @@ function existingSlugs(): string[] {
 }
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (!authorized(req)) {
+  if (!adminAllowed(req)) {
     res.status(401).json({ error: 'Unauthorized' });
     return;
   }
@@ -53,7 +53,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
   };
 
   if (commit && valid.length > 0) {
-    if (authorized(req)) {
+    if (adminAllowed(req)) {
       try {
         const src = fs.readFileSync(COLLECTIONS_PATH, 'utf8');
         const next = appendToCollectionsSource(src, valid);

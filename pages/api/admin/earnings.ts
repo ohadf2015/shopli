@@ -1,12 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { authorized } from '../../../lib/admin-auth';
+import { adminAllowed } from '../../../lib/admin-session';
 import { loadEarningsRows, loadSyncStatus, summarizeEarnings } from '../../../lib/affiliate-orders';
 import { tagged } from '../../../lib/call-source';
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (!process.env.ADMIN_TOKEN) return res.status(503).json({ error: 'ADMIN_TOKEN not configured' });
-  if (!authorized(req)) return res.status(401).json({ error: 'Unauthorized' });
+  if (!adminAllowed(req)) return res.status(401).json({ error: 'Unauthorized' });
   const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
   if (!url) return res.status(503).json({ error: 'DATABASE_URL not configured' });
   try {

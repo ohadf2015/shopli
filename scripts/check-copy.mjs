@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 
 const ROOT = process.argv[2] || process.cwd();
 const SCAN = ['pages', 'components', 'lib'];
-const SKIP = [/^pages\/api\//, /^pages\/admin\//];
+const SKIP = [/^pages\/api\//, /^pages\/admin\//, /^components\/admin\//];
 
 // Checked on the text a visitor can reach: comments are stripped first.
 const TEXT_RULES = [

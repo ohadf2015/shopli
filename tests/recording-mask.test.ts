@@ -5,8 +5,7 @@ import { readFileSync } from 'node:fs';
 test('personal screens are starred in recordings and kept out of click text', () => {
   const screens: [string, number][] = [
     ['pages/[region]/wishlist.tsx', 1],
-    ['pages/admin/index.tsx', 1],
-    ['pages/admin/import.tsx', 1],
+    ['components/admin/AdminShell.tsx', 1],
     ['components/PersonalRails.tsx', 2],
     ['components/PriceDropAlert.tsx', 1],
     ['components/DealAlertsForm.tsx', 1],
@@ -28,7 +27,7 @@ test('saved items put no words or amounts into attributes, which recordings keep
 });
 
 test('money screens are left out of Growth Radar recordings, first render included', () => {
-  for (const file of ['pages/[region]/wishlist.tsx', 'pages/admin/index.tsx', 'pages/admin/import.tsx']) {
+  for (const file of ['pages/[region]/wishlist.tsx', 'components/admin/AdminShell.tsx']) {
     assert.match(readFileSync(file, 'utf8'), / gr-no-record rr-mask" data-gr-no-capture=""/, file);
   }
 });

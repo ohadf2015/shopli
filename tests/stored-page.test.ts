@@ -242,7 +242,7 @@ test('the admin page and its data refuse a caller without the token, with no num
     assert.equal(refused.headers['Cache-Control'], 'private, no-store');
   }
   assert.deepEqual(queries, [], 'nothing is read before the check');
-  assert.doesNotMatch(html(AdminCallsPage, {}), /<table|refused|productdetail/i);
+  assert.doesNotMatch(html(AdminCallsPage, { signedIn: false }), /<table|refused|productdetail/i);
   const allowed = await call(adminCalls, { headers: { 'x-admin-token': 'admin-secret' } });
   assert.equal(allowed.status, 200);
   assert.equal(JSON.parse(allowed.body).days.length, 2);

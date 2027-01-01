@@ -26,6 +26,12 @@ A page has one job and the visitor should be able to do it without scrolling. Re
 - Rates that move are fetched, never typed in. The dollar rate comes from the Bank of Israel (`lib/boi-rate.js`) at build time and on `/landed` revalidation; the typed fallback carries its own date and that date is what the page shows when the lookup fails.
 - Tests pass an explicit rate to the estimator. A test that depends on the site-wide rate breaks the day the rate moves.
 
+## Admin
+
+- A page under `/admin` exports `getServerSideProps = adminPage`, renders inside `AdminShell`, and reads its data from `/api/admin/*`. Signed-out visitors get the sign-in form and no data.
+- An API route the admin pages call checks `adminAllowed` (token header or signed-in browser). Cron and script-only routes keep `authorized` (token header only), so a browser session can never start a job.
+- Admin pages show shoppers' addresses. They load no analytics and their content policy allows this site only.
+
 ## Content that updates itself
 
 Prefer a page that is rebuilt from recorded data over one that needs a person to refresh it: the weekly issue (`lib/weekly.ts`) is built from the nightly price and order snapshots, and the calculator from the current exchange rate. When adding a page, ask what it will say in three months without anyone touching it.
