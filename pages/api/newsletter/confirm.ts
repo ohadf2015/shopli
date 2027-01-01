@@ -1,13 +1,14 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { applyChange, NewsletterStore, openNewsletterStore, seedPrices, SeedPrices } from '../../../lib/newsletter';
-import { mailPage, ownerCookie, verifyChange, verifyToken } from '../../../lib/mail';
+import { applyChange, describeChange, ItemTitles, NewsletterStore, openNewsletterStore, seedPrices, SeedPrices } from '../../../lib/newsletter';
+import { changeHtml, confirmAsk, mailPage, ownerCookie, verifyChange, verifyToken } from '../../../lib/mail';
 import { escapeHtml } from '../../../lib/price-watch';
 import { mailCopy } from '../../../lib/mail-copy';
+import { savedTitles } from '../../../lib/product-copy';
 
 export const config = { api: { bodyParser: false } };
 
 /** GET only shows a button, because mail scanners follow links; POST confirms. */
-export function createConfirmHandler(deps: { openStore: () => Promise<NewsletterStore | null>; seed?: SeedPrices }) {
+export function createConfirmHandler(deps: { openStore: () => Promise<NewsletterStore | null>; seed?: SeedPrices; titles?: ItemTitles }) {
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
@@ -24,25 +25,27 @@ export function createConfirmHandler(deps: { openStore: () => Promise<Newsletter
     if (!id) return invalidPage();
 
     if (req.method === 'POST') {
-      const row = change
-        ? await applyChange(store, id, change.change, deps.seed ?? seedPrices)
-        : (await store.confirm(id)) && (await store.findById(id));
+      const seen = await store.findById(id);
+      // The page says so in its form when it showed the deal-alerts sentence.
+      const deals = seen && req.query.deals === '1' ? mailCopy(seen.region).consentDeals : null;
+      const row = change ? await applyChange(store, id, change.change, deps.seed ?? seedPrices) : await store.confirm(id, deals);
       if (!row) return invalidPage();
       const { region } = row;
       const c = mailCopy(region);
       res.setHeader('Set-Cookie', ownerCookie(row.email, secret!));
-      return res.status(200).send(mailPage(region, c.confirmedTitle, c.confirmedBody));
+      return res.status(200).send(mailPage(region, change ? c.change.done : c.confirmedTitle, c.confirmedBody));
     }
 
     const row = await store.findById(id);
     if (!row) return invalidPage();
     const c = mailCopy(row.region);
     const form =
-      `<form method="post" action="/api/newsletter/confirm?t=${encodeURIComponent(String(req.query.t))}">` +
-      `<button type="submit" style="font-size:16px;padding:10px 18px;border-radius:6px;border:0;background:#111;color:#fff;cursor:pointer">${escapeHtml(c.confirmButton)}</button>` +
+      `<form method="post" action="/api/newsletter/confirm?t=${encodeURIComponent(String(req.query.t))}${!change && row.consent_at ? '&amp;deals=1' : ''}">` +
+      `<button type="submit" style="font-size:16px;padding:10px 18px;border-radius:6px;border:0;background:#111;color:#fff;cursor:pointer">${escapeHtml(change ? c.change.button : c.confirmButton)}</button>` +
       '</form>';
-    return res.status(200).send(mailPage(row.region, c.confirmSubject, c.confirmIntro, form));
+    if (change) return res.status(200).send(mailPage(row.region, c.change.title, c.change.intro, changeHtml(await describeChange(row, change.change, deps.titles)) + form));
+    return res.status(200).send(mailPage(row.region, c.confirmSubject, confirmAsk(row), form));
   };
 }
 
-export default createConfirmHandler({ openStore: openNewsletterStore });
+export default createConfirmHandler({ openStore: openNewsletterStore, titles: savedTitles });

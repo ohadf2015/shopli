@@ -162,6 +162,15 @@ export async function storedListings(ids: string[], sql: any = db()): Promise<Ar
     SELECT region, title, product_type FROM feed_products WHERE product_id = ANY(${ids}::text[])`;
 }
 
+/** The region's own names for these products, as far as we have them. */
+export async function savedTitles(ids: string[], region: string, sql: any = db()): Promise<Map<string, string>> {
+  if (!sql) return new Map();
+  const read = async (): Promise<any[]> => sql`
+    SELECT product_id, body->>'title' AS title FROM product_copies WHERE product_id = ANY(${ids}::text[]) AND region = ${region}`;
+  const rows = await capped(read(), [], CARDS_READ_MS);
+  return new Map(rows.filter((r) => r.title).map((r) => [String(r.product_id), String(r.title)]));
+}
+
 export async function getProductCopy(productId: string, region: string, sql: any = db()): Promise<SearchProduct | null> {
   return (await readCopy(productId, region, sql, 400))?.product ?? null;
 }

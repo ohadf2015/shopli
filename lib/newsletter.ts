@@ -1,12 +1,16 @@
 // Deals newsletter: email capture for Shopli, stored in Neon Postgres.
 // The table self-creates on first use so a fresh DB never 500s.
 
+import { createHash, createHmac } from 'crypto';
 import { neon } from '@neondatabase/serverless';
-import { Change, ConfirmItem, confirmMail, MailInput, MailResult, signChange } from './mail';
+import { Change, changeMail, ChangeText, ConfirmItem, confirmMail, MailInput, MailResult } from './mail';
 import { mailCopy, type Confirmation } from './mail-copy';
-import { createNeonWatchStore, ensureWatchTable, FetchedPrice, seedBaselines } from './price-watch';
+import { mailPriceText } from './mail-layout';
+import { createNeonWatchStore, ensureWatchTable, FetchedPrice, pdpUrl, seedBaselines } from './price-watch';
 
 export const CONFIRMS_PER_HOUR = 30;
+/** Mails a day to one address. The first two count per visitor, so a stranger cannot use up what its owner needs. */
+export const MAILS_PER_DAY = { confirm: 1, change: 3, address: 20 };
 const LIST_MAX = 50;
 const ALERT_SOURCES = ['shopli_wishlist', 'shopli_price_alert'];
 
@@ -29,7 +33,7 @@ export interface SignupInput {
 
 type When = Date | string | null;
 
-/** Every column a sign-up writes. */
+/** Every column a sign-up writes. What mail went out and what was confirmed is the store's own to change. */
 export interface SignupRow {
   email: string;
   region: string;
@@ -40,24 +44,43 @@ export interface SignupRow {
   subscribed_at: When;
   consent_at: When;
   consent_text: string | null;
-  confirmed_at: When;
-  confirm_sent_at: When;
 }
 
-export type StoredRow = SignupRow & { id: number | string; unsubscribed_at: When };
+export type StoredRow = SignupRow & {
+  id: number | string;
+  confirmed_at: When;
+  confirm_sent_at: When;
+  unsubscribed_at: When;
+  /** Changes with every write to the row. */
+  version: string;
+};
+
+export interface MailClaim {
+  email: string;
+  /** Who asked, scrambled. */
+  sender: string;
+  kind: 'confirm' | 'change';
+  /** The browser proved it reads this inbox. */
+  owner: boolean;
+}
 
 export interface NewsletterStore {
   find(email: string, region: string): Promise<StoredRow | null>;
   findById(id: string): Promise<StoredRow | null>;
-  save(row: SignupRow, id?: number | string): Promise<StoredRow>;
-  /** Confirmations and change links sent to this address in the last 24 hours, and both to anyone in the last hour. */
-  confirmCounts(email: string): Promise<{ email24h: number; changes24h: number; lastHour: number }>;
-  claimChange(id: number | string): Promise<boolean>;
-  releaseChange(id: number | string): Promise<void>;
-  claimConfirm(id: number | string): Promise<boolean>;
-  releaseConfirm(id: number | string): Promise<void>;
-  /** Sets confirmed_at; the row's region, or null when the link no longer applies. */
-  confirm(id: string): Promise<string | null>;
+  /** Adds a row; null when the address has one in this region already. */
+  insert(row: SignupRow): Promise<StoredRow | null>;
+  /** Writes over the row that was read; null when it changed since. A sign-up after unsubscribing clears the old confirmation. */
+  update(row: SignupRow, was: StoredRow): Promise<StoredRow | null>;
+  /** Counts the mail against the caps and records it in one step; its id, or null when a cap is reached. */
+  claimMail(mail: MailClaim): Promise<string | null>;
+  releaseMail(claim: string): Promise<void>;
+  /** A confirmation went out for this row. */
+  markMailed(id: number | string): Promise<void>;
+  /**
+   * The owner pressed the button. `deals` is the consent sentence they were shown, if any: an address that was never
+   * confirmed keeps no consent they were not shown. Null when the link no longer applies, or the row changed since `was`.
+   */
+  confirm(id: string, deals: string | null, list?: { ids: string[]; was: StoredRow }): Promise<StoredRow | null>;
   /** Stops all mail to the row's address in every region; the row's region, or null. */
   unsubscribe(id: string): Promise<string | null>;
 }
@@ -105,9 +128,8 @@ export const mayReanchor = (existing: StoredRow | null, input: SignupInput): boo
 /** The row a sign-up leaves behind, given what was stored before it. */
 export function planSignup(existing: StoredRow | null, input: SignupInput, now: Date): SignupRow {
   if (isSettled(existing) && !(input.owner && existing.confirmed_at)) {
-    const { id: _, unsubscribed_at: __, ...row } = existing;
-    const ids = changeToConfirm(existing, input) ? row.wishlist_ids : joinIds(row.wishlist_ids, input.wishlistIds);
-    return { ...row, wishlist_ids: ids?.length ? ids : null };
+    const ids = changeToConfirm(existing, input) ? existing.wishlist_ids : joinIds(existing.wishlist_ids, input.wishlistIds);
+    return { ...existing, wishlist_ids: ids?.length ? ids : null };
   }
   const restart = startsOver(existing);
   const prev = restart ? null : existing;
@@ -125,49 +147,97 @@ export function planSignup(existing: StoredRow | null, input: SignupInput, now: 
     subscribed_at: restart ? now : existing!.subscribed_at,
     consent_at: newConsent ? now : consented?.consent_at ?? null,
     consent_text: consented?.consent_at ? consented.consent_text : input.consentText ?? consented?.consent_text ?? null,
-    confirmed_at: prev?.confirmed_at ?? null,
-    confirm_sent_at: prev?.confirm_sent_at ?? null,
   };
 }
 
-export async function signup(
-  store: NewsletterStore,
-  input: SignupInput,
-  deps: MailDeps & { now?: Date; existing?: StoredRow | null },
-): Promise<Confirmation> {
-  const existing = deps.existing === undefined ? await store.find(input.email, input.region) : deps.existing;
-  const change = changeToConfirm(existing, input);
-  const row = change ? existing! : await store.save(planSignup(existing, input, deps.now ?? new Date()), existing?.id);
-  try {
-    return change ? await sendChange(store, row, change, deps) : await sendConfirmation(store, row, deps);
-  } catch (err) {
-    console.error('[NEWSLETTER] confirmation failed after the row was saved:', err);
-    return 'not_sent';
-  }
+/** Requests that met on one row try again at different moments. */
+const pause = (tries: number) => new Promise((r) => setTimeout(r, Math.random() * 40 * tries));
+
+export interface Signup {
+  confirmation: Confirmation;
+  /** The row as it was when this sign-up was decided on. */
+  before: StoredRow | null;
+  /** Set when part of the sign-up waits for the owner's click. */
+  change: Change | null;
 }
 
 interface MailDeps {
   send: (m: MailInput) => Promise<MailResult>;
   secret: string;
   item?: ConfirmItem | null;
+  /** The visitor's network, for the caps. */
+  from?: string;
   /** False when this visitor has already caused enough mail. */
   mayMail?: () => boolean;
+  titles?: ItemTitles;
 }
 
-/** Caps stop the form being used to mail someone else's address over and over. */
-async function underCaps(store: NewsletterStore, email: string, kind: 'email24h' | 'changes24h', deps: MailDeps): Promise<boolean> {
-  const counts = await store.confirmCounts(email);
-  if (counts.lastHour >= CONFIRMS_PER_HOUR) console.error('[NEWSLETTER] the hourly email cap is reached; sign-ups get no email');
-  return counts[kind] === 0 && counts.lastHour < CONFIRMS_PER_HOUR && deps.mayMail?.() !== false;
+/** Null when `prepare` failed: the sign-up is stored, and no mail promises what was not saved. */
+export async function signup(
+  store: NewsletterStore,
+  input: SignupInput,
+  deps: MailDeps & { now?: Date; prepare?: () => Promise<boolean> },
+): Promise<Signup | null> {
+  const now = deps.now ?? new Date();
+  for (let tries = 0; tries < 12; tries++) {
+    if (tries) await pause(tries);
+    const before = await store.find(input.email, input.region);
+    const change = changeToConfirm(before, input);
+    const plan = planSignup(before, input, now);
+    const row = change ? before : before ? await store.update(plan, before) : await store.insert(plan);
+    if (!row) continue;
+    if (!change && deps.prepare && !(await deps.prepare())) return null;
+    const confirmation = await (change ? sendChange(store, row, change, input, deps) : sendConfirmation(store, row, input, deps)).catch((err): Confirmation => {
+      console.error('[NEWSLETTER] confirmation failed after the row was saved:', err);
+      return 'not_sent';
+    });
+    return { confirmation, before, change };
+  }
+  throw new Error('the row kept changing');
 }
 
-async function sendChange(store: NewsletterStore, row: StoredRow, change: Change, deps: MailDeps): Promise<Confirmation> {
-  if (!(await underCaps(store, row.email, 'changes24h', deps))) return 'not_sent';
-  if (!(await store.claimChange(row.id))) return 'pending';
-  const sent = await deps.send({ to: row, kind: 'change', ...confirmMail(row, deps.secret, deps.item, signChange(row.id, change, deps.secret)) });
-  if (sent.ok === true) return 'sent';
-  await store.releaseChange(row.id);
-  return 'not_sent';
+/** Sends one mail within the caps: true when it went out, false when it failed, null when a cap is reached. */
+async function sendCapped(store: NewsletterStore, row: StoredRow, input: SignupInput, deps: MailDeps, mail: Omit<MailInput, 'to'>): Promise<boolean | null> {
+  const sender = createHmac('sha256', deps.secret).update(`newsletter sender:${deps.from ?? ''}`).digest('base64url');
+  const claim = await store.claimMail({ email: row.email, sender, kind: mail.kind as MailClaim['kind'], owner: !!input.owner });
+  if (!claim) return null;
+  let sent = false;
+  try {
+    sent = deps.mayMail?.() !== false && (await deps.send({ to: row, ...mail })).ok === true;
+  } finally {
+    if (!sent) await store.releaseMail(claim);
+  }
+  return sent;
+}
+
+async function sendChange(store: NewsletterStore, row: StoredRow, change: Change, input: SignupInput, deps: MailDeps): Promise<Confirmation> {
+  const text = await describeChange(row, change, deps.titles, deps.item);
+  const sent = await sendCapped(store, row, input, deps, { kind: 'change', ...changeMail(row, deps.secret, change, text) });
+  return sent ? 'sent' : sent === null ? 'pending' : 'not_sent';
+}
+
+export type ItemTitles = (ids: string[], region: string) => Promise<Map<string, string>>;
+
+/** What the change does to the row as it is now, in the words both the mail and its page show. */
+export async function describeChange(row: StoredRow, change: Change, titles?: ItemTitles, item?: ConfirmItem | null): Promise<ChangeText> {
+  const c = mailCopy(row.region);
+  const kept = row.wishlist_ids ?? [];
+  const next = joinIds(kept, change.items ?? []);
+  const added = next.filter((id) => !kept.includes(id));
+  const dropped = kept.filter((id) => !next.includes(id));
+  const { first } = change;
+  const ids = [...new Set([...(first ? [first.id] : []), ...added, ...dropped])];
+  const names = (ids.length && (await titles?.(ids, row.region).catch(() => undefined))) || new Map<string, string>();
+  const name = (id: string) => (id === first?.id && item?.title) || names.get(id) || c.change.item(id);
+  const list = (heading: string, of: string[]) => (of.length ? [{ heading, items: of.map((id) => ({ title: name(id), url: pdpUrl(row.region, id) })) }] : []);
+  return {
+    lines: [
+      ...(change.deals ? [c.consentDeals] : []),
+      ...(first ? [`${name(first.id)}: ${c.confirmAlertTarget.replace('{price}', mailPriceText(row.region, first.target))}`] : []),
+      ...(!row.confirmed_at && kept.length ? [c.change.alsoConfirms] : []),
+    ],
+    lists: [...list(c.change.dropped, dropped), ...list(c.change.added, added)],
+  };
 }
 
 export type SeedPrices = (email: string, region: string, prices: FetchedPrice[], overwrite: boolean, target: number | null) => Promise<boolean>;
@@ -188,29 +258,27 @@ export const seedPrices: SeedPrices = async (email, region, prices, overwrite, t
 };
 
 /** Applies what the owner approved. Null when the address has unsubscribed since; throws when the price was not saved. */
-export async function applyChange(store: NewsletterStore, id: string, change: Change, seed: SeedPrices, now = new Date()): Promise<StoredRow | null> {
-  if (!(await store.confirm(id))) return null;
-  const row = await store.findById(id);
-  if (!row) return null;
+export async function applyChange(store: NewsletterStore, id: string, change: Change, seed: SeedPrices): Promise<StoredRow | null> {
   const { first, items = [], deals } = change;
-  if (first && !(await seed(row.email, row.region, [{ id: first.id, title: '', price: first.price, currency: '' }], true, first.target))) {
-    throw new Error('price not saved');
+  for (let tries = 0; tries < 12; tries++) {
+    if (tries) await pause(tries);
+    const was = await store.findById(id);
+    if (!was || startsOver(was)) return null;
+    const row = await store.confirm(id, deals ? mailCopy(was.region).consentDeals : null, { ids: joinIds(was.wishlist_ids, items), was });
+    if (!row) continue;
+    if (first && !(await seed(row.email, row.region, [{ id: first.id, title: '', price: first.price, currency: '' }], true, first.target))) {
+      throw new Error('price not saved');
+    }
+    return row;
   }
-  const { id: _, unsubscribed_at: __, ...kept } = row;
-  const ids = joinIds(row.wishlist_ids, items);
-  const consent = deals && !row.consent_at ? { consent_at: now, consent_text: mailCopy(row.region).consentDeals } : {};
-  return store.save({ ...kept, wishlist_ids: ids.length ? ids : null, ...consent }, row.id);
+  throw new Error('the row kept changing');
 }
 
-async function sendConfirmation(store: NewsletterStore, row: StoredRow, deps: MailDeps): Promise<Confirmation> {
+async function sendConfirmation(store: NewsletterStore, row: StoredRow, input: SignupInput, deps: MailDeps): Promise<Confirmation> {
   if (row.confirmed_at) return 'confirmed';
-  if (row.confirm_sent_at) return 'pending';
-  if (!(await underCaps(store, row.email, 'email24h', deps))) return 'not_sent';
-  if (!(await store.claimConfirm(row.id))) return 'pending';
-  const sent = await deps.send({ to: row, kind: 'confirm', ...confirmMail(row, deps.secret, deps.item) });
-  if (sent.ok === true) return 'sent';
-  await store.releaseConfirm(row.id);
-  return 'not_sent';
+  const sent = await sendCapped(store, row, input, deps, { kind: 'confirm', ...confirmMail(row, deps.secret, deps.item) });
+  if (sent) await store.markMailed(row.id);
+  return sent ? 'sent' : sent === null && row.confirm_sent_at ? 'pending' : 'not_sent';
 }
 
 // ---------------------------------------------------------------------------
@@ -243,13 +311,32 @@ async function createTable(sql: Sql) {
       ADD COLUMN IF NOT EXISTS consent_text TEXT,
       ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS confirm_sent_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS change_sent_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS unsubscribed_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS distinct_id TEXT,
       ADD COLUMN IF NOT EXISTS picks_sent_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS picks_sent_ids JSONB,
       ADD COLUMN IF NOT EXISTS picks_checked_at TIMESTAMPTZ
   `;
+}
+
+let logReady = false;
+
+/** One line per mail to somebody the sign-up form named. The address and the visitor are kept scrambled, for two days. */
+async function ensureMailLog(sql: Sql) {
+  if (logReady) return;
+  const create = async () => {
+    await sql`
+      CREATE TABLE IF NOT EXISTS shopli_mail_log (
+        id BIGSERIAL PRIMARY KEY,
+        address TEXT NOT NULL,
+        sender TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        sent_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
+    await sql`CREATE INDEX IF NOT EXISTS shopli_mail_log_sent_at ON shopli_mail_log (sent_at)`;
+  };
+  await create().catch(create);
+  logReady = true;
 }
 
 export async function ensureNewsletterTable(sql: Sql) {
@@ -259,7 +346,7 @@ export async function ensureNewsletterTable(sql: Sql) {
   tableReady = true;
 }
 
-const COLUMNS = 'id, email, region, source, wishlist_ids, country, distinct_id, subscribed_at, consent_at, consent_text, confirmed_at, confirm_sent_at, unsubscribed_at';
+const COLUMNS = 'id, email, region, source, wishlist_ids, country, distinct_id, subscribed_at, consent_at, consent_text, confirmed_at, confirm_sent_at, unsubscribed_at, xmin::text AS version';
 
 /** Null when no database is configured. */
 export async function openNewsletterStore(): Promise<NewsletterStore | null> {
@@ -267,6 +354,9 @@ export async function openNewsletterStore(): Promise<NewsletterStore | null> {
   if (!dbUrl) return null;
   const sql = neon(dbUrl);
   await ensureNewsletterTable(sql);
+  const values = (r: SignupRow) => [
+    r.email, r.region, r.source, r.wishlist_ids ? JSON.stringify(r.wishlist_ids) : null, r.country, r.distinct_id, r.subscribed_at, r.consent_at, r.consent_text,
+  ];
   const one = (rows: unknown) => ((rows as StoredRow[])[0] ?? null);
   return {
     async find(email, region) {
@@ -275,63 +365,64 @@ export async function openNewsletterStore(): Promise<NewsletterStore | null> {
     async findById(id) {
       return one(await sql(`SELECT ${COLUMNS} FROM shopli_newsletter WHERE id = $1`, [id]));
     },
-    async save(r, id) {
-      const values = [
-        r.email, r.region, r.source, r.wishlist_ids ? JSON.stringify(r.wishlist_ids) : null, r.country, r.distinct_id,
-        r.subscribed_at, r.consent_at, r.consent_text, r.confirmed_at, r.confirm_sent_at,
-      ];
-      if (id != null) {
-        return one(await sql(
-          `UPDATE shopli_newsletter SET email = $1, region = $2, source = $3, wishlist_ids = $4, country = $5, distinct_id = $6,
-             subscribed_at = $7, consent_at = $8, consent_text = $9, confirmed_at = $10, confirm_sent_at = $11
-           WHERE id = $12 RETURNING ${COLUMNS}`,
-          [...values, id],
-        ));
-      }
+    async insert(r) {
       return one(await sql(
-        `INSERT INTO shopli_newsletter
-           (email, region, source, wishlist_ids, country, distinct_id, subscribed_at, consent_at, consent_text, confirmed_at, confirm_sent_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         ON CONFLICT (email, region) DO UPDATE SET source = EXCLUDED.source
-         RETURNING ${COLUMNS}`,
-        values,
+        `INSERT INTO shopli_newsletter (email, region, source, wishlist_ids, country, distinct_id, subscribed_at, consent_at, consent_text)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (email, region) DO NOTHING RETURNING ${COLUMNS}`,
+        values(r),
       ));
     },
-    async confirmCounts(email) {
-      const r = one(await sql(
-        `SELECT count(*) FILTER (WHERE lower(email) = lower($1) AND confirm_sent_at > now() - interval '24 hours') AS email24h,
-                count(*) FILTER (WHERE lower(email) = lower($1) AND change_sent_at > now() - interval '24 hours') AS changes24h,
-                count(*) FILTER (WHERE confirm_sent_at > now() - interval '1 hour')
-                  + count(*) FILTER (WHERE change_sent_at > now() - interval '1 hour') AS last_hour
-         FROM shopli_newsletter`,
-        [email],
-      )) as unknown as { email24h: string; changes24h: string; last_hour: string };
-      return { email24h: Number(r.email24h), changes24h: Number(r.changes24h), lastHour: Number(r.last_hour) };
+    async update(r, was) {
+      return one(await sql(
+        `UPDATE shopli_newsletter SET email = $1, region = $2, source = $3, wishlist_ids = $4, country = $5, distinct_id = $6,
+           subscribed_at = $7, consent_at = $8, consent_text = $9,
+           confirmed_at = CASE WHEN unsubscribed_at >= subscribed_at THEN NULL ELSE confirmed_at END,
+           confirm_sent_at = CASE WHEN unsubscribed_at >= subscribed_at THEN NULL ELSE confirm_sent_at END
+         WHERE id = $10 AND xmin::text = $11 RETURNING ${COLUMNS}`,
+        [...values(r), was.id, was.version],
+      ));
     },
-    async claimConfirm(id) {
-      const rows = await sql`UPDATE shopli_newsletter SET confirm_sent_at = now() WHERE id = ${id} AND confirm_sent_at IS NULL RETURNING id`;
-      return (rows as unknown[]).length > 0;
+    async claimMail({ email, sender, kind, owner }) {
+      await ensureMailLog(sql);
+      const address = createHash('sha256').update(email.toLowerCase()).digest('base64url');
+      // One claim at a time, each counting what the one before it wrote.
+      const [, , claimed, [{ hour }]] = (await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtext('shopli_mail_log'))`,
+        sql`DELETE FROM shopli_mail_log WHERE sent_at < now() - interval '2 days'`,
+        sql`
+          INSERT INTO shopli_mail_log (address, sender, kind)
+          SELECT ${address}, ${sender}, ${kind}
+          WHERE (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sender = ${sender} AND kind = ${kind} AND sent_at > now() - interval '24 hours') < ${MAILS_PER_DAY[kind]}
+            AND (${owner}::boolean OR (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sent_at > now() - interval '24 hours') < ${MAILS_PER_DAY.address})
+            AND (SELECT count(*) FROM shopli_mail_log WHERE sent_at > now() - interval '1 hour') < ${CONFIRMS_PER_HOUR}
+          RETURNING id::text`,
+        sql`SELECT count(*)::int AS hour FROM shopli_mail_log WHERE sent_at > now() - interval '1 hour'`,
+      ])) as [unknown, unknown, { id: string }[], { hour: number }[]];
+      if (!claimed.length && hour >= CONFIRMS_PER_HOUR) console.error('[NEWSLETTER] the hourly email cap is reached; sign-ups get no email');
+      return claimed[0]?.id ?? null;
     },
-    async releaseConfirm(id) {
-      await sql`UPDATE shopli_newsletter SET confirm_sent_at = NULL WHERE id = ${id}`;
+    async releaseMail(claim) {
+      await sql`DELETE FROM shopli_mail_log WHERE id = ${claim}`;
     },
-    async claimChange(id) {
-      const rows = await sql`
-        UPDATE shopli_newsletter SET change_sent_at = now()
-        WHERE id = ${id} AND (change_sent_at IS NULL OR change_sent_at <= now() - interval '24 hours') RETURNING id`;
-      return (rows as unknown[]).length > 0;
+    async markMailed(id) {
+      await sql`UPDATE shopli_newsletter SET confirm_sent_at = now() WHERE id = ${id}`;
     },
-    async releaseChange(id) {
-      await sql`UPDATE shopli_newsletter SET change_sent_at = NULL WHERE id = ${id}`;
-    },
-    async confirm(id) {
-      const rows = (await sql`
-        UPDATE shopli_newsletter
-        SET confirmed_at = COALESCE(confirmed_at, now()), unsubscribed_at = NULL
-        WHERE id = ${id} AND (unsubscribed_at IS NULL OR subscribed_at > unsubscribed_at)
-        RETURNING region
-      `) as Array<{ region: string }>;
-      return rows[0]?.region ?? null;
+    async confirm(id, deals, list) {
+      return one(await sql(
+        `UPDATE shopli_newsletter SET confirmed_at = COALESCE(confirmed_at, now()), unsubscribed_at = NULL,
+           consent_at = CASE
+             WHEN confirmed_at IS NOT NULL THEN COALESCE(consent_at, CASE WHEN $2::text IS NOT NULL THEN now() END)
+             WHEN $2::text IS NOT NULL THEN now() END,
+           consent_text = CASE
+             WHEN $2::text IS NOT NULL AND (confirmed_at IS NULL OR consent_at IS NULL) THEN $2::text
+             WHEN confirmed_at IS NULL AND consent_at IS NOT NULL THEN NULL
+             ELSE consent_text END,
+           wishlist_ids = CASE WHEN $3::text IS NULL THEN wishlist_ids ELSE $4::jsonb END
+         WHERE id = $1 AND (unsubscribed_at IS NULL OR subscribed_at > unsubscribed_at) AND ($3::text IS NULL OR xmin::text = $3)
+         RETURNING ${COLUMNS}`,
+        [id, deals, list?.was.version ?? null, list?.ids.length ? JSON.stringify(list.ids) : null],
+      ));
     },
     async unsubscribe(id) {
       const row = await this.findById(id);

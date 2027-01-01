@@ -15,7 +15,6 @@ export type MailRefusal =
   | 'invalid_email'
   | 'unsubscribed'
   | 'already_confirmed'
-  | 'confirm_already_sent'
   | 'no_consent'
   | 'not_confirmed'
   | 'no_postal_address'
@@ -37,7 +36,6 @@ export interface Recipient {
   consent_at?: When;
   confirmed_at?: When;
   unsubscribed_at?: When;
-  confirm_sent_at?: When;
 }
 
 export interface MailInput {
@@ -137,10 +135,7 @@ function refusal(to: Recipient, kind: MailKind, env: MailEnv): MailRefusal | nul
   const asks = kind === 'confirm' || kind === 'change';
   const resubscribed = time(to.subscribed_at) > time(to.unsubscribed_at);
   if (to.unsubscribed_at && !(asks && resubscribed)) return 'unsubscribed';
-  if (kind === 'confirm') {
-    if (to.confirmed_at) return 'already_confirmed';
-    if (to.confirm_sent_at) return 'confirm_already_sent';
-  }
+  if (kind === 'confirm' && to.confirmed_at) return 'already_confirmed';
   if (kind === 'marketing' && !to.consent_at) return 'no_consent';
   if (!asks && !to.confirmed_at) return 'not_confirmed';
   if (kind === 'marketing' && !env.MAIL_POSTAL_ADDRESS?.trim()) return 'no_postal_address';
@@ -248,10 +243,50 @@ export interface ConfirmItem {
   target?: number | null;
 }
 
-export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | null, token = signToken(to.id, 'confirm', secret)): { subject: string; html: string; text: string } {
+const confirmUrl = (token: string) => `${SITE_URL}/api/newsletter/confirm?t=${token}`;
+
+/** What the owner approves by confirming: the address, and deal alerts when they were asked for. */
+export const confirmAsk = (row: Recipient): string => {
+  const c = mailCopy(row.region);
+  return row.consent_at ? `${c.confirmIntro} ${c.consentDeals}` : c.confirmIntro;
+};
+
+/** A change in words: plain lines, and item lists under a heading. */
+export interface ChangeText {
+  lines: string[];
+  lists: Array<{ heading: string; items: Array<{ title: string; url: string }> }>;
+}
+
+export function changeHtml(t: ChangeText): string {
+  return t.lines.map((l) => mailText(escapeHtml(l), { size: 15, margin: '0 0 12px' })).join('') +
+    t.lists.map((l) =>
+      mailText(escapeHtml(l.heading), { size: 14, bold: true, margin: '0 0 4px' }) +
+      `<ul style="margin:0 0 14px;padding:0 20px;font-family:${MAIL_FONT};font-size:14px;line-height:1.45">` +
+      l.items.map((i) => `<li><a href="${escapeHtml(i.url)}" style="color:#141414">${escapeHtml(i.title)}</a></li>`).join('') + '</ul>',
+    ).join('');
+}
+
+export function changeMail(to: Recipient, secret: string, change: Change, t: ChangeText): { subject: string; html: string; text: string } {
+  const c = mailCopy(to.region).change;
+  const url = confirmUrl(signChange(to.id, change, secret));
+  return {
+    subject: c.title,
+    html: mailShell(to.region, {
+      preheader: t.lines[0] ?? t.lists[0]?.heading ?? c.intro,
+      body:
+        `<h1 style="margin:0 0 8px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(c.title)}</h1>` +
+        mailText(escapeHtml(c.intro), { size: 15, margin: '0 0 12px' }) + changeHtml(t) +
+        mailButton(url, c.button, true) + mailText(escapeHtml(c.ignore), { size: 12, color: MAIL_MUTED, margin: '12px 0 0' }),
+    }),
+    text: [c.intro, ...t.lines, ...t.lists.map((l) => [l.heading, ...l.items.map((i) => `- ${i.title}: ${i.url}`)].join('\n')), url, '', c.ignore].join('\n'),
+  };
+}
+
+export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | null): { subject: string; html: string; text: string } {
   const copy = mailCopy(to.region);
-  const url = `${SITE_URL}/api/newsletter/confirm?t=${token}`;
+  const url = confirmUrl(signToken(to.id, 'confirm', secret));
   const ignore = mailText(escapeHtml(copy.confirmIgnore), { size: 12, color: MAIL_MUTED, margin: '12px 0 0' });
+  const deals = to.consent_at ? copy.consentDeals : '';
   if (item && item.price > 0 && item.title) {
     const at = item.target ?? alertBelow(item.price);
     const promise = item.target ? copy.confirmAlertTarget : copy.confirmAlertItem;
@@ -271,25 +306,27 @@ export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | 
         body:
           `<h1 style="margin:0 0 14px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(copy.confirmAlertTitle)}</h1>` +
           card + '<div style="height:14px;line-height:14px">&nbsp;</div>' +
+          (deals && mailText(escapeHtml(deals), { size: 15, margin: '0 0 14px' })) +
           mailButton(url, copy.confirmAlertButton, true) + ignore,
       }),
-      text: `${copy.confirmAlertTitle}\n${item.title}\n${promise.replace('{price}', mailPriceText(to.region, at))}\n${url}\n\n${copy.confirmIgnore}`,
+      text: `${copy.confirmAlertTitle}\n${item.title}\n${promise.replace('{price}', mailPriceText(to.region, at))}\n${deals && `${deals}\n`}${url}\n\n${copy.confirmIgnore}`,
     };
   }
+  const ask = confirmAsk(to);
   return {
     subject: copy.confirmSubject,
     html: mailShell(to.region, {
-      preheader: copy.confirmIntro,
+      preheader: ask,
       body:
         `<h1 style="margin:0 0 8px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(copy.confirmSubject)}</h1>` +
-        mailText(escapeHtml(copy.confirmIntro), { size: 15, margin: '0 0 16px' }) +
+        mailText(escapeHtml(ask), { size: 15, margin: '0 0 16px' }) +
         mailButton(url, copy.confirmButton, true) + ignore,
     }),
-    text: `${copy.confirmIntro}\n${url}\n\n${copy.confirmIgnore}`,
+    text: `${ask}\n${url}\n\n${copy.confirmIgnore}`,
   };
 }
 
-/** The small HTML page the confirm and unsubscribe links land on. */
+/** The small HTML page the confirm and unsubscribe links land on. `extra` is HTML. */
 export function mailPage(region: string, title: string, body: string, extra = ''): string {
   const { lang, direction } = getRegion(region);
   const copy = mailCopy(region);
