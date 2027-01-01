@@ -1,5 +1,6 @@
 import { SITE_URL } from './seo';
 import { getRegion } from './regions';
+import { googleName } from './titles';
 
 /**
  * Google Merchant Center feed (RSS 2.0 + g: namespace).
@@ -74,11 +75,6 @@ function cleanDescription(desc: string): string {
   return desc.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 5000);
 }
 
-/** GMC caps titles at 150 chars; anything longer is truncated, not rejected. */
-function cleanTitle(title: string): string {
-  return title.replace(/\s+/g, ' ').trim().slice(0, 150);
-}
-
 export function collectionGoogleCategory(slug: string, explicit?: string): string {
   return explicit || GOOGLE_CATEGORY_MAP[slug] || DEFAULT_GOOGLE_CATEGORY;
 }
@@ -96,7 +92,7 @@ export function buildGmcFeedXml(region: string, items: GmcFeedItem[]): string {
     const productUrl = `${SITE_URL}/${region}/product/${encodeURIComponent(p.id)}`;
     return `  <item>
     <g:id>${xmlEncode(`${region}-${p.id}`)}</g:id>
-    <g:title>${xmlEncode(cleanTitle(p.title))}</g:title>
+    <g:title>${xmlEncode(googleName(p.title))}</g:title>
     <g:description>${xmlEncode(cleanDescription(p.description || p.title))}</g:description>
     <g:link>${xmlEncode(productUrl)}</g:link>
     <g:image_link>${xmlEncode(p.imageUrl)}</g:image_link>
