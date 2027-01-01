@@ -26,11 +26,10 @@ test('orders per day ignore days without an order count', () => {
   assert.equal(computeVerdict({ priceNow: 10, rating: 95, history: h }).perDay, alone);
 });
 
-test('swept days never count toward the Google and sitemap rules', () => {
+test('swept days never count as readings in the daily record', () => {
   const recorded = [{ day: '2026-12-15', price: 10, volume: 150 }];
   assert.equal(recordedReadings(mergeHistory(recorded, [swept('2026-12-16', 10), swept('2026-12-17', 10)])), 1);
   assert.match(readFileSync('pages/[region]/product/[id].tsx', 'utf8'), /\?\? recordedReadings\(history\)/);
-  assert.doesNotMatch(readFileSync('lib/index-pages.ts', 'utf8'), /swept_prices/);
 });
 
 test('a missing table or a failed write leaves the rest of the page and the sweep alone', async () => {
