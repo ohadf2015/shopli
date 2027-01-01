@@ -9,7 +9,7 @@ const REFRESH_PER_DAY = 1000;
 
 /**
  * Tells Bing (and Yandex, Seznam, Naver through IndexNow) about every page in
- * the sitemap. ChatGPT search reads Bing's index, and Bing had crawled 386 of
+ * the full sitemap, the ones Google is told to skip included. ChatGPT search reads Bing's index, and Bing had crawled 386 of
  * 7,702 sitemap URLs when this started. `?dry=1` reports without sending.
  */
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -22,7 +22,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const sql = neon(dbUrl);
   const dry = req.query.dry === '1';
 
-  const xml = await fetch(`${SITE_URL}/sitemap.xml`, { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.text() : ''));
+  const xml = await fetch(`${SITE_URL}/sitemap.xml?all=1`, { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.text() : ''));
   const urls = sitemapLocs(xml);
   if (urls.length < 100) return res.status(502).json({ error: 'sitemap came back short', urls: urls.length });
 

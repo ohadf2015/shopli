@@ -812,7 +812,7 @@ export const getServerSideProps: GetServerSideProps<ProductPageProps> = tagged('
       drop: priceDay ? null : drop,
       priceDay,
       checkedOn: priceCheckedLine(product.pricedAt, lang),
-      indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, family?.regions, family?.asked) },
+      indexing: { noindex: !indexDecision.index, canonicalId: indexDecision.canonicalId, hideFromGoogle: hideProductFromGoogle(region, family?.regions, family?.asked, Math.max(product.volume || 0, family?.self?.volume ?? 0)) },
       sparkline: verdict.kind === 'new' ? { solid: [], gaps: [] } : sparklineSegments(history, product.price, 320, 72),
     },
   };

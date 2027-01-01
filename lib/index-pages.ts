@@ -66,6 +66,8 @@ export interface IndexablePage {
   seenOn: string;
   /** Someone asked for this page (a ChatGPT visit, a buy click, a price check). */
   demand: boolean;
+  /** Google is told to skip it. */
+  hidden: boolean;
 }
 
 /**
@@ -169,13 +171,14 @@ export async function listIndexableProductPages(
     const asked = new Map(askedRows.map((r) => [String(r.product_id), num(r.asked)]));
     const regions = new Map<string, RegionReadings[]>();
     for (const r of rows.values()) regions.set(r.id, [...(regions.get(r.id) || []), { region: r.region, readings: r.readings }]);
-    const hidden = (r: Row) => hideProductFromGoogle(r.region, regions.get(r.id), asked.get(r.id) ?? 0);
+    const hidden = (r: Row) => hideProductFromGoogle(r.region, regions.get(r.id), asked.get(r.id) ?? 0, r.volume);
     return selectSitemapProducts([...rows.values()]).map((r) => ({
       region: r.region,
       productId: r.id,
       imageUrl: r.imageUrl,
-      seenOn: hidden(r) && r.seenOn < GOOGLE_RULES_SINCE ? GOOGLE_RULES_SINCE : r.seenOn,
+      seenOn: r.seenOn < GOOGLE_RULES_SINCE ? GOOGLE_RULES_SINCE : r.seenOn,
       demand: r.demand,
+      hidden: hidden(r),
     }));
   } catch (e) {
     console.warn('indexable product pages not listed', String(e).slice(0, 300));
