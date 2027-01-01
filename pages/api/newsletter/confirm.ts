@@ -1,13 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { NewsletterStore, openNewsletterStore } from '../../../lib/newsletter';
-import { mailPage, verifyToken } from '../../../lib/mail';
+import { applyChange, NewsletterStore, openNewsletterStore, seedPrices, SeedPrices } from '../../../lib/newsletter';
+import { mailPage, ownerCookie, verifyChange, verifyToken } from '../../../lib/mail';
 import { escapeHtml } from '../../../lib/price-watch';
 import { mailCopy } from '../../../lib/mail-copy';
 
 export const config = { api: { bodyParser: false } };
 
 /** GET only shows a button, because mail scanners follow links; POST confirms. */
-export function createConfirmHandler(deps: { openStore: () => Promise<NewsletterStore | null> }) {
+export function createConfirmHandler(deps: { openStore: () => Promise<NewsletterStore | null>; seed?: SeedPrices }) {
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
@@ -19,13 +19,18 @@ export function createConfirmHandler(deps: { openStore: () => Promise<Newsletter
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     const invalid = mailCopy('eu');
     const invalidPage = () => res.status(400).send(mailPage('eu', invalid.invalidTitle, invalid.invalidBody));
-    const id = verifyToken(req.query.t, 'confirm', secret);
+    const change = verifyChange(req.query.t, secret);
+    const id = change?.id ?? verifyToken(req.query.t, 'confirm', secret);
     if (!id) return invalidPage();
 
     if (req.method === 'POST') {
-      const region = await store.confirm(id);
-      if (!region) return invalidPage();
+      const row = change
+        ? await applyChange(store, id, change.change, deps.seed ?? seedPrices)
+        : (await store.confirm(id)) && (await store.findById(id));
+      if (!row) return invalidPage();
+      const { region } = row;
       const c = mailCopy(region);
+      res.setHeader('Set-Cookie', ownerCookie(row.email, secret!));
       return res.status(200).send(mailPage(region, c.confirmedTitle, c.confirmedBody));
     }
 
