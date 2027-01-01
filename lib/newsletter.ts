@@ -8,9 +8,12 @@ import { mailCopy, type Confirmation } from './mail-copy';
 import { mailPriceText } from './mail-layout';
 import { createNeonWatchStore, ensureWatchTable, FetchedPrice, pdpUrl, seedBaselines } from './price-watch';
 
-export const CONFIRMS_PER_HOUR = 30;
+/** For the whole site. The same mail account sends price alerts and the admin sign-in code, so this stays well under its limit. */
+export const CONFIRMS_PER_HOUR = 60;
+/** For one visitor's network, requests and mails alike. */
+export const SENDER_PER_HOUR = 6;
 /** Mails a day to one address. The first two count per visitor, so a stranger cannot use up what its owner needs. */
-export const MAILS_PER_DAY = { confirm: 1, change: 3, address: 20 };
+export const MAILS_PER_DAY = { confirm: 3, change: 3, address: 20 };
 const LIST_MAX = 50;
 const ALERT_SOURCES = ['shopli_wishlist', 'shopli_price_alert'];
 
@@ -73,7 +76,12 @@ export interface NewsletterStore {
   insert(row: SignupRow): Promise<StoredRow | null>;
   /** Writes over the row that was read; null when it changed since. A sign-up after unsubscribing clears the old confirmation. */
   update(row: SignupRow, was: StoredRow): Promise<StoredRow | null>;
-  /** Counts the mail against the caps and records it in one step; its id, or null when a cap is reached. */
+  /**
+   * Takes one of the visitor's requests for this hour; false when none is left or the site's mails for the hour are used up.
+   * Asked before the address is looked at, so the answer says nothing about it.
+   */
+  takeRoom(sender: string): Promise<boolean>;
+  /** Counts the mail against the caps and records it in one step: its id, null when the address has had enough, 'full' when the site or the visitor has. */
   claimMail(mail: MailClaim): Promise<string | null>;
   releaseMail(claim: string): Promise<void>;
   /** A confirmation went out for this row. */
@@ -111,26 +119,28 @@ const isSettled = (row: StoredRow | null): row is StoredRow => !startsOver(row) 
 const joinIds = (kept: string[] | null | undefined, added: string[]): string[] =>
   [...(kept ?? []).filter((id) => !added.includes(id)), ...new Set(added)].slice(-LIST_MAX);
 
-/** The part of a sign-up that waits for the owner's click, or null when it can be stored at once. */
+/** The items and prices of a sign-up that wait for the owner's click, or null when all of it can be stored at once. */
 export function changeToConfirm(existing: StoredRow | null, input: SignupInput): Change | null {
   if (!isSettled(existing)) return null;
   if (input.marketing) return existing.consent_at ? null : { deals: true };
   if (input.owner && existing.confirmed_at) return null;
   const kept = existing.wishlist_ids ?? [];
   const [id] = input.wishlistIds;
-  const overfull = new Set([...kept, ...input.wishlistIds]).size > LIST_MAX;
-  if (!overfull && !(input.wanted && kept.includes(id))) return null;
-  return { items: input.wishlistIds, ...(input.wanted ? { first: { id, ...input.wanted } } : {}) };
+  const late = input.wishlistIds.filter((i) => !kept.includes(i)).slice(Math.max(LIST_MAX - kept.length, 0));
+  const items = [...(input.wanted && kept.includes(id) ? [id] : []), ...late];
+  if (!items.length) return null;
+  return { items, ...(input.wanted && items.includes(id) ? { first: { id, ...input.wanted } } : {}) };
 }
 
 /** True when a form may replace the price already recorded for this item. */
-export const mayReanchor = (existing: StoredRow | null, input: SignupInput): boolean =>
-  !isSettled(existing) || (!!input.owner && !!existing.confirmed_at) || !existing.wishlist_ids?.includes(input.wishlistIds[0]);
+export const mayReanchor = (existing: StoredRow | null, input: SignupInput, id: string): boolean =>
+  !isSettled(existing) || (!!input.owner && !!existing.confirmed_at) || !existing.wishlist_ids?.includes(id);
 
 /** The row a sign-up leaves behind, given what was stored before it. */
 export function planSignup(existing: StoredRow | null, input: SignupInput, now: Date): SignupRow {
   if (isSettled(existing) && !(input.owner && existing.confirmed_at)) {
-    const ids = changeToConfirm(existing, input) ? existing.wishlist_ids : joinIds(existing.wishlist_ids, input.wishlistIds);
+    const waiting = changeToConfirm(existing, input)?.items ?? [];
+    const ids = joinIds(existing.wishlist_ids, input.wishlistIds.filter((id) => !waiting.includes(id)));
     return { ...existing, wishlist_ids: ids?.length ? ids : null };
   }
   const restart = startsOver(existing);
@@ -169,8 +179,10 @@ interface MailDeps {
   item?: ConfirmItem | null;
   /** The visitor's network, for the caps. */
   from?: string;
-  /** False when this visitor has already caused enough mail. */
-  mayMail?: () => boolean;
+  /** False when this visitor or the site has no mail left this hour. */
+  room?: boolean;
+  /** Called when a mail should have gone out and did not. */
+  onUnsent?: () => void;
   titles?: ItemTitles;
 }
 
@@ -186,11 +198,13 @@ export async function signup(
     const before = await store.find(input.email, input.region);
     const change = changeToConfirm(before, input);
     const plan = planSignup(before, input, now);
-    const row = change ? before : before ? await store.update(plan, before) : await store.insert(plan);
+    const nothingNew = change && plan.wishlist_ids?.join() === before!.wishlist_ids?.join();
+    const row = nothingNew ? before : before ? await store.update(plan, before) : await store.insert(plan);
     if (!row) continue;
-    if (!change && deps.prepare && !(await deps.prepare())) return null;
+    if (!change?.first && deps.prepare && !(await deps.prepare())) return null;
     const confirmation = await (change ? sendChange(store, row, change, input, deps) : sendConfirmation(store, row, input, deps)).catch((err): Confirmation => {
       console.error('[NEWSLETTER] confirmation failed after the row was saved:', err);
+      deps.onUnsent?.();
       return 'not_sent';
     });
     return { confirmation, before, change };
@@ -198,17 +212,24 @@ export async function signup(
   throw new Error('the row kept changing');
 }
 
-/** Sends one mail within the caps: true when it went out, false when it failed, null when a cap is reached. */
+export const senderId = (from: string | undefined, secret: string) => createHmac('sha256', secret).update(`newsletter sender:${from ?? ''}`).digest('base64url');
+
+/** Sends one mail within the caps: true when it went out, false when it could not, null when this address has had enough. */
 async function sendCapped(store: NewsletterStore, row: StoredRow, input: SignupInput, deps: MailDeps, mail: Omit<MailInput, 'to'>): Promise<boolean | null> {
-  const sender = createHmac('sha256', deps.secret).update(`newsletter sender:${deps.from ?? ''}`).digest('base64url');
-  const claim = await store.claimMail({ email: row.email, sender, kind: mail.kind as MailClaim['kind'], owner: !!input.owner, since: row.unsubscribed_at });
+  const sender = senderId(deps.from, deps.secret);
+  const claim = deps.room === false ? 'full' : await store.claimMail({ email: row.email, sender, kind: mail.kind as MailClaim['kind'], owner: !!input.owner, since: row.unsubscribed_at });
   if (!claim) return null;
+  if (claim === 'full') {
+    deps.onUnsent?.();
+    return false;
+  }
   let sent = false;
   try {
-    sent = deps.mayMail?.() !== false && (await deps.send({ to: row, ...mail })).ok === true;
+    sent = (await deps.send({ to: row, ...mail })).ok === true;
   } finally {
     if (!sent) await store.releaseMail(claim);
   }
+  if (!sent) deps.onUnsent?.();
   return sent;
 }
 
@@ -323,7 +344,7 @@ async function createTable(sql: Sql) {
 
 let logReady = false;
 
-/** One line per mail to somebody the sign-up form named. The address and the visitor are kept scrambled, for two days. */
+/** One line per mail to somebody the sign-up form named, and per request of a visitor (kind 'ask'). The address and the visitor are kept scrambled, for two days. */
 async function ensureMailLog(sql: Sql) {
   if (logReady) return;
   const create = async () => {
@@ -385,11 +406,27 @@ export async function openNewsletterStore(): Promise<NewsletterStore | null> {
         [...values(r), was.id, was.version],
       ));
     },
+    async takeRoom(sender) {
+      await ensureMailLog(sql);
+      const [, , taken, [{ hour }]] = (await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtext('shopli_mail_log'))`,
+        sql`DELETE FROM shopli_mail_log WHERE sent_at < now() - interval '2 days'`,
+        sql`
+          INSERT INTO shopli_mail_log (address, sender, kind)
+          SELECT '', ${sender}, 'ask'
+          WHERE (SELECT count(*) FROM shopli_mail_log WHERE sender = ${sender} AND kind = 'ask' AND sent_at > now() - interval '1 hour') < ${SENDER_PER_HOUR}
+            AND (SELECT count(*) FROM shopli_mail_log WHERE kind <> 'ask' AND sent_at > now() - interval '1 hour') < ${CONFIRMS_PER_HOUR}
+          RETURNING id`,
+        sql`SELECT count(*)::int AS hour FROM shopli_mail_log WHERE kind <> 'ask' AND sent_at > now() - interval '1 hour'`,
+      ])) as [unknown, unknown, unknown[], { hour: number }[]];
+      if (hour >= CONFIRMS_PER_HOUR) console.error('[NEWSLETTER] the hourly email cap is reached; sign-ups get no email');
+      return taken.length > 0;
+    },
     async claimMail({ email, sender, kind, owner, since }) {
       await ensureMailLog(sql);
       const address = createHash('sha256').update(email.toLowerCase()).digest('base64url');
       // One claim at a time, each counting what the one before it wrote.
-      const [, , claimed, [{ hour }]] = (await sql.transaction([
+      const [, , claimed, [{ hour, mine }]] = (await sql.transaction([
         sql`SELECT pg_advisory_xact_lock(hashtext('shopli_mail_log'))`,
         sql`DELETE FROM shopli_mail_log WHERE sent_at < now() - interval '2 days'`,
         sql`
@@ -397,12 +434,13 @@ export async function openNewsletterStore(): Promise<NewsletterStore | null> {
           SELECT ${address}, ${sender}, ${kind}
           WHERE (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sender = ${sender} AND kind = ${kind} AND sent_at > GREATEST(now() - interval '24 hours', ${since}::timestamptz)) < ${MAILS_PER_DAY[kind]}
             AND (${owner}::boolean OR (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sent_at > now() - interval '24 hours') < ${MAILS_PER_DAY.address})
-            AND (SELECT count(*) FROM shopli_mail_log WHERE sent_at > now() - interval '1 hour') < ${CONFIRMS_PER_HOUR}
+            AND (SELECT count(*) FROM shopli_mail_log WHERE sender = ${sender} AND kind <> 'ask' AND sent_at > now() - interval '1 hour') < ${SENDER_PER_HOUR}
+            AND (SELECT count(*) FROM shopli_mail_log WHERE kind <> 'ask' AND sent_at > now() - interval '1 hour') < ${CONFIRMS_PER_HOUR}
           RETURNING id::text`,
-        sql`SELECT count(*)::int AS hour FROM shopli_mail_log WHERE sent_at > now() - interval '1 hour'`,
-      ])) as [unknown, unknown, { id: string }[], { hour: number }[]];
-      if (!claimed.length && hour >= CONFIRMS_PER_HOUR) console.error('[NEWSLETTER] the hourly email cap is reached; sign-ups get no email');
-      return claimed[0]?.id ?? null;
+        sql`SELECT count(*)::int AS hour, count(*) FILTER (WHERE sender = ${sender})::int AS mine FROM shopli_mail_log WHERE kind <> 'ask' AND sent_at > now() - interval '1 hour'`,
+      ])) as [unknown, unknown, { id: string }[], { hour: number; mine: number }[]];
+      if (claimed.length) return claimed[0].id;
+      return hour >= CONFIRMS_PER_HOUR || mine >= SENDER_PER_HOUR ? 'full' : null;
     },
     async releaseMail(claim) {
       await sql`DELETE FROM shopli_mail_log WHERE id = ${claim}`;

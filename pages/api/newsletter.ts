@@ -1,7 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { waitUntil } from '@vercel/functions';
 import { getProductsByIds } from '../../lib/aliexpress';
-import { ItemTitles, mayReanchor, NewsletterStore, openNewsletterStore, sanitizeWishlistIds, seedPrices, SeedPrices, signup, SignupInput } from '../../lib/newsletter';
+import { ItemTitles, mayReanchor, NewsletterStore, openNewsletterStore, sanitizeWishlistIds, seedPrices, SeedPrices, senderId, signup, SignupInput } from '../../lib/newsletter';
 import { chunkIds, FetchedPrice } from '../../lib/price-watch';
 import { isValidEmail, MailInput, MailResult, ownsAddress, sendMail } from '../../lib/mail';
 import { consentScope } from '../../lib/mail-copy';
@@ -48,8 +48,6 @@ export function createSignupHandler(deps: {
   titles?: ItemTitles;
 }) {
   const allow = rateLimiter(30, 0.2);
-  // Each confirmation email counts against its sender, well under the site's hourly cap.
-  const allowMail = rateLimiter(6, 1 / 600);
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'POST') {
       return res.status(405).json({ ok: false, message: 'Method not allowed' });
@@ -103,11 +101,18 @@ export function createSignupHandler(deps: {
         input.wanted = { price: first.price, target };
       }
       const from = clientAddress(req);
+      const secret = process.env.CRON_SECRET || '';
+      const room = input.owner || (await store.takeRoom(senderId(from, secret)).catch((err) => {
+        console.error('[NEWSLETTER] the mail limits could not be read:', err);
+        return false;
+      }));
+      let unsent = !room;
       const done = await signup(store, input, {
         from,
         send: deps.send,
-        mayMail: () => allowMail(from),
-        secret: process.env.CRON_SECRET || '',
+        room,
+        onUnsent: () => { unsent = true; },
+        secret,
         item: first ? { title: first.title, price: first.price, imageUrl: first.imageUrl, target } : null,
         titles: deps.titles,
         // Saved before the email goes out: a confirmed address must never be promised a price nobody is watching.
@@ -116,14 +121,21 @@ export function createSignupHandler(deps: {
       if (!done) return res.status(503).json({ ok: false, message: 'Service unavailable' });
       const { confirmation, before, change } = done;
       // A refused confirmation (the hourly cap) records nothing either, so the form cannot be used to load the price API.
-      if (!target && deps.seed && wishlistIds.length && confirmation !== 'not_sent' && !change) {
+      const added = wishlistIds.filter((id) => !change?.items?.includes(id));
+      if (!target && deps.seed && added.length && confirmation !== 'not_sent') {
         const seed = deps.seed;
-        const rest = wishlistIds.slice(0, SEED_MAX).filter((id) => !known.some((p) => p.id === id));
+        const rest = added.slice(0, SEED_MAX).filter((id) => !known.some((p) => p.id === id));
         const more = rest.length && deps.lookup ? deps.lookup(rest, where).catch(() => [] as FetchedPrice[]) : Promise.resolve([] as FetchedPrice[]);
-        waitUntil(more.then((prices) => seed(address, where, [...known, ...prices], pageAlert && mayReanchor(before, input), null)));
+        waitUntil(more.then(async (prices) => {
+          const found = [...known, ...prices].filter((p) => added.includes(p.id));
+          for (const overwrite of [true, false]) {
+            const these = found.filter((p) => (pageAlert && mayReanchor(before, input, p.id)) === overwrite);
+            if (these.length) await seed(address, where, these, overwrite, null);
+          }
+        }));
       }
-      // Whether an address is on the list is for its owner to know; everyone else gets one answer.
-      return res.status(200).json({ ok: true, message: 'Subscribed!', confirmation: input.owner ? confirmation : 'sent' });
+      // Whether an address is on the list is for its owner to know; everyone else hears only whether the mail we tried could go out.
+      return res.status(200).json({ ok: true, message: 'Subscribed!', confirmation: input.owner ? confirmation : unsent ? 'not_sent' : 'sent' });
     } catch (err) {
       console.error('[NEWSLETTER] sign-up failed:', err);
       return res.status(503).json({ ok: false, message: 'Service unavailable' });
