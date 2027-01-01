@@ -10,7 +10,7 @@ import { createNeonWatchStore, ensureWatchTable, FetchedPrice, pdpUrl, seedBasel
 
 /** For the whole site. The same mail account sends price alerts and the admin sign-in code, so this stays well under its limit. */
 export const CONFIRMS_PER_HOUR = 60;
-/** For one visitor's network, requests and mails alike. */
+/** For one network: requests from visitors, and apart from those the mails owners cause. */
 export const SENDER_PER_HOUR = 6;
 /** Mails a day to one address. The first two count per visitor, so a stranger cannot use up what its owner needs. */
 export const MAILS_PER_DAY = { confirm: 3, change: 3, address: 20 };
@@ -216,7 +216,8 @@ export const senderId = (from: string | undefined, secret: string) => createHmac
 
 /** Sends one mail within the caps: true when it went out, false when it could not, null when this address has had enough. */
 async function sendCapped(store: NewsletterStore, row: StoredRow, input: SignupInput, deps: MailDeps, mail: Omit<MailInput, 'to'>): Promise<boolean | null> {
-  const sender = senderId(deps.from, deps.secret);
+  // An owner hears what really happened, so their count must not include what others asked for from the same network.
+  const sender = senderId(input.owner ? `owner:${deps.from ?? ''}` : deps.from, deps.secret);
   const claim = deps.room === false ? 'full' : await store.claimMail({ email: row.email, sender, kind: mail.kind as MailClaim['kind'], owner: !!input.owner, since: row.unsubscribed_at });
   if (!claim) return null;
   if (claim === 'full') {
@@ -434,13 +435,13 @@ export async function openNewsletterStore(): Promise<NewsletterStore | null> {
           SELECT ${address}, ${sender}, ${kind}
           WHERE (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sender = ${sender} AND kind = ${kind} AND sent_at > GREATEST(now() - interval '24 hours', ${since}::timestamptz)) < ${MAILS_PER_DAY[kind]}
             AND (${owner}::boolean OR (SELECT count(*) FROM shopli_mail_log WHERE address = ${address} AND sent_at > now() - interval '24 hours') < ${MAILS_PER_DAY.address})
-            AND (SELECT count(*) FROM shopli_mail_log WHERE sender = ${sender} AND kind <> 'ask' AND sent_at > now() - interval '1 hour') < ${SENDER_PER_HOUR}
+            AND (NOT ${owner}::boolean OR (SELECT count(*) FROM shopli_mail_log WHERE sender = ${sender} AND kind <> 'ask' AND sent_at > now() - interval '1 hour') < ${SENDER_PER_HOUR})
             AND (SELECT count(*) FROM shopli_mail_log WHERE kind <> 'ask' AND sent_at > now() - interval '1 hour') < ${CONFIRMS_PER_HOUR}
           RETURNING id::text`,
         sql`SELECT count(*)::int AS hour, count(*) FILTER (WHERE sender = ${sender})::int AS mine FROM shopli_mail_log WHERE kind <> 'ask' AND sent_at > now() - interval '1 hour'`,
       ])) as [unknown, unknown, { id: string }[], { hour: number; mine: number }[]];
       if (claimed.length) return claimed[0].id;
-      return hour >= CONFIRMS_PER_HOUR || mine >= SENDER_PER_HOUR ? 'full' : null;
+      return hour >= CONFIRMS_PER_HOUR || (owner && mine >= SENDER_PER_HOUR) ? 'full' : null;
     },
     async releaseMail(claim) {
       await sql`DELETE FROM shopli_mail_log WHERE id = ${claim}`;

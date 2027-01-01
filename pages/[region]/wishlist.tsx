@@ -304,8 +304,9 @@ export default function WishlistPage() {
         });
         const data = await res.json();
         const copy = mailCopy(region);
-        setEmailStatus({ ok: !!data.ok, message: data.ok ? signupMessage(copy, data.confirmation, 'alerts') : copy.form.error });
-        if (data.ok) {
+        const ok = !!data.ok && data.confirmation !== 'not_sent';
+        setEmailStatus({ ok, message: data.ok ? signupMessage(copy, data.confirmation, 'alerts') : copy.form.error });
+        if (ok) {
           setEmail('');
           trackConversion('wishlist_alerts_signup_completed', { form: 'wishlist_alerts', region, items_count: sorted.length });
         }

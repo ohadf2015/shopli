@@ -27,7 +27,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
   const region = String(useRouter().query.region || 'eu');
   const copy = mailCopy(region);
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
-  const [doneText, setDoneText] = useState('');
+  const [answer, setAnswer] = useState('');
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -49,10 +49,12 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
       });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      setDoneText(signupMessage(copy, data.confirmation, 'deals'));
+      setAnswer(signupMessage(copy, data.confirmation, 'deals'));
+      if (data.confirmation === 'not_sent') return setState('error');
       setState('done');
       trackConversion('deal_alerts_signup_completed', { form: 'deal_alerts', source });
     } catch {
+      setAnswer(copy.form.error);
       setState('error');
     }
   };
@@ -70,7 +72,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
         </p>
         <div className="max-w-sm mx-auto">
           {state === 'done' ? (
-            <p className="text-sm font-semibold rr-mask" data-gr-no-capture="">{doneText}</p>
+            <p className="text-sm font-semibold rr-mask" data-gr-no-capture="">{answer}</p>
           ) : (
             <form
               onSubmit={onSubmit}
@@ -105,7 +107,7 @@ export default function DealAlertsForm({ source, rtl }: DealAlertsFormProps) {
               </button>
             </form>
           )}
-          {state === 'error' && <p className="text-xs mt-2 text-red-300">{copy.form.error}</p>}
+          {state === 'error' && <p role="alert" className="text-xs mt-2 text-red-300">{answer}</p>}
           {state !== 'done' && (
             <p className="text-xs mt-3" style={{ color: 'oklch(70% 0.02 80)' }}>{copy.consentDeals}</p>
           )}
