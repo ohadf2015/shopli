@@ -12,6 +12,7 @@ import CheaperListing from '../../../components/CheaperListing';
 import BuyerReviews from '../../../components/BuyerReviews';
 import SaveButton from '../../../components/SaveButton';
 import PriceDropAlert from '../../../components/PriceDropAlert';
+import AskFriend from '../../../components/AskFriend';
 import { euDutyNote, EU_DUTY_SOURCE } from '../../../lib/eu-duty';
 import CouponChip from '../../../components/CouponChip';
 import LandedCostBadge from '../../../components/LandedCostBadge';
@@ -386,6 +387,7 @@ export default function ProductPage({
                   <a href={EU_DUTY_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{duty.source}</a>
                 </p>
               )}
+              <AskFriend region={region} lang={lang} productId={product.id} title={headline} />
               <PriceDropAlert key={product.id} productId={product.id} region={region} rtl={rtl} placement="pdp_main" price={product.price} currencySymbol={config.currencySymbol} />
               {invite && (
                 <p className="mt-3 mb-0 text-sm" style={{ color: 'var(--shopli-warm-gray)' }}>

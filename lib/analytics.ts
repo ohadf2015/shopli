@@ -8,6 +8,7 @@
 //   search_results_viewed { region, results_count, recorded_count, store_count, live, near, query_length }
 //   product_viewed { product_id, category, price, currency, region }
 //   compare_next_action / share_click / wishlist_add / basket_step_open (see their helpers)
+//   ask_share { product_id, region, network } / ask_answer { product_id, region, answer } / ask_answers_seen { product_id, region, yes, no }
 //   affiliate_click { product, product_id, category, price, currency, region, placement, position, link_host }
 //   affiliate_order_placed (server, from the AliExpress order sync; lib/affiliate-orders.ts)
 //   telegram_click { link_host, region, placement } / whatsapp_click { link_host, region }
@@ -49,7 +50,7 @@ type AnalyticsWindow = Pick<Window, 'posthog' | 'gr' | 'gtag'> & {
 
 export type PageType =
   | 'home' | 'product' | 'search' | 'guide' | 'compare' | 'mood' | 'collection' | 'wishlist'
-  | 'trending' | 'trend' | 'game' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'deck' | 'other';
+  | 'trending' | 'trend' | 'game' | 'weekly' | 'deals' | 'landed_cost' | 'popcorn' | 'deck' | 'ask' | 'other';
 
 /** What kind of page a path is, so every event can be split by page type. */
 /**
@@ -101,6 +102,7 @@ export function pageType(path: string): PageType {
   if (rest.startsWith('/landed')) return 'landed_cost';
   if (rest.startsWith('/popcorn')) return 'popcorn';
   if (rest === '/surprise') return 'deck';
+  if (rest.startsWith('/ask/')) return 'ask';
   return 'other';
 }
 
