@@ -9,7 +9,7 @@ import { isAdminPath } from '../lib/admin-path';
 const SECRET = 'a-long-admin-token';
 const OWNER = 'owner@example.com';
 const routes = readdirSync(join(process.cwd(), 'pages/api/admin')).map((f) => f.replace(/\.ts$/, ''));
-const PRIVATE = ['ali-calls', 'earnings', 'import', 'learning', 'logout', 'overview', 'signups'];
+const PRIVATE = ['ali-calls', 'earnings', 'import', 'learning', 'logout', 'overview', 'next-picks', 'signups'];
 const load = (path: string) => require(join(process.cwd(), '.test-build', path)).default;
 const env = { ...process.env };
 const realFetch = globalThis.fetch;
