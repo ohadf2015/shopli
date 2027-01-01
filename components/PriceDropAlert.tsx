@@ -33,7 +33,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
 
   const copy = mailCopy(region);
   const consent = copy.consentAlerts;
-  const [doneText, setDoneText] = useState('');
+  const [answer, setAnswer] = useState('');
 
   // A remembered address saves in one tap without showing the sentence, so it sends none.
   const save = async (address: string, consentText: string | null, wanted: number | null = null) => {
@@ -60,11 +60,14 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
         return;
       }
       if (!res.ok) throw new Error(String(res.status));
+      const { confirmation } = await res.json();
+      setAnswer(signupMessage(copy, confirmation, 'alerts'));
+      if (confirmation === 'not_sent') return setState('error');
       try { localStorage.setItem(EMAIL_KEY, address); } catch { /* alert is saved server-side either way */ }
-      setDoneText(signupMessage(copy, (await res.json()).confirmation, 'alerts'));
       setState('done');
       trackConversion('price_alert_signup_completed', { form: 'price_alert', placement, product_id: productId, region, ...(wanted && price ? { target_price: wanted, target_pct: Math.round((1 - wanted / price) * 100) } : {}) });
     } catch {
+      setAnswer(copy.form.error);
       setState('error');
     }
   };
@@ -74,10 +77,12 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
   if (state === 'done') {
     return (
       <p className="mt-1.5 text-xs font-semibold rr-mask" data-gr-no-capture="" style={{ color: 'var(--shopli-navy)' }}>
-        {doneText}
+        {answer}
       </p>
     );
   }
+
+  const problem = state === 'error' && <p role="alert" className="m-0 mt-1 text-xs font-semibold" style={{ color: '#B42318' }}>{answer}</p>;
 
   if (price && price > 0 && currencySymbol !== undefined) {
     const onSubmit = (e: { preventDefault: () => void }) => {
@@ -158,9 +163,8 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
             {copy.alert.button}
           </button>
         </div>
-        <p className="m-0 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>
-          {state === 'error' ? copy.form.error : consent}
-        </p>
+        {problem}
+        <p className="m-0 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{consent}</p>
       </form>
     );
   }
@@ -206,6 +210,7 @@ export default function PriceDropAlert({ productId, region, rtl, placement, pric
         {copy.alert.button}
       </button>
     </form>
+    {problem}
     <p className="mt-1 text-xs" style={{ color: 'var(--shopli-warm-gray)' }}>{consent}</p>
     </>
   );

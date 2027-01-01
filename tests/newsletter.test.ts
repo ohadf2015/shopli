@@ -13,7 +13,7 @@ import {
   StoredRow,
   signup,
 } from '../lib/newsletter';
-import { MAIL_COPY } from '../lib/mail-copy';
+import { Confirmation, MAIL_COPY, signupMessage } from '../lib/mail-copy';
 import { MailInput, MailResult, signToken } from '../lib/mail';
 
 const NOW = new Date('2026-12-06T12:00:00Z');
@@ -607,4 +607,46 @@ test('what an owner hears about their own mail says nothing about an address som
   const known = await run('known@example.com');
   assert.deepEqual(known, [...Array(SENDER_PER_HOUR + 1).fill('sent'), 'not_sent', 'sent']);
   assert.deepEqual(await run('new@example.com'), known);
+});
+
+const told = (confirmation: Confirmation) => Object.values(MAIL_COPY).flatMap((copy) => (['alerts', 'deals'] as const).map((scope) => ({ copy, scope, text: signupMessage(copy, confirmation, scope) })));
+const saysSaved = ({ copy, text }: ReturnType<typeof told>[number]) => text.toLowerCase().includes(copy.form.alertSaved.split('.')[0].toLowerCase());
+const newPrice = (target_price: number) => alertFor(WIG, { target_price });
+
+test('"sent": a new price waiting for its click is never called saved', async () => {
+  const f = forms({ wishlist_ids: [WIG] });
+  assert.equal(await answer(f, newPrice(20)), 'sent');
+  assert.equal(f.seeded.length, 0);
+  assert.equal(f.mails.length, 1);
+  assert.deepEqual(told('sent').filter(saysSaved), []);
+});
+
+test('"pending": a new price past the day\'s mails is never called saved', async () => {
+  const f = forms({ wishlist_ids: [WIG], confirmed_at: null });
+  await f.post(deals);
+  await f.follow(f.mails[0]);
+  Object.assign(f.store.rows[0], { confirmed_at: null });
+  f.seeded.length = 0;
+  for (let i = 0; i < MAILS_PER_DAY.change; i++) assert.equal(await answer(f, newPrice(20 + i)), 'sent');
+  assert.equal(await answer(f, newPrice(30)), 'pending');
+  assert.equal(f.seeded.length, 0);
+  assert.deepEqual(told('pending').filter(saysSaved), []);
+});
+
+test('"confirmed": an alert is called saved only once its price is', async () => {
+  const f = forms({ wishlist_ids: [WIG] });
+  await f.post(newPrice(20));
+  await f.follow(f.mails[0]);
+  f.seeded.length = 0;
+  assert.equal(await answer(f, newPrice(25)), 'confirmed');
+  assert.equal(f.seeded[0][4], 25);
+  assert.ok(told('confirmed').filter((t) => t.scope === 'alerts').every(saysSaved));
+});
+
+test('"not_sent": a new price that was dropped is never called saved, and the form says to try again', async () => {
+  const f = forms({ wishlist_ids: [WIG] }, { ok: false, reason: 'send_failed', status: 429, body: '' });
+  assert.equal(await answer(f, newPrice(20)), 'not_sent');
+  assert.equal(f.seeded.length, 0);
+  assert.deepEqual(told('not_sent').filter(saysSaved), []);
+  assert.ok(told('not_sent').every((t) => t.text === t.copy.form.notSent));
 });
