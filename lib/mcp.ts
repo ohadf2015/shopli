@@ -54,6 +54,9 @@ export function toolDescriptors(tools: McpTool[]) {
   }));
 }
 
+/** Messages one POST may hold; a real client sends a handful. */
+export const MAX_BATCH = 10;
+
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any };
 
 const err = (id: Rpc['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
@@ -117,7 +120,7 @@ async function one(msg: Rpc, tools: McpTool[], info: McpServerInfo, ctx: McpCont
 /** The JSON-RPC response for a POST body, or null when it held only notifications (answer 202). */
 export async function handleMcp(body: unknown, tools: McpTool[], info: McpServerInfo, ctx: McpContext = {}): Promise<object | object[] | null> {
   if (Array.isArray(body)) {
-    if (!body.length) return err(null, -32600, 'Invalid Request');
+    if (!body.length || body.length > MAX_BATCH) return err(null, -32600, body.length ? `Send at most ${MAX_BATCH} messages in one batch` : 'Invalid Request');
     const out = (await Promise.all(body.map((m) => one(m, tools, info, ctx)))).filter(Boolean) as object[];
     return out.length ? out : null;
   }

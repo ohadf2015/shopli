@@ -17,6 +17,7 @@ import type { StoreHit } from '../../lib/search-results';
 import { isBotUserAgent } from '../../lib/out-link';
 import { cacheIfNotEmpty } from '../../lib/cache';
 import { endedProduct } from '../../lib/ended-products';
+import { clientAddress, rateLimiter } from '../../lib/rate-limit';
 import { tagged } from '../../lib/call-source';
 
 interface SearchPageProps {
@@ -319,6 +320,9 @@ export default function SearchPage({
   );
 }
 
+// The same as /api/search/live, which everyone else's search goes through.
+const allow = rateLimiter(12, 0.5);
+
 export const getServerSideProps: GetServerSideProps = tagged('search', async ({ params, query, req, res }) => {
   const region = ((params?.region as string) || 'eu') as RegionCode;
   if (!isValidRegion(region)) return { notFound: true };
@@ -360,7 +364,7 @@ export const getServerSideProps: GetServerSideProps = tagged('search', async ({ 
   let products: SearchCard[] = [];
   let offers: StoreHit[] = [];
   // A crawler or an assistant reads this HTML and nothing after it, so it gets AliExpress's answer too.
-  let settled = !q || isBotUserAgent(req.headers['user-agent']);
+  let settled = !q || (isBotUserAgent(req.headers['user-agent']) && allow(clientAddress(req)));
   let shareable = false;
   let near = false;
   if (q) {

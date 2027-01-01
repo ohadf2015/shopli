@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { waitUntil } from '@vercel/functions';
-import { handleMcp } from '../../../lib/mcp';
+import { handleMcp, MAX_BATCH } from '../../../lib/mcp';
+import { PRODUCT_LIMIT, clientAddress, rateLimiter } from '../../../lib/rate-limit';
 import { SHOPLI_MCP_INFO, SHOPLI_MCP_TOOLS } from '../../../lib/shopli-mcp-tools';
 import { MCP_CARD_PATH } from '../../../lib/agent-discovery';
 import { SITE_URL } from '../../../lib/seo';
@@ -10,6 +11,8 @@ import { sendServerEvents } from '../../../lib/offsite-click';
 import { tagged } from '../../../lib/call-source';
 
 export const config = { maxDuration: 30 };
+
+const allow = rateLimiter(PRODUCT_LIMIT.burst, PRODUCT_LIMIT.perSecond);
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   // Clients outside a browser send no Origin and pass. A browser page must be on the allowlist
@@ -41,6 +44,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     } catch {
       return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
     }
+  }
+  // Every tool call counts, each one in a batch too; connecting and listing tools stay free.
+  const messages = Array.isArray(body) ? body.slice(0, MAX_BATCH) : [body];
+  if (messages.some((m) => m?.method === 'tools/call' && !allow(clientAddress(req)))) {
+    res.setHeader('Retry-After', '5');
+    return res.status(429).json({ jsonrpc: '2.0', id: messages.length === 1 ? messages[0].id ?? null : null, error: { code: -32000, message: 'Too many calls, try again in a few seconds' } });
   }
   const oidc = req.headers['x-vercel-oidc-token'];
   const out = await handleMcp(body, SHOPLI_MCP_TOOLS, SHOPLI_MCP_INFO, { gatewayToken: typeof oidc === 'string' ? oidc : undefined });

@@ -1,6 +1,7 @@
 import { getProductsByIds, searchAliExpress, type SearchProduct } from './aliexpress';
 import { filterQuality } from './quality';
 import { rankByQuery } from './search-rank';
+import { rateLimiter } from './rate-limit';
 import { HE_SUGGESTIONS, alternativeQuery, isStoreUrl, keepTheProduct, mentionsBrand, resolveStoreLink, titleFromStoreUrl } from './alternative';
 
 export type AlternativeResult =
@@ -9,6 +10,9 @@ export type AlternativeResult =
 
 const HEBREW_RE = /[֐-׿]/;
 const translated = new Map<string, string>();
+/** New Hebrew texts one instance sends to a model in a day. */
+export const TRANSLATIONS_A_DAY = 200;
+const mayTranslate = rateLimiter(TRANSLATIONS_A_DAY, TRANSLATIONS_A_DAY / 86_400);
 
 /**
  * AliExpress keyword search only understands English, and the brand and
@@ -19,6 +23,10 @@ async function toEnglish(text: string, gatewayToken?: string): Promise<string | 
   if (!HEBREW_RE.test(text)) return text;
   const known = HE_SUGGESTIONS[text.trim()] || translated.get(text);
   if (known) return known;
+  if (!mayTranslate('all')) {
+    console.warn('[alternative] daily translations used up');
+    return null;
+  }
   const prompt = `Translate this Hebrew product description into a short English shopping search (2-7 words). Keep brand names as they are. Reply with the English words only.\n\n${text.slice(0, 200)}`;
   // Vercel AI Gateway first (authenticated by the function's own OIDC token), then OpenRouter.
   const gateway = gatewayToken || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
@@ -42,6 +50,7 @@ async function toEnglish(text: string, gatewayToken?: string): Promise<string | 
         .replace(/\s+/g, ' ')
         .trim();
       if (out && !HEBREW_RE.test(out) && out.length <= 80) {
+        if (translated.size >= 2000) translated.clear();
         translated.set(text, out);
         return out;
       }

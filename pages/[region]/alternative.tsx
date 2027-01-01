@@ -11,6 +11,7 @@ import { outHref } from '../../lib/out-link';
 import { cacheIfNotEmpty } from '../../lib/cache';
 import type { SearchProduct } from '../../lib/aliexpress';
 import { HE_SUGGESTIONS } from '../../lib/alternative';
+import { clientAddress, rateLimiter } from '../../lib/rate-limit';
 import { tagged } from '../../lib/call-source';
 
 const COPY = {
@@ -36,6 +37,7 @@ const COPY = {
     noName: "That link doesn't say what the product is. Type its name instead, for example “hot air styling brush”.",
     brandOnly: 'That is just a brand or model name. Describe what the product does, for example “hot air styling brush”, so we can find unbranded ones.',
     none: 'No well-rated listing on AliExpress matched. Try fewer or more general words.',
+    busy: 'Too many searches at once. Wait a few seconds and try again.',
     noTranslation: 'We could not read that name just now. Try one of the searches below, or type the name in English.',
     note: 'Listings that use the original brand name are left out, because those are usually replicas. We compare titles, so check the photos and size before you buy. Shopli earns a small commission if you buy through these links.',
     showcase: 'From our daily price records',
@@ -68,6 +70,7 @@ const COPY = {
     noName: 'מהקישור הזה אי אפשר לדעת מה המוצר. כתבו את השם שלו, למשל "מברשת מייבשת".',
     brandOnly: 'זה רק שם של מותג או דגם. תארו מה המוצר עושה, למשל "מברשת מייבשת", כדי שנמצא דומים בלי המותג.',
     none: 'לא מצאנו באליאקספרס מוצר מתאים עם דירוג טוב. נסו מילים כלליות יותר.',
+    busy: 'יותר מדי חיפושים בבת אחת. חכו כמה שניות ונסו שוב.',
     noTranslation: 'לא הצלחנו לחפש את השם הזה כרגע. נסו אחד החיפושים למטה, או כתבו את שם המוצר באנגלית.',
     note: 'מוצרים שמשתמשים בשם המותג המקורי לא מופיעים כאן, כי בדרך כלל אלה חיקויים. ההתאמה לפי הכותרת, אז בדקו תמונות ומידות לפני שקונים. שופלי מקבלת עמלה קטנה אם קונים דרך הקישורים.',
     showcase: 'מתוך תיעוד המחירים היומי שלנו',
@@ -93,7 +96,7 @@ interface Props {
   seen: number | null;
   label: string;
   products: SearchProduct[];
-  error: 'no_name' | 'brand_only' | 'none_found' | 'no_translation' | null;
+  error: 'no_name' | 'brand_only' | 'none_found' | 'no_translation' | 'busy' | null;
   showcase: VideoHeroItem | null;
 }
 
@@ -246,7 +249,7 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
 
         {error && (
           <p className="m-0 rounded-xl p-4 text-base" style={{ background: '#FFF0C2', border: '1px solid var(--shopli-line-strong)' }}>
-            {error === 'no_name' ? t.noName : error === 'brand_only' ? t.brandOnly : error === 'no_translation' ? t.noTranslation : t.none}
+            {error === 'no_name' ? t.noName : error === 'brand_only' ? t.brandOnly : error === 'no_translation' ? t.noTranslation : error === 'busy' ? t.busy : t.none}
           </p>
         )}
 
@@ -320,6 +323,9 @@ export default function AlternativePage({ region, config, rtl, q, seen, label, p
   );
 }
 
+// One uncached answer is up to three searches and a price check per card.
+const allow = rateLimiter(12, 0.5);
+
 export const getServerSideProps: GetServerSideProps<Props> = tagged('alternative', async ({ params, query, req, res }) => {
   const region = String(params?.region || '');
   if (!isValidRegion(region)) return { notFound: true };
@@ -334,7 +340,11 @@ export const getServerSideProps: GetServerSideProps<Props> = tagged('alternative
   let error: Props['error'] = null;
   let showcase: VideoHeroItem | null = null;
 
-  if (q) {
+  if (q && !allow(clientAddress(req))) {
+    error = 'busy';
+    res.statusCode = 429;
+    res.setHeader('Retry-After', '5');
+  } else if (q) {
     const { findAlternatives } = await import('../../lib/alternative-live');
     const oidc = req.headers['x-vercel-oidc-token'];
     const r = await findAlternatives(q, region, 8, typeof oidc === 'string' ? oidc : undefined);
