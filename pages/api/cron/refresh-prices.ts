@@ -4,6 +4,7 @@ import { asSweep } from '../../../lib/ali-limiter';
 import { sweepPrices } from '../../../lib/price-sweep';
 import { authorized } from '../../../lib/admin-auth';
 import { batchByRegion, markNotSold, pricesDue, savePrices } from '../../../lib/price-refresh';
+import { pruneAsks } from '../../../lib/ask-store';
 import { pruneSwept, recordSwept } from '../../../lib/swept-prices';
 import { cronRoute } from '../../../lib/cron-lease';
 import { ensureWantedTable, pruneWanted } from '../../../lib/wanted-prices';
@@ -42,7 +43,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       return recorded;
     })
   );
-  if (!dry) await Promise.all([pruneSwept(sql), pruneWanted(sql)]);
+  if (!dry) await Promise.all([pruneSwept(sql), pruneWanted(sql), pruneAsks(sql)]);
   const summary = { dry, due: due.length, batches: batches.length, ...run, ms: Date.now() - started };
   console.warn('refresh-prices', summary);
   res.setHeader('Cache-Control', 'no-store');
