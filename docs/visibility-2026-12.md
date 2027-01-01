@@ -8,7 +8,7 @@ Search Console history starts 27 July 2026. The best stretch was 30 July to 20 A
 - **Since then** Google reads about 84 pages a day, and 59 of 200 sampled sitemap addresses were pages it is told to skip.
 
 Changed on 1 January 2027:
-- A product page is open to Google once per page language, with a week of our own prices and either three people asking or 10,000 orders. The clicked products with recorded sales all had more than 11,000 orders.
+- A product page is open to Google once per page language, with a week of our own prices and either three people asking or 2,000 orders. The products that earned Google clicks have between 2,300 and 37,800 orders.
 - `/sitemap.xml` lists only what Google may index. `/sitemap.xml?all=1` has every page, for IndexNow, `/sitemap.md` and agents.
 
 What shows whether it worked, in Search Console: "Server error (5xx)" going down, "Excluded by noindex" no longer growing with product pages, then product page impressions. Expect weeks, because Google sets the crawl rate.
