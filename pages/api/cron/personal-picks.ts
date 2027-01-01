@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { neon } from '@neondatabase/serverless';
-import { authorized } from '../../../lib/admin-auth';
+import { ownerOnly } from '../../../lib/admin-session';
 import { getRecommendationCatalogue } from '../../../lib/feed-store';
 import { withHebrewTitles } from '../../../lib/hebrew-titles';
 import { MailInput, MailResult, sendMail } from '../../../lib/mail';
@@ -45,19 +45,20 @@ export interface PicksDeps {
   hebrewTitles: <T extends { title: string }>(region: string, items: T[], idOf: (i: T) => string) => Promise<T[]>;
   send: (m: MailInput) => Promise<MailResult>;
   deadlineMs?: number;
+  owner?: (req: NextApiRequest) => Promise<boolean>;
 }
 
 /**
  * Weekly, Thursday 08:00 UTC: up to six products per confirmed, consenting subscriber, picked from
- * what they bought, clicked and saved. `?dry=1` (cron secret or x-admin-token) previews without
- * sending or writing.
+ * what they bought, clicked and saved. `?dry=1` (cron secret, or the owner signed in to the admin)
+ * previews without sending or writing. A preview says what people bought, so the admin token alone is refused.
  */
 export function createPicksHandler(deps: PicksDeps) {
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
     const secret = process.env.CRON_SECRET;
     const cron = !!secret && req.headers.authorization === `Bearer ${secret}`;
     const dry = req.query.dry === '1';
-    if (!cron && !(dry && authorized(req))) return res.status(401).json({ error: 'unauthorized' });
+    if (!cron && !(dry && (await (deps.owner ?? ownerOnly)(req)))) return res.status(401).json({ error: 'unauthorized' });
     const store = await deps.openStore();
     if (!store) return res.status(503).json({ error: 'DATABASE_URL not configured' });
 

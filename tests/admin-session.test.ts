@@ -23,6 +23,7 @@ let mailDown = false;
 /** Answers the sign-in statements the way Postgres does; any other query gets no rows. */
 function answer(q: string, p: any[]): any[] {
   const live = (r: Row) => r.expires > Date.now();
+  if (q.includes('INTO cron_leases')) return [{ holder: 'this run' }];
   if (q.includes('SELECT 1 AS ok')) return table.some((r) => r.id_hash === p[0] && r.kind === 'session' && live(r)) ? [{ ok: 1 }] : [];
   if (q.includes('UPDATE admin_sign_ins')) {
     const r = table.find((x) => x.id_hash === p[0] && x.kind === 'code' && live(x) && x.tries < Number(p[1]));
@@ -204,6 +205,14 @@ test('every admin route refuses a stranger, and a session starts no job', async 
     if (!PRIVATE.includes(r) && r !== 'trend-monitor') assert.equal((await api(r, { cookies })).status, 401, `session on ${r}`);
   }
   for (const job of ['indexnow', 'google-trends', 'personal-picks']) assert.equal((await call(load(`pages/api/cron/${job}.js`), { cookies })).status, 401, job);
+});
+
+test('the picks preview, which says what people bought, needs the full sign-in', async () => {
+  const picks = load('pages/api/cron/personal-picks.js');
+  assert.equal((await call(picks, { query: { dry: '1' }, headers: { 'x-admin-token': SECRET } })).status, 401);
+  const { cookies } = await signIn();
+  assert.equal((await call(picks, { query: { dry: '1' }, cookies })).status, 200);
+  assert.equal((await call(picks, { cookies })).status, 401, 'a session cannot start the send');
 });
 
 test('our own scripts still read the trend monitor with the token', async () => {

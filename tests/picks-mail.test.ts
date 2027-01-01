@@ -221,6 +221,7 @@ function harness(result: MailResult | ((m: MailInput) => Promise<MailResult>), s
   const { createPicksHandler } = require(path.join(process.cwd(), '.test-build/pages/api/cron/personal-picks.js'));
   const handler = createPicksHandler({
     openStore: async () => store,
+    owner: async (req: any) => req.headers.cookie === 'owner',
     catalogue,
     copy: async () => null,
     hebrewTitles: async (_r: string, items: unknown[]) => items,
@@ -339,8 +340,10 @@ test('without CRON_SECRET or ADMIN_TOKEN nothing gets in', async () => {
 test('the admin dry run previews with masked emails and sends or writes nothing', async () => {
   const h = harness({ ok: true, id: 'x' });
   assert.equal((await h.run({ dry: '1' }, {})).status, 401);
-  assert.equal((await h.run({}, { 'x-admin-token': 'admin' })).status, 401, 'the admin token only opens the dry run');
-  const { status, body } = await h.run({ dry: '1' }, { 'x-admin-token': 'admin' });
+  assert.equal((await h.run({}, { 'x-admin-token': 'admin' })).status, 401, 'the admin token sends nothing');
+  assert.equal((await h.run({ dry: '1' }, { 'x-admin-token': 'admin' })).status, 401, 'a preview says what people bought, so the token alone is refused');
+  assert.equal((await h.run({}, { cookie: 'owner' })).status, 401, 'the owner may preview, not send');
+  const { status, body } = await h.run({ dry: '1' }, { cookie: 'owner' });
   assert.equal(status, 200);
   assert.equal(h.sent.length, 0);
   assert.equal(h.store.sentIds.length, 0);
