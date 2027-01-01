@@ -7,6 +7,7 @@ const PAGES = [
   { href: '/admin/earnings', label: 'Earnings' },
   { href: '/admin/trends', label: 'Trends' },
   { href: '/admin/ranking', label: 'Ranking' },
+  { href: '/admin/picks', label: 'Next picks' },
   { href: '/admin/aliexpress-calls', label: 'AliExpress calls' },
   { href: '/admin/import', label: 'Import' },
 ];
