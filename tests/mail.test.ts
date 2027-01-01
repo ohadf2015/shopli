@@ -19,7 +19,6 @@ const CONFIRMED: Recipient = {
   subscribed_at: '2026-12-01T00:00:00Z',
   consent_at: '2026-12-01T00:00:00Z',
   confirmed_at: '2026-12-01T01:00:00Z',
-  confirm_sent_at: '2026-12-01T00:00:00Z',
 };
 const MAIL = { subject: 'New picks', html: '<p>hi</p>', text: 'hi' };
 
@@ -56,7 +55,6 @@ test('every refusal reason, and nothing reaches Resend when refused', async () =
     [{ ...CONFIRMED, email: 'Name <a@example.com>' }, 'alert', ENV, 'invalid_email'],
     [{ ...CONFIRMED, unsubscribed_at: '2026-12-02T00:00:00Z' }, 'alert', ENV, 'unsubscribed'],
     [CONFIRMED, 'confirm', ENV, 'already_confirmed'],
-    [{ ...CONFIRMED, confirmed_at: null }, 'confirm', ENV, 'confirm_already_sent'],
     [{ ...CONFIRMED, consent_at: null }, 'marketing', ENV, 'no_consent'],
     [{ ...CONFIRMED, confirmed_at: null }, 'marketing', ENV, 'not_confirmed'],
     [{ ...CONFIRMED, confirmed_at: null }, 'alert', ENV, 'not_confirmed'],
@@ -74,7 +72,7 @@ test('every refusal reason, and nothing reaches Resend when refused', async () =
 test('an unsubscribed address is never sent anything', async () => {
   const gone = { ...CONFIRMED, unsubscribed_at: '2026-12-02T00:00:00Z' };
   for (const kind of ['confirm', 'alert', 'marketing'] as const) {
-    const { r, calls } = await send({ ...gone, confirmed_at: null, confirm_sent_at: null }, kind);
+    const { r, calls } = await send({ ...gone, confirmed_at: null }, kind);
     assert.equal(r.ok, false);
     assert.equal(calls.length, 0, kind);
   }

@@ -71,6 +71,20 @@ export interface MailCopy {
   popularHeading: string;
   because: (kind: 'bought' | 'clicked' | 'saved', title: string) => string;
   picksButton: string;
+  /** Asks the owner of a known address to approve a change; the deal-alerts change shows `consentDeals` itself. */
+  change: {
+    title: string;
+    intro: string;
+    added: string;
+    dropped: string;
+    /** Added when the address was never confirmed and has saved items. */
+    alsoConfirms: string;
+    button: string;
+    ignore: string;
+    done: string;
+    /** An item whose name we do not know. */
+    item: (id: string) => string;
+  };
 }
 
 export const MAIL_COPY: Record<MailLang, MailCopy> = {
@@ -82,7 +96,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       sub: 'One short email when a new collection is out or a price drops sharply.',
       placeholder: 'your@email.com',
       button: 'Notify me',
-      done: 'Almost done. Check your inbox and confirm your address.',
+      done: 'Almost done. Check your inbox and confirm your address. If you confirmed it before, you may not get an email.',
       error: 'Could not save that. Try again?',
       notSent: 'Saved. We could not send the confirmation email, try again later.',
       already: 'This address is already signed up.',
@@ -134,6 +148,17 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     popularHeading: 'Popular on Shopli',
     because: (k, t) => (k === 'bought' ? `Because you bought ${t}.` : k === 'clicked' ? `Because you looked at ${t}.` : `Because you saved ${t}.`),
     picksButton: 'See it on Shopli',
+    change: {
+      title: 'Approve a change to your Shopli emails',
+      intro: 'Someone asked to change what this address gets from Shopli. Nothing changes until you press the button.',
+      added: 'These items will be added to your price alerts:',
+      dropped: 'The list holds 50 items, so these will be removed:',
+      alsoConfirms: 'It also confirms your address and starts the price alerts already saved for it.',
+      button: 'Approve the change',
+      ignore: "If you didn't ask for this, you can ignore this email.",
+      done: 'The change is saved',
+      item: (id) => `Item ${id}`,
+    },
   },
   he: {
     consentDeals: 'נשלח לכם במייל דילים חדשים וירידות מחיר, ואפשר להסיר את עצמכם בלחיצה אחת.',
@@ -143,7 +168,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       sub: 'מייל קצר כשעולה ערכה חדשה או כשמחיר צונח.',
       placeholder: 'האימייל שלך',
       button: 'עדכנו אותי',
-      done: 'כמעט סיימנו. שלחנו לכם מייל, אשרו בו את הכתובת.',
+      done: 'כמעט סיימנו. חפשו את המייל שלנו ואשרו בו את הכתובת. אם כבר אישרתם אותה בעבר, ייתכן שלא יגיע מייל.',
       error: 'לא הצלחנו לשמור, נסו שוב.',
       notSent: 'נשמר. לא הצלחנו לשלוח את מייל האישור, נסו שוב מאוחר יותר.',
       already: 'הכתובת הזו כבר רשומה.',
@@ -195,6 +220,17 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     popularHeading: 'פופולרי בשופלי',
     because: (k, t) => (k === 'bought' ? `כי קניתם ${t}.` : k === 'clicked' ? `כי הסתכלתם על ${t}.` : `כי שמרתם את ${t}.`),
     picksButton: 'לצפייה בשופלי',
+    change: {
+      title: 'אישור שינוי במיילים שלכם משופלי',
+      intro: 'קיבלנו בקשה לשנות את המיילים ששופלי שולחת לכתובת הזו. שום דבר לא ישתנה עד שתלחצו על הכפתור.',
+      added: 'המוצרים האלה יתווספו להתראות המחיר שלכם:',
+      dropped: 'ברשימה יש מקום ל־50 מוצרים, ולכן המוצרים האלה יוסרו ממנה:',
+      alsoConfirms: 'הלחיצה גם מאשרת את הכתובת ומפעילה את התראות המחיר שכבר נשמרו עבורה.',
+      button: 'אישור השינוי',
+      ignore: 'אם לא ביקשתם את השינוי, אפשר להתעלם מהמייל הזה.',
+      done: 'השינוי נשמר',
+      item: (id) => `מוצר ${id}`,
+    },
   },
   de: {
     consentDeals: 'Wir schicken Ihnen neue Angebote und Preissenkungen per E-Mail, und Sie können sich mit einem Klick abmelden.',
@@ -204,7 +240,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       sub: 'Eine kurze E-Mail, wenn eine neue Kollektion erscheint oder ein Preis deutlich fällt.',
       placeholder: 'deine@email.de',
       button: 'Benachrichtigen',
-      done: 'Fast geschafft. Bitte bestätige deine Adresse in der E-Mail, die wir gerade geschickt haben.',
+      done: 'Fast geschafft. Bitte bestätige deine Adresse in unserer E-Mail. Wenn du sie früher schon bestätigt hast, kommt vielleicht keine.',
       error: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
       notSent: 'Gespeichert. Die Bestätigungs-E-Mail konnte nicht verschickt werden, bitte versuche es später noch einmal.',
       already: 'Diese Adresse ist bereits angemeldet.',
@@ -256,6 +292,17 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     popularHeading: 'Beliebt bei Shopli',
     because: (k, t) => (k === 'bought' ? `Weil Sie ${t} gekauft haben.` : k === 'clicked' ? `Weil Sie sich ${t} angesehen haben.` : `Weil Sie ${t} gespeichert haben.`),
     picksButton: 'Bei Shopli ansehen',
+    change: {
+      title: 'Bitte bestätigen Sie eine Änderung Ihrer Shopli-E-Mails',
+      intro: 'Jemand möchte ändern, was diese Adresse von Shopli erhält. Es ändert sich nichts, bis Sie auf den Button klicken.',
+      added: 'Diese Artikel kommen zu Ihren Preisalarmen hinzu:',
+      dropped: 'Die Liste fasst 50 Artikel, deshalb werden diese entfernt:',
+      alsoConfirms: 'Damit bestätigen Sie auch Ihre Adresse und starten die Preisalarme, die dafür schon gespeichert sind.',
+      button: 'Änderung bestätigen',
+      ignore: 'Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.',
+      done: 'Die Änderung ist gespeichert',
+      item: (id) => `Artikel ${id}`,
+    },
   },
   fr: {
     consentDeals: 'Nous vous enverrons par e-mail les nouvelles offres et les baisses de prix, et vous pourrez vous désabonner en un clic.',
@@ -265,7 +312,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       sub: "Un e-mail court quand une nouvelle sélection sort ou qu'un prix baisse nettement.",
       placeholder: 'votre@email.fr',
       button: 'Me prévenir',
-      done: "Presque fini. Confirmez votre adresse dans l'e-mail que nous venons d'envoyer.",
+      done: "Presque fini. Confirmez votre adresse dans notre e-mail. Si vous l'avez déjà confirmée, vous n'en recevrez peut-être pas.",
       error: "L'enregistrement a échoué. Vous pouvez réessayer.",
       notSent: "Enregistré. Nous n'avons pas pu envoyer l'e-mail de confirmation, réessayez plus tard.",
       already: 'Cette adresse est déjà inscrite.',
@@ -317,6 +364,17 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     popularHeading: 'Populaire sur Shopli',
     because: (k, t) => (k === 'bought' ? `Parce que vous avez acheté ${t}.` : k === 'clicked' ? `Parce que vous avez regardé ${t}.` : `Parce que vous avez enregistré ${t}.`),
     picksButton: 'Voir sur Shopli',
+    change: {
+      title: 'Approuvez un changement dans vos e-mails Shopli',
+      intro: "Quelqu'un a demandé à changer ce que cette adresse reçoit de Shopli. Rien ne change tant que vous n'avez pas cliqué sur le bouton.",
+      added: 'Ces articles seront ajoutés à vos alertes prix :',
+      dropped: 'La liste contient 50 articles au maximum, ceux-ci seront donc retirés :',
+      alsoConfirms: 'Cela confirme aussi votre adresse et active les alertes prix déjà enregistrées pour elle.',
+      button: 'Approuver le changement',
+      ignore: "Si vous n'avez rien demandé, vous pouvez ignorer cet e-mail.",
+      done: 'Le changement est enregistré',
+      item: (id) => `Article ${id}`,
+    },
   },
   es: {
     consentDeals: 'Te enviaremos por email nuevas ofertas y bajadas de precio, y puedes darte de baja con un clic.',
@@ -326,7 +384,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       sub: 'Un email corto cuando sale una colección nueva o un precio baja mucho.',
       placeholder: 'tu@email.com',
       button: 'Avísame',
-      done: 'Casi listo. Confirma tu dirección en el email que te acabamos de enviar.',
+      done: 'Casi listo. Confirma tu dirección en nuestro email. Si ya la confirmaste antes, puede que no recibas ninguno.',
       error: 'No se pudo guardar. Inténtalo de nuevo.',
       notSent: 'Guardado. No pudimos enviar el email de confirmación, inténtalo más tarde.',
       already: 'Esta dirección ya está registrada.',
@@ -378,6 +436,17 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     popularHeading: 'Popular en Shopli',
     because: (k, t) => (k === 'bought' ? `Porque compraste ${t}.` : k === 'clicked' ? `Porque viste ${t}.` : `Porque guardaste ${t}.`),
     picksButton: 'Verlo en Shopli',
+    change: {
+      title: 'Aprueba un cambio en tus emails de Shopli',
+      intro: 'Alguien ha pedido cambiar lo que esta dirección recibe de Shopli. No cambia nada hasta que pulses el botón.',
+      added: 'Estos artículos se añadirán a tus alertas de precio:',
+      dropped: 'En la lista caben 50 artículos, así que se quitarán estos:',
+      alsoConfirms: 'También confirma tu dirección y activa las alertas de precio que ya tiene guardadas.',
+      button: 'Aprobar el cambio',
+      ignore: 'Si no lo has pedido tú, puedes ignorar este email.',
+      done: 'El cambio está guardado',
+      item: (id) => `Artículo ${id}`,
+    },
   },
   it: {
     consentDeals: 'Ti invieremo via email nuove offerte e ribassi di prezzo, e puoi disiscriverti con un clic.',
@@ -387,7 +456,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       sub: 'Una breve email quando esce una nuova collezione o un prezzo scende molto.',
       placeholder: 'tua@email.it',
       button: 'Avvisami',
-      done: "Quasi fatto. Conferma il tuo indirizzo nell'email che ti abbiamo appena inviato.",
+      done: 'Quasi fatto. Conferma il tuo indirizzo nella nostra email. Se lo hai già confermato, potresti non riceverla.',
       error: 'Non siamo riusciti a salvare. Riprova.',
       notSent: "Salvato. Non siamo riusciti a inviare l'email di conferma, riprova più tardi.",
       already: 'Questo indirizzo è già iscritto.',
@@ -439,6 +508,17 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     popularHeading: 'Popolari su Shopli',
     because: (k, t) => (k === 'bought' ? `Perché hai comprato ${t}.` : k === 'clicked' ? `Perché hai guardato ${t}.` : `Perché hai salvato ${t}.`),
     picksButton: 'Vedi su Shopli',
+    change: {
+      title: 'Approva una modifica alle tue email di Shopli',
+      intro: 'Qualcuno ha chiesto di cambiare ciò che questo indirizzo riceve da Shopli. Non cambia nulla finché non premi il pulsante.',
+      added: 'Questi articoli si aggiungeranno ai tuoi avvisi di prezzo:',
+      dropped: 'La lista contiene al massimo 50 articoli, quindi questi verranno tolti:',
+      alsoConfirms: 'Conferma anche il tuo indirizzo e attiva gli avvisi di prezzo già salvati.',
+      button: 'Approva la modifica',
+      ignore: "Se non l'hai chiesto tu, puoi ignorare questa email.",
+      done: 'La modifica è salvata',
+      item: (id) => `Articolo ${id}`,
+    },
   },
   ru: {
     consentDeals: 'Мы будем присылать вам на почту новые скидки и снижения цен, а отписаться можно в один клик.',
@@ -448,7 +528,7 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
       sub: 'Короткое письмо, когда выходит новая подборка или цена заметно падает.',
       placeholder: 'you@email.com',
       button: 'Подписаться',
-      done: 'Почти готово. Подтвердите адрес в письме, которое мы только что отправили.',
+      done: 'Почти готово. Подтвердите адрес в нашем письме. Если вы уже подтверждали его раньше, письмо может не прийти.',
       error: 'Не получилось сохранить. Попробуйте ещё раз.',
       notSent: 'Сохранено. Не удалось отправить письмо для подтверждения, попробуйте позже.',
       already: 'Этот адрес уже подписан.',
@@ -500,6 +580,17 @@ export const MAIL_COPY: Record<MailLang, MailCopy> = {
     popularHeading: 'Популярное на Shopli',
     because: (k, t) => (k === 'bought' ? `Потому что вы купили ${t}.` : k === 'clicked' ? `Потому что вы смотрели ${t}.` : `Потому что вы сохранили ${t}.`),
     picksButton: 'Смотреть на Shopli',
+    change: {
+      title: 'Подтвердите изменение писем от Shopli',
+      intro: 'Кто-то попросил изменить то, что этот адрес получает от Shopli. Ничего не изменится, пока вы не нажмёте кнопку.',
+      added: 'Эти товары добавятся к вашим уведомлениям о цене:',
+      dropped: 'В списке помещается 50 товаров, поэтому эти будут удалены:',
+      alsoConfirms: 'Это также подтвердит ваш адрес и включит уже сохранённые для него уведомления о цене.',
+      button: 'Подтвердить изменение',
+      ignore: 'Если вы этого не просили, просто не обращайте внимания на это письмо.',
+      done: 'Изменение сохранено',
+      item: (id) => `Товар ${id}`,
+    },
   },
 };
 

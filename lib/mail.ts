@@ -9,12 +9,12 @@ import { alertBelow } from './price-drop-rule';
 export const CONTACT_EMAIL = 'ohadf2015@gmail.com';
 const IL_AD_WORD = 'פרסומת';
 
-export type MailKind = 'confirm' | 'alert' | 'marketing';
+/** `change` asks the owner of a known address to approve something new on it. */
+export type MailKind = 'confirm' | 'change' | 'alert' | 'marketing';
 export type MailRefusal =
   | 'invalid_email'
   | 'unsubscribed'
   | 'already_confirmed'
-  | 'confirm_already_sent'
   | 'no_consent'
   | 'not_confirmed'
   | 'no_postal_address'
@@ -36,7 +36,6 @@ export interface Recipient {
   consent_at?: When;
   confirmed_at?: When;
   unsubscribed_at?: When;
-  confirm_sent_at?: When;
 }
 
 export interface MailInput {
@@ -67,7 +66,7 @@ export function isValidEmail(s: unknown): s is string {
 
 export type TokenPurpose = 'confirm' | 'unsubscribe';
 
-function signature(id: string, purpose: TokenPurpose, secret: string): string {
+function signature(id: string, purpose: TokenPurpose | 'change' | 'owner', secret: string): string {
   const key = createHmac('sha256', secret).update('shopli mail link').digest();
   return createHmac('sha256', key).update(`${purpose}:${id}`).digest('base64url');
 }
@@ -81,9 +80,47 @@ export function verifyToken(token: unknown, purpose: TokenPurpose, secret: strin
   if (typeof token !== 'string' || !secret) return null;
   const m = /^(\d{1,18})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!m) return null;
-  const want = Buffer.from(signature(m[1], purpose, secret));
-  const got = Buffer.from(m[2]);
-  return want.length === got.length && timingSafeEqual(want, got) ? m[1] : null;
+  return sameText(signature(m[1], purpose, secret), m[2]) ? m[1] : null;
+}
+
+function sameText(a: string, b: string): boolean {
+  const [want, got] = [Buffer.from(a), Buffer.from(b)];
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+/** What a mailed link adds to a row once its owner presses the button. */
+export interface Change {
+  deals?: boolean;
+  items?: string[];
+  /** The first item at the price seen when it was asked for, and the price to alert at. */
+  first?: { id: string; price: number; target: number };
+}
+
+const CHANGE_MS = 7 * 86_400_000;
+
+/** The link carries the change itself, so nothing asked for later can alter what it does. */
+export function signChange(id: number | string, change: Change, secret: string, now = Date.now()): string {
+  const body = Buffer.from(JSON.stringify({ id: String(id), change, until: now + CHANGE_MS })).toString('base64url');
+  return `${body}.${signature(body, 'change', secret)}`;
+}
+
+export function verifyChange(token: unknown, secret: string | undefined, now = Date.now()): { id: string; change: Change } | null {
+  if (typeof token !== 'string' || !secret) return null;
+  const [body, sig, rest] = token.split('.');
+  if (!body || !sig || rest !== undefined || !sameText(signature(body, 'change', secret), sig)) return null;
+  const { id, change, until } = JSON.parse(Buffer.from(body, 'base64url').toString());
+  return until > now ? { id, change } : null;
+}
+
+const OWNER_COOKIE = 'shopli_mail';
+
+/** Remembers, in the browser a mailed link was opened in, that this address is its visitor's own. */
+export const ownerCookie = (email: string, secret: string): string =>
+  `${OWNER_COOKIE}=${signature(email.toLowerCase(), 'owner', secret)}; Path=/api/newsletter; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
+
+export function ownsAddress(cookies: string | undefined, email: string, secret: string | undefined): boolean {
+  const got = new RegExp(`(?:^|;\\s*)${OWNER_COOKIE}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(cookies ?? '')?.[1];
+  return !!got && !!secret && sameText(signature(email.toLowerCase(), 'owner', secret), got);
 }
 
 const time = (w: When) => (w ? new Date(w).getTime() : 0);
@@ -95,14 +132,12 @@ export function isIsraeli(to: Recipient): boolean {
 function refusal(to: Recipient, kind: MailKind, env: MailEnv): MailRefusal | null {
   if (!isValidEmail(to.email)) return 'invalid_email';
   // A confirmation may reach an unsubscribed row only when the address signed up again afterwards.
+  const asks = kind === 'confirm' || kind === 'change';
   const resubscribed = time(to.subscribed_at) > time(to.unsubscribed_at);
-  if (to.unsubscribed_at && !(kind === 'confirm' && resubscribed)) return 'unsubscribed';
-  if (kind === 'confirm') {
-    if (to.confirmed_at) return 'already_confirmed';
-    if (to.confirm_sent_at) return 'confirm_already_sent';
-  }
+  if (to.unsubscribed_at && !(asks && resubscribed)) return 'unsubscribed';
+  if (kind === 'confirm' && to.confirmed_at) return 'already_confirmed';
   if (kind === 'marketing' && !to.consent_at) return 'no_consent';
-  if (kind !== 'confirm' && !to.confirmed_at) return 'not_confirmed';
+  if (!asks && !to.confirmed_at) return 'not_confirmed';
   if (kind === 'marketing' && !env.MAIL_POSTAL_ADDRESS?.trim()) return 'no_postal_address';
   if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL || !env.CRON_SECRET) return 'not_configured';
   return null;
@@ -208,10 +243,50 @@ export interface ConfirmItem {
   target?: number | null;
 }
 
+const confirmUrl = (token: string) => `${SITE_URL}/api/newsletter/confirm?t=${token}`;
+
+/** What the owner approves by confirming: the address, and deal alerts when they were asked for. */
+export const confirmAsk = (row: Recipient): string => {
+  const c = mailCopy(row.region);
+  return row.consent_at ? `${c.confirmIntro} ${c.consentDeals}` : c.confirmIntro;
+};
+
+/** A change in words: plain lines, and item lists under a heading. */
+export interface ChangeText {
+  lines: string[];
+  lists: Array<{ heading: string; items: Array<{ title: string; url: string }> }>;
+}
+
+export function changeHtml(t: ChangeText): string {
+  return t.lines.map((l) => mailText(escapeHtml(l), { size: 15, margin: '0 0 12px' })).join('') +
+    t.lists.map((l) =>
+      mailText(escapeHtml(l.heading), { size: 14, bold: true, margin: '0 0 4px' }) +
+      `<ul style="margin:0 0 14px;padding:0 20px;font-family:${MAIL_FONT};font-size:14px;line-height:1.45">` +
+      l.items.map((i) => `<li><a href="${escapeHtml(i.url)}" style="color:#141414">${escapeHtml(i.title)}</a></li>`).join('') + '</ul>',
+    ).join('');
+}
+
+export function changeMail(to: Recipient, secret: string, change: Change, t: ChangeText): { subject: string; html: string; text: string } {
+  const c = mailCopy(to.region).change;
+  const url = confirmUrl(signChange(to.id, change, secret));
+  return {
+    subject: c.title,
+    html: mailShell(to.region, {
+      preheader: t.lines[0] ?? t.lists[0]?.heading ?? c.intro,
+      body:
+        `<h1 style="margin:0 0 8px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(c.title)}</h1>` +
+        mailText(escapeHtml(c.intro), { size: 15, margin: '0 0 12px' }) + changeHtml(t) +
+        mailButton(url, c.button, true) + mailText(escapeHtml(c.ignore), { size: 12, color: MAIL_MUTED, margin: '12px 0 0' }),
+    }),
+    text: [c.intro, ...t.lines, ...t.lists.map((l) => [l.heading, ...l.items.map((i) => `- ${i.title}: ${i.url}`)].join('\n')), url, '', c.ignore].join('\n'),
+  };
+}
+
 export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | null): { subject: string; html: string; text: string } {
   const copy = mailCopy(to.region);
-  const url = `${SITE_URL}/api/newsletter/confirm?t=${signToken(to.id, 'confirm', secret)}`;
+  const url = confirmUrl(signToken(to.id, 'confirm', secret));
   const ignore = mailText(escapeHtml(copy.confirmIgnore), { size: 12, color: MAIL_MUTED, margin: '12px 0 0' });
+  const deals = to.consent_at ? copy.consentDeals : '';
   if (item && item.price > 0 && item.title) {
     const at = item.target ?? alertBelow(item.price);
     const promise = item.target ? copy.confirmAlertTarget : copy.confirmAlertItem;
@@ -231,25 +306,27 @@ export function confirmMail(to: Recipient, secret: string, item?: ConfirmItem | 
         body:
           `<h1 style="margin:0 0 14px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(copy.confirmAlertTitle)}</h1>` +
           card + '<div style="height:14px;line-height:14px">&nbsp;</div>' +
+          (deals && mailText(escapeHtml(deals), { size: 15, margin: '0 0 14px' })) +
           mailButton(url, copy.confirmAlertButton, true) + ignore,
       }),
-      text: `${copy.confirmAlertTitle}\n${item.title}\n${promise.replace('{price}', mailPriceText(to.region, at))}\n${url}\n\n${copy.confirmIgnore}`,
+      text: `${copy.confirmAlertTitle}\n${item.title}\n${promise.replace('{price}', mailPriceText(to.region, at))}\n${deals && `${deals}\n`}${url}\n\n${copy.confirmIgnore}`,
     };
   }
+  const ask = confirmAsk(to);
   return {
     subject: copy.confirmSubject,
     html: mailShell(to.region, {
-      preheader: copy.confirmIntro,
+      preheader: ask,
       body:
         `<h1 style="margin:0 0 8px;font-family:${MAIL_FONT};font-size:22px;line-height:1.25;color:#141414">${escapeHtml(copy.confirmSubject)}</h1>` +
-        mailText(escapeHtml(copy.confirmIntro), { size: 15, margin: '0 0 16px' }) +
+        mailText(escapeHtml(ask), { size: 15, margin: '0 0 16px' }) +
         mailButton(url, copy.confirmButton, true) + ignore,
     }),
-    text: `${copy.confirmIntro}\n${url}\n\n${copy.confirmIgnore}`,
+    text: `${ask}\n${url}\n\n${copy.confirmIgnore}`,
   };
 }
 
-/** The small HTML page the confirm and unsubscribe links land on. */
+/** The small HTML page the confirm and unsubscribe links land on. `extra` is HTML. */
 export function mailPage(region: string, title: string, body: string, extra = ''): string {
   const { lang, direction } = getRegion(region);
   const copy = mailCopy(region);

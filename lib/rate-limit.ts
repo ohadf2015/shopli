@@ -17,8 +17,17 @@ export function rateLimiter(burst: number, perSecond: number, max = 5000) {
   };
 }
 
-export const clientAddress = (req: IncomingMessage): string =>
-  String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+/** One IPv6 line holds endless addresses, so its first half stands for all of them. */
+function networkOf(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail] = ip.toLowerCase().split('::').map((half) => half.split(':').filter(Boolean));
+  const gap = tail ? Math.max(8 - head.length - tail.length, 0) : 0;
+  return [...head, ...Array(gap).fill('0'), ...(tail ?? [])].slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':');
+}
+
+export const clientAddress = (req: IncomingMessage): string => networkOf(
+  String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim(),
+);
 
 /** Limits for the open product endpoints: the first group asks AliExpress, the second reads our own tables. */
 export const PRODUCT_LIMIT = { burst: 60, perSecond: 2 };

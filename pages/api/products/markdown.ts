@@ -4,13 +4,18 @@ import { livePriceCheck } from '../../../lib/price-check-live';
 import { productMarkdown } from '../../../lib/product-markdown';
 import { getProductReviews } from '../../../lib/review-store';
 import { storedPage } from '../../../lib/stored-page';
+import { PRODUCT_LIMIT, overLimit, rateLimiter } from '../../../lib/rate-limit';
 import { tagged } from '../../../lib/call-source';
+
+const allow = rateLimiter(PRODUCT_LIMIT.burst, PRODUCT_LIMIT.perSecond);
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   const region = agentRegion(req.query.region);
   const id = String(req.query.id || '');
   const valid = /^\d{10,20}$/.test(id);
   const stored = valid ? await storedPage(id, region) : null;
+  // Only a product nobody saved has to be asked for.
+  if (valid && !stored && overLimit(allow, req, res)) return;
   const [result, reviews] = valid
     ? await Promise.all([livePriceCheck(id, region, { watch: false, stored }), getProductReviews(id, region, { timeoutMs: 2500 }).catch(() => null)])
     : [null, null];

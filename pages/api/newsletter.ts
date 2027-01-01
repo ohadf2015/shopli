@@ -1,14 +1,14 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { neon } from '@neondatabase/serverless';
 import { waitUntil } from '@vercel/functions';
 import { getProductsByIds } from '../../lib/aliexpress';
-import { NewsletterStore, openNewsletterStore, sanitizeWishlistIds, signup } from '../../lib/newsletter';
-import { chunkIds, createNeonWatchStore, ensureWatchTable, FetchedPrice, seedBaselines } from '../../lib/price-watch';
-import { isValidEmail, MailInput, MailResult, sendMail } from '../../lib/mail';
+import { ItemTitles, mayReanchor, NewsletterStore, openNewsletterStore, sanitizeWishlistIds, seedPrices, SeedPrices, senderId, signup, SignupInput } from '../../lib/newsletter';
+import { chunkIds, FetchedPrice } from '../../lib/price-watch';
+import { isValidEmail, MailInput, MailResult, ownsAddress, sendMail } from '../../lib/mail';
 import { consentScope } from '../../lib/mail-copy';
 import { isValidRegion } from '../../lib/regions';
 import { parsePrice, targetFits } from '../../lib/price-drop-rule';
-import { getProductCopy } from '../../lib/product-copy';
+import { clientAddress, overLimit, rateLimiter } from '../../lib/rate-limit';
+import { getProductCopy, savedTitles } from '../../lib/product-copy';
 import { tagged } from '../../lib/call-source';
 
 const SOURCES = ['shopli_web', 'shopli_wishlist', 'shopli_price_alert', 'home', 'collection', 'mood', 'weekly'];
@@ -28,21 +28,6 @@ async function lookupPrices(ids: string[], region: string): Promise<FetchedPrice
   return prices;
 }
 
-/** Records today's price, and the price asked for, for the items just signed up. False when it could not. */
-async function seedPrices(email: string, region: string, prices: FetchedPrice[], overwrite: boolean, target: number | null): Promise<boolean> {
-  const dbUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
-  if (!dbUrl || !prices.length) return false;
-  try {
-    const sql = neon(dbUrl);
-    await ensureWatchTable(sql);
-    await seedBaselines(createNeonWatchStore(sql), email, region, prices, { overwrite, target });
-    return true;
-  } catch (err) {
-    console.warn('[NEWSLETTER] baseline not recorded at sign-up:', err);
-    return false;
-  }
-}
-
 /** Our saved copy of one item, for when AliExpress is slow to answer. */
 async function storedPrice(id: string, region: string): Promise<FetchedPrice | null> {
   const p = await getProductCopy(id, region);
@@ -58,13 +43,16 @@ export function createSignupHandler(deps: {
   send: (m: MailInput) => Promise<MailResult>;
   /** Today's prices for signed-up items, from the same source as the product page. */
   lookup?: (ids: string[], region: string) => Promise<FetchedPrice[]>;
-  seed?: (email: string, region: string, prices: FetchedPrice[], overwrite: boolean, target: number | null) => Promise<boolean>;
+  seed?: SeedPrices;
   stored?: (id: string, region: string) => Promise<FetchedPrice | null>;
+  titles?: ItemTitles;
 }) {
+  const allow = rateLimiter(30, 0.2);
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'POST') {
       return res.status(405).json({ ok: false, message: 'Method not allowed' });
     }
+    if (overLimit(allow, req, res, { ok: false })) return;
 
     const { email, region, wishlist, items, source, consent_text, distinct_id, website, target_price } = req.body || {};
     // Honeypot: only bots fill it, and they get the same answer as a person.
@@ -90,6 +78,17 @@ export function createSignupHandler(deps: {
       if (!store) return res.status(503).json({ ok: false, message: 'Service unavailable' });
       const where = typeof region === 'string' && isValidRegion(region) ? region : 'eu';
       const wishlistIds = alertForm ? sanitizeWishlistIds(items) : [];
+      const input: SignupInput = {
+        email: address,
+        region: where,
+        source: src,
+        consentText: scope ? consent_text : null,
+        marketing: scope === 'deals' && !alertForm,
+        wishlistIds,
+        country: /^[A-Z]{2}$/.test(country) ? country : null,
+        distinctId: typeof distinct_id === 'string' && distinct_id.length <= 200 ? distinct_id : null,
+        owner: ownsAddress(req.headers.cookie, address, process.env.CRON_SECRET),
+      };
       // The product page's alert waits briefly for its item, so the confirm email can show it and its alert price.
       const known = pageAlert && deps.lookup && wishlistIds.length
         ? await within(deps.lookup(wishlistIds.slice(0, 1), where), LOOKUP_MS, [] as FetchedPrice[])
@@ -99,35 +98,44 @@ export function createSignupHandler(deps: {
         first ??= (wishlistIds[0] && (await deps.stored?.(wishlistIds[0], where))) || undefined;
         if (!first) return res.status(503).json({ ok: false, message: 'Price unavailable' });
         if (!targetFits(target, first.price)) return res.status(409).json({ ok: false, message: 'Already at that price', price: first.price });
+        input.wanted = { price: first.price, target };
+      }
+      const from = clientAddress(req);
+      const secret = process.env.CRON_SECRET || '';
+      const room = input.owner || (await store.takeRoom(senderId(from, secret)).catch((err) => {
+        console.error('[NEWSLETTER] the mail limits could not be read:', err);
+        return false;
+      }));
+      let unsent = !room;
+      const done = await signup(store, input, {
+        from,
+        send: deps.send,
+        room,
+        onUnsent: () => { unsent = true; },
+        secret,
+        item: first ? { title: first.title, price: first.price, imageUrl: first.imageUrl, target } : null,
+        titles: deps.titles,
         // Saved before the email goes out: a confirmed address must never be promised a price nobody is watching.
-        if (!(await deps.seed?.(address, where, [first], true, target))) return res.status(503).json({ ok: false, message: 'Service unavailable' });
-      }
-      const confirmation = await signup(
-        store,
-        {
-          email: address,
-          region: where,
-          source: src,
-          consentText: scope ? consent_text : null,
-          marketing: scope === 'deals' && !alertForm,
-          wishlistIds,
-          country: /^[A-Z]{2}$/.test(country) ? country : null,
-          distinctId: typeof distinct_id === 'string' && distinct_id.length <= 200 ? distinct_id : null,
-        },
-        {
-          send: deps.send,
-          secret: process.env.CRON_SECRET || '',
-          item: first ? { title: first.title, price: first.price, imageUrl: first.imageUrl, target } : null,
-        },
-      );
+        prepare: async () => !target || !!(await deps.seed?.(address, where, [first!], true, target)),
+      });
+      if (!done) return res.status(503).json({ ok: false, message: 'Service unavailable' });
+      const { confirmation, before, change } = done;
       // A refused confirmation (the hourly cap) records nothing either, so the form cannot be used to load the price API.
-      if (!target && deps.seed && wishlistIds.length && confirmation !== 'not_sent') {
+      const added = wishlistIds.filter((id) => !change?.items?.includes(id));
+      if (!target && deps.seed && added.length && confirmation !== 'not_sent') {
         const seed = deps.seed;
-        const rest = wishlistIds.slice(0, SEED_MAX).filter((id) => !known.some((p) => p.id === id));
+        const rest = added.slice(0, SEED_MAX).filter((id) => !known.some((p) => p.id === id));
         const more = rest.length && deps.lookup ? deps.lookup(rest, where).catch(() => [] as FetchedPrice[]) : Promise.resolve([] as FetchedPrice[]);
-        waitUntil(more.then((prices) => seed(address, where, [...known, ...prices], pageAlert, null)));
+        waitUntil(more.then(async (prices) => {
+          const found = [...known, ...prices].filter((p) => added.includes(p.id));
+          for (const overwrite of [true, false]) {
+            const these = found.filter((p) => (pageAlert && mayReanchor(before, input, p.id)) === overwrite);
+            if (these.length) await seed(address, where, these, overwrite, null);
+          }
+        }));
       }
-      return res.status(200).json({ ok: true, message: 'Subscribed!', confirmation });
+      // Whether an address is on the list is for its owner to know; everyone else hears only whether the mail we tried could go out.
+      return res.status(200).json({ ok: true, message: 'Subscribed!', confirmation: input.owner ? confirmation : unsent ? 'not_sent' : 'sent' });
     } catch (err) {
       console.error('[NEWSLETTER] sign-up failed:', err);
       return res.status(503).json({ ok: false, message: 'Service unavailable' });
@@ -135,4 +143,4 @@ export function createSignupHandler(deps: {
   };
 }
 
-export default tagged('email', createSignupHandler({ openStore: openNewsletterStore, send: (m) => sendMail(m), lookup: lookupPrices, seed: seedPrices, stored: storedPrice }));
+export default tagged('email', createSignupHandler({ openStore: openNewsletterStore, send: (m) => sendMail(m), lookup: lookupPrices, seed: seedPrices, stored: storedPrice, titles: savedTitles }));
