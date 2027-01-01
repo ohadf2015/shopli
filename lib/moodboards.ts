@@ -81,7 +81,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'The Complete Jack Sparrow Costume: Pirate Cosplay', he: 'תחפושת ג\'ק ספארו המלאה: קוספליי שודד ים' },
     metaDesc: { en: 'Every item you need for an authentic Jack Sparrow look: tricorn hat, pirate shirt, compass necklace, wig, boots & sword. Complete cosplay guide.', he: 'כל מה שצריך למראה ג\'ק ספארו אותנטי: כובע משולש, חולצת פיראט, שרשרת מצפן, פאה, מגפיים וחרב. מדריך קוספליי מלא.' },
-    h1: { en: 'Build the Perfect Jack Sparrow Costume', he: 'תחפושת ג\'ק ספארו מושלמת' },
+    h1: { en: 'Build the Perfect Jack Sparrow Costume', he: 'תחפושת ג\'ק ספארו לפורים' },
     intro: { en: 'Captain Jack Sparrow is one of the most iconic pirate costumes — and you can build an authentic-looking outfit without spending a fortune. Here\'s every piece you need, from the tricorn hat to the pirate boots.', he: 'ג\'ק ספארו הוא אחת מתחפושות הפיראטים האייקוניות ביותר — ואתם יכולים לבנות מראה אותנטי בלי להוציא הון. הנה כל חלק שאתם צריכים, מהכובע המשולש ועד המגפיים.' },
     tags: ['purim', 'costume', 'halloween'],
     items: [
@@ -239,8 +239,8 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Queen Esther Costume: Royal Purim Look', he: 'תחפושת אסתר המלכה: מראה מלכותי לפורים' },
     metaDesc: { en: 'Complete Queen Esther costume: royal dress, crown, jewelry, scepter, and cape. Perfect for Purim celebrations.', he: 'תחפושת אסתר המלכה המלאה: שמלה מלכותית, כתר, תכשיטים, שרביט וגלימה. מושלם לחג פורים.' },
-    h1: { en: 'Queen Esther Costume: Royal & Elegant', he: 'תחפושת אסתר המלכה: מלכותית ואלגנטית' },
-    intro: { en: 'Queen Esther is the most iconic Purim costume. Here\'s how to build a regal, elegant look that feels royal without breaking the bank.', he: 'אסתר המלכה היא התחפושת הכי אייקונית בפורים. הנה איך לבנות מראה מלכותי ואלגנטי שלא שובר את הכיס.' },
+    h1: { en: 'Queen Esther Costume: Royal & Elegant', he: 'תחפושת אסתר המלכה לפורים' },
+    intro: { en: 'Queen Esther is the most iconic Purim costume. Here\'s how to build a regal, elegant look that feels royal without breaking the bank.', he: 'תחפושת של מלכת אסתר מתחילה בשמלה ובכתר, ואליהם מוסיפים תכשיטים, שרביט וגלימה. אפשר להזמין את כל הערכה, או רק כתר וגלימה ללבוש מעל שמלה שכבר יש בארון.' },
     tags: ['purim', 'costume', 'israel'],
     items: [
       { keywords: ['queen dress costume', 'royal medieval dress women'], match: ['dress', 'gown'], caption: { en: 'Royal Dress / Gown', he: 'שמלת מלכה' } },
@@ -257,7 +257,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Pikachu Costume: Cutest Pokemon Cosplay', he: 'תחפושת פיקאצ\'ו: הקוספליי הכי חמוד לפורים' },
     metaDesc: { en: 'Everything for a perfect Pikachu costume: onesie, hat with ears, cheek stickers, tail, gloves and Pokéball prop.', he: 'כל מה שצריך לתחפושת פיקאצ\'ו מושלמת: סרבל, כובע עם אוזניים, מדבקות לחיים, זנב, כפפות וכדור פוקימון.' },
-    h1: { en: 'Pikachu Costume: Be the Cutest Pokémon', he: 'תחפושת פיקאצ\'ו: להיות הפוקימון הכי חמוד' },
+    h1: { en: 'Pikachu Costume: Be the Cutest Pokémon', he: 'תחפושת פיקאצ\'ו לפורים' },
     intro: { en: 'Pikachu is a timeless favorite — kids and adults love it. Here\'s the complete costume: from the yellow onesie to the cheek blush stickers and Pokéball.', he: 'פיקאצ\'ו הוא אהוב נצחי — ילדים ומבוגרים אוהבים אותו. התחפושת המלאה: מהסרבל הצהוב ועד מדבקות הלחיים וכדור הפוקימון.' },
     tags: ['purim', 'costume', 'kids', 'halloween'],
     items: [
@@ -376,8 +376,8 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Spider-Man Costume: Complete Superhero Look', he: 'תחפושת ספיידרמן: מראה גיבור על שלם' },
     metaDesc: { en: 'Every piece for an amazing Spider-Man costume: bodysuit, mask, web shooters, lens frames, gloves, and shoe covers.', he: 'כל חלק לתחפושת ספיידרמן מדהימה: חליפה, מסכה, מטילי קורים, עדשות, כפפות וכיסויי נעליים.' },
-    h1: { en: 'Spider-Man: Complete Superhero Costume', he: 'ספיידרמן: תחפושת גיבור על שלמה' },
-    intro: { en: 'Spider-Man is the most popular superhero costume for good reason — it is recognizable, cool, and surprisingly easy to assemble. Here is the complete look.', he: 'ספיידרמן היא תחפושת גיבור העל הפופולרית ביותר מסיבה טובה — היא מזוהה, מגניבה ומפתיע שקל להרכיב. הנה המראה השלם.' },
+    h1: { en: 'Spider-Man Costume', he: 'תחפושת ספיידרמן לפורים' },
+    intro: { en: 'Spider-Man is the most popular superhero costume for good reason — it is recognizable, cool, and surprisingly easy to assemble. Here is the complete look.', he: 'תחפושת ספיידרמן מתחילה בחליפה ובמסכה, ואליהן אפשר להוסיף מטיל קורים וכיסויי נעליים. לפני ההזמנה השוו את הגובה והמשקל לטבלת המידות שבעמוד המוצר, כי החליפות צמודות.' },
     tags: ['purim', 'costume', 'halloween', 'superhero'],
     items: [
       { keywords: ['spiderman bodysuit costume', 'spider man full suit'], match: ['bodysuit', 'suit', 'jumpsuit', 'costume', 'zentai'], also: ['spider'], not: ['mask only'], caption: { en: 'Spider-Man Bodysuit', he: 'חליפת ספיידרמן' } },
@@ -393,7 +393,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Wonder Woman Costume: Amazon Warrior Look', he: 'תחפושת וונדר וומן: מראה לוחמת אמזונות' },
     metaDesc: { en: 'Complete Wonder Woman cosplay: bodice armor, skirt, tiara, bracelets, lasso, boots and sword.', he: 'קוספליי וונדר וומן מלא: שריון גוף, חצאית, נזר, צמידים, לאסו, מגפיים וחרב.' },
-    h1: { en: 'Wonder Woman Costume: Warrior Princess', he: 'תחפושת וונדר וומן: נסיכה לוחמת' },
+    h1: { en: 'Wonder Woman Costume: Warrior Princess', he: 'תחפושת וונדר וומן לפורים' },
     intro: { en: 'Wonder Woman is a Purim classic in Israel. Here is the full Amazon warrior look — from the golden tiara to the Lasso of Truth — assembled from affordable AliExpress pieces.', he: 'וונדר וומן היא קלאסיקה בפורים בישראל. הנה מראה הלוחמת אמזונות המלא — מהנזר המוזהב ועד הלאסו של האמת — המורכב מפריטים משתלמים מאליאקספרס.' },
     tags: ['purim', 'costume', 'superhero', 'halloween'],
     items: [
@@ -412,7 +412,7 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Ninja Turtle Costume: Heroes in a Half Shell', he: 'תחפושת צבי נינג\'ה: גיבורי חצי קליפה' },
     metaDesc: { en: 'Build a Teenage Mutant Ninja Turtle costume: shell, mask, eye bandana, knee pads, weapon set and green bodysuit.', he: 'לבנות תחפושת צבי נינג\'ה: שריון גב, מסכה, בנדנה, מגני ברכיים, סט נשקים וחליפה ירוקה.' },
-    h1: { en: 'Ninja Turtle Costume: Hero in a Half Shell', he: 'תחפושת צב נינג\'ה: גיבור חצי קליפה' },
+    h1: { en: 'Ninja Turtle Costume: Hero in a Half Shell', he: 'תחפושת צבי הנינג\'ה לפורים' },
     intro: { en: 'Cowabunga! Leonardo, Michelangelo, Donatello or Raphael — pick your turtle and build the costume with a shell, mask, and weapons. Perfect for Purim groups of 4.', he: 'קאו-באנגה! לאונרדו, מיכלאנג\'לו, דונטלו או רפאל — ב�רו צב ובנו תחפושת עם שריון, מסכה ונשקים. מושלם לקבוצות של 4 בפורים.' },
     tags: ['purim', 'costume', 'halloween', 'kids'],
     items: [
@@ -433,8 +433,8 @@ export const MOOD_BOARDS: Record<string, MoodBoard> = withTranslations({
     cats: ['novelty', 'clothing', 'apparel', 'jewelry', 'hair', 'shoes', 'toys', 'mother', 'weddings', 'women', 'men', 'sports', 'luggage', 'watches'],
     metaTitle: { en: 'Superman Costume: Classic Man of Steel', he: 'תחפושת סופרמן: איש הפלדה הקלאסי' },
     metaDesc: { en: 'Complete Superman costume: bodysuit, cape, chest emblem, boots, belt and cuffs. The iconic look.', he: 'תחפושת סופרמן מלאה: חליפה, גלימה, סמל חזה, מגפיים, חגורה וצמידים. המראה האייקוני.' },
-    h1: { en: 'Superman: The Complete Man of Steel', he: 'סופרמן: איש הפלדה השלם' },
-    intro: { en: 'There is no more iconic superhero than Superman. Build the full look — blue bodysuit, red cape, and the famous \'S\' shield — and fly into Purim.', he: 'אין גיבור על אייקוני יותר מסופרמן. בנו את המראה המלא — חליפה כחולה, גלימה אדומה ומגן ה-S המפורסם — ועפו לתוך פורים.' },
+    h1: { en: 'Superman Costume', he: 'תחפושת סופרמן לפורים' },
+    intro: { en: 'There is no more iconic superhero than Superman. Build the full look — blue bodysuit, red cape, and the famous \'S\' shield — and fly into Purim.', he: 'תחפושת סופרמן בנויה מחליפה כחולה, גלימה אדומה, סמל על החזה, כיסויי מגפיים וחגורה. אם יש בבית חולצה ומכנסיים כחולים, הגלימה והסמל מספיקים.' },
     tags: ['purim', 'costume', 'superhero', 'halloween'],
     items: [
       { keywords: ['superman costume men', 'superman suit spandex'], match: ['costume', 'suit', 'bodysuit', 'jumpsuit'], also: ['superman', 'super man', 'superhero'], caption: { en: 'Superman Bodysuit', he: 'חליפת סופרמן' } },
