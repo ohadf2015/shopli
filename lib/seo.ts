@@ -1,5 +1,6 @@
 import { REGIONS, RegionCode, type RegionConfig } from './regions';
 import { SHARE_COPY, SHARE_SIZE, shareImageAlt, shareImageFile } from './share-image';
+import { googleName } from './titles';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tryshopli.com';
 export const SITE_NAME = 'Shopli';
@@ -454,7 +455,7 @@ export function productJsonLd({
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: title,
+    name: googleName(title),
     description: description || title,
     image: image || OG_IMAGE_URL,
     brand: brand ? { '@type': 'Brand', name: brand } : undefined,
@@ -512,7 +513,7 @@ export function productGroupJsonLd({
 
     return {
       '@type': 'Product',
-      name: p.title,
+      name: googleName(p.title),
       description: p.description || p.title,
       image: p.image || OG_IMAGE_URL,
       brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,

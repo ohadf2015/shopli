@@ -130,3 +130,30 @@ export function shortTitle(title: string, max = 70): string {
   const space = cut.lastIndexOf(' ');
   return (space > max * 0.6 ? cut.slice(0, space) : cut).trim() + '…';
 }
+
+/** Google's limit for a product name, in Merchant Center and in page markup. */
+export const GOOGLE_NAME_MAX = 150;
+
+/**
+ * The product name as Google reads it. A name within the limit is only tidied
+ * of stray spaces. A longer one ends at the last full phrase (a comma, a
+ * semicolon or a full stop) when that keeps most of the room, otherwise at the
+ * last whole word. It only cuts the seller's words, never adds any, not even
+ * an ellipsis.
+ */
+export function googleName(title: string, max = GOOGLE_NAME_MAX): string {
+  const t = String(title ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  // One character past the limit shows whether it falls between two words.
+  const room = t.slice(0, max + 1);
+  const phrase = Math.max(...[', ', '; ', '. '].map((mark) => room.lastIndexOf(mark)));
+  const word = room.lastIndexOf(' ');
+  const keep = max * 0.6;
+  const end = phrase >= keep ? phrase : word >= keep ? word : max;
+  // A name with no space to cut at must not end on half an emoji.
+  let out = t.slice(0, end).replace(/[\uD800-\uDBFF]$/, '');
+  // A bracket opened but not closed before the cut goes with what it held.
+  const open = out.lastIndexOf('(');
+  if (open >= keep && open > out.lastIndexOf(')')) out = out.slice(0, open);
+  return out.replace(/[\s,;:.&+\-–—/]+$/, '');
+}
