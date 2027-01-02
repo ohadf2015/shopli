@@ -1,3 +1,4 @@
+import { ogReadable } from '../../../lib/og-rtl';
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
 import { ogFooter } from '../../../lib/og-footer';
@@ -27,13 +28,14 @@ export default async function handler(req: NextRequest) {
   const lang = searchParams.get('lang') || 'en';
   const rtl = lang === 'he' || searchParams.get('dir') === 'rtl';
 
-  const title =
+  const originalTitle =
     titleParam ||
     slug
       .split('-')
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
 
+  const title = ogReadable(originalTitle, rtl);
   const badge = rtl ? 'שופלי · קטגוריה' : 'SHOPLI · COLLECTION';
   const cta = rtl ? 'דילים מאליאקספרס' : 'AliExpress deals curated for you';
 
