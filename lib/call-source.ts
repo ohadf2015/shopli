@@ -6,7 +6,7 @@ import { reportCrawlerStatus } from './crawler-status';
 export const CALL_SOURCES = [
   'home', 'pdp', 'search', 'trending', 'trend', 'collection', 'compare', 'alternative', 'mood', 'gifts', 'winter',
   'deals', 'early', 'guide', 'blog', 'card', 'region', 'api', 'mcp', 'feed', 'slots', 'go', 'mall', 'watch', 'email', 'admin',
-  'cron:affiliate-orders', 'cron:catalogue-neighbours', 'cron:catalogue-seeds', 'cron:google-trends', 'cron:hot-products',
+  'cron:affiliate-orders', 'cron:catalogue-neighbours', 'cron:catalogue-seeds', 'cron:google-trends', 'cron:hot-products', 'cron:next-picks',
   'cron:prewarm', 'cron:price-drop', 'cron:refresh-prices', 'cron:telegram-daily', 'cron:trend-articles', 'cron:trend-pages',
   'cron:trend-snapshot', 'cron:trend-sources', 'cron:trending-pages', 'cron:watched-snapshot',
   'other',

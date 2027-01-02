@@ -197,11 +197,13 @@ export const WATCH_SEEDED_PER_DAY = 140;
 export const WATCH_GROUP_PER_DAY = 40;
 /** Listings /api/cron/catalogue-neighbours adds (like products visitors clicked), all regions together. */
 export const WATCH_NEIGHBOURS_PER_DAY = 160;
+/** Listings /api/cron/next-picks adds (opened by an assistant's visitor in another country), all regions together. */
+export const WATCH_PICKS_PER_DAY = 140;
 
-/** Who put a product on the daily record: an assistant's visitor, the catalogue seeds (hair, or one of the groups), the neighbour seeds, or (null) a search or price check. */
-export type WatchVia = 'landing' | 'seed' | `seed-${SeedGroup}` | 'neighbour' | null;
+/** Who put a product on the daily record: an assistant's visitor, the catalogue seeds (hair, or one of the groups), the neighbour seeds, the next picks, or (null) a search or price check. */
+export type WatchVia = 'landing' | 'seed' | `seed-${SeedGroup}` | 'neighbour' | 'pick' | null;
 const dailyCap = (via: WatchVia) =>
-  via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : via === 'neighbour' ? WATCH_NEIGHBOURS_PER_DAY : via ? WATCH_GROUP_PER_DAY : WATCH_NEW_PER_DAY;
+  via === 'landing' ? WATCH_LANDED_PER_DAY : via === 'seed' ? WATCH_SEEDED_PER_DAY : via === 'neighbour' ? WATCH_NEIGHBOURS_PER_DAY : via === 'pick' ? WATCH_PICKS_PER_DAY : via ? WATCH_GROUP_PER_DAY : WATCH_NEW_PER_DAY;
 
 let watchEnsured = false;
 export async function ensureWatchedTable(sql: any): Promise<boolean> {

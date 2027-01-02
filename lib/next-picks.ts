@@ -1,4 +1,6 @@
-import { NEIGHBOUR_REGIONS } from './catalogue-seeds';
+import { createHash } from 'node:crypto';
+import { isHumanHair, NEIGHBOUR_REGIONS } from './catalogue-seeds';
+import { REPORTED_PRIVACY } from './desk-robots';
 import type { RegionCode } from './regions';
 
 /**
@@ -12,6 +14,15 @@ export const PICKS_SHOWN = 40;
 /** Every page gets the same number of days to be opened, so new and old groups compare fairly. */
 export const OPEN_WITHIN_DAYS = 7;
 export const RESULT_WINDOW_DAYS = 35;
+/** Pages added per country and day, with as many left out to compare against. */
+export const PICKS_PER_REGION = 20;
+/** First day without new picks: five weeks from the first run. */
+export const PICK_TRIAL_UNTIL = '2027-02-07';
+
+/** Half the products are added and half left out, the same half in every country. */
+export const isAdded = (id: string): boolean => createHash('sha256').update(`next-picks:${id}`).digest()[0] % 2 === 0;
+/** Hair has its own test, so picks stay out of it. */
+export const isPickable = (...titles: string[]): boolean => !titles.some((t) => isHumanHair(t) || REPORTED_PRIVACY.test(t));
 
 export interface SeenElsewhere { id: string; region: string; title: string; imageUrl: string; days: string[] }
 export interface NextPick { id: string; title: string; imageUrl: string; seenIn: string[]; days: number; lastOn: string }
@@ -38,13 +49,26 @@ export interface NextPicks {
   regions: string[];
   total: number;
   picks: NextPick[];
+  trial: { until: string; added: number; leftOut: number };
   today: { day: string | null; items: Array<{ id: string; title: string; via: string }> };
   results: Array<{ group: string; pages: number; opened: number }>;
 }
 
-export async function loadNextPicks(sql: any, region: RegionCode): Promise<NextPicks> {
-  const [seen, added, results] = await Promise.all([
-    sql`
+/** One row per product drawn for a country, added or left out, written the day it was drawn and never changed. */
+export async function ensureTrialTable(sql: any): Promise<void> {
+  await sql`
+    CREATE TABLE IF NOT EXISTS pick_trial (
+      product_id TEXT NOT NULL,
+      region     TEXT NOT NULL,
+      added      BOOLEAN NOT NULL,
+      drawn_on   DATE NOT NULL DEFAULT CURRENT_DATE,
+      PRIMARY KEY (product_id, region)
+    )`;
+}
+
+/** Products an assistant opened in other countries that have no page, no visit and no draw in this one. */
+export async function seenElsewhere(sql: any, region: string): Promise<SeenElsewhere[]> {
+  const rows: Array<Record<string, any>> = await sql`
       SELECT l.product_id, l.region, array_agg(DISTINCT l.landed_on::text) AS days,
              max(c.body->>'title') AS title, max(c.body->>'imageUrl') AS image_url
       FROM assistant_landings l
@@ -53,7 +77,17 @@ export async function loadNextPicks(sql: any, region: RegionCode): Promise<NextP
         AND NOT EXISTS (SELECT 1 FROM watched_products w WHERE w.product_id = l.product_id AND w.region = ${region})
         AND NOT EXISTS (SELECT 1 FROM product_copies h WHERE h.product_id = l.product_id AND h.region = ${region})
         AND NOT EXISTS (SELECT 1 FROM assistant_landings a WHERE a.product_id = l.product_id AND a.region = ${region})
-      GROUP BY 1, 2`,
+        AND NOT EXISTS (SELECT 1 FROM pick_trial t WHERE t.product_id = l.product_id AND t.region = ${region})
+      GROUP BY 1, 2`;
+  return rows
+    .map((r) => ({ id: String(r.product_id), region: r.region, title: r.title || '', imageUrl: r.image_url || '', days: r.days }))
+    .filter((r) => isPickable(r.title));
+}
+
+export async function loadNextPicks(sql: any, region: RegionCode): Promise<NextPicks> {
+  await ensureTrialTable(sql);
+  const [seen, added, results, trial] = await Promise.all([
+    seenElsewhere(sql, region),
     sql`
       SELECT w.product_id, w.via, w.added_on::text AS day, c.body->>'title' AS title
       FROM watched_products w LEFT JOIN product_copies c ON c.product_id = w.product_id AND c.region = w.region
@@ -68,14 +102,24 @@ export async function loadNextPicks(sql: any, region: RegionCode): Promise<NextP
       WHERE w.region = ${region} AND (w.via = 'neighbour' OR w.via LIKE 'seed%')
         AND w.added_on <= CURRENT_DATE - ${OPEN_WITHIN_DAYS}::int AND w.added_on > CURRENT_DATE - ${RESULT_WINDOW_DAYS}::int
       GROUP BY 1 ORDER BY 1`,
+    sql`
+      SELECT t.added, count(*)::int AS drawn,
+        count(*) FILTER (WHERE t.drawn_on <= CURRENT_DATE - ${OPEN_WITHIN_DAYS}::int)::int AS pages,
+        count(*) FILTER (WHERE t.drawn_on <= CURRENT_DATE - ${OPEN_WITHIN_DAYS}::int AND EXISTS (
+          SELECT 1 FROM assistant_landings a WHERE a.product_id = t.product_id AND a.region = t.region
+            AND a.landed_on >= t.drawn_on AND a.landed_on < t.drawn_on + ${OPEN_WITHIN_DAYS}::int))::int AS opened
+      FROM pick_trial t WHERE t.region = ${region} GROUP BY 1 ORDER BY 1 DESC`,
   ]);
+  const drawn = (on: boolean) => Number(trial.find((t: any) => t.added === on)?.drawn ?? 0);
   return {
     region,
     regions: PICK_REGIONS,
-    ...rankPicks(
-      seen.map((r: any) => ({ id: String(r.product_id), region: r.region, title: r.title || '', imageUrl: r.image_url || '', days: r.days }))
-    ),
+    ...rankPicks(seen.filter((p) => isAdded(p.id))),
+    trial: { until: PICK_TRIAL_UNTIL, added: drawn(true), leftOut: drawn(false) },
     today: { day: added[0]?.day ?? null, items: added.map((r: any) => ({ id: String(r.product_id), title: r.title || '', via: r.via })) },
-    results: results.map((r: any) => ({ group: r.via, pages: Number(r.pages), opened: Number(r.opened) })),
+    results: [
+      ...trial.filter((t: any) => t.pages > 0).map((t: any) => ({ ...t, via: t.added ? 'pick' : 'left-out' })),
+      ...results,
+    ].map((r: any) => ({ group: r.via, pages: Number(r.pages), opened: Number(r.opened) })),
   };
 }
