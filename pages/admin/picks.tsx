@@ -6,7 +6,7 @@ import type { NextPicks } from '../../lib/next-picks';
 export const getServerSideProps = adminPage;
 
 const NAMES: Record<string, string> = { us: 'United States', uk: 'United Kingdom', eu: 'Europe (English)', fr: 'France', de: 'Germany', es: 'Spain', it: 'Italy', il: 'Israel', ru: 'Russian' };
-const GROUPS: Record<string, string> = { seed: 'Human hair', neighbour: 'Like clicked products', 'seed-electronics': 'Electronics', 'seed-computer': 'Computer', 'seed-heated': 'Heated clothing', 'seed-grooming': 'Grooming', 'seed-lights': 'Lights', 'seed-kitchen': 'Kitchen' };
+const GROUPS: Record<string, string> = { seed: 'Human hair', neighbour: 'Like clicked products', pick: 'Picks, added', 'left-out': 'Picks, left out', 'seed-electronics': 'Electronics', 'seed-computer': 'Computer', 'seed-heated': 'Heated clothing', 'seed-grooming': 'Grooming', 'seed-lights': 'Lights', 'seed-kitchen': 'Kitchen' };
 const name = (r: string) => NAMES[r] ?? r;
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -30,7 +30,7 @@ function Picks() {
             <section className={CARD}>
               <h2 className="font-bold">What it would add next</h2>
               <p className="text-sm text-gray-600">
-                Products an assistant sent people to in another country in the last 14 days, with no page yet for {name(d.region)}. {d.total > d.picks.length ? `First ${d.picks.length} of ${d.total}.` : `${d.total} in all.`} Nothing is added from this page.
+                Products an assistant sent people to in another country in the last 14 days, with no page yet for {name(d.region)}. {d.total > d.picks.length ? `First ${d.picks.length} of ${d.total}.` : `${d.total} in all.`} Up to 20 are added each morning until {day(d.trial.until)}.
               </p>
               {d.picks.length === 0 && <p className="mt-3 text-sm text-gray-600">Nothing to add right now.</p>}
               <ol className="mt-2 text-sm">
@@ -59,8 +59,8 @@ function Picks() {
             </section>
           </div>
           <section className={`mt-4 ${CARD}`}>
-            <h2 className="font-bold">How today&apos;s rules are doing</h2>
-            <p className="text-sm text-gray-600">Pages added 7 to 34 days ago that an assistant&apos;s visitor opened within 7 days.</p>
+            <h2 className="font-bold">Are the picks better?</h2>
+            <p className="text-sm text-gray-600">Products an assistant&apos;s visitor opened within 7 days. {d.trial.added} picks added here so far, and {d.trial.leftOut} left out on purpose: picks help only if the added ones are opened more often. The other groups count pages from the last five weeks.</p>
             {d.results.length === 0 ? <p className="mt-3 text-sm text-gray-600">No page is old enough to count yet.</p> : (
               <table className="mt-2 w-full text-sm">
                 <thead><tr className="text-left text-gray-600"><th className="py-1 font-normal">Group</th><th className="text-right font-normal">Pages</th><th className="text-right font-normal">Opened</th><th className="text-right font-normal">Share</th></tr></thead>
