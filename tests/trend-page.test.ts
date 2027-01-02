@@ -5,6 +5,7 @@ import {
   gateProblems,
   isDue,
   isTrendRegion,
+  keptBody,
   topicProblems,
   localNameOk,
   mayReturn,
@@ -22,6 +23,7 @@ import {
   type TrendListing,
   type TrendPageBody,
 } from '../lib/trend-page';
+import { MATCH_VERSION } from '../lib/topic-match';
 import { trendCopy, TREND_LANGS } from '../lib/trend-page-copy';
 import { pickTop } from '../lib/trend-pick';
 import { pickSet } from '../lib/popcorn';
@@ -56,6 +58,7 @@ const listing = (id: string, over: Partial<TrendListing> = {}): TrendListing => 
 });
 
 const body = (over: Partial<TrendPageBody> = {}): TrendPageBody => ({
+  match: MATCH_VERSION,
   topic: 'heated vest',
   name: 'Heated Vest',
   region: 'us',
@@ -133,7 +136,7 @@ test('a heading name is short, plain and in the page script', () => {
   assert.equal(localNameOk('', 'en'), false);
 });
 
-test('cadence: held pages go live only with room, live pages that fail come down', () => {
+test('cadence: held pages go live only with room, live pages stay up unless the topic is no product', () => {
   const held = { status: 'held' as const, createdOn: '2026-12-01', liveOn: null, refreshedOn: '2026-12-07' };
   const live = { status: 'live' as const, createdOn: '2026-11-01', liveOn: '2026-11-10', refreshedOn: '2026-12-01' };
   const room = { today: 1, week: 5 };
@@ -143,7 +146,8 @@ test('cadence: held pages go live only with room, live pages that fail come down
   assert.equal(nextStatus(held, ['tracked'], room, '2026-12-08'), 'held');
   assert.equal(nextStatus(held, ['tracked'], room, '2026-12-31'), 'retired');
   assert.equal(nextStatus(live, [], room, '2026-12-08'), 'live');
-  assert.equal(nextStatus(live, ['selling'], room, '2026-12-08'), 'retired');
+  assert.equal(nextStatus(live, ['selling'], room, '2026-12-08'), 'live');
+  assert.equal(nextStatus(live, ['keyword: the topic does not name a product'], room, '2026-12-08'), 'retired');
   assert.equal(nextStatus({ ...live, status: 'retired' }, [], room, '2026-12-08'), 'retired');
   assert.equal(isDue(live, '2026-12-08'), true);
   assert.equal(isDue(live, '2026-12-05'), false);
@@ -322,6 +326,20 @@ test('a live page is judged on its gates, not on the keyword list', async () => 
   const fragment = await runRegion({ ...live, slug: 'electric-hair', topic: 'electric hair', refreshed_on: daysAgo(1) }, ['electric hair']);
   assert.deepEqual([fragment.calls, fragment.saved.map((p) => p.status)], [0, ['retired']]);
   assert.ok((await runRegion({ ...live, refreshed_on: daysAgo(8) }, [])).calls > 0);
+});
+
+test('a live page chosen by older listing rules is read again at once', async () => {
+  const live = { status: 'live', created_on: daysAgo(40), live_on: daysAgo(20), refreshed_on: daysAgo(1) };
+  assert.ok((await runRegion({ ...live, body: body({ match: undefined }) }, [])).calls > 0);
+});
+
+test('a live page shows the right listings it found, however few, and keeps its old ones when it found none', () => {
+  const old = body({ match: undefined });
+  const one = body({ listings: [listing('7')], topPickId: '7' });
+  assert.deepEqual(keptBody(old, one), { body: one, problems: [] });
+  const none = keptBody(old, body({ listings: [], topPickId: null }));
+  assert.deepEqual(none.body, { ...old, match: MATCH_VERSION });
+  assert.match(none.problems[0], /^match:/);
 });
 
 test('a page that came down with no listings at all is checked again for 30 days, any other stays down', async () => {

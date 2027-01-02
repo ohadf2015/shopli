@@ -7,10 +7,12 @@ import { runTrendPages, type RunOutcome } from '../../../lib/trend-page-run';
 import { cronRoute } from '../../../lib/cron-lease';
 
 const DEADLINE_MS = 270_000;
+/** Scheduled runs that also try new topics (UTC); the ones between only re-read pages. */
+const NEW_TOPIC_HOURS = [5, 13, 21];
 
 /**
- * Daily: re-read the trend pages that are due and build new ones from what
- * assistants send visitors to and what the trend radar sees rising. A page
+ * Every two hours: re-read the trend pages that are due, and three times a day build new ones from
+ * what assistants send visitors to and what the trend radar sees rising. A page
  * stays noindex until it passes every gate in lib/trend-page.ts.
  * `?dry=1` builds and checks without saving; `?region=xx` runs one region.
  */
@@ -36,6 +38,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         dry: req.query.dry === '1',
         deadline,
         landed: landed[region],
+        recheckOnly: cron && !NEW_TOPIC_HOURS.includes(new Date(started).getUTCHours()),
       }).catch((e) => {
         console.warn('[trend-pages]', region, String(e).slice(0, 200));
         return [] as RunOutcome[];

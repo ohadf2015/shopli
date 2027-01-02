@@ -90,7 +90,8 @@ test('a live trend page is left alone when AliExpress calls were stopped', async
     assert.equal(saves.length, 0);
     await run(false);
     assert.ok(saves.length > 0, 'an ordinary run does re-check the page');
-    assert.equal(saves[0][3], 'retired', 'AliExpress answered that there are no such listings');
+    assert.equal(saves[0][3], 'live', 'AliExpress answered that there are no such listings, and the page stays up');
+    assert.match(String(saves[0][5]), /match: no listing/);
     saves.length = 0;
     answer = { error_response: { code: 'ApiCallLimit', msg: 'refused' } };
     await run(false);

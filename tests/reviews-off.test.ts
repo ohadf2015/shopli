@@ -50,14 +50,14 @@ beforeEach(() => { asked = []; delete process.env.REVIEWS_FETCH; });
 afterEach(() => { if (saved === undefined) delete process.env.REVIEWS_FETCH; else process.env.REVIEWS_FETCH = saved; });
 
 const noRows = async () => [];
-const topic: any = { topic: 'popcorn pen', region: 'us', search: null, sales: { products: 0 } };
+const topic: any = { topic: 'heated vest', region: 'us', search: null, sales: { products: 0 } };
 const PATHS: Record<string, () => Promise<unknown>> = {
   'a direct read': () => fetchProductReviews('1005007001230000', 'us'),
   'product page, .md page and the Telegram job': () => getProductReviews('1005007001230000', 'il'),
   'popcorn page': () => popcornPick('us'),
   'desk robot page': () => deskRobotKind('companions', 'us'),
   'winter page': () => winterGearKind('heated-vests', 'us'),
-  'trend pages job': () => buildTrendBody(noRows, { topic: 'popcorn pen', region: 'us', source: 'tiktok', dry: true }),
+  'trend pages job': () => buildTrendBody(noRows, { topic: 'heated vest', region: 'us', source: 'tiktok', dry: true }),
   'trend articles job': () => gatherFacts(noRows, topic, []),
 };
 

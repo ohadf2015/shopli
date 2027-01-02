@@ -13,20 +13,30 @@ import { SITE_URL } from './seo';
 import { looksLikeProduct } from './trending-now';
 import { SEEDS } from './trend-signals';
 import { regionKeywords } from './trend-store';
+import { MATCH_VERSION } from './topic-match';
 import { buildTrendBody } from './trend-page-build';
 import { listTrendPages, saveTrendPage, type StoredTrendPage } from './trend-page-store';
-import { gateProblems, isDue, mayReturn, nextStatus, orderCandidates, roomLeft, topicProblems, trendSlug, type TrendPageStatus } from './trend-page';
+import { gateProblems, isDue, keptBody, mayReturn, nextStatus, orderCandidates, roomLeft, topicProblems, trendSlug, type TrendPageStatus } from './trend-page';
 
-/** Pages re-read and new topics tried per region per run, to stay inside the function's time. */
-export const RECHECKS_PER_RUN = 4;
+/** Pages re-read and new topics tried per region per run; the region's share of the time usually ends the re-reads first. */
+export const RECHECKS_PER_RUN = 12;
 export const NEW_TRIES_PER_RUN = 3;
 
 export interface RunOutcome { region: string; slug: string; topic: string; was: TrendPageStatus | 'new'; now: TrendPageStatus; problems: string[] }
 
+export interface RunOptions {
+  gatewayToken?: string;
+  dry?: boolean;
+  deadline: number;
+  landed?: string[];
+  /** Only re-read the pages that exist. */
+  recheckOnly?: boolean;
+}
+
 export async function runTrendPages(
   sql: any,
   region: string,
-  opts: { gatewayToken?: string; dry?: boolean; deadline: number; landed?: string[] }
+  opts: RunOptions
 ): Promise<RunOutcome[]> {
   const out = await settleRegion(sql, region, opts);
   const wentLive = out.filter((o) => o.now === 'live' && o.was !== 'live');
@@ -47,7 +57,7 @@ export async function tiktokTopics(sql: any, region: string): Promise<string[]> 
 async function settleRegion(
   sql: any,
   region: string,
-  opts: { gatewayToken?: string; dry?: boolean; deadline: number; landed?: string[] }
+  opts: RunOptions
 ): Promise<RunOutcome[]> {
   const lang = getRegion(region).lang;
   const today = new Date().toISOString().slice(0, 10);
@@ -65,10 +75,11 @@ async function settleRegion(
   const tiktok = await tiktokTopics(sql, region);
 
   const settle = async (prev: StoredTrendPage | null, slug: string, topic: string, source: StoredTrendPage['body']['source']) => {
-    const body = await buildTrendBody(sql, { topic, region, source, gatewayToken: opts.gatewayToken, knownName: prev?.body.name, dry: opts.dry });
+    const read = await buildTrendBody(sql, { topic, region, source, gatewayToken: opts.gatewayToken, knownName: prev?.body.name, dry: opts.dry });
     // Reviews and prices read after AliExpress stopped answering are no reason to take a live page down.
     if (currentSweep()?.stopped) throw new Error('AliExpress calls stopped');
-    const problems = gateProblems(body, lang, others(slug));
+    const { body, problems: unmatched } = prev?.status === 'live' ? keptBody(prev.body, read) : { body: read, problems: [] };
+    const problems = [...unmatched, ...gateProblems(body, lang, others(slug))];
     const base = prev ?? { status: 'held' as const, createdOn: today, liveOn: null, refreshedOn: today };
     const status = nextStatus(base, problems, roomLeft(liveOn, today), today);
     if (status === 'live' && base.status !== 'live') liveOn.push(today);
@@ -92,17 +103,19 @@ async function settleRegion(
     }
   }
 
-  // Live pages past their refresh date first, then held pages, oldest first.
+  // Live pages first: those whose listings an older rule chose, then those past their refresh date. Then held pages, oldest first.
+  const oldRule = (p: StoredTrendPage) => p.status !== 'retired' && p.body.match !== MATCH_VERSION;
+  const turn = (p: StoredTrendPage) => (p.status !== 'live' ? 2 : oldRule(p) ? 0 : 1);
   const due = pages
-    .filter((p) => isDue(p, today) && !offList(p))
-    .sort((a, b) => (a.status === b.status ? a.refreshedOn.localeCompare(b.refreshedOn) : a.status === 'live' ? -1 : 1))
+    .filter((p) => (isDue(p, today) || oldRule(p)) && !offList(p))
+    .sort((a, b) => turn(a) - turn(b) || a.refreshedOn.localeCompare(b.refreshedOn))
     .slice(0, RECHECKS_PER_RUN);
   for (const p of due) {
     if (Date.now() > opts.deadline) return out;
     await settle(p, p.slug, p.topic, tiktok.includes(p.topic) ? 'tiktok' : p.body.source).catch((e) => console.warn('[trend-pages] recheck', p.slug, String(e).slice(0, 160)));
   }
 
-  if (roomLeft(liveOn, today).week <= 0) return out;
+  if (opts.recheckOnly || roomLeft(liveOn, today).week <= 0) return out;
   const radar = await radarFor(sql, region, 40).catch(() => []);
   const coverage = coverageList();
   const landed = opts.landed ?? [];
