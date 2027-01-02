@@ -68,6 +68,9 @@ export function goProductId(id: string | string[] | null | undefined): string | 
   return v && /^\d{10,20}$/.test(v) ? v : null;
 }
 
+/** Crawlers give a contact page this way (+https://...). Agents that fetch for one person (Claude-User, Amzn-User) do too, and are left out. */
+const CONTACT_LINK_RE = /^(?!.*-(?:User|Agent)\b).*\+\s?https?:\/\//i;
+
 const BOT_UA_RE =
   /bot|crawl|spider|slurp|headless|preview|scrap|fetch|monitor|lighthouse|pagespeed|facebookexternalhit|meta-external|python|curl|wget|httpclient|okhttp|axios|go-http|java\/|libwww|node|scrapy|phantom|puppeteer|playwright|selenium|bytespider|petalbot|ahrefs|semrush|mj12|dotbot|yandex|baidu|sogou|360spider|applebot|^whatsapp|^viber|vkshare|embedly|iframely|mastodon|unfurl|opengraph|googleother|google-inspectiontool|mediapartners-google/i;
 
@@ -96,7 +99,7 @@ const PEOPLE_UA_RE = new RegExp(
 
 /** True for crawlers, scripts and link previews; a request with no user agent counts as one. */
 export function isBotUserAgent(ua: string | undefined): boolean {
-  return !ua || BOT_UA_RE.test(ua.replace(PEOPLE_UA_RE, ' '));
+  return !ua || CONTACT_LINK_RE.test(ua) || BOT_UA_RE.test(ua.replace(PEOPLE_UA_RE, ' '));
 }
 
 /**

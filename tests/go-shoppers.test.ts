@@ -31,6 +31,9 @@ const REFUSED_PEOPLE = [
 const OTHER_PEOPLE = [
   'Mozilla/5.0 (Linux; arm_64; Android 14; 22126RN91Y) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.77 YaBrowser/26.3.6.77.00 Mobile Safari/537.36',
   'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36',
+  // Agents that act for one person.
+  'Claude-User (claude-code/2.1.86; +https://support.anthropic.com/)',
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-Agent/1.0) Chrome/158.0.0.0 Safari/537.36',
   webview('SM-F966N', 'Viber/27.4.0.0'),
   webview('Pixel 8', 'WhatsApp/2.24.1.1'),
   'Mozilla/5.0 (iPhone; CPU iPhone OS 13_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 8.6.3',
@@ -57,6 +60,9 @@ const ROBOTS = [
   'Mozilla/5.0 (compatible; Google-InspectionTool/1.0)',
   'Mediapartners-Google',
   'GoogleOther',
+  // No robot word, only the contact page crawlers give.
+  'Mozilla/5.0 (compatible; Google-NotebookLM; +https://notebooklm.google.com/)',
+  'Mozilla/5.0 (compatible; heritrix/3.1.2 +http://webarchiv.cz/kontakty/)',
   // Link previews of chat apps and networks.
   'TelegramBot (like TwitterBot)',
   'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
