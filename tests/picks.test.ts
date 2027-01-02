@@ -57,13 +57,25 @@ test('a slow product selling one extra unit is not surging', () => {
   assert.notEqual(pickReason(m), 'surging');
 });
 
-test('a discount is measured against the products OWN median price', () => {
+test('a discount is measured against the products OWN median price and carries priceDropProof wasPrice', () => {
   // AliExpress list prices are seller-controlled, so their "discount" means
   // nothing. Ours is the only honest one.
   const m = aggregateSnapshots(fell(30))!;
   assert.equal(m.priceMedian, 100);
+  assert.equal(m.wasPrice, 100);
   assert.equal(m.dropPct, 30);
   assert.equal(pickReason(m), 'price_drop');
+
+  // When the recent cluster differs by a cent from the 14-day median (e.g. €2.81 vs €2.80),
+  // wasPrice matches priceDropProof so homepage cards and product pages agree.
+  const mixedPrices = [2.6, 2.7, 2.75, 2.8, 2.81, 2.81, 2.81, 2.81, 2.81, 2.81, 1.62];
+  const rows = daily('2026-12-17', Array.from({ length: 11 }, (_, i) => 500 + i * 30), 2.81).map((s, i) => ({
+    ...s,
+    price: mixedPrices[i],
+  }));
+  const m2 = aggregateSnapshots(rows)!;
+  assert.equal(m2.wasPrice, 2.81);
+  assert.equal(m2.dropPct, 42);
 });
 
 test('a price rise is not a drop', () => {

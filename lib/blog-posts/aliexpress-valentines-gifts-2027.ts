@@ -18,6 +18,7 @@ export const post: BlogPost = {
   },
   category: 'seasonal',
   publishDate: '2026-11-29',
+  seasonEnds: '2027-02-14',
   title: {
     en: "Valentine's Gifts from AliExpress for 2027, and Why to Order in January",
     he: 'מתנות לוולנטיין 2027 מאליאקספרס, ולמה להזמין כבר בינואר',

@@ -16,7 +16,9 @@ import {
   weeklyTitle,
   type WeeklyIssue,
   noDropsNote,
+  PRICE_WINDOW_DAYS,
 } from '../lib/weekly';
+import { PICK_WINDOW_DAYS } from '../lib/ranking';
 
 export interface WeeklyPageProps {
   region: RegionCode;
@@ -296,8 +298,8 @@ export default function WeeklyIssueView({ region, config, issue, archive, latest
           </h2>
           <p>
             {he
-              ? 'הכל מחושב מהמחיר ומספר ההזמנות שאנחנו רושמים לכל מוצר פעם ביום. "הזמנות ביום" הוא ההפרש במונה ההזמנות של אליאקספרס בין תחילת השבוע לסופו, חלקי מספר הימים. "המחיר הרגיל" הוא החציון של המחירים שרשמנו ב-60 הימים האחרונים. מוצרים שמופיעים כמה פעמים עם אותו מונה הזמנות נספרים פעם אחת. המחירים משתנים כל הזמן: בדקו את המחיר בעמוד המוצר לפני שקונים. הקישורים לאליאקספרס הם קישורי שותפים, ואנחנו עשויים לקבל עמלה בלי שתשלמו יותר.'
-              : 'Everything is computed from the price and order count we record for each product once a day. "Orders per day" is the change in AliExpress\'s order counter from the start of the week to the end, divided by the days between. "Usual price" is the median of the prices we recorded over the last 60 days. Listings that share one order counter are counted once. Prices move all the time, so check the product page before you buy. Links to AliExpress are affiliate links: we may earn a commission at no extra cost to you.'}
+              ? `הכל מחושב מהמחיר ומספר ההזמנות שאנחנו רושמים לכל מוצר פעם ביום. "הזמנות ביום" הוא ההפרש במונה ההזמנות של אליאקספרס בין תחילת השבוע לסופו, חלקי מספר הימים. "המחיר הרגיל" הוא החציון של המחירים שרשמנו ב-${PRICE_WINDOW_DAYS} הימים האחרונים; ירידות המחיר השבועיות נמדדות מול חציון של ${PRICE_WINDOW_DAYS} ימים, בעוד שבדיקת הדילים בעמוד הבית משתמשת ב-${PICK_WINDOW_DAYS} הימים האחרונים. מוצרים שמופיעים כמה פעמים עם אותו מונה הזמנות נספרים פעם אחת. המחירים משתנים כל הזמן: בדקו את המחיר בעמוד המוצר לפני שקונים. הקישורים לאליאקספרס הם קישורי שותפים, ואנחנו עשויים לקבל עמלה בלי שתשלמו יותר.`
+              : `Everything is computed from the price and order count we record for each product once a day. "Orders per day" is the change in AliExpress's order counter from the start of the week to the end, divided by the days between. "Usual price" is the median of the prices we recorded over the last ${PRICE_WINDOW_DAYS} days. Weekly drops use a ${PRICE_WINDOW_DAYS}-day median; the homepage deal check uses ${PICK_WINDOW_DAYS} days. Listings that share one order counter are counted once. Prices move all the time, so check the product page before you buy. Links to AliExpress are affiliate links: we may earn a commission at no extra cost to you.`}
           </p>
         </section>
 

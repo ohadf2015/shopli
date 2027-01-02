@@ -26,3 +26,15 @@ test('homepage guides all have a picture and a title in the reader language', ()
     assert.ok(guides.every((g) => g.image), `${region} guides have images`);
   }
 });
+
+test('Christmas stocking stuffers leaves the homepage after Dec 25 while Valentine 2027 stays featured through Feb 14', () => {
+  const jan2 = new Date('2027-01-02T12:00:00Z');
+  for (const [region, lang] of [['eu', 'en'], ['us', 'en'], ['uk', 'en'], ['il', 'he'], ['fr', 'fr'], ['de', 'de'], ['es', 'es'], ['it', 'it'], ['ru', 'ru']] as const) {
+    const slugs = seasonalGuides(region, lang, jan2).map((g) => g.slug);
+    assert.ok(!slugs.includes('aliexpress-stocking-stuffers-under-20'), `${region} drops stocking stuffers after Christmas`);
+    assert.ok(slugs.includes('aliexpress-valentines-gifts-2027'), `${region} features Valentines 2027 on Jan 2`);
+  }
+  // Still open on Feb 14, gone on Feb 15
+  assert.ok(seasonalGuides('eu', 'en', new Date('2027-02-14T12:00:00Z')).some((g) => g.slug === 'aliexpress-valentines-gifts-2027'));
+  assert.ok(!seasonalGuides('eu', 'en', new Date('2027-02-15T12:00:00Z')).some((g) => g.slug === 'aliexpress-valentines-gifts-2027'));
+});

@@ -135,7 +135,8 @@ export function toFeedCard(p: Pick, lang: string, sym: string, locale: string, s
   const t = feedCopy(lang);
   const nf = (n: number) => Math.round(n).toLocaleString(locale);
   const drop = isRealDrop(p);
-  const usual = p.priceMedian ?? p.price;
+  const was = p.wasPrice ?? p.priceMedian;
+  const usual = was ?? p.price;
   const series = p.priceSeries ?? [];
   const low = lowestReadings(p.price, series);
   const card: FeedCard = {
@@ -150,7 +151,7 @@ export function toFeedCard(p: Pick, lang: string, sym: string, locale: string, s
     tone: drop ? 'drop' : 'hot',
     stars,
     category: p.category,
-    ...(drop && p.priceMedian ? { usual: p.priceMedian } : {}),
+    ...(drop && was ? { usual: was } : {}),
     ...(low ? { note: t.lowest(low) } : {}),
     underUsual: underUsual(p.price, p.priceMedian),
     ...(p.priceMedian ? { median: p.priceMedian } : {}),

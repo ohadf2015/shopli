@@ -53,4 +53,7 @@ test('a pick shows the product itself with a sales record, or nothing', () => {
   const plug = { name: 'Plug', keyword: 'smart plug', titleIncludes: ['smart plug'], plug: true };
   assert.equal(bestForPick([listing('Tuya UK Smart Plug')], plug, 'us'), null);
   assert.ok(bestForPick([listing('Tuya UK Smart Plug')], plug, 'uk'));
+  const strict = { name: 'Find My tracker', keyword: 'find my', titleIncludes: ['Find My'], minOrders: 1000 };
+  assert.equal(bestForPick([listing('Wallet Tracker Find My', { volume: 313 })], strict, 'eu'), null);
+  assert.ok(bestForPick([listing('UGREEN Find My Tag', { volume: 1500 })], strict, 'eu'));
 });

@@ -6,6 +6,7 @@ export const post: BlogPost = {
   heroImage: { src: '/blog/aliexpress-stocking-stuffers-under-20.jpg', width: 1600, height: 906, alt: { en: 'A cream knitted Christmas stocking on an oak table with a hand warmer, a clip-on book light and a keychain torch spilling out of it' } },
   category: 'seasonal',
   publishDate: '2026-11-29',
+  seasonEnds: '2026-12-25',
   title: {
     en: 'AliExpress Stocking Stuffers Under $20 That Get Used (2026)',
   },
@@ -13,7 +14,7 @@ export const post: BlogPost = {
     en: 'Six small AliExpress gifts under $20 with thousands of orders: rechargeable hand warmers, a keychain torch, a Find My tracker and more, plus what to skip and when to order.',
   },
   intro: {
-    en: "A good stocking stuffer is cheap, small and still in use in March. Most \"viral gadget\" lists fail the last part. On 29 November we searched AliExpress for the usual stocking ideas, looked at what ships to the US, the UK and the EU, and kept only listings with well over a thousand orders and 98% positive seller feedback. Prices in the headings are rough US dollar ranges; the cards under the guide show today's price in your own currency.",
+    en: "A good stocking stuffer is cheap, small and still in use in March. Most \"viral gadget\" lists fail the last part. On 29 November we searched AliExpress for the usual stocking ideas, looked at what ships to the US, the UK and the EU, and kept only listings with well over a thousand orders and 98% positive seller feedback. Prices in the headings are rough US dollar ranges; the cards under the guide show current matching listings with at least 1,000 orders in your own currency, or a search link when none qualifies.",
   },
   sections: [
     {
@@ -37,7 +38,7 @@ export const post: BlogPost = {
     {
       heading: { en: '3. A Find My tracker (about $5-13)' },
       body: {
-        en: "For the person who loses their keys twice a week. The UGREEN tag had about 2,000 orders and 98.8% feedback and works with both Apple's Find My and Google's Find Hub, so it suits a mixed household. The unbranded Apple-only tags cost half that and also had thousands of orders. One check before you buy: an Apple-only tag is useless to someone with an Android phone.",
+        en: "For the person who loses their keys twice a week. When we checked on 29 November, a UGREEN tag had about 2,000 orders and 98.8% feedback and worked with both Apple's Find My and Google's Find Hub, so it suited a mixed household. Unbranded Apple-only tags cost half that and also had thousands of orders. The linked card or search below shows current matching listings rather than that specific UGREEN listing, so check the seller, order count and phone compatibility before you buy — an Apple-only tag is useless to someone with an Android phone.",
       },
     },
     {
@@ -81,18 +82,18 @@ export const post: BlogPost = {
     {
       q: { en: 'Do the cheap Find My trackers work with Android?' },
       a: {
-        en: "Most don't. The cheapest tags only work with Apple's Find My app. The UGREEN tag in this guide works with Apple Find My and Google Find Hub, so pick that one if you're not sure what phone the person has.",
+        en: "Most don't. The cheapest tags only work with Apple's Find My app. Look for a dual-network tag that explicitly lists both Apple Find My and Google Find Hub (such as UGREEN's dual-network tag) if you're not sure what phone the person has.",
       },
     },
   ],
   keywords: ['stocking stuffers under 20', 'aliexpress stocking stuffers', 'cheap stocking stuffers 2026', 'stocking stuffers for adults', 'aliexpress christmas gifts', 'secret santa gifts under 20'],
   relatedProducts: [
-    { name: 'Rechargeable hand warmers', label: { en: 'Rechargeable hand warmers' }, keyword: 'rechargeable hand warmer 2 pack', minPriceUsd: 8 },
-    { name: 'Keychain torch', label: { en: 'Keychain torch' }, keyword: 'mini flashlight keychain rechargeable', minPriceUsd: 2 },
-    { name: 'Find My tracker', label: { en: 'Find My tracker' }, keyword: 'anti lost tracker apple find my', minPriceUsd: 3, titleIncludes: ['Find My', 'FindMy'] },
-    { name: 'Clip-on book light', label: { en: 'Clip-on book light' }, keyword: 'book light clip rechargeable', minPriceUsd: 2 },
-    { name: 'Milk frother', label: { en: 'Milk frother' }, keyword: 'milk frother handheld rechargeable', minPriceUsd: 3 },
-    { name: 'Silicone stretch lids', label: { en: 'Silicone stretch lids' }, keyword: 'silicone stretch lids', minPriceUsd: 1 },
+    { name: 'Rechargeable hand warmers', label: { en: 'Rechargeable hand warmers' }, keyword: 'rechargeable hand warmer 2 pack', minPriceUsd: 8, minOrders: 1000 },
+    { name: 'Keychain torch', label: { en: 'Keychain torch' }, keyword: 'mini flashlight keychain rechargeable', minPriceUsd: 2, minOrders: 1000 },
+    { name: 'Find My tracker', label: { en: 'Find My tracker' }, keyword: 'anti lost tracker apple find my', minPriceUsd: 3, titleIncludes: ['Find My', 'FindMy'], minOrders: 1000 },
+    { name: 'Clip-on book light', label: { en: 'Clip-on book light' }, keyword: 'book light clip rechargeable', minPriceUsd: 2, minOrders: 1000 },
+    { name: 'Milk frother', label: { en: 'Milk frother' }, keyword: 'milk frother handheld rechargeable', minPriceUsd: 3, minOrders: 1000 },
+    { name: 'Silicone stretch lids', label: { en: 'Silicone stretch lids' }, keyword: 'silicone stretch lids', minPriceUsd: 1, minOrders: 1000 },
   ],
   relatedPosts: ['aliexpress-gift-guide-under-30-2026', 'aliexpress-valentines-gifts-2027', 'aliexpress-black-friday-real-deals-2026'],
 };
