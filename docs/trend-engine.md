@@ -19,7 +19,9 @@ Shopli writes buying guides on its own about products that are just starting to 
 
 ## Trend pages
 
-One page per product type that is selling faster or being searched for right now, at `/{region}/trend/{slug}`, with a hub at `/{region}/trend`. It is the popcorn pens page generalised: same layout and top-pick rule (`lib/trend-pick.ts`), built from our own recorded data. No model writes the page text; a model is only used to name the product type in languages other than English.
+One page per product type that is selling faster or being searched for right now, at `/{region}/trend/{slug}`, with a hub at `/{region}/trend`. It is the popcorn pens page generalised: built from our own recorded data. No model writes the page text; a model is only used to name the product type in languages other than English.
+
+**What a page says today** is worked out on each render (`lib/trend-view.ts`), not when the listings were searched: each listing gets the newest price in our record and the product page's verdict on it (`lib/verdict.ts`). The pick is the best rated listing with enough orders whose price is good, else fair, else too new to judge, and only then one that costs more than usual. A record under `MIN_READINGS` days reads "too new to judge", a price older than `STALE_AFTER_DAYS` is not judged, and when the record can't be read the page drops its verdicts and is cached for a minute only. "Before you order" adds the EU duty or the Israeli parcel rule, and warns when two sellers share a model name.
 
 **Regions**: us, uk, de, il, fr, es, it and eu. Visitors from countries without their own region (Sweden, Australia, Hungary) land on `/eu`. No Google feed covers it, so its topics come from landings, TikTok and our own sales readings, under the keyword geo `EU`.
 

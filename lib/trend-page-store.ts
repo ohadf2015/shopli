@@ -8,6 +8,9 @@ import { db } from './trend-store';
 import type { TrendListing, TrendPageBody, TrendPageStatus } from './trend-page';
 import { toPublicProduct } from './public-product';
 import { reviewsOn } from './reviews-switch';
+import { capped } from './api-cache';
+import { readPriceHistories } from './trend-velocity';
+import { trendView, type TrendView } from './trend-view';
 
 export interface StoredTrendPage {
   slug: string;
@@ -112,4 +115,10 @@ export async function readTracked(sql: any, region: string, ids: string[]): Prom
     out.set(r.product_id, (r.s || []).map(([d, v, p]) => ({ day: d, volume: Number(v), price: p == null ? null : Number(p) })));
   }
   return out;
+}
+
+/** A stored page with today's prices and verdicts. A slow or failed read costs the page its verdicts, never the page. */
+export async function readTrendView(body: TrendPageBody, region: string, sql: any = db()): Promise<TrendView> {
+  const ids = body.listings.map((l) => l.id);
+  return trendView(body, sql ? await capped(readPriceHistories(sql, ids, region), null, 2500) : null);
 }

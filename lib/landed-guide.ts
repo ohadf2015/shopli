@@ -117,6 +117,11 @@ export function landedFaqHe(): Faq[] {
   ];
 }
 
+/** The parcel rule in two sentences, for a page that lists several products. */
+export const parcelNoteHe = () =>
+  `חבילה של עד $${FREE} מגיעה בלי מע״מ ובלי מכס. כמה מוצרים באותה חבילה נבדקים לפי הסכום של כולם יחד.`;
+export const PARCEL_LINK_HE = 'לחישוב המלא';
+
 export type MarketplaceHowToId =
   | 'etsy' | 'ebay' | 'walmart' | 'aliexpress' | 'amazonjp' | 'shein' | 'temu'
   | 'flipkart' | 'amazonus' | 'amazonindia' | 'myntra' | 'costco' | 'macys';

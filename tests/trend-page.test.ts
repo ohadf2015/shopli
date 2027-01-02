@@ -226,7 +226,7 @@ test('trend regions are the ones the radar scans, and each has full copy in its 
     }
     if (lang === 'he') {
       const text = JSON.stringify(c);
-      assert.ok(!/[A-Za-z]{3,}/.test(c.h1('אפוד מחומם') + c.intro(3) + c.pickWhy + c.buy.replace('AliExpress', '')), 'Hebrew copy has no English words');
+      assert.ok(!/[A-Za-z]{3,}/.test(c.h1('אפוד מחומם') + c.h1Pick('אפוד מחומם') + c.pickWhy + c.whyFair + c.whyWait + c.facts(97, '5', '3') + c.notTested + c.checkout + c.buy.replace('AliExpress', '')), 'Hebrew copy has no English words');
       assert.ok(text.length > 0);
     }
   }
@@ -234,7 +234,7 @@ test('trend regions are the ones the radar scans, and each has full copy in its 
 
 test('the copy never promises more than the data shows', () => {
   for (const lang of TREND_LANGS) {
-    const text = JSON.stringify(trendCopy(lang)) + trendCopy(lang).intro(5) + trendCopy(lang).description('x', 5, 'GBP');
+    const text = JSON.stringify(trendCopy(lang)) + trendCopy(lang).h1('x') + trendCopy(lang).title('x', 'GBP') + trendCopy(lang).description('x', 5, 'GBP');
     assert.ok(!/guarantee|unbeatable|best price|lowest price|free shipping/i.test(text), lang);
   }
 });
@@ -383,11 +383,12 @@ test('TikTok topics come before every other candidate', () => {
   assert.deepEqual(out.map((c) => [c.topic, c.source]), [['ice roller', 'tiktok'], ['heated vest', 'assistant-landing']]);
 });
 
-test('a page without readings yet has a title that promises no daily count', () => {
+test('a page whose prices cannot be judged yet has a title and description that promise no judgement', () => {
   for (const lang of TREND_LANGS) {
     const t = trendCopy(lang);
     assert.notEqual(t.titleNew('X', 'USD'), t.title('X', 'USD'), lang);
     assert.notEqual(t.descriptionNew('X', 3, 'USD'), t.description('X', 3, 'USD'), lang);
-    assert.doesNotMatch(t.titleNew('X', 'USD'), /per Day|ביום|pro Tag|par jour|al día|al giorno/, lang);
+    assert.notEqual(t.h1Pick('X'), t.h1('X'), lang);
+    assert.doesNotMatch(t.titleNew('X', 'USD') + t.h1Pick('X'), /today|היום|heute|aujourd|hoy|oggi/i, lang);
   }
 });

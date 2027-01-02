@@ -6,10 +6,15 @@ export interface TrendCopy {
   /** Before our readings span enough days to print a sales rate. */
   titleNew: (name: string, currency: string) => string;
   descriptionNew: (name: string, count: number, currency: string) => string;
+  /** The pick is at a good or fair price today, and when that can't be said. */
   h1: (name: string) => string;
-  intro: (count: number) => string;
-  toPick: string;
-  pickTitle: string;
+  h1Pick: (name: string) => string;
+  /** The stamps the trend pages word their own way; the others come from verdictLabel. */
+  stampWait: string;
+  stampNew: string;
+  /** Why this one: at a fair price, when every one we would pick costs more than usual, and when prices can't be judged. */
+  whyFair: string;
+  whyWait: string;
   pickWhy: string;
   beforeShipping: string;
   checkedAt: (when: string) => string;
@@ -21,11 +26,21 @@ export interface TrendCopy {
   affiliate: string;
   sellerPhoto: string;
   sellerVideo: string;
+  rowsTitle: string;
+  barNote: string;
+  barLow: (price: string) => string;
+  barHigh: (price: string) => string;
+  bar: (low: string, usual: string, now: string, high: string) => string;
+  facts: (pct: number, orders: string, perDay: string | null) => string;
+  beforeTitle: string;
+  sameModel: (model: string) => string;
+  dutyShare: (price: string, pct: number) => string;
+  checkout: string;
+  notTested: string;
   priceChart: string;
   ordersChart: string;
   chartNote: (days: number) => string;
-  compareTitle: string;
-  cols: { listing: string; price: string; perDay: string; orders: string; rating: string };
+  cols: { price: string; perDay: string };
   buyersSay: string;
   praise: string;
   complaint: string;
@@ -54,15 +69,17 @@ export interface TrendCopy {
 }
 
 const en: TrendCopy = {
-  title: (name, currency) => `${name}: Prices in ${currency}, Orders per Day and Buyer Reviews`,
-  description: (name, count, currency) => `${count} ${name} listings on AliExpress compared: today's price in ${currency}, how many sell each day by our own count, and which one we would pick.`,
-  titleNew: (name, currency) => `${name}: Prices in ${currency}, Orders and Buyer Reviews`,
+  title: (name) => `${name} on AliExpress: Which One Is Fairly Priced Today`,
+  description: (name, count, currency) => `We record the price of ${count} ${name} listings on AliExpress every day. See which one is at a fair price in ${currency} today, which to wait on, and our pick.`,
+  titleNew: (name) => `${name} on AliExpress: Prices, Orders and Our Pick`,
   descriptionNew: (name, count, currency) => `${count} ${name} listings on AliExpress compared: today's price in ${currency}, how many orders each has had, and which one we would pick.`,
-  h1: (name) => `${name}: what is selling and what it costs`,
-  intro: (count) => `We record the price and order count of these listings every day. Here are the ${count} that sell most, starting with the one we would pick.`,
-  toPick: 'See the top pick',
-  pickTitle: 'Start here',
-  pickWhy: 'The best rated of these listings among those with enough orders and few unhappy buyers.',
+  h1: (name) => `${name}: the one to buy today`,
+  h1Pick: (name) => `${name}: the one we would pick`,
+  stampWait: 'Wait if you can',
+  stampNew: 'Too new to judge',
+  whyFair: 'Well rated, with enough orders, and at a fair price today.',
+  whyWait: 'Well rated, with enough orders. It costs more than usual today, and so do the others we would pick from.',
+  pickWhy: 'Well rated, with enough orders.',
   beforeShipping: 'before shipping',
   checkedAt: (when) => `Price checked ${when}`,
   perDay: (n) => `About ${n} sold a day, by our daily count`,
@@ -73,11 +90,21 @@ const en: TrendCopy = {
   affiliate: 'Affiliate link: if you buy through it, Shopli may earn a commission at no extra cost to you.',
   sellerPhoto: "Seller's photo.",
   sellerVideo: "Seller's video",
+  rowsTitle: 'Is each price good right now?',
+  barNote: 'On each bar, the dark line is the usual price and the orange dot is the price today.',
+  barLow: (price) => `${price} lowest`,
+  barHigh: (price) => `${price} highest`,
+  bar: (low, usual, now, high) => `Lowest ${low}, usual ${usual}, now ${now}, highest ${high}`,
+  facts: (pct, orders, perDay) => `${pct}% of buyers positive, ${orders} orders${perDay ? `, about ${perDay} sold a day` : ''}.`,
+  beforeTitle: 'Before you order',
+  sameModel: (model) => `More than one seller here uses the model name ${model}. We haven't confirmed that the items are identical, so compare what comes in the box.`,
+  dutyShare: (price, pct) => `On the cheapest one here, at ${price}, the duty would add ${pct}%.`,
+  checkout: 'Prices here are before shipping. The AliExpress checkout shows the full total.',
+  notTested: "We haven't tested these products. We go by buyer feedback, orders and the prices we record.",
   priceChart: 'Price of the top pick, as we recorded it',
   ordersChart: 'Orders per day of the top pick',
   chartNote: (days) => `From our own readings over the last ${days} days.`,
-  compareTitle: 'The listings compared',
-  cols: { listing: 'Listing', price: 'Price', perDay: 'Sold a day', orders: 'Orders', rating: 'Rating' },
+  cols: { price: 'Price', perDay: 'Sold a day' },
   buyersSay: 'What buyers say',
   praise: 'A buyer who liked it',
   complaint: 'A buyer who did not',
@@ -90,7 +117,7 @@ const en: TrendCopy = {
     mostQ: (name) => `Which ${name.toLowerCase()} on this page has the most orders?`,
     mostA: (title, n, price) => `${title}. AliExpress shows ${n} orders for it, and it costs ${price} before shipping.`,
     pickQ: 'How is the top pick chosen?',
-    pickA: 'We compare the buyer feedback and the order count AliExpress reports for every listing on a trend page, and pick the best rated one with enough orders. It is never the one that pays us the most.',
+    pickA: 'We compare the buyer feedback and the order count AliExpress reports for every listing on a trend page with the prices we record every day. The pick is well rated, has enough orders and is at a fair price today when one is. It is never the one that pays us the most.',
     sellQ: 'Does Shopli sell these products?',
     sellA: 'No. Shopli links to the listing on AliExpress, where you buy from the seller. If you buy through our link, Shopli may earn a commission.',
   },
@@ -104,15 +131,17 @@ const en: TrendCopy = {
 };
 
 const he: TrendCopy = {
-  title: (name) => `${name}: מחירים, הזמנות ביום וביקורות קונים`,
-  description: (name, count) => `השוואה של ${count} מוצרים מסוג ${name} באליאקספרס: המחיר היום, כמה נמכרים כל יום לפי הספירה שלנו, ובמה היינו בוחרים.`,
-  titleNew: (name) => `${name}: מחירים, הזמנות וביקורות קונים`,
+  title: (name) => `${name} באליאקספרס: מה במחיר טוב היום`,
+  description: (name, count) => `אנחנו רושמים כל יום את המחיר של ${count} מוצרים מסוג ${name} באליאקספרס. כאן רואים מה במחיר הוגן היום, עם מה כדאי לחכות ובמה היינו בוחרים.`,
+  titleNew: (name) => `${name} באליאקספרס: מחירים, הזמנות והבחירה שלנו`,
   descriptionNew: (name, count) => `השוואה של ${count} מוצרים מסוג ${name} באליאקספרס: המחיר היום, כמה הזמנות היו לכל אחד, ובמה היינו בוחרים.`,
-  h1: (name) => `${name}: מה נמכר וכמה זה עולה`,
-  intro: (count) => `אנחנו רושמים כל יום את המחיר ואת מספר ההזמנות של המוצרים האלה. הנה ${count} הנמכרים ביותר, ובראשם זה שהיינו בוחרים.`,
-  toPick: 'לבחירה שלנו',
-  pickTitle: 'כדאי להתחיל כאן',
-  pickWhy: 'המדורג הכי גבוה מבין המוצרים עם מספיק הזמנות ומעט קונים לא מרוצים.',
+  h1: (name) => `${name}: מה כדאי לקנות היום`,
+  h1Pick: (name) => `${name}: במה היינו בוחרים`,
+  stampWait: 'כדאי לחכות',
+  stampNew: 'מוקדם לשפוט',
+  whyFair: 'דירוג גבוה, מספיק הזמנות ומחיר הוגן היום.',
+  whyWait: 'דירוג גבוה ומספיק הזמנות. היום המחיר גבוה מהרגיל, וכך גם אצל האחרים שהיינו בוחרים מהם.',
+  pickWhy: 'דירוג גבוה ומספיק הזמנות.',
   beforeShipping: 'לפני משלוח',
   checkedAt: (when) => `המחיר נבדק ב-${when}`,
   perDay: (n) => `בערך ${n} נמכרים ביום, לפי הספירה היומית שלנו`,
@@ -123,11 +152,21 @@ const he: TrendCopy = {
   affiliate: 'קישור שותפים: אם תקנו דרכו, שופלי עשויה לקבל עמלה, בלי עלות נוספת לכם.',
   sellerPhoto: 'תמונה של המוכר.',
   sellerVideo: 'סרטון של המוכר',
+  rowsTitle: 'האם כל מחיר טוב עכשיו?',
+  barNote: 'בכל פס, הקו הכהה הוא המחיר הרגיל והנקודה הכתומה היא המחיר היום.',
+  barLow: (price) => `הכי נמוך ${price}`,
+  barHigh: (price) => `הכי גבוה ${price}`,
+  bar: (low, usual, now, high) => `הכי נמוך ${low}, רגיל ${usual}, עכשיו ${now}, הכי גבוה ${high}`,
+  facts: (pct, orders, perDay) => `${pct}% מהקונים מרוצים, ${orders} הזמנות${perDay ? `, בערך ${perDay} נמכרים ביום` : ''}.`,
+  beforeTitle: 'לפני שמזמינים',
+  sameModel: (model) => `יותר ממוכר אחד כאן משתמש בשם הדגם ${model}. לא בדקנו אם המוצרים זהים, אז כדאי להשוות מה מגיע בקופסה.`,
+  dutyShare: (price, pct) => `במוצר הזול ביותר כאן, ${price}, המכס מוסיף ${pct}%.`,
+  checkout: 'המחירים כאן לפני משלוח. הסכום המלא מופיע בקופה של אליאקספרס.',
+  notTested: 'לא בדקנו את המוצרים האלה בעצמנו. הבחירה לפי משוב הקונים, ההזמנות והמחירים שאנחנו רושמים.',
   priceChart: 'המחיר של הבחירה שלנו, כפי שרשמנו אותו',
   ordersChart: 'הזמנות ביום של הבחירה שלנו',
   chartNote: (days) => `לפי הרישום שלנו ב-${days} הימים האחרונים.`,
-  compareTitle: 'השוואת המוצרים',
-  cols: { listing: 'מוצר', price: 'מחיר', perDay: 'נמכרים ביום', orders: 'הזמנות', rating: 'דירוג' },
+  cols: { price: 'מחיר', perDay: 'נמכרים ביום' },
   buyersSay: 'מה הקונים אומרים',
   praise: 'קונה שאהב',
   complaint: 'קונה שפחות אהב',
@@ -140,7 +179,7 @@ const he: TrendCopy = {
     mostQ: (name) => `${name}: מה הוזמן הכי הרבה מהמוצרים בעמוד?`,
     mostA: (title, n, price) => `${title}. באליאקספרס מופיעות ${n} הזמנות, והמחיר ${price} לפני משלוח.`,
     pickQ: 'איך נבחרת הבחירה שלנו?',
-    pickA: 'אנחנו משווים את המשוב של הקונים ואת מספר ההזמנות שאליאקספרס מדווחת על כל מוצר בעמוד טרנד, ובוחרים את המדורג הכי גבוה מבין אלה עם מספיק הזמנות. זה אף פעם לא המוצר שמשלם לנו הכי הרבה.',
+    pickA: 'אנחנו משווים את המשוב של הקונים ואת מספר ההזמנות שאליאקספרס מדווחת על כל מוצר בעמוד טרנד, יחד עם המחירים שאנחנו רושמים כל יום. הבחירה היא מוצר עם דירוג גבוה ומספיק הזמנות, ובמחיר הוגן היום כשיש כזה. זה אף פעם לא המוצר שמשלם לנו הכי הרבה.',
     sellQ: 'האם שופלי מוכרת את המוצרים האלה?',
     sellA: 'לא. שופלי מקשרת לעמוד המוצר באליאקספרס, ושם קונים מהמוכר. אם קונים דרך הקישור שלנו, שופלי עשויה לקבל עמלה.',
   },
@@ -154,15 +193,17 @@ const he: TrendCopy = {
 };
 
 const de: TrendCopy = {
-  title: (name) => `${name}: Preise, Bestellungen pro Tag und Käuferbewertungen`,
-  description: (name, count) => `${count} Angebote für ${name} auf AliExpress im Vergleich: der heutige Preis, wie viele täglich verkauft werden, nach unserer eigenen Zählung, und welches wir nehmen würden.`,
-  titleNew: (name) => `${name}: Preise, Bestellungen und Käuferbewertungen`,
+  title: (name) => `${name} auf AliExpress: welches Angebot heute fair ist`,
+  description: (name, count) => `Wir erfassen täglich den Preis von ${count} Angeboten für ${name} auf AliExpress. Hier siehst du, welches heute einen fairen Preis hat, wo du besser wartest und welches wir nehmen würden.`,
+  titleNew: (name) => `${name} auf AliExpress: Preise, Bestellungen und unsere Wahl`,
   descriptionNew: (name, count) => `${count} Angebote für ${name} auf AliExpress im Vergleich: der heutige Preis, wie oft jedes bestellt wurde, und welches wir nehmen würden.`,
-  h1: (name) => `${name}: was sich verkauft und was es kostet`,
-  intro: (count) => `Wir erfassen jeden Tag Preis und Bestellzahl dieser Angebote. Hier sind die ${count}, die sich am besten verkaufen, angefangen mit unserer Empfehlung.`,
-  toPick: 'Zur Empfehlung',
-  pickTitle: 'Hier anfangen',
-  pickWhy: 'Das am besten bewertete Angebot unter denen mit genug Bestellungen und wenigen unzufriedenen Käufern.',
+  h1: (name) => `${name}: das würden wir heute kaufen`,
+  h1Pick: (name) => `${name}: das würden wir wählen`,
+  stampWait: 'Warte, wenn du kannst',
+  stampNew: 'Noch zu neu für ein Urteil',
+  whyFair: 'Gut bewertet, mit genug Bestellungen und heute zu einem fairen Preis.',
+  whyWait: 'Gut bewertet, mit genug Bestellungen. Es kostet heute mehr als sonst, genau wie die anderen, aus denen wir wählen würden.',
+  pickWhy: 'Gut bewertet, mit genug Bestellungen.',
   beforeShipping: 'zzgl. Versand',
   checkedAt: (when) => `Preis geprüft am ${when}`,
   perDay: (n) => `Etwa ${n} Verkäufe pro Tag, nach unserer täglichen Zählung`,
@@ -173,11 +214,21 @@ const de: TrendCopy = {
   affiliate: 'Affiliate-Link: Wenn du darüber kaufst, erhält Shopli eventuell eine Provision, ohne Mehrkosten für dich.',
   sellerPhoto: 'Foto des Verkäufers.',
   sellerVideo: 'Video des Verkäufers',
+  rowsTitle: 'Ist der Preis gerade gut?',
+  barNote: 'Auf jedem Balken steht die dunkle Linie für den üblichen Preis und der orange Punkt für den heutigen.',
+  barLow: (price) => `${price} Tiefstwert`,
+  barHigh: (price) => `${price} Höchstwert`,
+  bar: (low, usual, now, high) => `Tiefstwert ${low}, üblich ${usual}, jetzt ${now}, Höchstwert ${high}`,
+  facts: (pct, orders, perDay) => `${pct} % der Käufer zufrieden, ${orders} Bestellungen${perDay ? `, etwa ${perDay} Verkäufe pro Tag` : ''}.`,
+  beforeTitle: 'Bevor du bestellst',
+  sameModel: (model) => `Mehrere Verkäufer verwenden hier die Modellbezeichnung ${model}. Ob die Artikel identisch sind, haben wir nicht geprüft. Vergleiche deshalb den Lieferumfang.`,
+  dutyShare: (price, pct) => `Beim günstigsten Angebot hier für ${price} kämen durch den Zoll ${pct} % dazu.`,
+  checkout: 'Die Preise hier verstehen sich zzgl. Versand. Den Gesamtbetrag zeigt die AliExpress-Kasse.',
+  notTested: 'Wir haben diese Produkte nicht getestet. Wir richten uns nach Käufer-Feedback, Bestellungen und den Preisen, die wir erfassen.',
   priceChart: 'Preis der Empfehlung, wie wir ihn erfasst haben',
   ordersChart: 'Bestellungen pro Tag der Empfehlung',
   chartNote: (days) => `Aus unseren eigenen Messungen der letzten ${days} Tage.`,
-  compareTitle: 'Die Angebote im Vergleich',
-  cols: { listing: 'Angebot', price: 'Preis', perDay: 'Verkäufe pro Tag', orders: 'Bestellungen', rating: 'Bewertung' },
+  cols: { price: 'Preis', perDay: 'Verkäufe pro Tag' },
   buyersSay: 'Was Käufer sagen',
   praise: 'Ein zufriedener Käufer',
   complaint: 'Ein unzufriedener Käufer',
@@ -190,7 +241,7 @@ const de: TrendCopy = {
     mostQ: (name) => `Welches Angebot für ${name} auf dieser Seite wurde am häufigsten bestellt?`,
     mostA: (title, n, price) => `${title}. AliExpress zeigt dafür ${n} Bestellungen, der Preis ist ${price} zzgl. Versand.`,
     pickQ: 'Wie wird die Empfehlung ausgewählt?',
-    pickA: 'Wir vergleichen das Käufer-Feedback und die Bestellzahl, die AliExpress für jedes Angebot auf einer Trendseite angibt, und wählen das am besten bewertete mit genug Bestellungen. Es ist nie das Angebot, das uns am meisten zahlt.',
+    pickA: 'Wir vergleichen das Käufer-Feedback und die Bestellzahl, die AliExpress für jedes Angebot auf einer Trendseite angibt, mit den Preisen, die wir täglich erfassen. Unsere Empfehlung ist gut bewertet, hat genug Bestellungen und heute einen fairen Preis, wenn es so ein Angebot gibt. Es ist nie das Angebot, das uns am meisten zahlt.',
     sellQ: 'Verkauft Shopli diese Produkte?',
     sellA: 'Nein. Shopli verlinkt das Angebot auf AliExpress, wo du beim Verkäufer kaufst. Wenn du über unseren Link kaufst, erhält Shopli eventuell eine Provision.',
   },
@@ -204,15 +255,17 @@ const de: TrendCopy = {
 };
 
 const fr: TrendCopy = {
-  title: (name) => `${name} : prix, commandes par jour et avis des acheteurs`,
-  description: (name, count) => `${count} annonces de ${name} sur AliExpress comparées : le prix du jour, combien se vendent chaque jour selon notre propre relevé, et celle que nous choisirions.`,
-  titleNew: (name) => `${name} : prix, commandes et avis des acheteurs`,
+  title: (name) => `${name} sur AliExpress : quelle annonce est au bon prix aujourd’hui`,
+  description: (name, count) => `Nous relevons chaque jour le prix de ${count} annonces de ${name} sur AliExpress. Voyez laquelle est à un prix correct aujourd’hui, pour lesquelles attendre, et celle que nous choisirions.`,
+  titleNew: (name) => `${name} sur AliExpress : prix, commandes et notre choix`,
   descriptionNew: (name, count) => `${count} annonces de ${name} sur AliExpress comparées : le prix du jour, le nombre de commandes de chacune, et celle que nous choisirions.`,
-  h1: (name) => `${name} : ce qui se vend et à quel prix`,
-  intro: (count) => `Nous relevons chaque jour le prix et le nombre de commandes de ces annonces. Voici les ${count} qui se vendent le plus, en commençant par celle que nous choisirions.`,
-  toPick: 'Voir notre choix',
-  pickTitle: 'Commencez ici',
-  pickWhy: 'La mieux notée des annonces qui ont assez de commandes et peu d’acheteurs mécontents.',
+  h1: (name) => `${name} : l’annonce à acheter aujourd’hui`,
+  h1Pick: (name) => `${name} : l’annonce que nous choisirions`,
+  stampWait: 'Attendez si possible',
+  stampNew: 'Trop récent pour juger',
+  whyFair: 'Bien notée, avec assez de commandes et à un prix correct aujourd’hui.',
+  whyWait: 'Bien notée, avec assez de commandes. Elle coûte plus cher que d’habitude aujourd’hui, comme les autres que nous pourrions choisir.',
+  pickWhy: 'Bien notée, avec assez de commandes.',
   beforeShipping: 'hors livraison',
   checkedAt: (when) => `Prix vérifié le ${when}`,
   perDay: (n) => `Environ ${n} ventes par jour, selon notre relevé quotidien`,
@@ -223,11 +276,21 @@ const fr: TrendCopy = {
   affiliate: "Lien affilié : si vous achetez par ce lien, Shopli peut toucher une commission, sans coût supplémentaire pour vous.",
   sellerPhoto: 'Photo du vendeur.',
   sellerVideo: 'Vidéo du vendeur',
+  rowsTitle: 'Chaque prix est-il bon en ce moment ?',
+  barNote: 'Sur chaque barre, le trait foncé indique le prix habituel et le point orange le prix du jour.',
+  barLow: (price) => `${price} au plus bas`,
+  barHigh: (price) => `${price} au plus haut`,
+  bar: (low, usual, now, high) => `Au plus bas ${low}, habituel ${usual}, actuel ${now}, au plus haut ${high}`,
+  facts: (pct, orders, perDay) => `${pct} % d’acheteurs satisfaits, ${orders} commandes${perDay ? `, environ ${perDay} ventes par jour` : ''}.`,
+  beforeTitle: 'Avant de commander',
+  sameModel: (model) => `Plusieurs vendeurs utilisent ici le nom de modèle ${model}. Nous n’avons pas vérifié que les articles sont identiques, alors comparez le contenu de la boîte.`,
+  dutyShare: (price, pct) => `Sur l’annonce la moins chère ici, à ${price}, ces droits ajouteraient ${pct} %.`,
+  checkout: 'Les prix indiqués sont hors livraison. Le total complet s’affiche au paiement sur AliExpress.',
+  notTested: 'Nous n’avons pas testé ces produits. Nous nous fondons sur les retours des acheteurs, les commandes et les prix que nous relevons.',
   priceChart: 'Prix de notre choix, tel que nous l’avons relevé',
   ordersChart: 'Commandes par jour de notre choix',
   chartNote: (days) => `D’après nos propres relevés des ${days} derniers jours.`,
-  compareTitle: 'Les annonces comparées',
-  cols: { listing: 'Annonce', price: 'Prix', perDay: 'Ventes par jour', orders: 'Commandes', rating: 'Note' },
+  cols: { price: 'Prix', perDay: 'Ventes par jour' },
   buyersSay: 'Ce que disent les acheteurs',
   praise: 'Un acheteur satisfait',
   complaint: 'Un acheteur déçu',
@@ -240,7 +303,7 @@ const fr: TrendCopy = {
     mostQ: (name) => `Quelle annonce de ${name} de cette page a le plus de commandes ?`,
     mostA: (title, n, price) => `${title}. AliExpress affiche ${n} commandes, et son prix est de ${price} hors livraison.`,
     pickQ: 'Comment notre choix est-il fait ?',
-    pickA: "Nous comparons les retours des acheteurs et le nombre de commandes qu’AliExpress indique pour chaque annonce d’une page tendance, et choisissons la mieux notée parmi celles qui ont assez de commandes. Ce n’est jamais celle qui nous rapporte le plus.",
+    pickA: 'Nous comparons les retours des acheteurs et le nombre de commandes qu’AliExpress indique pour chaque annonce d’une page tendance aux prix que nous relevons chaque jour. Notre choix est bien noté, a assez de commandes et un prix correct aujourd’hui quand il y en a un. Ce n’est jamais celui qui nous rapporte le plus.',
     sellQ: 'Shopli vend-il ces produits ?',
     sellA: "Non. Shopli renvoie vers l’annonce sur AliExpress, où vous achetez auprès du vendeur. Si vous achetez par notre lien, Shopli peut toucher une commission.",
   },
@@ -254,15 +317,17 @@ const fr: TrendCopy = {
 };
 
 const es: TrendCopy = {
-  title: (name) => `${name}: precios, pedidos al día y opiniones de compradores`,
-  description: (name, count) => `${count} anuncios de ${name} en AliExpress comparados: el precio de hoy, cuántos se venden cada día según nuestro propio recuento y cuál elegiríamos.`,
-  titleNew: (name) => `${name}: precios, pedidos y opiniones de compradores`,
+  title: (name) => `${name} en AliExpress: qué anuncio tiene buen precio hoy`,
+  description: (name, count) => `Registramos cada día el precio de ${count} anuncios de ${name} en AliExpress. Mira cuál tiene hoy un precio razonable, con cuáles conviene esperar y cuál elegiríamos.`,
+  titleNew: (name) => `${name} en AliExpress: precios, pedidos y nuestra elección`,
   descriptionNew: (name, count) => `${count} anuncios de ${name} en AliExpress comparados: el precio de hoy, cuántos pedidos tiene cada uno y cuál elegiríamos.`,
-  h1: (name) => `${name}: qué se vende y cuánto cuesta`,
-  intro: (count) => `Registramos cada día el precio y el número de pedidos de estos anuncios. Estos son los ${count} que más se venden, empezando por el que elegiríamos.`,
-  toPick: 'Ver nuestra elección',
-  pickTitle: 'Empieza aquí',
-  pickWhy: 'El mejor valorado de los anuncios con suficientes pedidos y pocos compradores descontentos.',
+  h1: (name) => `${name}: cuál comprar hoy`,
+  h1Pick: (name) => `${name}: cuál elegiríamos`,
+  stampWait: 'Espera si puedes',
+  stampNew: 'Aún es pronto para juzgar',
+  whyFair: 'Bien valorado, con suficientes pedidos y a un precio razonable hoy.',
+  whyWait: 'Bien valorado, con suficientes pedidos. Hoy cuesta más de lo normal, igual que los otros entre los que elegiríamos.',
+  pickWhy: 'Bien valorado, con suficientes pedidos.',
   beforeShipping: 'sin envío',
   checkedAt: (when) => `Precio comprobado el ${when}`,
   perDay: (n) => `Unas ${n} ventas al día, según nuestro recuento diario`,
@@ -273,11 +338,21 @@ const es: TrendCopy = {
   affiliate: 'Enlace de afiliado: si compras a través de él, Shopli puede recibir una comisión sin coste adicional para ti.',
   sellerPhoto: 'Foto del vendedor.',
   sellerVideo: 'Vídeo del vendedor',
+  rowsTitle: '¿Es bueno cada precio ahora mismo?',
+  barNote: 'En cada barra, la línea oscura es el precio habitual y el punto naranja es el de hoy.',
+  barLow: (price) => `${price} el más bajo`,
+  barHigh: (price) => `${price} el más alto`,
+  bar: (low, usual, now, high) => `El más bajo ${low}, habitual ${usual}, ahora ${now}, el más alto ${high}`,
+  facts: (pct, orders, perDay) => `${pct} % de compradores satisfechos, ${orders} pedidos${perDay ? `, unas ${perDay} ventas al día` : ''}.`,
+  beforeTitle: 'Antes de pedir',
+  sameModel: (model) => `Más de un vendedor usa aquí el nombre de modelo ${model}. No hemos confirmado que los artículos sean idénticos, así que compara lo que trae la caja.`,
+  dutyShare: (price, pct) => `En el más barato de esta página, a ${price}, el arancel supondría un ${pct} % más.`,
+  checkout: 'Los precios de esta página no incluyen el envío. El total completo aparece al pagar en AliExpress.',
+  notTested: 'No hemos probado estos productos. Nos basamos en la opinión de los compradores, los pedidos y los precios que registramos.',
   priceChart: 'Precio de nuestra elección, tal como lo registramos',
   ordersChart: 'Pedidos al día de nuestra elección',
   chartNote: (days) => `Según nuestros propios registros de los últimos ${days} días.`,
-  compareTitle: 'Los anuncios comparados',
-  cols: { listing: 'Anuncio', price: 'Precio', perDay: 'Ventas al día', orders: 'Pedidos', rating: 'Valoración' },
+  cols: { price: 'Precio', perDay: 'Ventas al día' },
   buyersSay: 'Qué dicen los compradores',
   praise: 'Un comprador satisfecho',
   complaint: 'Un comprador descontento',
@@ -290,7 +365,7 @@ const es: TrendCopy = {
     mostQ: (name) => `¿Qué anuncio de ${name} de esta página tiene más pedidos?`,
     mostA: (title, n, price) => `${title}. AliExpress muestra ${n} pedidos y cuesta ${price} sin envío.`,
     pickQ: '¿Cómo se elige nuestra recomendación?',
-    pickA: 'Comparamos la opinión de los compradores y el número de pedidos que AliExpress indica para cada anuncio de una página de tendencia, y elegimos el mejor valorado con suficientes pedidos. Nunca es el que más nos paga.',
+    pickA: 'Comparamos la opinión de los compradores y el número de pedidos que AliExpress indica para cada anuncio de una página de tendencia con los precios que registramos cada día. Elegimos uno bien valorado, con suficientes pedidos y a un precio razonable hoy cuando lo hay. Nunca es el que más nos paga.',
     sellQ: '¿Shopli vende estos productos?',
     sellA: 'No. Shopli enlaza al anuncio en AliExpress, donde compras al vendedor. Si compras a través de nuestro enlace, Shopli puede recibir una comisión.',
   },
@@ -304,15 +379,17 @@ const es: TrendCopy = {
 };
 
 const it: TrendCopy = {
-  title: (name) => `${name}: prezzi, ordini al giorno e recensioni degli acquirenti`,
-  description: (name, count) => `${count} inserzioni di ${name} su AliExpress a confronto: il prezzo di oggi, quante se ne vendono ogni giorno secondo il nostro conteggio e quale sceglieremmo.`,
-  titleNew: (name) => `${name}: prezzi, ordini e recensioni degli acquirenti`,
+  title: (name) => `${name} su AliExpress: quale ha un prezzo giusto oggi`,
+  description: (name, count) => `Registriamo ogni giorno il prezzo di ${count} inserzioni di ${name} su AliExpress. Guarda quale ha un prezzo giusto oggi, per quali conviene aspettare e quale sceglieremmo.`,
+  titleNew: (name) => `${name} su AliExpress: prezzi, ordini e la nostra scelta`,
   descriptionNew: (name, count) => `${count} inserzioni di ${name} su AliExpress a confronto: il prezzo di oggi, quanti ordini ha ciascuna e quale sceglieremmo.`,
-  h1: (name) => `${name}: cosa si vende e quanto costa`,
-  intro: (count) => `Registriamo ogni giorno il prezzo e il numero di ordini di queste inserzioni. Ecco le ${count} più vendute, a partire da quella che sceglieremmo.`,
-  toPick: 'Vedi la nostra scelta',
-  pickTitle: 'Inizia da qui',
-  pickWhy: "L'inserzione con il voto più alto tra quelle con abbastanza ordini e pochi acquirenti scontenti.",
+  h1: (name) => `${name}: quale comprare oggi`,
+  h1Pick: (name) => `${name}: quale sceglieremmo`,
+  stampWait: 'Aspetta se puoi',
+  stampNew: 'Troppo presto per giudicare',
+  whyFair: 'Ben valutata, con abbastanza ordini e a un prezzo giusto oggi.',
+  whyWait: 'Ben valutata, con abbastanza ordini. Oggi costa più del solito, come le altre tra cui sceglieremmo.',
+  pickWhy: 'Ben valutata, con abbastanza ordini.',
   beforeShipping: 'spedizione esclusa',
   checkedAt: (when) => `Prezzo verificato il ${when}`,
   perDay: (n) => `Circa ${n} vendite al giorno, secondo il nostro conteggio giornaliero`,
@@ -323,11 +400,21 @@ const it: TrendCopy = {
   affiliate: 'Link di affiliazione: se acquisti tramite questo link, Shopli può ricevere una commissione senza costi aggiuntivi per te.',
   sellerPhoto: 'Foto del venditore.',
   sellerVideo: 'Video del venditore',
+  rowsTitle: 'Ogni prezzo è buono in questo momento?',
+  barNote: 'Su ogni barra, la linea scura è il prezzo abituale e il punto arancione è quello di oggi.',
+  barLow: (price) => `${price} il più basso`,
+  barHigh: (price) => `${price} il più alto`,
+  bar: (low, usual, now, high) => `Il più basso ${low}, abituale ${usual}, adesso ${now}, il più alto ${high}`,
+  facts: (pct, orders, perDay) => `${pct}% di acquirenti soddisfatti, ${orders} ordini${perDay ? `, circa ${perDay} vendite al giorno` : ''}.`,
+  beforeTitle: 'Prima di ordinare',
+  sameModel: (model) => `Più di un venditore qui usa il nome di modello ${model}. Non abbiamo verificato che gli articoli siano identici, quindi confronta il contenuto della confezione.`,
+  dutyShare: (price, pct) => `Sulla più economica di questa pagina, a ${price}, il dazio aggiungerebbe il ${pct}%.`,
+  checkout: 'I prezzi qui sono senza spedizione. Il totale completo compare al pagamento su AliExpress.',
+  notTested: 'Non abbiamo provato questi prodotti. Ci basiamo sul giudizio degli acquirenti, sugli ordini e sui prezzi che registriamo.',
   priceChart: 'Prezzo della nostra scelta, come lo abbiamo registrato',
   ordersChart: 'Ordini al giorno della nostra scelta',
   chartNote: (days) => `Dalle nostre registrazioni degli ultimi ${days} giorni.`,
-  compareTitle: 'Le inserzioni a confronto',
-  cols: { listing: 'Inserzione', price: 'Prezzo', perDay: 'Vendite al giorno', orders: 'Ordini', rating: 'Valutazione' },
+  cols: { price: 'Prezzo', perDay: 'Vendite al giorno' },
   buyersSay: 'Cosa dicono gli acquirenti',
   praise: 'Un acquirente soddisfatto',
   complaint: 'Un acquirente deluso',
@@ -340,7 +427,7 @@ const it: TrendCopy = {
     mostQ: (name) => `Quale inserzione di ${name} in questa pagina ha più ordini?`,
     mostA: (title, n, price) => `${title}. AliExpress riporta ${n} ordini e il prezzo è ${price}, spedizione esclusa.`,
     pickQ: 'Come viene scelta la nostra proposta?',
-    pickA: "Confrontiamo il giudizio degli acquirenti e il numero di ordini che AliExpress riporta per ogni inserzione di una pagina di tendenza, e scegliamo quella con il voto più alto tra quelle con abbastanza ordini. Non è mai quella che ci paga di più.",
+    pickA: 'Confrontiamo il giudizio degli acquirenti e il numero di ordini che AliExpress riporta per ogni inserzione di una pagina di tendenza con i prezzi che registriamo ogni giorno. La nostra scelta è ben valutata, ha abbastanza ordini e oggi un prezzo giusto, quando ce n’è una. Non è mai quella che ci paga di più.',
     sellQ: 'Shopli vende questi prodotti?',
     sellA: "No. Shopli rimanda all'inserzione su AliExpress, dove acquisti dal venditore. Se acquisti tramite il nostro link, Shopli può ricevere una commissione.",
   },
