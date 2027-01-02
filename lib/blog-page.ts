@@ -27,7 +27,8 @@ export function bestForPick<T extends { price: number; currency?: string; title:
   );
   // Results come in relevance order. Without a title filter only the first three are sure to be the thing searched for.
   const relevant = pick.titleIncludes?.length ? named : named.slice(0, 3);
-  const proven = relevant.filter((p) => p.rating >= QUALITY_MIN_RATE && p.volume >= MIN_PICK_ORDERS);
+  const minOrders = Math.max(MIN_PICK_ORDERS, pick.minOrders ?? 0);
+  const proven = relevant.filter((p) => p.rating >= QUALITY_MIN_RATE && p.volume >= minOrders);
   return filterQuality(proven)[0] ?? null;
 }
 

@@ -39,6 +39,8 @@ export interface BlogPick {
   titleExcludes?: string[];
   /** false when titles can't tell this model from look-alikes, so no "cheaper seller" claim is made. */
   sellerCompare?: boolean;
+  /** Minimum order count a live listing must have when the guide states a higher bar than the site floor. */
+  minOrders?: number;
   /** Goes into a wall socket: a title that names only another region's plug is dropped. */
   plug?: boolean;
 }

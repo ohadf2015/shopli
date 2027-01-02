@@ -65,6 +65,8 @@ export interface PickMetrics {
   spanDays: number;
   priceNow: number | null;
   priceMedian: number | null;
+  /** Earlier price from priceDropProof (lib/verdict.ts), so homepage cards and product pages show the same "was" price. */
+  wasPrice?: number | null;
   /**
    * Percent below its own median price. Negative means it got more expensive.
    * From DROP_MIN_PCT up it is a claim, so it is 0, and the usual price unknown,
@@ -169,7 +171,8 @@ export function aggregateSnapshots(snaps: PickSnapshot[], history?: PricePoint[]
   const m = measure(snaps);
   if (!m || m.dropPct < DROP_MIN_PCT) return m;
   const record = history ?? snaps.map((s) => ({ day: s.seenOn, price: s.price ?? 0, volume: null }));
-  return priceDropProof({ priceNow: m.priceNow!, history: record, today: m.asOf }) ? m : { ...m, dropPct: 0, priceMedian: null };
+  const proof = priceDropProof({ priceNow: m.priceNow!, history: record, today: m.asOf });
+  return proof ? { ...m, wasPrice: proof.wasPrice, dropPct: proof.pct } : { ...m, dropPct: 0, priceMedian: null };
 }
 
 export function pickReason(m: PickMetrics): PickReason | null {

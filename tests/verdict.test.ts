@@ -76,10 +76,12 @@ test('unsorted input and junk rows are handled', () => {
   assert.equal(v.readings, 5);
 });
 
-test('reason text names the usual price', () => {
+test('reason text names the usual price and median window', () => {
   const v = computeVerdict({ priceNow: 8, rating: 97, history: series([12, 12, 13, 12, 11, 12, 12, 12, 12, 12]) });
   const s = verdictReason(v, 'en', (n) => `€${n.toFixed(2)}`);
   assert.match(s, /€12\.00/);
+  const goodNotLowest = computeVerdict({ priceNow: 9, rating: 97, history: series([8, 12, 12, 12, 12, 12, 12, 12, 12, 12]) });
+  assert.match(verdictReason(goodNotLowest, 'en', (n) => `€${n.toFixed(2)}`), /9-day median of €12\.00/);
 });
 
 test('sparkline breaks at a gap in the record instead of drawing a slide', () => {

@@ -17,7 +17,8 @@ function toCard(p: Pick, lang: string, sym: string, reviews: Record<string, any>
   const locale = lang === 'he' ? 'he-IL' : lang;
   const nf = (n: number) => Math.round(n).toLocaleString(locale);
   const drop = p.reason === 'price_drop' && p.dropPct > 0;
-  const usual = (p.priceMedian ?? p.price).toFixed(2);
+  const was = p.wasPrice ?? p.priceMedian;
+  const usual = (was ?? p.price).toFixed(2);
   const why = drop ? t.usually(`${sym}${usual}`) : t.soldDay(nf(p.recentPerDay), Math.round(p.recentPerDay));
   const badge = drop
     ? `−${p.dropPct}%`
@@ -35,7 +36,7 @@ function toCard(p: Pick, lang: string, sym: string, reviews: Record<string, any>
     tone: drop ? 'drop' : 'hot',
     stars: reviews[p.productId]?.averageStars ?? (p.rating || 0) / 20,
     category: p.category,
-    ...(drop && p.priceMedian ? { usual: p.priceMedian } : {}),
+    ...(drop && was ? { usual: was } : {}),
     ...(drop && (p.priceSeries?.length ?? 0) >= 3 ? { series: p.priceSeries!.map((n) => Math.round(n * 100) / 100) } : {}),
   };
 }
@@ -94,8 +95,8 @@ export const seasonOpen = (p: { seasonEnds?: string }, now: Date) =>
 export function seasonalGuides(region: RegionCode, lang: string, now = new Date()): SeasonalGuide[] {
   const cutoff = now.getTime() - GUIDE_MAX_AGE_DAYS * 86400000;
   return getBlogPostsForRegion(region)
-    .filter((p) => p.category === 'seasonal' && Date.parse(p.publishDate) >= cutoff)
-    .filter((p) => seasonOpen(p, now))
+    .filter((p) => p.category === 'seasonal')
+    .filter((p) => (p.seasonEnds ? Date.parse(p.publishDate) <= now.getTime() && seasonOpen(p, now) : Date.parse(p.publishDate) >= cutoff))
     .filter((p) => p.heroImage && p.title[lang])
     .slice(0, 3)
     .map((p) => ({

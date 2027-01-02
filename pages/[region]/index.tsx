@@ -20,6 +20,7 @@ import { cacheIfNotEmpty, PRICE_PAGE_CACHE } from '../../lib/cache';
 import type { HomeCard, HomePageProps } from '../../lib/home-markdown';
 import { loadHomeProps } from '../../lib/home-props';
 import { PICK_WINDOW_DAYS } from '../../lib/ranking';
+import { PRICE_WINDOW_DAYS } from '../../lib/weekly';
 import { RECENT_CHANGES } from '../../lib/daily-rate';
 import { searchBoxCopy } from '../../lib/search-copy';
 import { tileBg } from '../../lib/tile';
@@ -65,7 +66,7 @@ export const COPY = {
     browse: 'Browse',
     seeAll: 'See all',
     howTitle: 'How we judge a deal',
-    how: `Shopli tracks prices on AliExpress. Every day we record each product’s price and order count, which is how we can tell whether a deal is real: the price sits under the product’s own usual (median) price over the last ${PICK_WINDOW_DAYS} days, and buyers rate it well. A discount worked out from a list price the seller made up doesn’t count. “Sold a day lately” is the middle value of our last ${RECENT_CHANGES} daily order counts; the Trending page uses the whole week. We earn a small commission if you buy, and it never changes the verdict.`,
+    how: `Shopli tracks prices on AliExpress. Every day we record each product’s price and order count, which is how we can tell whether a deal is real: on the homepage, the price sits under the product’s own ${PICK_WINDOW_DAYS}-day median price (product pages and Weekly check up to ${PRICE_WINDOW_DAYS} days of recorded prices), and buyers rate it well. A discount worked out from a list price the seller made up doesn’t count. “Sold a day lately” is the middle value of our last ${RECENT_CHANGES} daily order counts; the Trending page uses the whole week. We earn a small commission if you buy, and it never changes the verdict.`,
     whyIlCta: 'Cost calculator',
     whyAlt: 'Find an alternative',
     asOf: 'Data as of',
@@ -88,7 +89,7 @@ export const COPY = {
     browse: 'קטגוריות',
     seeAll: 'לכל המוצרים',
     howTitle: 'איך אנחנו שופטים דיל',
-    how: `ב-Shopli אנחנו עוקבים אחרי מחירים באלי אקספרס. כל יום אנחנו מתעדים את המחיר ומספר ההזמנות של כל מוצר, וכך אפשר לדעת אם דיל הוא אמיתי: המחיר נמוך מהמחיר הרגיל של המוצר עצמו ב-${PICK_WINDOW_DAYS} הימים האחרונים, והקונים מדרגים אותו גבוה. הנחה שמחושבת מול מחיר מחירון שהמוכר המציא לא נחשבת. ״נמכרים ביום בזמן האחרון״ הוא הערך האמצעי של ${RECENT_CHANGES} ספירות ההזמנות היומיות האחרונות שלנו, ובעמוד הטרנדים הוא מחושב על כל השבוע. אנחנו מרוויחים עמלה קטנה אם קונים, והיא אף פעם לא משנה את ההמלצה.`,
+    how: `ב-Shopli אנחנו עוקבים אחרי מחירים באלי אקספרס. כל יום אנחנו מתעדים את המחיר ומספר ההזמנות של כל מוצר, וכך אפשר לדעת אם דיל הוא אמיתי: בעמוד הבית המחיר נמוך מהחציון של המוצר עצמו ב-${PICK_WINDOW_DAYS} הימים האחרונים (בעמודי המוצר ובסיכום השבועי נבדקים עד ${PRICE_WINDOW_DAYS} ימי מחירים מתועדים), והקונים מדרגים אותו גבוה. הנחה שמחושבת מול מחיר מחירון שהמוכר המציא לא נחשבת. ״נמכרים ביום בזמן האחרון״ הוא הערך האמצעי של ${RECENT_CHANGES} ספירות ההזמנות היומיות האחרונות שלנו, ובעמוד הטרנדים הוא מחושב על כל השבוע. אנחנו מרוויחים עמלה קטנה אם קונים, והיא אף פעם לא משנה את ההמלצה.`,
     whyIlCta: 'כמה יעלה עם מע״מ ומכס',
     whyAlt: 'מצאו חלופה',
     asOf: 'נתונים נכון ל־',
@@ -111,7 +112,7 @@ export const COPY = {
     browse: 'Parcourir',
     seeAll: 'Tout voir',
     howTitle: 'Comment nous jugeons une offre',
-    how: `Shopli suit les prix sur AliExpress. Chaque jour, nous relevons le prix et le nombre de commandes de chaque produit. C’est ce qui permet de savoir si une offre est réelle : le prix est sous le prix habituel (médian) du produit sur les ${PICK_WINDOW_DAYS} derniers jours, et les acheteurs le notent bien. Une remise calculée sur un prix barré inventé par le vendeur ne compte pas. « Vendus par jour récemment » est la valeur médiane de nos ${RECENT_CHANGES} derniers relevés quotidiens de commandes ; la page Tendances porte sur toute la semaine. Nous touchons une petite commission si vous achetez, et elle ne change jamais le verdict.`,
+    how: `Shopli suit les prix sur AliExpress. Chaque jour, nous relevons le prix et le nombre de commandes de chaque produit. C’est ce qui permet de savoir si une offre est réelle : sur la page d’accueil, le prix est sous la médiane du produit sur les ${PICK_WINDOW_DAYS} derniers jours (les pages produit et le bilan hebdomadaire remontent jusqu’à ${PRICE_WINDOW_DAYS} jours), et les acheteurs le notent bien. Une remise calculée sur un prix barré inventé par le vendeur ne compte pas. « Vendus par jour récemment » est la valeur médiane de nos ${RECENT_CHANGES} derniers relevés quotidiens de commandes ; la page Tendances porte sur toute la semaine. Nous touchons une petite commission si vous achetez, et elle ne change jamais le verdict.`,
     whyIlCta: 'Calculateur de coût',
     whyAlt: 'Trouver une alternative',
     asOf: 'Données au',
@@ -134,7 +135,7 @@ export const COPY = {
     browse: 'Stöbern',
     seeAll: 'Alle ansehen',
     howTitle: 'So bewerten wir ein Angebot',
-    how: `Shopli verfolgt Preise auf AliExpress. Jeden Tag erfassen wir Preis und Bestellzahl jedes Produkts. Daran erkennen wir, ob ein Angebot echt ist: Der Preis liegt unter dem üblichen Preis (Median) des Produkts in den letzten ${PICK_WINDOW_DAYS} Tagen, und Käufer bewerten es gut. Ein Rabatt auf einen erfundenen Listenpreis zählt nicht. „Zuletzt Verkäufe pro Tag“ ist der mittlere Wert unserer letzten ${RECENT_CHANGES} täglichen Bestellzählungen; die Trendseite nimmt die ganze Woche. Wenn Sie kaufen, erhalten wir eine kleine Provision. Sie ändert nie das Urteil.`,
+    how: `Shopli verfolgt Preise auf AliExpress. Jeden Tag erfassen wir Preis und Bestellzahl jedes Produkts. Daran erkennen wir, ob ein Angebot echt ist: Auf der Startseite liegt der Preis unter dem ${PICK_WINDOW_DAYS}-Tage-Median des Produkts (Produktseiten und der Wochenbericht prüfen bis zu ${PRICE_WINDOW_DAYS} Tage), und Käufer bewerten es gut. Ein Rabatt auf einen erfundenen Listenpreis zählt nicht. „Zuletzt Verkäufe pro Tag“ ist der mittlere Wert unserer letzten ${RECENT_CHANGES} täglichen Bestellzählungen; die Trendseite nimmt die ganze Woche. Wenn Sie kaufen, erhalten wir eine kleine Provision. Sie ändert nie das Urteil.`,
     whyIlCta: 'Kostenrechner',
     whyAlt: 'Alternative finden',
     asOf: 'Daten vom',
@@ -157,7 +158,7 @@ export const COPY = {
     browse: 'Explorar',
     seeAll: 'Ver todo',
     howTitle: 'Cómo juzgamos una oferta',
-    how: `Shopli sigue los precios de AliExpress. Cada día registramos el precio y el número de pedidos de cada producto, y así sabemos si una oferta es real: el precio está por debajo del precio habitual (la mediana) del producto en los últimos ${PICK_WINDOW_DAYS} días y los compradores lo valoran bien. Un descuento calculado sobre un precio de lista inventado por el vendedor no cuenta. «Vendidos al día últimamente» es el valor central de nuestros últimos ${RECENT_CHANGES} recuentos diarios de pedidos; la página de tendencias usa toda la semana. Ganamos una pequeña comisión si compras, y nunca cambia el veredicto.`,
+    how: `Shopli sigue los precios de AliExpress. Cada día registramos el precio y el número de pedidos de cada producto, y así sabemos si una oferta es real: en la portada, el precio está por debajo de la mediana del producto en los últimos ${PICK_WINDOW_DAYS} días (las páginas de producto y el resumen semanal revisan hasta ${PRICE_WINDOW_DAYS} días) y los compradores lo valoran bien. Un descuento calculado sobre un precio de lista inventado por el vendedor no cuenta. «Vendidos al día últimamente» es el valor central de nuestros últimos ${RECENT_CHANGES} recuentos diarios de pedidos; la página de tendencias usa toda la semana. Ganamos una pequeña comisión si compras, y nunca cambia el veredicto.`,
     whyIlCta: 'Calculadora de coste',
     whyAlt: 'Buscar una alternativa',
     asOf: 'Datos a',
@@ -180,7 +181,7 @@ export const COPY = {
     browse: 'Sfoglia',
     seeAll: 'Vedi tutto',
     howTitle: 'Come valutiamo un’offerta',
-    how: `Shopli segue i prezzi su AliExpress. Ogni giorno registriamo prezzo e numero di ordini di ogni prodotto, ed è così che capiamo se un’offerta è reale: il prezzo è sotto il prezzo abituale (mediano) del prodotto negli ultimi ${PICK_WINDOW_DAYS} giorni e gli acquirenti lo valutano bene. Uno sconto calcolato su un prezzo di listino inventato dal venditore non conta. «Venduti al giorno di recente» è il valore centrale dei nostri ultimi ${RECENT_CHANGES} conteggi quotidiani degli ordini; la pagina Trend usa l’intera settimana. Se compri riceviamo una piccola commissione, e non cambia mai il giudizio.`,
+    how: `Shopli segue i prezzi su AliExpress. Ogni giorno registriamo prezzo e numero di ordini di ogni prodotto, ed è così che capiamo se un’offerta è reale: in homepage il prezzo è sotto la mediana del prodotto negli ultimi ${PICK_WINDOW_DAYS} giorni (le pagine prodotto e il riepilogo settimanale controllano fino a ${PRICE_WINDOW_DAYS} giorni) e gli acquirenti lo valutano bene. Uno sconto calcolato su un prezzo di listino inventato dal venditore non conta. «Venduti al giorno di recente» è il valore centrale dei nostri ultimi ${RECENT_CHANGES} conteggi quotidiani degli ordini; la pagina Trend usa l’intera settimana. Se compri riceviamo una piccola commissione, e non cambia mai il giudizio.`,
     whyIlCta: 'Calcolatore dei costi',
     whyAlt: 'Trova un’alternativa',
     asOf: 'Dati al',
@@ -203,7 +204,7 @@ export const COPY = {
     browse: 'Категории',
     seeAll: 'Смотреть все',
     howTitle: 'Как мы оцениваем скидку',
-    how: `Shopli следит за ценами на AliExpress. Каждый день мы записываем цену и число заказов каждого товара, и поэтому видим, настоящая ли скидка: цена ниже обычной (медианной) цены этого товара за последние ${PICK_WINDOW_DAYS} дней, и покупатели хорошо его оценивают. Скидка от «старой цены», придуманной продавцом, не считается. «В последнее время продаж в день» — среднее по величине из ${RECENT_CHANGES} последних ежедневных подсчётов заказов; на странице трендов берётся вся неделя. Если вы покупаете, мы получаем небольшую комиссию, и она никогда не меняет оценку.`,
+    how: `Shopli следит за ценами на AliExpress. Каждый день мы записываем цену и число заказов каждого товара, и поэтому видим, настоящая ли скидка: на главной странице цена ниже медианы этого товара за последние ${PICK_WINDOW_DAYS} дней (страницы товаров и еженедельная сводка учитывают до ${PRICE_WINDOW_DAYS} дней), и покупатели хорошо его оценивают. Скидка от «старой цены», придуманной продавцом, не считается. «В последнее время продаж в день» — среднее по величине из ${RECENT_CHANGES} последних ежедневных подсчётов заказов; на странице трендов берётся вся неделя. Если вы покупаете, мы получаем небольшую комиссию, и она никогда не меняет оценку.`,
     whyIlCta: 'Калькулятор стоимости',
     whyAlt: 'Найти альтернативу',
     asOf: 'Данные на',
