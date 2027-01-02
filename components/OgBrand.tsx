@@ -1,4 +1,4 @@
-import { hebrewLines } from '../lib/og-rtl';
+import { hebrewLines, ogReadable } from '../lib/og-rtl';
 
 /** The bag mark on its orange tile, as in public/apple-touch-icon.svg, for the drawn share cards. */
 export function OgMark({ size, opacity = 1 }: { size: number; opacity?: number }) {
@@ -22,7 +22,8 @@ export function OgBrand({ size, fontSize, gap, rtl }: { size: number; fontSize: 
 }
 
 /** Card text that reads correctly in Hebrew; other languages are left to the renderer. */
-export function OgText({ text, rtl, maxChars = 200 }: { text: string; rtl: boolean; maxChars?: number }) {
+export function OgText({ text: raw, rtl, maxChars = 200 }: { text: string; rtl: boolean; maxChars?: number }) {
+  const text = ogReadable(raw, rtl);
   if (!rtl) return <span>{text}</span>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>

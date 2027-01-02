@@ -1,3 +1,4 @@
+import { ogReadable } from '../../../lib/og-rtl';
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
 import { fetchImageAsDataUri } from '../../../lib/og-image';
@@ -29,7 +30,7 @@ const PALETTE = {
  */
 export default async function handler(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const title = searchParams.get('title') || 'Product';
+  const title = ogReadable(searchParams.get('title') || 'Product', searchParams.get('lang') === 'he');
   const price = searchParams.get('price');
   const currencySymbol = searchParams.get('currencySymbol') || '₪';
   const was = Number(searchParams.get('was'));

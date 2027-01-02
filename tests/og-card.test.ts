@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { OgBrand, OgPrice } from '../components/OgBrand';
-import { hebrewLines, visualOrder } from '../lib/og-rtl';
+import { hebrewLines, ogReadable, visualOrder } from '../lib/og-rtl';
 import { ogFooter } from '../lib/og-footer';
 import { REGIONS } from '../lib/regions';
 import { getProductOgImage } from '../lib/seo';
@@ -93,4 +93,39 @@ test('the product page hands the card its verified drop and nothing else', () =>
   const url = (drop: { wasPrice: number; pct: number } | null) => new URL(getProductOgImage({ title: 'Lamp', price: 8.29, drop })).searchParams;
   assert.deepEqual([url({ wasPrice: 10.4, pct: 20 }).get('was'), url({ wasPrice: 10.4, pct: 20 }).get('drop')], ['10.40', '20']);
   assert.deepEqual([...url(null).keys()], ['title', 'price']);
+});
+
+test('temperatures and shekels in card titles are drawn without missing symbols', async () => {
+  assert.equal(ogReadable('Heater 20℃ 68℉', false), 'Heater 20°C 68°F');
+  assert.equal(ogReadable('Lamps under ₪1,000.50', false), 'Lamps under NIS 1,000.50');
+  assert.equal(ogReadable('מנורות עד ₪50', true), 'מנורות עד 50 שקל');
+  assert.equal(ogReadable('50 ₪ או ₪60', true), '50 שקל או 60 שקל');
+  assert.equal(ogReadable('Lamps under ₪ 50', false), 'Lamps under NIS 50');
+  assert.equal(ogReadable('מנורות עד ₪ 50', true), 'מנורות עד 50 שקל');
+  assert.equal(ogReadable('Desk lamp', false), 'Desk lamp');
+  assert.equal(visualOrder(ogReadable('עד 20℃', true)), '20°C ' + [...'עד'].reverse().join(''));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('no network in tests'); };
+  try {
+    for (const [handler, path, cases] of [
+      [productCard, 'product', [
+        ['en', 'Heater 20℃', 'Heater 20°C'],
+        ['he', 'מנורה עד ₪50', 'מנורה עד 50 שקל'],
+        ['en', 'A'.repeat(70) + ' 20℃', 'A'.repeat(70) + ' 20°C'],
+      ]],
+      [collectionCard, 'desk', [
+        ['en', 'Heater 20℃ for ₪50', 'Heater 20°C for NIS 50'],
+        ['he', 'מנורה עד ₪50', 'מנורה עד 50 שקל'],
+      ]],
+    ] as const) {
+      for (const [lang, title, expected] of cases) {
+        const card = async (t: string) => Buffer.from(await (await handler(new NextRequest(
+          'https://example.com/api/og/' + path + '?title=' + encodeURIComponent(t) + '&lang=' + lang
+        ))).arrayBuffer());
+        assert.ok((await card(title)).equals(await card(expected)), path + ' ' + title);
+      }
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
