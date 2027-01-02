@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { trackRails } from '../lib/rail-beacon';
 import { photoCopy } from '../lib/photo-copy';
+import LandedCostBadge from './LandedCostBadge';
 import PhotoButton from './PhotoButton';
-import Reveal from './Reveal';
 import SeoHead from './SeoHead';
 import { PopcornPage as TrendLayout } from './PopcornPage';
 import { getRegion, type RegionCode } from '../lib/regions';
@@ -11,7 +11,11 @@ import { SITE_URL, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '../lib/se
 import { productImage, cdnImage } from '../lib/img';
 import { TIME_ZONES } from '../lib/popcorn-copy';
 import { headlineTitle } from '../lib/titles';
-import { sparklineSegments } from '../lib/verdict';
+import { sparklineSegments, verdictLabel, verdictReason } from '../lib/verdict';
+import { PDP_COPY } from '../lib/pdp-copy';
+import { euDutyNote, EU_DUTY_SOURCE } from '../lib/eu-duty';
+import { PARCEL_LINK_HE, parcelNoteHe } from '../lib/landed-guide';
+import { anyJudged, barPosition, dutyShare, fairNow, sharedModel, type ListingCheck, type TrendView } from '../lib/trend-view';
 import { earlyCopy } from '../lib/early-copy';
 import { trendCopy, trendHubDescription } from '../lib/trend-page-copy';
 import RailCard from './RailCard';
@@ -20,7 +24,7 @@ import { themeCopy } from '../lib/trend-theme-copy';
 import type { ThemeTile } from '../lib/trend-themes';
 import { hubFallbackCopy, type HubFallback } from '../lib/starter-deals';
 import type { HomeCard } from '../lib/home-markdown';
-import { MIN_RATE_DAYS, pageFacts, rateShown, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
+import { pageFacts, rateShown, trendBuyHref, type TrendListing, type TrendPageBody, type TrendPageStatus } from '../lib/trend-page';
 
 export interface TrendLink {
   slug: string;
@@ -108,21 +112,70 @@ function OrdersChart({ series, title, note }: { series: TrendPageBody['ordersPer
   );
 }
 
-export default function TrendDossier({ region, slug, status, body, others }: { region: string; slug: string; status: TrendPageStatus; body: TrendPageBody; others: TrendLink[] }) {
+const STAMP_TONE: Record<'good' | 'fair' | 'wait' | 'other', string> = {
+  good: 'bg-[color:var(--shopli-drop)] text-white',
+  fair: 'bg-[color:var(--shopli-ink)] text-white',
+  wait: 'bg-[#FFD9B3] text-[color:var(--shopli-ink)]',
+  other: 'bg-[color:var(--shopli-line)] text-[color:var(--shopli-ink)]',
+};
+
+/** Whether today's price is a good one, and the sentence that says why. */
+function useCheck(region: string) {
+  const { config, money, when } = useFormat(region);
+  const t = trendCopy(config.lang);
+  const old = PDP_COPY[config.lang].check;
+  return ({ verdict: v, stale, priceDay }: ListingCheck) => {
+    if (stale && v.kind !== 'mixed') return { tone: STAMP_TONE.other, label: old.old, why: v.median == null ? verdictReason({ ...v, kind: 'new' }, config.lang, money) : old.oldWhy(when(priceDay), money(v.median)) };
+    const tone = STAMP_TONE[v.kind === 'good' || v.kind === 'fair' || v.kind === 'wait' ? v.kind : 'other'];
+    const label = v.kind === 'wait' ? t.stampWait : v.kind === 'new' ? t.stampNew : verdictLabel(v.kind, config.lang);
+    return { tone, label, why: verdictReason(v, config.lang, money) };
+  };
+}
+
+const Stamp = ({ tone, label }: { tone: string; label: string }) => (
+  <span className={`inline-block rounded-lg px-2.5 py-1 text-sm font-bold ${tone}`}>{label}</span>
+);
+
+/** Lowest to highest price we recorded, with the usual one and today's marked on it. */
+function PriceBar({ check, price, region }: { check: ListingCheck; price: number; region: string }) {
+  const { config, money } = useFormat(region);
+  const t = trendCopy(config.lang);
+  const { low, high, median: usual } = check.verdict;
+  if (check.stale || low == null || high == null || usual == null || high <= low * 1.02) return null;
+  return (
+    <div>
+      <div role="img" aria-label={t.bar(money(low), money(usual), money(price), money(high))} className="relative mx-2 my-2 h-2.5 rounded-full bg-[color:var(--shopli-line)]">
+        <span className="absolute -top-1 h-[18px] w-1 rounded-sm bg-[color:var(--shopli-ink)]" style={{ insetInlineStart: `calc(${barPosition(low, high, usual)}% - 2px)` }} />
+        <span className="absolute -top-1 h-[18px] w-[18px] rounded-full border-[3px] border-white bg-[color:var(--shopli-orange)] shadow-[0_0_0_1px_var(--shopli-ink)]" style={{ insetInlineStart: `calc(${barPosition(low, high, price)}% - 9px)` }} />
+      </div>
+      <p className="flex justify-between text-xs"><span>{t.barLow(money(low))}</span><span>{t.barHigh(money(high))}</span></p>
+    </div>
+  );
+}
+
+export default function TrendDossier({ region, slug, status, view, others }: { region: string; slug: string; status: TrendPageStatus; view: TrendView; others: TrendLink[] }) {
   const { config, money, when, num } = useFormat(region);
+  const check = useCheck(region);
+  const { body, checks } = view;
   const t = trendCopy(config.lang);
   const url = `${SITE_URL}${trendPath(region, slug)}`;
   const facts = pageFacts(body);
   const top = facts.top;
-  const checked = when(body.checkedAt);
-  const rated = body.listings.some(rateShown);
+  const topCheck = top ? checks?.[top.id] : undefined;
+  const judged = anyJudged(view);
+  const checked = when(Object.values(checks ?? {}).map((c) => c.priceDay).sort()[0] ?? body.checkedAt);
   const faq = [
     { question: t.faq.costQ(body.name), answer: t.faq.costA(headlineTitle(facts.cheapest?.title ?? body.name), money(facts.min), money(facts.max), checked) },
     ...(facts.bestSeller ? [{ question: t.faq.bestQ(body.name), answer: t.faq.bestA(headlineTitle(facts.bestSeller.title), num(facts.bestSeller.perDay)) }]
       : facts.mostOrdered ? [{ question: t.faq.mostQ(body.name), answer: t.faq.mostA(headlineTitle(facts.mostOrdered.title), num(facts.mostOrdered.volume), money(facts.mostOrdered.price)) }] : []),
   ];
   const rest = body.listings.filter((l) => l.id !== body.topPickId);
-  const chartDays = body.priceHistory.length;
+  const sold = (l: TrendListing) => (l.rating > 0 && l.volume > 0 ? t.facts(Math.round(l.rating), num(l.volume), rateShown(l) ? num(l.perDay!) : null) : null);
+  const why = fairNow(topCheck) ? t.whyFair : topCheck && !topCheck.stale && topCheck.verdict.kind === 'wait' ? t.whyWait : t.pickWhy;
+  const model = sharedModel(body.listings);
+  const duty = facts.cheapest && euDutyNote(region, config.lang, facts.cheapest.price);
+  const share = duty && dutyShare(facts.min);
+  const topSays = topCheck && check(topCheck);
   return (
     <>
       <SeoHead
@@ -131,8 +184,8 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
         canonical={url}
         hreflang={false}
         noindex={status !== 'live'}
-        title={(rated ? t.title : t.titleNew)(body.name, config.currency)}
-        description={(rated ? t.description : t.descriptionNew)(body.name, facts.count, config.currency)}
+        title={(judged ? t.title : t.titleNew)(body.name, config.currency)}
+        description={(judged ? t.description : t.descriptionNew)(body.name, facts.count, config.currency)}
         image={top?.imageUrl}
         jsonLd={[
           breadcrumbJsonLd([
@@ -145,111 +198,109 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
         ]}
       />
       <TrendLayout region={region}>
-        <header className="grid items-center gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div>
-            <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">
-              {t.h1(body.name).split(' ').map((w, i) => (
-                <span key={i}><span className="pop-word" style={{ animationDelay: `${i * 90}ms` }}>{w}</span>{' '}</span>
-              ))}
-            </h1>
-            <p className="mt-3 text-lg">{t.intro(facts.count)}</p>
-            {top && <a href="#pick" className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-[color:var(--shopli-ink)] px-6 text-lg font-bold text-white">{t.toPick}</a>}
-          </div>
-          {top && (
-            <img {...productImage(top.imageUrl, 420, '(min-width: 768px) 360px, 100vw')} loading="eager" alt={top.title} className="pop-tilt aspect-square w-full max-w-[360px] justify-self-center rounded-[2rem] border-4 border-[color:var(--shopli-ink)] object-cover shadow-[var(--shopli-shadow-hover)]" />
-          )}
-        </header>
+        <h1 className="text-3xl font-extrabold leading-tight sm:text-5xl">{top ? (fairNow(topCheck) ? t.h1 : t.h1Pick)(body.name) : body.name}</h1>
 
         {top && (
-          <section id="pick" className="mt-12 scroll-mt-24">
-            <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{t.pickTitle}</h2></Reveal>
-            <article
-              className="product-card grid gap-5 rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white p-4 shadow-[var(--shopli-shadow)] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
-              data-product-id={top.id}
-              data-product-title={top.title}
-              data-price={top.price}
-              data-currency={top.currency}
-              data-region={region}
-              data-category={`trend-${slug}`}
-            >
-              <figure className="m-0">
-                {top.videoUrl ? (
-                  <video src={top.videoUrl} poster={cdnImage(top.imageUrl, 480)} controls muted playsInline preload="none" className="aspect-square w-full rounded-2xl bg-black object-cover" aria-label={t.sellerVideo} />
-                ) : (
-                  <PhotoButton photos={[top.imageUrl]} region={region} place="guide_product">
-                    <img {...productImage(top.imageUrl, 480, '(min-width: 768px) 420px, 100vw')} alt={top.title} className="aspect-square w-full rounded-2xl object-cover" />
-                  </PhotoButton>
-                )}
-                <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">{top.videoUrl ? t.sellerVideo : t.sellerPhoto}</figcaption>
-              </figure>
-              <div className="flex flex-col gap-4">
-                <h3 className="text-lg font-bold">{top.title}</h3>
-                <p className="text-sm">{t.pickWhy} <Link href={`${trendPath(region)}#how`} className="underline">{t.faq.pickQ}</Link></p>
-                <p className="text-4xl font-extrabold">{money(top.price)} <span className="text-sm font-normal text-[color:var(--shopli-warm-gray)]">{t.beforeShipping}</span></p>
-                <ul className="space-y-1 font-semibold">
-                  <li>{t.checkedAt(checked)}</li>
-                  {rateShown(top) && <li>{t.perDay(num(top.perDay!))}</li>}
-                  {top.volume > 0 && <li>{t.orders(num(top.volume))}</li>}
-                  {top.reviews && <li>{t.rating(top.reviews.averageStars.toFixed(1), top.reviews.ratingCount)}</li>}
-                </ul>
-                {top.reviews && <Histogram h={top.reviews.histogram} total={top.reviews.ratingCount} label={t.buyersSay} />}
-                <BuyButton listing={top} placement="trend_pick" label={t.buy} />
-                <Link href={`/${region}/product/${top.id}`} className="text-center font-semibold underline">{t.seePage}</Link>
-                <p className="text-xs text-[color:var(--shopli-warm-gray)]">{t.affiliate}</p>
-              </div>
-            </article>
+          <article
+            id="pick"
+            className="product-card mt-5 grid gap-4 rounded-3xl border-2 border-[color:var(--shopli-ink)] bg-white p-4 shadow-[var(--shopli-shadow)] sm:p-6 md:grid-cols-2 md:gap-6"
+            data-product-id={top.id}
+            data-product-title={top.title}
+            data-price={top.price}
+            data-currency={top.currency}
+            data-region={region}
+            data-category={`trend-${slug}`}
+          >
+            <figure className="m-0">
+              {top.videoUrl ? (
+                <video src={top.videoUrl} poster={cdnImage(top.imageUrl, 480)} controls muted playsInline preload="none" className="aspect-[16/11] w-full rounded-2xl bg-black object-cover md:aspect-square" aria-label={t.sellerVideo} />
+              ) : (
+                <PhotoButton photos={[top.imageUrl]} region={region} place="guide_product">
+                  <img {...productImage(top.imageUrl, 480, '(min-width: 768px) 440px, 100vw')} loading="eager" alt={top.title} className="aspect-[16/11] w-full rounded-2xl object-cover md:aspect-square" />
+                </PhotoButton>
+              )}
+              <figcaption className="mt-1 text-xs text-[color:var(--shopli-warm-gray)]">{top.videoUrl ? t.sellerVideo : t.sellerPhoto}</figcaption>
+            </figure>
+            <div className="flex flex-col gap-3">
+              <h2 className="text-xl font-bold">{headlineTitle(top.title)}</h2>
+              {topSays && <p className="m-0"><Stamp {...topSays} /></p>}
+              <p className="text-4xl font-extrabold">{money(top.price)} <span className="text-sm font-normal text-[color:var(--shopli-warm-gray)]">{t.beforeShipping}</span></p>
+              {region === 'il' && <LandedCostBadge price={top.price} currency={top.currency} />}
+              {topSays && <p className="text-sm">{topSays.why}</p>}
+              {topCheck && <PriceBar check={topCheck} price={top.price} region={region} />}
+              {sold(top) && <p className="text-sm">{sold(top)}</p>}
+              <BuyButton listing={top} placement="trend_pick" label={t.buy} />
+              <p className="text-sm">{why} <Link href={`${trendPath(region)}#how`} className="underline">{t.faq.pickQ}</Link></p>
+              <p className="text-sm">{t.checkedAt(when(topCheck?.priceDay ?? body.checkedAt))}. <Link href={`/${region}/product/${top.id}`} className="font-semibold underline">{t.seePage}</Link></p>
+              <p className="text-xs text-[color:var(--shopli-warm-gray)]">{t.affiliate}</p>
+            </div>
+          </article>
+        )}
+
+        {rest.length > 0 && (
+          <section className="mt-10">
+            {checks && <h2 className="mb-1 text-2xl font-bold">{t.rowsTitle}</h2>}
+            {judged && <p className="mb-4 text-sm">{t.barNote}</p>}
+            <div className="grid gap-3 md:grid-cols-2">
+              {rest.map((l) => {
+                const c = checks?.[l.id];
+                const says = c && check(c);
+                return (
+                  <article
+                    key={l.id}
+                    className="product-card flex flex-col gap-2 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-3.5"
+                    data-product-id={l.id}
+                    data-product-title={l.title}
+                    data-price={l.price}
+                    data-currency={l.currency}
+                    data-region={region}
+                    data-category={`trend-${slug}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Link href={`/${region}/product/${l.id}`} className="shrink-0">
+                        <img {...productImage(l.imageUrl, 160, '80px')} loading="lazy" alt={l.title} className="h-20 w-20 rounded-xl object-cover" />
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold leading-snug"><Link href={`/${region}/product/${l.id}`}>{headlineTitle(l.title)}</Link></h3>
+                        {says && <p className="mt-2"><Stamp {...says} /></p>}
+                      </div>
+                      <p className="shrink-0 text-xl font-extrabold">{money(l.price)}</p>
+                    </div>
+                    {c && <PriceBar check={c} price={l.price} region={region} />}
+                    {says && <p className="text-sm">{says.why}</p>}
+                    {sold(l) && <p className="text-sm">{sold(l)}</p>}
+                    <a href={trendBuyHref(l)} target="_blank" rel="sponsored nofollow noopener" data-cta="trend_list" className="mt-auto flex min-h-11 items-center justify-center rounded-xl border-2 border-[color:var(--shopli-ink)] px-4 font-bold">{t.buy}</a>
+                  </article>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-[color:var(--shopli-warm-gray)]">{t.affiliate}</p>
           </section>
         )}
 
+        <section className="mt-10 max-w-3xl">
+          <h2 className="mb-3 text-2xl font-bold">{t.beforeTitle}</h2>
+          <ul className="list-disc space-y-2 ps-5">
+            {model && <li>{t.sameModel(model)}</li>}
+            {duty && <li>{duty.note}{share ? ` ${t.dutyShare(money(facts.min), share)}` : ''} <a href={EU_DUTY_SOURCE} target="_blank" rel="noopener" className="underline">{duty.source}</a></li>}
+            {region === 'il' && <li>{parcelNoteHe()} <Link href="/landed" className="underline">{PARCEL_LINK_HE}</Link></li>}
+            <li>{t.checkout}</li>
+            <li>{t.notTested}</li>
+          </ul>
+        </section>
+
         {top && (body.priceHistory.length >= 2 || body.ordersPerDay.length >= 3) && (
-          <section className="mt-8 grid gap-4 md:grid-cols-2">
-            <PriceChart history={body.priceHistory} priceNow={top.price} title={t.priceChart} note={t.chartNote(chartDays)} money={money} />
+          <section className="mt-10 grid gap-4 md:grid-cols-2">
+            <PriceChart history={body.priceHistory} priceNow={top.price} title={t.priceChart} note={t.chartNote(body.priceHistory.length)} money={money} />
             <OrdersChart series={body.ordersPerDay} title={t.ordersChart} note={t.chartNote(body.ordersPerDay.length + 1)} />
           </section>
         )}
 
-        <section className="mt-12">
-          <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{t.compareTitle}</h2></Reveal>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((l, i) => (
-              <Reveal key={l.id} delay={(i % 3) * 90} className="pop-reveal">
-                <article
-                  className="product-card flex h-full flex-col gap-3 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-4"
-                  data-product-id={l.id}
-                  data-product-title={l.title}
-                  data-price={l.price}
-                  data-currency={l.currency}
-                  data-region={region}
-                  data-category={`trend-${slug}`}
-                >
-                  <Link href={`/${region}/product/${l.id}`}>
-                    <img {...productImage(l.imageUrl, 320, '(min-width: 1024px) 300px, (min-width: 640px) 45vw, 100vw')} alt={l.title} className="aspect-square w-full rounded-xl object-cover" />
-                    <h3 className="mt-2 line-clamp-2 font-semibold">{l.title}</h3>
-                  </Link>
-                  <dl className="grid grid-cols-3 gap-1 text-sm">
-                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.price}</dt><dd className="font-bold">{money(l.price)}</dd></div>
-                    {l.perDay != null && l.trackedDays >= MIN_RATE_DAYS
-                      ? <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.perDay}</dt><dd className="font-bold">{num(l.perDay)}</dd></div>
-                      : <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.orders}</dt><dd className="font-bold">{l.volume > 0 ? num(l.volume) : '–'}</dd></div>}
-                    <div><dt className="text-xs text-[color:var(--shopli-warm-gray)]">{t.cols.rating}</dt><dd className="font-bold">{l.reviews ? `${l.reviews.averageStars.toFixed(1)}★` : l.rating > 0 ? `${Math.round(l.rating)}%` : '–'}</dd></div>
-                  </dl>
-                  {(l.reviews?.praise || l.reviews?.complaint) && (
-                    <div className="space-y-2 text-sm">
-                      {l.reviews?.praise && <blockquote className="m-0 rounded-xl bg-[color:var(--shopli-cream)] p-2"><p className="text-xs font-bold">{t.praise}</p><p>{l.reviews.praise}</p></blockquote>}
-                      {l.reviews?.complaint && <blockquote className="m-0 rounded-xl bg-[color:var(--shopli-cream)] p-2"><p className="text-xs font-bold">{t.complaint}</p><p>{l.reviews.complaint}</p></blockquote>}
-                    </div>
-                  )}
-                  <div className="mt-auto"><BuyButton listing={l} placement="trend_list" label={t.buy} /></div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-[color:var(--shopli-warm-gray)]">{t.affiliate}</p>
-        </section>
-
-        {top?.reviews && (top.reviews.praise || top.reviews.complaint || top.reviews.photos.length > 0) && (
-          <section className="mt-12">
-            <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{t.buyersSay}</h2></Reveal>
+        {top?.reviews && (
+          <section className="mt-10">
+            <h2 className="mb-4 text-2xl font-bold">{t.buyersSay}</h2>
+            <p className="mb-2 font-semibold">{t.rating(top.reviews.averageStars.toFixed(1), top.reviews.ratingCount)}</p>
+            <div className="mb-3 max-w-md"><Histogram h={top.reviews.histogram} total={top.reviews.ratingCount} label={t.buyersSay} /></div>
             {top.reviews.photos.length > 0 && (
               <div className="mb-3 grid grid-cols-4 gap-2">
                 {top.reviews.photos.map((src, i, all) => (
@@ -266,18 +317,18 @@ export default function TrendDossier({ region, slug, status, body, others }: { r
           </section>
         )}
 
-        <section className="mt-12 max-w-3xl">
-          <Reveal className="pop-reveal"><h2 className="mb-4 text-2xl font-bold">{t.faqTitle}</h2></Reveal>
+        <section className="mt-10 max-w-3xl">
+          <h2 className="mb-4 text-2xl font-bold">{t.faqTitle}</h2>
           {faq.map((f) => (
-            <Reveal key={f.question} className="pop-reveal mb-3 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-4">
+            <div key={f.question} className="mb-3 rounded-2xl border border-[color:var(--shopli-line)] bg-white p-4">
               <h3 className="font-bold">{f.question}</h3>
               <p className="mt-1">{f.answer}</p>
-            </Reveal>
+            </div>
           ))}
         </section>
 
         {others.length > 0 && (
-          <section className="mt-12">
+          <section className="mt-10">
             <h2 className="mb-4 text-2xl font-bold">{t.more}</h2>
             <TrendGrid region={region} links={others} />
           </section>

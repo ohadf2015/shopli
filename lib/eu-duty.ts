@@ -9,6 +9,8 @@ export const EU_DUTY_SOURCE =
 const EU_REGIONS = ['eu', 'de', 'fr', 'it', 'es'];
 const ENDS = Date.parse('2028-07-01T00:00:00Z');
 const MAX_VALUE_EUR = 150;
+/** Euros per type of item. */
+export const EU_DUTY_EUR = 3;
 
 const COPY: Record<string, { note: string; source: string }> = {
   en: { note: 'A €3 customs duty may apply to eligible parcels from outside the EU worth up to €150, for each type of item. Check the AliExpress checkout total to see whether the duty is already included.', source: 'EU rules' },

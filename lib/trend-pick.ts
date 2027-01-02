@@ -25,17 +25,19 @@ export const lowShare = (r: NonNullable<Rated>) => (r.ratingCount ? (r.histogram
 const feedbackScore = (p: { rating?: number; volume?: number }) =>
   ((p.rating ?? 0) * (p.volume ?? 0) + QUALITY_MIN_RATE * 200) / ((p.volume ?? 0) + 200);
 
-export function pickTop<T extends { price: number; reviews: Rated; rating?: number; volume?: number }>(found: T[]): T | null {
-  if (!found.length) return null;
+/** Every listing good enough to be recommended, best rated first. */
+export function pickable<T extends { price: number; reviews: Rated; rating?: number; volume?: number }>(found: T[]): T[] {
+  if (!found.length) return [];
   const prices = found.map((p) => p.price).sort((a, b) => a - b);
   const cap = 2 * prices[Math.floor(prices.length / 2)];
   if (found.every((p) => !p.reviews)) {
     return found
       .filter((p) => p.price <= cap && (p.rating ?? 0) >= QUALITY_MIN_RATE && (p.volume ?? 0) >= QUALITY_MIN_VOLUME)
-      .sort((a, b) => feedbackScore(b) - feedbackScore(a))[0] || null;
+      .sort((a, b) => feedbackScore(b) - feedbackScore(a));
   }
-  const good = found.filter(
-    ({ price, reviews: r }) => price <= cap && r && r.writtenCount >= MIN_WRITTEN && lowShare(r) <= MAX_LOW_SHARE
-  );
-  return good.sort((a, b) => pickScore(b.reviews!) - pickScore(a.reviews!))[0] || null;
+  return found
+    .filter(({ price, reviews: r }) => price <= cap && r && r.writtenCount >= MIN_WRITTEN && lowShare(r) <= MAX_LOW_SHARE)
+    .sort((a, b) => pickScore(b.reviews!) - pickScore(a.reviews!));
 }
+
+export const pickTop = <T extends { price: number; reviews: Rated; rating?: number; volume?: number }>(found: T[]): T | null => pickable(found)[0] || null;
