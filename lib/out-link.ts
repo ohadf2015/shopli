@@ -69,10 +69,34 @@ export function goProductId(id: string | string[] | null | undefined): string | 
 }
 
 const BOT_UA_RE =
-  /bot|crawl|spider|slurp|headless|preview|scrap|fetch|monitor|lighthouse|pagespeed|facebookexternalhit|meta-external|python|curl|wget|httpclient|okhttp|axios|go-http|java\/|libwww|node|scrapy|phantom|puppeteer|playwright|selenium|bytespider|petalbot|ahrefs|semrush|mj12|dotbot|yandex|baidu|sogou|360spider|applebot/i;
+  /bot|crawl|spider|slurp|headless|preview|scrap|fetch|monitor|lighthouse|pagespeed|facebookexternalhit|meta-external|python|curl|wget|httpclient|okhttp|axios|go-http|java\/|libwww|node|scrapy|phantom|puppeteer|playwright|selenium|bytespider|petalbot|ahrefs|semrush|mj12|dotbot|yandex|baidu|sogou|360spider|applebot|^whatsapp|^viber|vkshare|embedly|iframely|mastodon|unfurl|opengraph|googleother|google-inspectiontool|mediapartners-google/i;
 
+/**
+ * Names of phones and of browsers people use that contain a word from the rule
+ * above. Only the name itself is set aside: the rest of the user agent is still
+ * checked, so a crawler on one of these phones is refused.
+ */
+const PEOPLE_UA_RE = new RegExp(
+  [
+    // Phones and TVs: Cubot, Logicom (M bot 54, IDbot553), Xtouch XBot, Tecno and Rivo Phantom, Oscal Spider 8, HTC, Botech.
+    String.raw`\bcubot(?=[\s_;)])`,
+    String.raw`Android [\d.]+; (?:[a-z]{2}-[a-z]{2}; )?(?:(?:[bcmx]|id|vr|power)[ _]?bot(?=[ _]\w|\d)|phantom(?!js|as)|spider(?= \d))`,
+    String.raw`Build\/phantom(?!js|as)`,
+    String.raw`\bhtc_bot`,
+    String.raw`\bbotech\b`,
+    // Search apps with a browser inside. Their crawlers go by YandexBot, YandexImages, Baiduspider, Sogou web spider.
+    String.raw`\bYandexSearch(?:Browser|WebView)?\/(?=\d)`,
+    String.raw`\b(?:com|ru)\.yandex\.(?=[a-z])`,
+    String.raw`\bbaidu(?:boxapp|boxpad|browser|input)\/`,
+    String.raw`\(Baidu; ?P\d`,
+    String.raw`\bSogou(?:MSE|MobileBrowser|Search(?= Android))`,
+  ].join('|'),
+  'gi'
+);
+
+/** True for crawlers, scripts and link previews; a request with no user agent counts as one. */
 export function isBotUserAgent(ua: string | undefined): boolean {
-  return !ua || BOT_UA_RE.test(ua);
+  return !ua || BOT_UA_RE.test(ua.replace(PEOPLE_UA_RE, ' '));
 }
 
 /**

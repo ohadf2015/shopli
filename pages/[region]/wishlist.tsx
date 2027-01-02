@@ -160,8 +160,8 @@ function WishlistItemCard({
         aria-label={item.title}
       />
 
-      {/* Image */}
-      <div className="aspect-square bg-[#FFF4E4] overflow-hidden relative">
+      {/* Image: taps go through to the link above, except on the remove button */}
+      <div className="aspect-square bg-[#FFF4E4] overflow-hidden relative pointer-events-none">
         {item.imageUrl ? (
           <img
             {...productImage(item.imageUrl, 400, '(max-width: 640px) 50vw, 400px')}
@@ -181,7 +181,7 @@ function WishlistItemCard({
         <button
           type="button"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRemove(item.id); }}
-          className="absolute top-2 start-2 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center z-10  transition-all hover:scale-110"
+          className="absolute top-2 start-2 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center z-10 pointer-events-auto transition-all hover:scale-110"
           aria-label={kitUi(lang).removeWish}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--shopli-warm-gray)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
