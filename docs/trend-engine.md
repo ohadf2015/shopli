@@ -45,9 +45,11 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 
 **Daily readings**: `/api/cron/watched-snapshot` reads every watched product once a day, 20 to a call, up to 6,000 a run: assistant landings first, then the ones tried longest ago. It is scheduled three times, ten minutes apart, and `watched_products.tried_on` is the cursor: a later run takes only what the earlier ones did not reach, and calls nothing when they reached everything. The run's log line `watched-snapshot` says how many are `left`.
 
-**Quality gates** (`gateProblems` in `lib/trend-page.ts`). A page is indexable only when all hold:
+**Is the listing the product?** A search sorted by orders returns accessories first, and their titles name the product too. `lib/topic-match.ts` holds a rule per topic: what the English title must say, what gives an accessory away, and two more searches that find the product itself. `lib/topic-check.ts` keeps the listings that pass. A topic without a rule is sieved by `plainlyNames`, then a model is asked about each title; when no model answers, the page is left as it is. Guides read their listings the same way. After changing a rule, raise `MATCH_VERSION`: every page is then read again, live ones first.
 
-- at least 3 listings (up to 8) that name the topic and pass the featured gate;
+**Quality gates** (`gateProblems` in `lib/trend-page.ts`). A page goes live only when all hold:
+
+- at least 3 listings (up to 8) that are the product and pass the featured gate;
 - a top pick with at least 10 written reviews, at most 10% one- and two-star ratings, priced no more than twice the median;
 - at least one listing with 7 days of our own readings;
 - at least 5 units a day across the measured listings;
@@ -56,7 +58,7 @@ Topics a hand-written guide covers, and topics that already have a page, are ski
 - every listing has a price and a photo;
 - it shares at most half its listings with another live page.
 
-**Cadence** (`/api/cron/trend-pages`, daily 05:40 UTC). New pages start held and `noindex`. Held pages are rechecked daily and go live when they pass, if the region has room: at most 2 new live pages per region per day and 10 per rolling week. A held page that has not passed in 30 days is retired. One whose topic is in neither `SEEDS` nor the region's keywords stays held and is not re-read, and when the keyword list cannot be read every held page waits. Live pages do not depend on the list. Live pages are rechecked weekly; one that fails a gate is retired, and its URL redirects to the hub. When AliExpress refuses the search or the lookup, the page is left as it is and tried on the next run. A page retired with no listings at all is checked again like a held one until 30 days after it was made. The sitemap lists live pages only, and the hub once a region has three. The hub link on `/{region}/trending` shows once there is a live page.
+**Cadence** (`/api/cron/trend-pages`, every two hours; new topics at 05:40, 13:40 and 21:40 UTC). New pages start held and `noindex`. Held pages are rechecked daily and go live when they pass, if the region has room: at most 2 new live pages per region per day and 10 per rolling week. A held page that has not passed in 30 days is retired. One whose topic is in neither `SEEDS` nor the region's keywords stays held and is not re-read, and when the keyword list cannot be read every held page waits. Live pages do not depend on the list. Live pages are rechecked weekly and stay up: a page shows the right listings that were found, however few, or keeps its old ones when there were none, and the gates it fails are listed in the admin view. Only a topic that names no product is retired, and its URL redirects to the hub. When AliExpress refuses the search or the lookup, the page is left as it is and tried on the next run. A page retired with no listings at all is checked again like a held one until 30 days after it was made. The sitemap lists live pages only, and the hub once a region has three. The hub link on `/{region}/trending` shows once there is a live page.
 
 **Admin**
 

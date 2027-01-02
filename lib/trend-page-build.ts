@@ -7,8 +7,9 @@ import { passesFeaturedGate } from './quality';
 import { fetchProductReviews, type ProductReviews } from './reviews';
 import { getRegion } from './regions';
 import { chooseListings } from './trend-article';
-import { listingsNaming } from './trending-now';
 import { pickTop } from './trend-pick';
+import { keepTopicProducts } from './topic-check';
+import { dropPartPrices, MATCH_VERSION, topicRule } from './topic-match';
 import { readTracked } from './trend-page-store';
 import { watchProduct } from './trend-velocity';
 import { LANGUAGE_NAME } from './trend-page-copy';
@@ -18,6 +19,7 @@ import {
   ordersPerDay,
   salesFrom,
   titleCase,
+  trendSlug,
   type TrendListing,
   type TrendPageBody,
   type TrendReview,
@@ -90,18 +92,19 @@ export async function localName(topic: string, lang: string, gatewayToken?: stri
 }
 
 /**
- * Listings matched on English titles (they name the product the same way everywhere), then priced and titled for the region.
- * Throws when AliExpress gave no answer: read as "no listings", one refused call would take a live page down.
+ * Listings that are the topic's product, by their English titles (they name a product the same way everywhere), then priced
+ * and titled for the region. A topic's own words alone can bring only accessories, so its rule may name two more searches.
+ * Throws when AliExpress or the listing check gave no answer: read as "no listings", one refused call would empty a page.
  */
-async function topicListings(topic: string, region: string): Promise<SearchProduct[]> {
-  const found = (await searchAliExpress(topic, region, 40, 'EN', { throwOnFailure: true }))
-    .filter(passesFeaturedGate)
-    .filter((p) => listingsNaming(topic, [p]) === 1);
-  const chosen = chooseListings(found, MAX_LISTINGS);
+export async function topicListings(topic: string, region: string, gatewayToken?: string): Promise<SearchProduct[]> {
+  const searches = [topic, ...(topicRule(trendSlug(topic))?.searches ?? [])];
+  const answers = await Promise.all(searches.map((q) => searchAliExpress(q, region, 40, 'EN', { throwOnFailure: true })));
+  const found = [...new Map(answers.flat().map((p) => [p.id, p])).values()].filter(passesFeaturedGate);
+  const chosen = chooseListings(await keepTopicProducts(found, topic, region, gatewayToken), MAX_LISTINGS);
   if (!chosen.length) return [];
-  const local = await getProductsByIds(chosen.map((p) => p.id), region, { throwOnFailure: true });
+  const local = await getProductsByIds(chosen.map((p) => p.id), region, { throwOnFailure: true, atMost: MAX_LISTINGS });
   const byId = new Map(local.map((p) => [p.id, p]));
-  return chosen.map((p) => byId.get(p.id)).filter((p): p is SearchProduct => !!p && p.price > 0);
+  return dropPartPrices(chosen.map((p) => byId.get(p.id)).filter((p): p is SearchProduct => !!p && p.price > 0));
 }
 
 export async function buildTrendBody(
@@ -111,7 +114,7 @@ export async function buildTrendBody(
   const { topic, region, source } = input;
   const lang = getRegion(region).lang;
   const [products, name] = await Promise.all([
-    topicListings(topic, region),
+    topicListings(topic, region, input.gatewayToken),
     localName(topic, lang, input.gatewayToken, input.knownName),
   ]);
   const ids = products.map((p) => p.id);
@@ -150,5 +153,6 @@ export async function buildTrendBody(
     ordersPerDay: ordersPerDay(topReadings),
     checkedAt: new Date().toISOString(),
     source,
+    match: MATCH_VERSION,
   };
 }

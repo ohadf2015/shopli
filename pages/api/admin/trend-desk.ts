@@ -16,7 +16,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!authorized(req)) return res.status(401).json({ error: 'unauthorized' });
   const sql = db();
   if (!sql) return res.status(503).json({ error: 'DATABASE_URL not configured' });
-  if (req.method !== 'POST') return res.status(200).json({ job: await deskJob(sql, typeof req.query.slug === 'string' ? req.query.slug : undefined) });
+  const oidc = req.headers['x-vercel-oidc-token'];
+  if (req.method !== 'POST') return res.status(200).json({ job: await deskJob(sql, typeof req.query.slug === 'string' ? req.query.slug : undefined, typeof oidc === 'string' ? oidc : undefined) });
   const { topic, facts, draft, slug, last } = req.body || {};
   const parsed = draft && parseDraft(JSON.stringify(draft));
   if (!topic || !facts?.region || !Array.isArray(facts.listings) || !parsed) return res.status(400).json({ error: 'need topic, facts and draft' });

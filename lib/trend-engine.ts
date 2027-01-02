@@ -6,15 +6,15 @@
  * REFRESH_DAYS, and the ones whose readers click out most go first.
  */
 import { currentSweep } from './ali-limiter';
-import { getProductsByIds, searchAliExpress } from './aliexpress';
+import type { SearchProduct } from './aliexpress';
 import { blogPosts } from './blog';
-import { passesFeaturedGate } from './quality';
 import { fetchProductReviews } from './reviews';
 import { getRegion } from './regions';
 import { SEEDS } from './trend-signals';
 import { deviceOnly } from './early';
-import { listingsNaming, looksLikeProduct } from './trending-now';
+import { looksLikeProduct } from './trending-now';
 import { salesFrom } from './trend-page';
+import { topicListings } from './trend-page-build';
 import { readTracked } from './trend-page-store';
 import { announce } from './indexnow-announce';
 import { SITE_URL } from './seo';
@@ -38,7 +38,6 @@ import {
   RISING,
   withoutTwins,
   checkDraft,
-  chooseListings,
   parseDraft,
   toBlogPost,
   type ArticleDraft,
@@ -74,14 +73,15 @@ export async function radarFor(sql: any, region: string, limit = 20): Promise<Ra
 }
 
 /** Live listings and their reviews for `topic`: the only facts the writer gets. */
-export async function gatherFacts(sql: any, topic: RadarTopic, takenSlugs: string[]): Promise<ArticleFacts> {
+export async function gatherFacts(sql: any, topic: RadarTopic, takenSlugs: string[], gatewayToken?: string): Promise<ArticleFacts> {
   const region = topic.region;
   const lang = getRegion(region).lang || 'en';
   // Matched on English titles, which name a product the same way everywhere, then read in the region's language and currency.
-  const found = (await searchAliExpress(topic.topic, region, 40, 'EN').catch(() => []))
-    .filter((p) => passesFeaturedGate(p) && listingsNaming(topic.topic, [p]) === 1);
-  const ids = chooseListings(found, MAX_LISTINGS * 2).map((p) => p.id);
-  const chosen = (await getProductsByIds(ids, region).catch(() => [])).filter((p) => p.price > 0);
+  const chosen = await topicListings(topic.topic, region, gatewayToken).catch((e) => {
+    console.warn('[trend-articles] listings', region, topic.topic, String(e).slice(0, 160));
+    return [] as SearchProduct[];
+  });
+  const ids = chosen.map((p) => p.id);
   const [tracked, clips] = await Promise.all([
     readTracked(sql, region, ids).catch(() => new Map()),
     sql`SELECT count(*)::int AS n, max(views_per_day)::int AS top FROM trend_videos WHERE keyword = ${topic.topic} AND last_seen > now() - interval '14 days'`
@@ -213,9 +213,9 @@ const publishedSince = async (sql: any, days: number) =>
 export interface DeskJob { topic: string; region: string; slug?: string; why: string[]; facts: ArticleFacts; system: string; user: string }
 
 /** The next guide for the writing desk (desk/guides.mjs): the facts, and the instruction to write from them. Null when today's guides are done. */
-export async function deskJob(sql: any, redo?: string): Promise<DeskJob | null> {
+export async function deskJob(sql: any, redo?: string, gatewayToken?: string): Promise<DeskJob | null> {
   const job = async (topic: RadarTopic, slug?: string): Promise<DeskJob | null> => {
-    const facts = await gatherFacts(sql, topic, await takenSlugs(sql, slug));
+    const facts = await gatherFacts(sql, topic, await takenSlugs(sql, slug), gatewayToken);
     return facts.listings.length < 3 ? null : { topic: topic.topic, region: topic.region, slug, why: topic.why, facts, ...buildPrompt(facts) };
   };
   if (!redo && (await publishedSince(sql, 0.9)) < MAX_GUIDES_PER_DAY) {
@@ -255,7 +255,7 @@ export async function deskDraft(sql: any, input: { topic: string; facts: Article
 /** Draft, check and store one guide. A failed check is kept as `rejected` with its reasons, so the next run picks another topic. */
 export async function draftOne(sql: any, topic: RadarTopic, opts: { gatewayToken?: string; dry?: boolean; slug?: string } = {}): Promise<EngineOutcome> {
   const taken = await takenSlugs(sql, opts.slug);
-  const facts = await gatherFacts(sql, topic, taken);
+  const facts = await gatherFacts(sql, topic, taken, opts.gatewayToken);
   if (currentSweep()?.stopped) return { region: topic.region, topic: topic.topic, status: 'skipped', problems: ['AliExpress calls stopped'] };
   if (facts.listings.length < 3) {
     if (!opts.dry && !opts.slug) await saveArticle(sql, { slug: `skip-${Date.now()}`, region: topic.region, topic: topic.topic, status: 'rejected', post: {} as any, facts, problems: ['fewer than 3 listings worth comparing'] });

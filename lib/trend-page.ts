@@ -62,6 +62,8 @@ export interface TrendPageBody {
   ordersPerDay: Array<{ day: string; units: number }>;
   checkedAt: string;
   source: TrendSource;
+  /** The listing rules (MATCH_VERSION in lib/topic-match.ts) the listings were chosen by. */
+  match?: number;
 }
 
 /** At least this many listings, each naming the topic and passing the featured gate. */
@@ -160,7 +162,7 @@ export function overlap(a: string[], b: string[]): number {
 }
 
 /**
- * Why a page may not be indexed yet, or should come down. Empty means it passes.
+ * Why a page may not go live yet. Empty means it passes.
  * `others` are the region's live pages, compared for near-duplicates.
  */
 export function gateProblems(body: TrendPageBody, lang: string, others: Array<{ slug: string; topic: string; ids: string[] }> = []): string[] {
@@ -211,8 +213,9 @@ export interface StoredTrendPageLike {
 }
 
 /**
- * What a re-check does with a page. A live page that now fails comes down (its
- * URL redirects to the hub). A held page that passes goes live when the region
+ * What a re-check does with a page. A live page stays up whatever it fails, with the
+ * reasons kept for the admin view; only a topic that names no product takes it down
+ * (its URL redirects to the hub). A held page that passes goes live when the region
  * still has room today and this week; one that keeps failing is dropped after
  * HOLD_MAX_DAYS.
  */
@@ -223,7 +226,7 @@ export function nextStatus(
   today: string
 ): TrendPageStatus {
   if (page.status === 'retired') return 'retired';
-  if (page.status === 'live') return problems.length ? 'retired' : 'live';
+  if (page.status === 'live') return problems.some((p) => p.startsWith('keyword')) ? 'retired' : 'live';
   if (!problems.length && room.today > 0 && room.week > 0) return 'live';
   const age = (Date.parse(today) - Date.parse(page.createdOn)) / DAY_MS;
   return age >= HOLD_MAX_DAYS ? 'retired' : 'held';
@@ -246,6 +249,15 @@ export function roomLeft(liveOn: Array<string | null>, today: string): { today: 
     today: MAX_NEW_PER_DAY - days.filter((d) => d < 1).length,
     week: MAX_NEW_PER_WEEK - days.filter((d) => d < 7).length,
   };
+}
+
+/**
+ * What a live page shows after a re-read: the new listings, however few, or the ones it had when
+ * not one right listing was found, so the page is never empty.
+ */
+export function keptBody(prev: TrendPageBody, next: TrendPageBody): { body: TrendPageBody; problems: string[] } {
+  if (next.listings.length) return { body: next, problems: [] };
+  return { body: { ...prev, match: next.match }, problems: ['match: no listing found that is the product itself'] };
 }
 
 /** A live page is due a re-read after REFRESH_DAYS; a held one every day. */
